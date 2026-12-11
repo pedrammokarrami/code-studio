@@ -770,16 +770,17 @@ document.addEventListener('submit', (event) => {
   }
   if (form.id === 'remote-form') {
     event.preventDefault();
-    const data = new FormData(form);
+    // Read the fields by id: a number input must keep exactly what was typed.
+    const field = (id) => String(document.getElementById(id)?.value ?? '');
     api('/api/settings', {
       method: 'PUT',
       body: {
         remote: {
-          host: data.get('host'),
-          user: data.get('user'),
-          port: Number(data.get('port')) || 22,
-          password: String(data.get('password') || ''),
-          key: String(data.get('key') || ''),
+          host: field('remoteHost').trim(),
+          user: field('remoteUser').trim(),
+          port: Number(field('remotePort')) || 22,
+          password: field('remotePassword'),
+          key: field('remoteKey'),
         },
       },
     })
