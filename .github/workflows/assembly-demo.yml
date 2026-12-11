@@ -1,0 +1,43 @@
+name: Assembly demo
+
+# Runs the real assembly of a pinned existing project on a GitHub runner:
+# git clone, lockfile install, build, start, HTTP checks. Evidence is uploaded.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/assembly-engine]
+
+# Least privilege: the token can read this repository and nothing else.
+permissions:
+  contents: read
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The candidate's build code runs in this checkout; do not leave the token in .git/config.
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Unit tests for the assembly module
+        run: node --test tests/assembly.test.js
+
+      - name: Assemble the pinned candidate
+        env:
+          EVIDENCE_DIR: evidence
+        run: node scripts/assemble-demo.js
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assembly-evidence
+          path: evidence/
+          if-no-files-found: warn
