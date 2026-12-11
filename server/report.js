@@ -1,0 +1,227 @@
+import { now } from './util.js';
+
+function table(headers, rows) {
+  const head = `| ${headers.join(' | ')} |`;
+  const divider = `| ${headers.map(() => '---').join(' | ')} |`;
+  const body = rows.map((row) => `| ${row.map((cell) => String(cell ?? '').replace(/\n/g, ' ').replace(/\|/g, '\\|')).join(' | ')} |`);
+  return [head, divider, ...body].join('\n');
+}
+
+/**
+ * The unified mission report. Every number comes from persisted mission state:
+ * task evidence, executed commands, check exit codes and git history. Nothing is
+ * claimed as verified unless a command exited 0.
+ */
+export function buildReport({ mission, verification, gitLog, stats }) {
+  const tasks = Object.values(mission.tasks || {});
+  const completed = tasks.filter((task) => task.status === 'COMPLETED');
+  const failed = tasks.filter((task) => task.status === 'FAILED');
+  const blocked = tasks.filter((task) => task.status === 'BLOCKED');
+  const agentRuns = mission.agentRuns || [];
+  const agents = [...new Set(agentRuns.map((run) => run.agent))];
+  const research = mission.research || { selected: [], findings: [], errors: [] };
+  const withEvidence = tasks.filter((task) => task.evidence);
+  const filesWritten = withEvidence.flatMap((task) => task.evidence.files || []);
+  const taskTests = withEvidence.reduce(
+    (total, task) => ({
+      files: total.files + (task.evidence?.tests?.files || 0),
+      tests: total.tests + (task.evidence?.tests?.total || 0),
+      passed: total.passed + (task.evidence?.tests?.passed || 0),
+      failed: total.failed + (task.evidence?.tests?.failed || 0),
+    }),
+    { files: 0, tests: 0, passed: 0, failed: 0 },
+  );
+  const failingChecks = (mission.checks || []).filter((check) => check.exitCode !== 0);
+  const limitations = [];
+
+  if (failed.length) limitations.push(`${failed.length} task(s) failed after their retry budget: ${failed.map((task) => task.id).join(', ')}.`);
+  if (blocked.length) limitations.push(`${blocked.length} task(s) are blocked by unfinished dependencies.`);
+  if (failingChecks.length) limitations.push(`Failing project checks: ${failingChecks.map((check) => check.name).join(', ')}.`);
+  if (research.unavailableRegistries?.length) limitations.push(`Registries that could not be reached: ${research.unavailableRegistries.join(', ')}.`);
+  if (!mission.planning?.providerUsed && mission.blueprint?.id === 'taskflow') {
+    limitations.push('This mission was built from the factory’s verified blueprint agent; arbitrary architectures need a model provider in Settings.');
+  }
+  if (!agents.some((agent) => ['openhands', 'goose', 'opencode', 'jcode', 'acp'].includes(agent))) {
+    limitations.push('No external coding agent CLI (OpenHands, Goose, OpenCode, JCode, ACP) was used for this mission.');
+  }
+  limitations.push('The deliverable is integrated and verified in its own workspace; deploying it to production is left to you (the factory never deploys without explicit authorisation).');
+
+  const numbers = {
+    tasks: tasks.length,
+    completed: completed.length,
+    failed: failed.length,
+    blocked: blocked.length,
+    retries: mission.stats?.retries || 0,
+    agents: agents.length,
+    agentRuns: agentRuns.length,
+    filesWritten: filesWritten.length,
+    taskTests,
+    projectTests: verification?.tests || { total: 0, passed: 0, failed: 0 },
+    reusedComponents: research.selected?.length || 0,
+    candidatesEvaluated: research.findings?.length || 0,
+    commits: gitLog?.commits?.length || 0,
+    checks: mission.checks?.length || 0,
+    failingChecks: failingChecks.length,
+  };
+
+  const architecture = mission.blueprint
+    ? [
+        `**${mission.blueprint.name}**`,
+        '',
+        mission.blueprint.summary || '',
+        '',
+        `- Runtime: ${mission.blueprint.stack?.runtime || 'n/a'}`,
+        `- Dependencies: ${(mission.blueprint.stack?.dependencies || []).length ? mission.blueprint.stack.dependencies.join(', ') : 'none (standard library only)'}`,
+        `- Database: ${mission.blueprint.stack?.database || 'n/a'}`,
+        `- Tests: ${mission.blueprint.stack?.tests || 'n/a'}`,
+        `- Interface: ${mission.blueprint.stack?.ui || 'n/a'}`,
+      ].join('\n')
+    : 'No architecture record.';
+
+  const decomposition = table(
+    ['Level', 'Module', 'Task', 'Depends on', 'Status', 'Verified'],
+    tasks.map((task) => [
+      3,
+      mission.modules?.find((module) => module.id === task.moduleId)?.name || task.moduleId,
+      `${task.id} — ${task.title}`,
+      (task.deps || []).join(', ') || '—',
+      task.status,
+      task.evidence?.verified ? 'yes' : 'no',
+    ]),
+  );
+
+  const testRows = withEvidence.flatMap((task) =>
+    (task.evidence?.commands || []).map((command) => [
+      task.id,
+      command.command,
+      command.exitCode,
+      `${command.durationMs}ms`,
+      command.output?.split('\n').filter((line) => line.startsWith('#')).slice(0, 4).join(' ').slice(0, 160) || '',
+    ]),
+  );
+
+  const checkRows = (mission.checks || []).map((check) => [
+    check.name,
+    `\`${check.command}\``,
+    check.exitCode,
+    `${check.durationMs || 0}ms`,
+  ]);
+
+  const reuseRows = (research.selected || []).map((item) => [item.name, item.license, item.url]);
+  const candidateRows = (research.findings || [])
+    .slice(0, 25)
+    .map((item) => [item.name, item.source, item.license, item.licenseRisk || 'unknown', item.url]);
+
+  const commitRows = (gitLog?.commits || []).map((commit) => [commit.sha?.slice(0, 10), commit.subject, commit.date]);
+
+  const decisionRows = [
+    ['Reuse the runtime’s standard library', 'HTTP server, crypto, file system and test runner come from Node.js', 'No framework, ORM or session library to maintain or audit'],
+    ['Reuse a verified blueprint instead of generating an architecture', 'Every capability of the blueprint has passing acceptance tests', 'Deterministic, reviewable code with real evidence'],
+    ['Write new code only for glue', 'Routing table, mission store, scheduler and worktree integration are factory-specific', 'No existing component provides durable multi-agent git integration in one container'],
+  ];
+
+  const markdown = [
+    `# Mission report — ${mission.title}`,
+    '',
+    `Generated ${now()} · status **${mission.status}**`,
+    '',
+    '## Original request',
+    '',
+    `> ${mission.prompt.replace(/\n/g, '\n> ')}`,
+    '',
+    '## Final architecture',
+    '',
+    architecture,
+    '',
+    '## Task decomposition',
+    '',
+    decomposition,
+    '',
+    `Levels: 1 project → ${mission.modules?.length || 0} modules → ${tasks.length} executable tasks → ${tasks.reduce((total, task) => total + (task.subtasks?.length || 0), 0)} acceptance subtasks.`,
+    '',
+    '## Reused components',
+    '',
+    reuseRows.length ? table(['Component', 'Licence', 'Source'], reuseRows) : 'No ready-made component was selected beyond the runtime.',
+    '',
+    `Candidates evaluated during research: ${numbers.candidatesEvaluated}.`,
+    '',
+    candidateRows.length ? table(['Candidate', 'Registry', 'Licence', 'Licence risk', 'Source'], candidateRows) : '',
+    '',
+    '## New code written, and why',
+    '',
+    table(['Decision', 'Why', 'Consequence'], decisionRows),
+    '',
+    table(
+      ['File', 'Task'],
+      withEvidence.flatMap((task) => (task.evidence?.files || []).map((file) => [file.path, task.id])),
+    ),
+    '',
+    '## Tests executed',
+    '',
+    table(['Task', 'Command', 'Exit', 'Duration', 'Summary'], testRows.length ? testRows : [['—', 'no tests recorded', '—', '—', '—']]),
+    '',
+    `Task-level tests: ${taskTests.tests} run, ${taskTests.passed} passed, ${taskTests.failed} failed.`,
+    `Project-level suite: ${numbers.projectTests.total} run, ${numbers.projectTests.passed} passed, ${numbers.projectTests.failed} failed.`,
+    '',
+    '## Build and verification',
+    '',
+    table(['Check', 'Command', 'Exit', 'Duration'], checkRows.length ? checkRows : [['—', '—', '—', '—']]),
+    '',
+    `Overall verification: **${verification?.verified ? 'passed' : 'did not pass'}**.`,
+    '',
+    '## Security findings',
+    '',
+    `- Dependency audit: ${verification?.security?.auditNote || 'not run'}`,
+    `- Licences of reused components: ${JSON.stringify(verification?.security?.licenses?.buckets || {})}`,
+    `- Licence problems: ${verification?.security?.licenses?.problems?.length ? verification.security.licenses.problems.map((item) => `${item.name} (${item.license})`).join(', ') : 'none'}`,
+    `- Registry lookups that failed: ${research.errors?.length || 0}`,
+    '',
+    '## Git history of the deliverable',
+    '',
+    table(['Commit', 'Subject', 'Date'], commitRows.length ? commitRows : [['—', 'no commits recorded', '—']]),
+    '',
+    '## Deliverable',
+    '',
+    `- Location: \`${gitLog?.mode === 'git' ? 'data/workspaces/' + mission.id + '/repo' : 'data/workspaces/' + mission.id + '/repo'}\` (mission branch)`,
+    `- Files produced by agents: ${filesWritten.length}`,
+    `- Agent runs: ${agentRuns.length} (${agents.join(', ') || 'none'})`,
+    `- Deployment status: not deployed. Deployment needs explicit authorisation, so the integrated project is delivered as source.`,
+    '',
+    '## Remaining limitations',
+    '',
+    limitations.map((item) => `- ${item}`).join('\n'),
+    '',
+  ]
+    .filter((line) => line !== undefined)
+    .join('\n');
+
+  return {
+    generatedAt: now(),
+    status: mission.status,
+    numbers,
+    architecture: mission.blueprint || null,
+    modules: mission.modules || [],
+    tasks: tasks.map((task) => ({
+      id: task.id,
+      title: task.title,
+      status: task.status,
+      deps: task.deps || [],
+      complexity: task.complexity,
+      attempts: task.attempts || 0,
+      verified: Boolean(task.evidence?.verified),
+      files: task.evidence?.files || [],
+      tests: task.evidence?.tests || null,
+      commands: (task.evidence?.commands || []).map((command) => ({ command: command.command, exitCode: command.exitCode })),
+      note: task.note || '',
+    })),
+    agents: agentRuns,
+    reused: research.selected || [],
+    candidates: (research.findings || []).slice(0, 25),
+    checks: mission.checks || [],
+    commits: gitLog?.commits || [],
+    limitations,
+    security: verification?.security || null,
+    deployment: { status: 'not-deployed', reason: 'Deployment requires explicit authorisation.' },
+    markdown,
+  };
+}

@@ -1,2 +1,110 @@
-# code-studio
-C
+# Autonomous Software Factory
+
+Chat a large software task once. The factory plans it, researches existing implementations, builds it
+with parallel agents in isolated git worktrees, merges the result into one project, runs its tests,
+starts it, and returns a report with the evidence for every claim.
+
+```bash
+npm start     # http://localhost:8080
+npm test      # the factory's own suite (node:test)
+```
+
+The container image needs nothing but Node and git; the app has **no npm dependencies at runtime**.
+
+## What the user sees
+
+- A chat. One sentence is enough — no prompts to write, no agents to configure, no terminals.
+- A mission bar with live status, progress and a progress ring.
+- A mission sheet: task tree per module, every task's status, attempt count, commands, exit codes,
+  test counts, files produced and commit.
+- A report sheet: the unified mission report (request, architecture, decomposition, reuse, new code,
+  tests, checks, security, commits, limitations).
+- A files sheet: the integrated project as it exists on the mission branch.
+- Settings: parallel agents, retry budget, coding-agent driver, model provider, research mode, and a
+  "Run factory self-test" button that executes the factory's own suite in the running container and
+  shows the real output.
+
+## How a mission runs
+
+| Phase | What happens | Persisted |
+| --- | --- | --- |
+| intake | the message becomes a mission | mission snapshot + event log |
+| plan | blueprint lookup, otherwise the provider plans an architecture; a task tree with dependencies, file contracts, acceptance criteria and test files | `tasks`, `modules`, `blueprint` |
+| research | GitHub, npm, PyPI, crates.io and the MCP registry, plus the curated catalogue; licence risk per candidate | `research.findings`, `research.selected`, `research.errors` |
+| build | dependency-aware scheduler dispatches ready tasks up to the concurrency limit; each task gets its own worktree, branch, agent and commit | `tasks[*].status`, history, leases |
+| validate | the task's own tests must pass (`node --test <file>`, real exit codes) before it is merged | `tasks[*].evidence` |
+| integrate | task branches merge into the mission branch in dependency order; a conflict returns the task to `RETRYING` | `integrations` |
+| verify | full suite, syntax check of every file, production boot + `/api/health`, dependency audit, licence validation | `checks`, `verification` |
+| report | the unified report is written and the mission closes | `report` |
+
+State lives in `data/missions/<id>/mission.json` (atomic snapshot) and `events.jsonl` (append-only log).
+Workspaces live in `data/workspaces/<id>/`. A browser refresh only re-opens the stream. A server restart
+re-queues tasks that were in flight and auto-resumes the mission from its snapshot.
+
+## Layout
+
+```
+server/
+  index.js        HTTP API, SSE stream, static app, self-test endpoint
+  store.js        durable mission store (atomic snapshots, event log, subscriptions)
+  graph.js        dependency graph, readiness, cycle detection, blocking
+  planner.js      mission → modules → tasks → acceptance subtasks
+  blueprints/     verified reference implementations the factory reuses
+  research.js     registry discovery + curated catalogue
+  workspaces.js   one git repo per mission, one worktree/branch per task
+  agents/         builtin blueprint agent, provider agent, CLI adapters
+  scheduler.js    supervisor: parallel dispatch, retries, phases, recovery
+  integrator.js   merges with dependency order and conflict reporting
+  qa.js           real command evidence, boot smoke test, audits
+  report.js       the unified mission report
+public/           the chat interface
+tests/            node:test suites, including a full end-to-end mission
+ARCHITECTURE.md   the open-source discovery report and design decisions
+docs/             the Code Studio business and technical blueprint and its requirement register
+```
+
+The Code Studio blueprint, with the status of every requirement, is in
+[docs/CODE_STUDIO_BUSINESS_TECHNICAL_BLUEPRINT.md](docs/CODE_STUDIO_BUSINESS_TECHNICAL_BLUEPRINT.md).
+
+## API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | Liveness, mission count, recovered tasks |
+| POST | `/api/missions` | Submit a mission (`prompt`, optional `title`, `concurrency`, `maxRetries`) |
+| GET | `/api/missions` | Mission summaries |
+| GET | `/api/missions/:id` | Full mission (tasks, evidence, research, checks, chat) |
+| GET | `/api/missions/:id/events` | SSE stream: snapshot plus every transition |
+| POST | `/api/missions/:id/messages` | Chat into a mission (resumes a paused one) |
+| POST | `/api/missions/:id/cancel` · `/resume` | Stop after the running tasks / continue |
+| GET | `/api/missions/:id/report` | Structured report with Markdown |
+| GET | `/api/missions/:id/files` · `/file?path=` | The integrated project on the mission branch |
+| GET/PUT | `/api/settings` | Pipeline, provider, research mode (the API key is write-only) |
+| GET | `/api/system` | Runtime, git/npm, agent drivers, blueprints |
+| POST | `/api/system/self-test` | Runs `node --test tests/` and returns the real output |
+
+## Configuration
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `8080` | Listen port (the container uses `$PORT`) |
+| `DATA_DIR` | `./data` | Missions, workspaces, settings |
+| `FACTORY_CONCURRENCY` | `3` | Parallel agents, 1–8 |
+| `FACTORY_MAX_RETRIES` | `2` | Retries per failing task |
+| `FACTORY_AGENT_DRIVER` | `auto` | `builtin`, `openhands`, `goose`, `opencode`, `jcode`, `acp` |
+| `PROVIDER_BASE_URL`, `PROVIDER_MODEL`, `PROVIDER_API_KEY` | empty | Any OpenAI-compatible endpoint |
+| `GITHUB_TOKEN` | empty | Raises the GitHub search rate limit |
+| `FACTORY_RESEARCH_OFFLINE` | `0` | `1` = curated catalogue only |
+| `FACTORY_AUTO_RESUME` | `1` | `0` = resume missions by hand after a restart |
+
+Keys can also be entered in Settings; they are stored server-side and never returned to the browser.
+
+## What is verified, and what is not
+
+Verified inside this repository's suite: the dependency graph and scheduler rules, plan shape and file
+ownership, the durable store and crash recovery, the blueprint agent's output, and a full mission from
+prompt to report (plan, parallel build, merge, project test suite, syntax check, boot smoke test, report).
+
+Not claimed: any external coding-agent CLI (OpenHands, Goose, OpenCode, JCode, ACP) is exercised only when
+it is installed in the image; provider-backed planning needs a configured endpoint; longer browser E2E runs
+belong to the generated project, not to this factory. See `ARCHITECTURE.md` for the full decision record.

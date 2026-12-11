@@ -1,0 +1,506 @@
+import { AgentUnavailableError, executeTask } from './agents/index.js';
+import { planMission } from './planner.js';
+import { discover } from './research.js';
+import { progress, propagateBlocked, readyTasks, validateGraph } from './graph.js';
+import { integrationSummary, mergeCompletedTasks, pendingMerges } from './integrator.js';
+import { runChecks, verifyTask } from './qa.js';
+import { buildReport } from './report.js';
+import { createWorkspaceManager } from './workspaces.js';
+import { now, truncate } from './util.js';
+
+function firstLine(value, limit = 220) {
+  return truncate(String(value || '').split('\n')[0], limit);
+}
+
+export function summarizeTask(task) {
+  return {
+    id: task.id,
+    title: task.title,
+    moduleId: task.moduleId,
+    status: task.status,
+    attempts: task.attempts,
+    note: task.note || '',
+    agentRole: task.agentRole,
+    branch: task.branch || null,
+    evidence: task.evidence
+      ? {
+          agent: task.evidence.agent,
+          verified: Boolean(task.evidence.verified),
+          tests: task.evidence.tests || null,
+          filesChanged: task.evidence.filesChanged || 0,
+          commit: task.evidence.commit || null,
+        }
+      : null,
+  };
+}
+
+/**
+ * The supervisor. One mission at a time per mission id, tasks dispatched in
+ * parallel up to the configured limit, retries bounded, every transition
+ * persisted before the next step so a restart resumes instead of restarting.
+ */
+export class Factory {
+  constructor({ store, config }) {
+    this.store = store;
+    this.config = config;
+    this.workspaces = createWorkspaceManager({ store });
+    this.runs = new Map();
+  }
+
+  isRunning(missionId) {
+    return this.runs.has(missionId);
+  }
+
+  async settingsFor(mission) {
+    const stored = await this.store.getSettings();
+    const provider = {
+      ...stored.provider,
+      baseUrl: stored.provider.baseUrl || this.config.provider.baseUrl,
+      model: stored.provider.model || this.config.provider.model,
+      apiKey: stored.provider.apiKey || this.config.provider.apiKey,
+    };
+    return {
+      concurrency: Math.max(1, Math.min(8, mission.settings?.concurrency || stored.concurrency || this.config.concurrency)),
+      maxRetries: Math.max(0, Math.min(6, mission.settings?.maxRetries ?? stored.maxRetries ?? this.config.maxRetries)),
+      agentDriver: mission.settings?.agentDriver || stored.agentDriver || this.config.agentDriver,
+      provider,
+      githubToken: stored.githubToken || this.config.githubToken,
+      researchOffline: Boolean(stored.researchOffline || this.config.researchOffline),
+      dataDir: this.config.dataDir,
+    };
+  }
+
+  cancel(mission) {
+    mission.cancelRequested = true;
+    const run = this.runs.get(mission.id);
+    if (run) run.cancelled = true;
+    this.store.addMessage(mission, 'factory', 'Cancelling after the tasks that are already running finish.');
+    return mission;
+  }
+
+  start(mission) {
+    if (this.runs.has(mission.id)) return this.runs.get(mission.id).promise;
+    mission.cancelRequested = false;
+    mission.error = null;
+    const run = { cancelled: false };
+    run.promise = this.execute(mission, run)
+      .catch((error) => this.fail(mission, error))
+      .finally(() => {
+        this.runs.delete(mission.id);
+      });
+    this.runs.set(mission.id, run);
+    return run.promise;
+  }
+
+  async execute(mission, run) {
+    const settings = await this.settingsFor(mission);
+    if (!mission.blueprint || !Object.keys(mission.tasks || {}).length) {
+      const planned = await this.planPhase(mission, settings);
+      if (!planned) return;
+    }
+    if (mission.research?.status !== 'done') await this.researchPhase(mission, settings);
+    if (run.cancelled || mission.cancelRequested) return this.finish(mission, 'CANCELLED');
+
+    await this.buildPhase(mission, settings);
+    if (run.cancelled || mission.cancelRequested) return this.finish(mission, 'CANCELLED');
+
+    await this.integratePhase(mission, settings);
+    const verification = await this.verifyPhase(mission, settings);
+    await this.reportPhase(mission, verification);
+  }
+
+  async planPhase(mission, settings) {
+    mission.status = 'PLANNING';
+    mission.phase = 'plan';
+    await this.store.save(mission);
+    this.store.addMessage(mission, 'factory', 'I have your mission. Analysing the requested outcome and looking for an architecture I can reuse.');
+    this.store.emit(mission.id, { type: 'phase', phase: 'plan' });
+
+    let plan;
+    try {
+      plan = await planMission({ prompt: mission.prompt, provider: settings.provider });
+    } catch (error) {
+      if (error.name === 'NeedsProviderError') {
+        mission.status = 'BLOCKED';
+        mission.error = error.message;
+        this.store.addMessage(mission, 'factory', error.message);
+        await this.store.save(mission);
+        return false;
+      }
+      throw error;
+    }
+
+    mission.blueprint = plan.blueprint;
+    mission.modules = plan.modules;
+    mission.tasks = plan.tasks;
+    mission.taskOrder = Object.keys(plan.tasks);
+    mission.variables = plan.variables || {};
+    if (plan.title) {
+      const title = String(plan.title);
+      mission.title = title.length > 88 ? `${title.slice(0, 88).replace(/\s+\S*$/, '')}…` : title;
+    }
+    mission.planning = {
+      blueprint: plan.blueprint?.id || null,
+      providerUsed: Boolean(plan.providerUsed),
+      selection: plan.selection ? { score: plan.selection.score, hits: plan.selection.hits } : null,
+      plannedAt: now(),
+    };
+
+    const problems = validateGraph(Object.values(plan.tasks));
+    if (problems.length) throw new Error(`The plan is not executable: ${problems.join('; ')}`);
+
+    const tasks = Object.values(plan.tasks);
+    const parallelNow = readyTasks(mission);
+    this.store.addMessage(
+      mission,
+      'factory',
+      `Plan ready: ${mission.modules.length} module(s), ${tasks.length} task(s). ` +
+        `${parallelNow.length} task(s) can start immediately in parallel; the rest wait for their dependencies. ` +
+        (plan.blueprint?.id === 'taskflow'
+          ? 'I reuse a verified reference implementation of the architecture instead of writing it from scratch.'
+          : 'The architecture was produced by the planning agent.'),
+    );
+    this.store.emit(mission.id, { type: 'plan', modules: mission.modules.length, tasks: tasks.length });
+    await this.store.save(mission);
+    return true;
+  }
+
+  async researchPhase(mission, settings) {
+    mission.status = 'RESEARCHING';
+    mission.phase = 'research';
+    this.store.addMessage(
+      mission,
+      'factory',
+      'Researching existing implementations before any code is written: GitHub, npm, PyPI, crates.io and the MCP registry.',
+    );
+    this.store.emit(mission.id, { type: 'phase', phase: 'research' });
+    await this.store.save(mission);
+
+    const result = await discover({
+      mission,
+      settings,
+      emit: (event) => this.store.emit(mission.id, event),
+    });
+
+    mission.research = {
+      status: 'done',
+      at: now(),
+      network: result.network,
+      queries: result.queries,
+      resources: result.resources,
+      findings: result.findings,
+      selected: result.selected,
+      errors: result.errors,
+      unavailableRegistries: [...new Set(result.errors.map((error) => error.registry))],
+    };
+
+    const reused = result.selected.map((item) => item.name);
+    this.store.addMessage(
+      mission,
+      'factory',
+      `Research done. ${result.findings.length} candidate(s) found${result.network ? '' : ' (offline mode: curated catalogue only)'}. ` +
+        `${reused.length ? `Reusing: ${reused.join(', ')}.` : 'No ready-made component matched, so the blueprint starts from the runtime.'} ` +
+        (result.errors.length ? `${result.errors.length} registry call(s) were unavailable and are recorded in the report.` : ''),
+    );
+    await this.store.save(mission);
+  }
+
+  async buildPhase(mission, settings) {
+    mission.status = 'EXECUTING';
+    mission.phase = 'build';
+    this.store.addMessage(
+      mission,
+      'factory',
+      `Building now with up to ${settings.concurrency} agent(s) in parallel, each in its own git worktree and branch.`,
+    );
+    await this.store.save(mission);
+
+    const active = new Set();
+    for (;;) {
+      if (mission.cancelRequested) break;
+      while (active.size < settings.concurrency) {
+        const task = readyTasks(mission).sort((a, b) => (a.complexity || 1) - (b.complexity || 1) || a.id.localeCompare(b.id))[0];
+        if (!task) break;
+        task.status = 'QUEUED';
+        task.lease = { at: now(), worker: 'factory' };
+        await this.store.save(mission);
+        const promise = this.runTask(mission, task, settings).finally(() => active.delete(promise));
+        active.add(promise);
+        this.store.emit(mission.id, { type: 'task', task: summarizeTask(task) });
+      }
+      if (!active.size) break;
+      await Promise.race(active);
+      this.store.emit(mission.id, { type: 'progress', progress: progress(mission) });
+    }
+    await Promise.allSettled([...active]);
+
+    // Nothing runnable is left: anything not completed can never run.
+    for (const task of Object.values(mission.tasks)) {
+      if (['PLANNED', 'READY', 'RETRYING', 'QUEUED', 'RUNNING', 'VALIDATING'].includes(task.status)) {
+        task.status = 'BLOCKED';
+        task.lease = null;
+        task.note = task.note || 'No runnable path remained (its dependencies did not complete).';
+      }
+    }
+    taskSummaryMessage(this.store, mission);
+    await this.store.save(mission);
+  }
+
+  async runTask(mission, task, settings) {
+    try {
+      const workspace = await this.workspaces.createTaskWorkspace(mission, task);
+      task.workspace = workspace;
+      task.branch = workspace.branch;
+      task.status = 'RUNNING';
+      task.history = [...(task.history || []), { at: now(), event: 'started', attempt: (task.attempts || 0) + 1, mode: workspace.mode }];
+      await this.store.save(mission);
+      this.store.emit(mission.id, { type: 'task', task: summarizeTask(task) });
+
+      const result = await executeTask({
+        mission,
+        task,
+        settings,
+        provider: settings.provider,
+        workspaceDir: workspace.dir,
+      });
+
+      mission.stats.agentsUsed += 1;
+      if (result.usage) mission.stats.providerCalls += 1;
+      mission.agentRuns = [
+        ...(mission.agentRuns || []),
+        {
+          taskId: task.id,
+          agent: result.agent,
+          at: now(),
+          files: (result.files || []).length,
+          summary: result.summary,
+          usage: result.usage || null,
+        },
+      ];
+
+      const commit = await this.workspaces.commitTask({ task });
+      if (!commit.changed || !commit.changed.length) {
+        throw new Error(`The agent reported success but changed no files in ${task.id}.`);
+      }
+
+      task.evidence = {
+        agent: result.agent,
+        summary: result.summary,
+        files: result.files,
+        filesChanged: commit.changed.length,
+        commit: commit.commit,
+        mode: commit.mode,
+      };
+
+      task.status = 'VALIDATING';
+      await this.store.save(mission);
+
+      const verification = await verifyTask({ dir: workspace.dir, task });
+      task.evidence.commands = verification.commands.map((command) => ({
+        command: command.command,
+        exitCode: command.exitCode,
+        durationMs: command.durationMs,
+        timedOut: command.timedOut,
+        output: truncate(command.output, 4000),
+      }));
+      task.evidence.tests = verification.tests;
+      task.evidence.verified = verification.verified;
+      task.evidence.note = verification.note;
+
+      if (!verification.passed) {
+        throw new Error(`Validation failed for ${task.id}. ${verification.note}`);
+      }
+
+      const merge = await this.workspaces.mergeTask(mission, task);
+      mission.integrations = [
+        ...(mission.integrations || []),
+        {
+          taskId: task.id,
+          title: task.title,
+          branch: task.branch,
+          status: merge.status,
+          commit: merge.commit || null,
+          conflicts: merge.conflicts || [],
+          at: now(),
+        },
+      ];
+      if (merge.status !== 'merged') {
+        const conflicted = (merge.conflicts || []).join(', ') || 'unknown files';
+        throw new Error(`Integration conflict with the mission branch in: ${conflicted}.`);
+      }
+
+      task.status = 'COMPLETED';
+      task.lease = null;
+      task.note = verification.verified ? 'Verified by its own test suite and merged into the project.' : verification.note;
+      for (const subtask of task.subtasks || []) subtask.status = verification.verified ? 'verified' : 'checked';
+      task.history = [...task.history, { at: now(), event: 'completed', tests: verification.tests, commit: merge.commit }];
+      this.store.emit(mission.id, {
+        type: 'evidence',
+        taskId: task.id,
+        command: verification.commands[0]?.command || '',
+        exitCode: verification.commands[0]?.exitCode ?? null,
+        tests: verification.tests,
+        verified: verification.verified,
+      });
+    } catch (error) {
+      await this.failTask(mission, task, error, settings);
+    } finally {
+      if (task.status !== 'COMPLETED') task.lease = null;
+      await this.store.save(mission);
+      this.store.emit(mission.id, { type: 'task', task: summarizeTask(task) });
+    }
+  }
+
+  async failTask(mission, task, error, settings) {
+    const message = String(error.message || error);
+    task.history = [...(task.history || []), { at: now(), event: 'failed', error: truncate(message, 2000) }];
+    task.attempts = (task.attempts || 0) + 1;
+
+    const hardStop =
+      error instanceof AgentUnavailableError ||
+      error.code === 'AGENT_UNAVAILABLE' ||
+      error.retryable === false ||
+      !error.message;
+
+    if (!hardStop && task.attempts <= settings.maxRetries) {
+      task.status = 'RETRYING';
+      task.note = `Attempt ${task.attempts} failed: ${firstLine(message)} Retrying.`;
+      mission.stats.retries += 1;
+      this.store.addMessage(
+        mission,
+        'factory',
+        `“${task.title}” did not pass validation (attempt ${task.attempts} of ${settings.maxRetries + 1}). Re-running it with corrected instructions: ${firstLine(message)}`,
+      );
+      return;
+    }
+
+    task.status = 'FAILED';
+    task.lease = null;
+    task.note = truncate(message, 1200);
+    const blocked = propagateBlocked(mission, task.id, `Blocked: ${task.id} did not complete.`);
+    this.store.addMessage(
+      mission,
+      'factory',
+      `“${task.title}” failed and will not be retried: ${firstLine(message)}` +
+        (blocked.length ? ` ${blocked.length} dependent task(s) are now blocked.` : ''),
+    );
+  }
+
+  async integratePhase(mission, settings) {
+    mission.status = 'INTEGRATING';
+    mission.phase = 'integrate';
+    await this.store.save(mission);
+
+    for (let round = 0; round < 4; round += 1) {
+      const retrying = Object.values(mission.tasks).filter((task) => task.status === 'RETRYING');
+      if (retrying.length) {
+        await this.buildPhase(mission, settings);
+        continue;
+      }
+      if (!pendingMerges(mission).length) break;
+      await mergeCompletedTasks({
+        mission,
+        workspaces: this.workspaces,
+        emit: (event) => this.store.emit(mission.id, event),
+      });
+      await this.store.save(mission);
+    }
+
+    const summary = integrationSummary(mission);
+    this.store.addMessage(
+      mission,
+      'factory',
+      `Integration complete: ${summary.merged} task branch(es) merged into the mission branch` +
+        (summary.conflicts ? `, ${summary.conflicts} conflict(s) handled` : '') +
+        '.',
+    );
+    await this.store.save(mission);
+  }
+
+  async verifyPhase(mission, settings) {
+    mission.status = 'VERIFYING';
+    mission.phase = 'verify';
+    await this.store.save(mission);
+    this.store.addMessage(mission, 'factory', 'Running the project-level checks: full test suite, syntax, production boot, dependency and licence audit.');
+
+    const dir = (await this.workspaces.ensure(mission)).repo;
+    const result = await runChecks({
+      dir,
+      mission,
+      emit: (event) => this.store.emit(mission.id, event),
+    });
+    mission.checks = result.checks;
+    mission.verification = {
+      at: now(),
+      verified: result.verified,
+      tests: result.tests,
+      security: result.security,
+    };
+
+    const failing = result.checks.filter((check) => check.exitCode !== 0).map((check) => check.name);
+    this.store.addMessage(
+      mission,
+      'factory',
+      result.verified
+        ? `Verified: ${result.tests.passed} test(s) passed, no failures, the application boots and answers /api/health.`
+        : `Some checks did not pass: ${failing.join(', ') || 'unknown'}. The details are in the report.`,
+    );
+    await this.store.save(mission);
+    return result;
+  }
+
+  async reportPhase(mission, verification) {
+    const failedTasks = Object.values(mission.tasks).filter((task) => task.status === 'FAILED' || task.status === 'BLOCKED');
+    const complete = failedTasks.length === 0 && verification.verified;
+    mission.status = complete ? 'COMPLETED' : failedTasks.some((task) => task.status === 'BLOCKED') ? 'BLOCKED' : 'FAILED';
+    mission.error = complete
+      ? null
+      : failedTasks.length
+        ? `${failedTasks.length} task(s) did not complete.`
+        : 'The verification phase found failing checks.';
+    mission.phase = 'report';
+    await this.store.save(mission);
+
+    const stats = progress(mission);
+    const gitLog = await this.workspaces.log(mission);
+    const report = buildReport({ mission, verification, gitLog, stats });
+
+    mission.report = report;
+    mission.phase = 'done';
+    this.store.addMessage(
+      mission,
+      'factory',
+      mission.status === 'COMPLETED'
+        ? 'The mission is complete. The report lists every task, the tests that ran, the commits and the remaining limitations.'
+        : 'The mission finished with open items. The report records exactly what passed, what failed and why.',
+      { reportReady: true },
+    );
+    await this.store.save(mission);
+  }
+
+  finish(mission, status) {
+    mission.status = status;
+    mission.phase = status === 'CANCELLED' ? 'done' : mission.phase;
+    this.store.addMessage(mission, 'factory', 'Mission cancelled. Completed work is kept in its workspace.');
+    return this.store.save(mission);
+  }
+
+  async fail(mission, error) {
+    mission.status = 'FAILED';
+    mission.error = String(error?.message || error);
+    this.store.addMessage(mission, 'factory', `The mission stopped: ${firstLine(mission.error, 400)}`);
+    this.store.emit(mission.id, { type: 'error', message: mission.error });
+    await this.store.save(mission);
+  }
+}
+
+function taskSummaryMessage(store, mission) {
+  const stats = progress(mission);
+  store.addMessage(
+    mission,
+    'factory',
+    `Build phase finished: ${stats.completed} of ${stats.total} task(s) completed` +
+      (stats.failed ? `, ${stats.failed} failed or blocked` : '') +
+      '.',
+  );
+}

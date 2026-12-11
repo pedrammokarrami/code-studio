@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef1f8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#07080d" />
+    <title>Software Factory</title>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true">
+      <span class="orb orb-a"></span>
+      <span class="orb orb-b"></span>
+      <span class="orb orb-c"></span>
+    </div>
+
+    <div class="shell" id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"></span>
+          <div class="brand-text">
+            <span class="brand-name">Software Factory</span>
+            <span class="brand-sub" id="brand-sub">autonomous · find first, code last</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="glass-btn" type="button" id="btn-missions">Missions</button>
+          <button class="glass-btn" type="button" id="btn-settings">Settings</button>
+        </div>
+      </header>
+
+      <section class="mission-bar glass" id="mission-bar" hidden>
+        <button class="mission-main" type="button" id="btn-mission">
+          <span class="status-dot" id="status-dot"></span>
+          <span class="mission-text">
+            <span class="mission-title" id="mission-title">Mission</span>
+            <span class="mission-meta" id="mission-meta"></span>
+          </span>
+        </button>
+        <div class="mission-right">
+          <div class="ring" id="ring" title="Progress">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <circle class="ring-track" cx="20" cy="20" r="17"></circle>
+              <circle class="ring-value" id="ring-value" cx="20" cy="20" r="17"></circle>
+            </svg>
+            <span class="ring-label" id="ring-label">0%</span>
+          </div>
+          <button class="pill-btn" type="button" id="btn-report">Report</button>
+          <button class="pill-btn" type="button" id="btn-runner">Pause</button>
+        </div>
+      </section>
+
+      <main class="thread" id="thread" aria-live="polite">
+        <div class="empty-state">
+          <h1>What should I build?</h1>
+          <p>Describe the software. I plan it, research existing implementations, build it with parallel agents and hand you one tested project.</p>
+        </div>
+      </main>
+
+      <div class="composer-wrap">
+        <form class="composer glass" id="composer">
+          <textarea
+            id="input"
+            rows="1"
+            placeholder="Describe the software you want — one sentence is enough"
+            autocomplete="off"
+            autocapitalize="sentences"
+          ></textarea>
+          <button class="send" type="button" id="send" data-action="send-mission" aria-label="Send mission">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 12l15-7-5.4 15-3-6.2L4 12z" fill="currentColor" />
+            </svg>
+          </button>
+        </form>
+        <div class="hints" id="hints"></div>
+      </div>
+    </div>
+
+    <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+    <aside class="sheet" id="sheet" hidden aria-modal="true" role="dialog">
+      <header class="sheet-head">
+        <h2 id="sheet-title">Mission</h2>
+        <button class="glass-btn" type="button" id="sheet-close">Done</button>
+      </header>
+      <div class="sheet-body" id="sheet-body"></div>
+    </aside>
+
+    <div class="toast" id="toast" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
