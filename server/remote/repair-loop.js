@@ -58,14 +58,16 @@ async function measureCheck(server, check) {
     `curl -sk -o /dev/null -w '%{http_code}' --max-time 15 --resolve ${check.host || 'localhost'}:443:127.0.0.1 ${q(check.url)}`,
     { timeoutMs: 30000 },
   );
-  const code = Number(result.output.trim().split('\n').pop());
+  // A transport failure has no output at all: never assume it is a string.
+  const raw = String(result.output || '').trim().split('\n').pop();
+  const code = Number(raw);
   return {
     id: check.id,
-    ok: code === (check.expect || 200),
-    status: Number.isFinite(code) ? code : null,
+    ok: result.ok && code === (check.expect || 200),
+    status: Number.isFinite(code) && raw !== '' ? code : null,
     expected: check.expect || 200,
-    ok_transport: result.ok,
-    detail: result.ok ? `HTTP ${code}` : result.reason || result.output,
+    ok_transport: Boolean(result.ok),
+    detail: result.ok ? `HTTP ${raw || 'no status'}` : result.reason || String(result.output || 'no answer'),
   };
 }
 
