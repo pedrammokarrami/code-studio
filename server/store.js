@@ -46,7 +46,7 @@ const DEFAULT_SETTINGS = {
   githubToken: '',
   researchOffline: false,
   // Remote Linux server. The key is write-only, exactly like the provider key.
-  remote: { host: '', port: 22, user: '', key: '', keyPath: '' },
+  remote: { host: '', port: 22, user: '', key: '', keyPath: '', password: '' },
 };
 
 /**
@@ -124,6 +124,8 @@ export class Store {
     if (patch.provider && patch.provider.apiKey === '') next.provider.apiKey = current.provider.apiKey;
     if (!next.remote.key && current.remote.key) next.remote.key = current.remote.key;
     if (patch.remote && patch.remote.key === '') next.remote.key = current.remote.key;
+    if (!next.remote.password && current.remote.password) next.remote.password = current.remote.password;
+    if (patch.remote && patch.remote.password === '') next.remote.password = current.remote.password;
     await writeJsonAtomic(this.settingsFile, next);
     return next;
   }
@@ -147,6 +149,7 @@ export class Store {
         user: settings.remote?.user || '',
         keyPath: settings.remote?.keyPath || '',
         hasKey: Boolean(settings.remote?.key),
+        hasPassword: Boolean(settings.remote?.password),
       },
     };
   }

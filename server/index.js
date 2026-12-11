@@ -180,6 +180,7 @@ async function handleApi(req, res, url) {
           user: String(remote.user || '').trim(),
           keyPath: String(remote.keyPath || '').trim(),
           key: remote.key === undefined ? '' : String(remote.key),
+          password: remote.password === undefined ? '' : String(remote.password),
         };
       }
       const saved = await store.saveSettings(patch);

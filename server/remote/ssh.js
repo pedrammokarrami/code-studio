@@ -24,22 +24,34 @@ export function validateServer(server = {}) {
   if (!HOST_RE.test(String(server.host || ''))) problems.push('a host name or IP address is required');
   if (!USER_RE.test(String(server.user || ''))) problems.push('a user name is required');
   if (!Number.isInteger(port) || port < 1 || port > 65535) problems.push('the port must be a number between 1 and 65535');
-  if (!server.key && !server.keyPath) problems.push('a private key, or the path of an existing key on the server, is required');
+  if (!server.key && !server.keyPath && !server.password) {
+    problems.push('a private key, the path of an existing key, or a password is required');
+  }
   return { ok: problems.length === 0, problems, port };
 }
 
 export function sshArgs(server, { keyFile = null } = {}) {
   const port = Number(server.port || 22);
   const args = [
-    '-o', 'BatchMode=yes',
     '-o', 'StrictHostKeyChecking=accept-new',
-    '-o', 'ConnectTimeout=10',
+    '-o', 'ConnectTimeout=12',
     '-o', 'ServerAliveInterval=15',
     '-o', 'ServerAliveCountMax=3',
     '-p', String(port),
   ];
-  if (keyFile) args.push('-i', keyFile);
-  else if (server.keyPath) args.push('-i', String(server.keyPath));
+  if (server.password && !server.key && !server.keyPath) {
+    // Password login: no batch mode, and never a public key prompt.
+    args.push(
+      '-o', 'BatchMode=no',
+      '-o', 'PubkeyAuthentication=no',
+      '-o', 'PreferredAuthentications=password,keyboard-interactive',
+      '-o', 'NumberOfPasswordPrompts=1',
+    );
+  } else {
+    args.push('-o', 'BatchMode=yes');
+    if (keyFile) args.push('-i', keyFile);
+    else if (server.keyPath) args.push('-i', String(server.keyPath));
+  }
   return args;
 }
 
@@ -71,13 +83,31 @@ export async function runRemote(server, command, { timeoutMs = 120000 } = {}) {
       reason: 'The ssh client is not installed in this environment, so no connection was attempted.',
     };
   }
+
+  const passwordMode = Boolean(server.password) && !server.key && !server.keyPath;
+  if (passwordMode && !(await which('sshpass'))) {
+    return {
+      ok: false,
+      kind: 'blocked',
+      reason: 'Password login needs sshpass, which is not installed in this environment.',
+    };
+  }
+
   return withKey(server, async (keyFile) => {
-    const result = await runCommand('ssh', [...sshArgs(server, { keyFile }), target(server), command], { timeoutMs });
+    const auth = passwordMode ? 'password' : 'key';
+    const result = passwordMode
+      ? await runCommand('sshpass', ['-e', 'ssh', ...sshArgs(server), target(server), command], {
+          timeoutMs,
+          // The password travels in the environment, never in argv or a log.
+          env: { SSHPASS: String(server.password) },
+        })
+      : await runCommand('ssh', [...sshArgs(server, { keyFile }), target(server), command], { timeoutMs });
     return {
       ok: result.exitCode === 0,
       kind: result.exitCode === 0 ? 'connected' : 'failed',
-      // The command line is recorded without the key path, which is a credential.
-      command: `ssh ${target(server)} '${truncate(command, 120)}'`,
+      auth,
+      // The command line is recorded without the key path or the password.
+      command: `ssh -p ${Number(server.port || 22)} ${target(server)} '${truncate(command, 120)}'`,
       exitCode: result.exitCode,
       durationMs: result.durationMs,
       timedOut: result.timedOut,

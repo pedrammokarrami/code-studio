@@ -26,6 +26,21 @@ test('the ssh client is used in batch mode and accepts a new host key', () => {
   assert.deepEqual(args.slice(-2), ['-i', '/k']);
 });
 
+test('a password is enough, and it is never passed on the command line', () => {
+  const server = { host: '193.239.84.138', user: 'root', port: 6579, password: 'secret-value' };
+  assert.equal(validateServer(server).ok, true);
+
+  const args = sshArgs(server);
+  assert.ok(args.includes('BatchMode=no'));
+  assert.ok(args.includes('PubkeyAuthentication=no'));
+  assert.ok(!args.includes('BatchMode=yes'));
+  assert.equal(args[args.indexOf('-p') + 1], '6579');
+  assert.equal(JSON.stringify(args).includes('secret-value'), false);
+
+  const keyArgs = sshArgs({ host: 'h', user: 'u', port: 22, keyPath: '/k' });
+  assert.ok(keyArgs.includes('BatchMode=yes'));
+});
+
 test('the private key is write-only in the settings', async (t) => {
   const dataDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'factory-remote-'));
   t.after(() => fsp.rm(dataDir, { recursive: true, force: true }));

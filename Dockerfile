@@ -1,7 +1,8 @@
 FROM node:22-alpine
 
-# git is the integration substrate: every task works in its own git worktree.
-RUN apk add --no-cache git && git --version
+# git is the integration substrate; OpenSSH is the client of the remote server
+# control and sshpass feeds a password from the environment (never from argv).
+RUN apk add --no-cache git openssh-client sshpass && git --version && ssh -V
 
 WORKDIR /app
 

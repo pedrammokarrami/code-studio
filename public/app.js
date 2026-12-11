@@ -511,6 +511,11 @@ function settingsSheet() {
           <input id="remotePort" name="port" type="number" min="1" max="65535" value="${settings.remote?.port || 22}" />
         </div>
         <div class="field">
+          <label for="remotePassword">Password ${settings.remote?.hasPassword ? '(stored — leave empty to keep it)' : ''}</label>
+          <input id="remotePassword" name="password" type="password" autocomplete="new-password" placeholder="SSH password, stored on the server only" />
+          <small>Change it on the server after the first login. It is sent to sshpass through the environment, never in a command or a log.</small>
+        </div>
+        <div class="field">
           <label for="remoteKey">Private key ${settings.remote?.hasKey ? '(stored — leave empty to keep it)' : ''}</label>
           <textarea id="remoteKey" name="key" placeholder="Paste the private key. It is stored on the server and never shown again."></textarea>
           <small>The key only lives in this app's settings file, never in a log or in this page.</small>
@@ -773,6 +778,7 @@ document.addEventListener('submit', (event) => {
           host: data.get('host'),
           user: data.get('user'),
           port: Number(data.get('port')) || 22,
+          password: String(data.get('password') || ''),
           key: String(data.get('key') || ''),
         },
       },
