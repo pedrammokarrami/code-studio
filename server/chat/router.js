@@ -63,6 +63,10 @@ function step(name, ok, detail) {
 export async function handleIntent(intent, { remote, saveRemote, getSettings }) {
   if (intent.kind === 'help') return { reply: HELP, steps: [] };
   if (intent.kind === 'empty') return { reply: 'چی بگم انجام بدم؟', steps: [] };
+  if (intent.kind === 'unknown') {
+    // Not an action: say what it can do instead of asking for a connection.
+    return { reply: `این را نفهمیدم. ${HELP}`, steps: [] };
+  }
   if (intent.kind === 'secret-note') {
     return { reply: 'رمز فقط در تنظیمات همین سرور ذخیره می‌شود و در چت، لاگ یا فرمان نمی‌آید.', steps: [] };
   }
