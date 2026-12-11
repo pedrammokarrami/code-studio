@@ -9,6 +9,7 @@ import { progress } from './graph.js';
 import { Factory } from './scheduler.js';
 import { Store } from './store.js';
 import { runRemote, testConnection } from './remote/ssh.js';
+import { applyPatch, readRemoteFile } from './remote/repair.js';
 import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, which } from './util.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -202,6 +203,25 @@ async function handleApi(req, res, url) {
     if (command.length < 1 || command.length > 2000) return send(res, 400, { error: 'A command is required' });
     // Running a command on the server is an explicit, visible action of the user.
     const result = await runRemote(settings.remote || {}, command);
+    return send(res, result.kind === 'invalid' ? 400 : 200, result);
+  }
+
+  if (method === 'POST' && pathname === '/api/remote/read') {
+    const body = await readBody(req);
+    const settings = await store.getSettings();
+    const result = await readRemoteFile(settings.remote || {}, String(body.file || ''));
+    if (!result) return send(res, 404, { error: 'File not found on the server' });
+    return send(res, 200, result);
+  }
+
+  if (method === 'POST' && pathname === '/api/remote/patch') {
+    const body = await readBody(req);
+    const settings = await store.getSettings();
+    const result = await applyPatch(settings.remote || {}, {
+      file: body.file,
+      content: body.content,
+      check: body.check || 'none',
+    });
     return send(res, result.kind === 'invalid' ? 400 : 200, result);
   }
 
