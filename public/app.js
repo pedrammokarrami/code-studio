@@ -540,6 +540,29 @@ function settingsSheet() {
             </div>`
           : ''
       }
+      ${
+        state.remoteRun
+          ? `<div class="task-item" style="margin-top:12px">
+              <div class="task-head">
+                <span class="task-name">Server command</span>
+                ${taskBadge(state.remoteRun.running ? 'RUNNING' : state.remoteRun.ok ? 'COMPLETED' : 'FAILED')}
+              </div>
+              <div class="task-sub">${escapeHtml(state.remoteRun.command || '')}${
+                state.remoteRun.exitCode !== undefined && state.remoteRun.exitCode !== null ? ` · exit ${state.remoteRun.exitCode}` : ''
+              }</div>
+              ${state.remoteRun.reason ? `<div class="task-sub">${escapeHtml(state.remoteRun.reason)}</div>` : ''}
+              <details class="evidence" open><summary>Output</summary><pre>${escapeHtml(state.remoteRun.output || '')}</pre></details>
+            </div>`
+          : ''
+      }
+      <form id="remote-command-form" style="margin-top:14px">
+        <div class="field">
+          <label for="remoteCommand">Run a command on the server</label>
+          <input id="remoteCommand" name="command" placeholder="ls -la /var/www" autocomplete="off" spellcheck="false" />
+          <small>Nothing is installed or changed by this box; it only reads what you ask and shows the real output.</small>
+        </div>
+        <div class="row"><button class="primary-btn" type="submit">Run on server</button></div>
+      </form>
     </section>
     <section class="section">
       <h3>Runtime</h3>
@@ -766,6 +789,21 @@ document.addEventListener('submit', (event) => {
   if (form.id === 'composer') {
     event.preventDefault();
     send(nodes.input.value);
+    return;
+  }
+  if (form.id === 'remote-command-form') {
+    event.preventDefault();
+    const command = String(document.getElementById('remoteCommand')?.value || '').trim();
+    if (!command) return;
+    api('/api/remote/run', { method: 'POST', body: { command } })
+      .then((result) => {
+        state.remoteRun = result;
+        renderSheet();
+      })
+      .catch((error) => {
+        state.remoteRun = { ok: false, command, output: error.message };
+        renderSheet();
+      });
     return;
   }
   if (form.id === 'remote-form') {
