@@ -8,6 +8,7 @@ import { detectDrivers } from './agents/cli.js';
 import { progress } from './graph.js';
 import { Factory } from './scheduler.js';
 import { Store } from './store.js';
+import { startTelegram } from './telegram.js';
 import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
@@ -454,6 +455,13 @@ const server = http.createServer(async (req, res) => {
 server.listen(config.port, '0.0.0.0', async () => {
   console.log(`Autonomous software factory listening on http://0.0.0.0:${config.port}`);
   console.log(`Data directory: ${config.dataDir} · recovered ${recovered.length} in-flight task(s)`);
+  // Progress reports every 30 minutes; the token comes from the environment only.
+  startTelegram({
+    store,
+    chatId: process.env.TELEGRAM_CHAT_ID || '86871707',
+    intervalMs: 30 * 60 * 1000,
+    log: (line) => console.log(line),
+  });
   if (process.env.FACTORY_AUTO_RESUME !== '0') {
     for (const mission of store.list()) {
       if (mission.status === 'PAUSED' && !mission.cancelRequested) {
