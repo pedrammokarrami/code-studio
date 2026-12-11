@@ -10,6 +10,7 @@ import { Factory } from './scheduler.js';
 import { Store } from './store.js';
 import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile } from './remote/repair.js';
+import { runRepairLoop } from './remote/repair-loop.js';
 import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, which } from './util.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -220,6 +221,15 @@ async function handleApi(req, res, url) {
       file: body.file,
       content: body.content,
       check: body.check || 'none',
+    });
+    return send(res, result.kind === 'invalid' ? 400 : 200, result);
+  }
+
+  if (method === 'POST' && pathname === '/api/remote/loop') {
+    const body = await readBody(req);
+    const settings = await store.getSettings();
+    const result = await runRepairLoop(settings.remote || {}, body.spec || {}, {
+      maxCycles: Math.max(1, Math.min(6, Number(body.maxCycles) || 3)),
     });
     return send(res, result.kind === 'invalid' ? 400 : 200, result);
   }
