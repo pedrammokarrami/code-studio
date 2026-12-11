@@ -1,8 +1,7 @@
 FROM node:22-alpine
 
-# git is the integration substrate (one worktree per task); OpenSSH is the client
-# used by the remote server control, so both come from the image, not from code.
-RUN apk add --no-cache git openssh-client && git --version && ssh -V
+# git is the integration substrate: every task works in its own git worktree.
+RUN apk add --no-cache git && git --version
 
 WORKDIR /app
 

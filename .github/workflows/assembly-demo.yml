@@ -34,6 +34,19 @@ jobs:
       - name: Install Chromium for the browser check
         run: npx playwright install --with-deps chromium
 
+      - name: Boot the factory app and check /api/health
+        run: |
+          PORT=8099 node server/index.js > factory-boot.log 2>&1 &
+          for i in $(seq 1 25); do
+            if curl -fsS http://127.0.0.1:8099/api/health > factory-health.json; then break; fi
+            sleep 1
+          done
+          echo "--- factory boot log"
+          cat factory-boot.log
+          echo "--- health response"
+          cat factory-health.json 2>/dev/null || true
+          test -s factory-health.json
+
       - name: Unit tests for the assembly and remote modules
         run: node --test tests/assembly.test.js tests/remote.test.js
 
