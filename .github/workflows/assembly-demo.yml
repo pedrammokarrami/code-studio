@@ -48,7 +48,15 @@ jobs:
           test -s factory-health.json
 
       - name: Unit tests for the assembly and remote modules
-        run: node --test tests/assembly.test.js tests/remote.test.js tests/repair.test.js tests/loop.test.js
+        run: |
+          set +e
+          node --test tests/assembly.test.js tests/remote.test.js tests/repair.test.js tests/loop.test.js > unit-tests.log 2>&1
+          status=$?
+          echo "--- failing tests"
+          grep -A 12 '^not ok' unit-tests.log || echo "no failing test lines"
+          echo "--- summary"
+          grep -E '^# (tests|pass|fail)' unit-tests.log || true
+          exit $status
 
       - name: Assemble the pinned candidate and verify it in a browser
         env:
