@@ -92,7 +92,10 @@ async function api(path, options = {}) {
   } catch {
     payload = null;
   }
-  if (!response.ok) throw new Error((payload && payload.error) || `Request failed (${response.status})`);
+  // Surface the server's own reason, not just the status code.
+  if (!response.ok) {
+    throw new Error((payload && (payload.error || payload.reason)) || `Request failed (${response.status})`);
+  }
   return payload || {};
 }
 
