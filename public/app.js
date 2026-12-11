@@ -826,6 +826,12 @@ document.addEventListener('submit', (event) => {
       },
     })
       .then(() => {
+        rememberRemote({
+          host: field('remoteHost').trim(),
+          user: field('remoteUser').trim(),
+          port: Number(field('remotePort')) || 22,
+          password: field('remotePassword'),
+        });
         toast('Remote server saved');
         return loadSettings();
       })
@@ -966,10 +972,46 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && state.sheet) closeSheet();
 });
 
+/* ---------- remote server memory ----------
+ * A new deployment starts with an empty data directory, so the saved SSH target
+ * would be lost on every publish. The browser keeps the last target and puts it
+ * back the first time the app sees an empty one. The password stays on this
+ * device and on the server, and is never put into the page.
+ */
+const REMOTE_KEY = 'codeStudio.remote';
+
+function rememberRemote(values) {
+  try {
+    if (!values.host) return;
+    localStorage.setItem(REMOTE_KEY, JSON.stringify(values));
+  } catch {
+    /* private mode: keep it in memory only */
+  }
+}
+
+function rememberedRemote() {
+  try {
+    return JSON.parse(localStorage.getItem(REMOTE_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+async function restoreRemote() {
+  const saved = rememberedRemote();
+  if (!saved || !saved.host || !saved.user) return false;
+  const current = await api('/api/settings');
+  if (current.settings?.remote?.host) return false;
+  await api('/api/settings', { method: 'PUT', body: { remote: saved } });
+  toast('Remote server restored');
+  return true;
+}
+
 /* ---------- boot ---------- */
 
 (async () => {
   try {
+    await restoreRemote().catch(() => {});
     const data = await api('/api/missions');
     state.missions = data.missions;
     if (data.missions.length) {
