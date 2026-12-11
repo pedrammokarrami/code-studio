@@ -109,7 +109,10 @@ try {
     const { context, page, entry } = await openPage('cart-flow');
     await page.goto(new URL('/product/1', baseUrl).toString(), { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await page.waitForSelector('.product__name', { timeout: 60_000 });
+    // The page is a hydrated Next app: let React attach its handlers first.
+    await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
     await page.getByRole('button', { name: 'Add to cart' }).click();
+    await page.waitForTimeout(1000);
     await page.goto(new URL('/cart', baseUrl).toString(), { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await page.waitForSelector('.cart', { timeout: 60_000 });
     await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});

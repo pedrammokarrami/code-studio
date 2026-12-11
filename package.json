@@ -1,6 +1,6 @@
 {
   "name": "autonomous-software-factory",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Autonomous software factory: chat a large software task, the factory plans, researches, builds in parallel, integrates, tests and reports.",
