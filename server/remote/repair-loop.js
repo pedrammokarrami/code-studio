@@ -39,6 +39,9 @@ export function validateLoopSpec(spec = {}) {
     if (!String(check.url || '').startsWith('http')) problems.push(`check ${check.id}: an http url is required`);
     for (const fix of check.fixes || []) {
       if (!FIX_KINDS.includes(fix.kind)) problems.push(`check ${check.id}: unknown fix kind ${fix.kind}`);
+      // Without this the loop cannot tell which check a fix is meant to repair, and
+      // would silently find nothing to do. It is a required field, not an option.
+      if (!Array.isArray(fix.addresses) || !fix.addresses.length) problems.push(`check ${check.id}: fix ${fix.id} needs addresses`);
       if (fix.kind === 'append' && (!fix.file || typeof fix.text !== 'string')) problems.push(`check ${check.id}: append needs file and text`);
       if (fix.kind === 'proxy' && (!fix.match || !fix.upstream)) problems.push(`check ${check.id}: proxy needs match and upstream`);
       if (fix.kind === 'restart' && !fix.unit) problems.push(`check ${check.id}: restart needs unit`);
