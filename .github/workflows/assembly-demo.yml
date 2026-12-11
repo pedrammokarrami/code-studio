@@ -34,8 +34,8 @@ jobs:
       - name: Install Chromium for the browser check
         run: npx playwright install --with-deps chromium
 
-      - name: Unit tests for the assembly module
-        run: node --test tests/assembly.test.js
+      - name: Unit tests for the assembly and remote modules
+        run: node --test tests/assembly.test.js tests/remote.test.js
 
       - name: Assemble the pinned candidate and verify it in a browser
         env:

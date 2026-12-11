@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import fsp from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { sshArgs, validateServer } from '../server/remote/ssh.js';
+import { Store } from '../server/store.js';
+
+test('a server needs a host, a user, a valid port and a key', () => {
+  const missing = validateServer({});
+  assert.equal(missing.ok, false);
+  assert.ok(missing.problems.some((problem) => /host/.test(problem)));
+  assert.ok(missing.problems.some((problem) => /user/.test(problem)));
+  assert.ok(missing.problems.some((problem) => /key/.test(problem)));
+
+  assert.equal(validateServer({ host: '10.0.0.5', user: 'root', port: 99999, key: 'k' }).ok, false);
+  assert.equal(validateServer({ host: '10.0.0.5', user: 'root', port: 22, key: 'k' }).ok, true);
+  assert.equal(validateServer({ host: 'server.example.com', user: 'deploy', keyPath: '/home/me/.ssh/id_ed25519' }).ok, true);
+});
+
+test('the ssh client is used in batch mode and accepts a new host key', () => {
+  const args = sshArgs({ host: 'h', user: 'u', port: 2222, keyPath: '/k' });
+  assert.ok(args.includes('BatchMode=yes'));
+  assert.ok(args.includes('StrictHostKeyChecking=accept-new'));
+  assert.equal(args[args.indexOf('-p') + 1], '2222');
+  assert.deepEqual(args.slice(-2), ['-i', '/k']);
+});
+
+test('the private key is write-only in the settings', async (t) => {
+  const dataDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'factory-remote-'));
+  t.after(() => fsp.rm(dataDir, { recursive: true, force: true }));
+  const store = new Store({ dataDir });
+  await store.init();
+
+  await store.saveSettings({ remote: { host: '10.0.0.5', user: 'root', port: 22, key: 'PRIVATE-KEY-VALUE' } });
+  const settings = await store.getSettings();
+  const publicView = store.publicSettings(settings);
+  assert.equal(settings.remote.key, 'PRIVATE-KEY-VALUE');
+  assert.equal(publicView.remote.hasKey, true);
+  assert.equal(JSON.stringify(publicView).includes('PRIVATE-KEY-VALUE'), false);
+
+  // An empty key on save keeps the stored key; an empty host clears the host.
+  const kept = await store.saveSettings({ remote: { host: '10.0.0.6', user: 'root', port: 22, key: '' } });
+  assert.equal(kept.remote.key, 'PRIVATE-KEY-VALUE');
+  assert.equal(kept.remote.host, '10.0.0.6');
+});
