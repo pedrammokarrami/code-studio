@@ -11,6 +11,7 @@ import { Store } from './store.js';
 import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
+import { handleIntent, parseIntent } from './chat/router.js';
 import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, which } from './util.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -223,6 +224,18 @@ async function handleApi(req, res, url) {
       check: body.check || 'none',
     });
     return send(res, result.kind === 'invalid' ? 400 : 200, result);
+  }
+
+  if (method === 'POST' && pathname === '/api/chat') {
+    const body = await readBody(req);
+    const intent = parseIntent(String(body.text || ''));
+    const settings = await store.getSettings();
+    const answer = await handleIntent(intent, {
+      remote: settings.remote || {},
+      getSettings: () => store.getSettings(),
+      saveRemote: (remote) => store.saveSettings({ remote }),
+    });
+    return send(res, 200, { intent: intent.kind, reply: answer.reply, steps: answer.steps || [] });
   }
 
   if (method === 'POST' && pathname === '/api/remote/loop') {
