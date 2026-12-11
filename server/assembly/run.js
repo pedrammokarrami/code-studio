@@ -46,7 +46,7 @@ function signalGroup(child, signal) {
  * Start the project's own `start` script on `port`, wait for it to answer,
  * check each path, then stop it. `paths` items: { path, expect? (RegExp) }.
  */
-export async function startAndProbe({ dir, manager, port, paths, startTimeoutMs = 180_000 }) {
+export async function startAndProbe({ dir, manager, port, paths, startTimeoutMs = 180_000, afterReady = null }) {
   const args = manager === 'yarn' ? ['start', '-p', String(port)] : ['run', 'start', '--', '-p', String(port)];
   const child = spawn(manager, args, {
     cwd: dir,
@@ -88,6 +88,16 @@ export async function startAndProbe({ dir, manager, port, paths, startTimeoutMs 
   const checks = [];
   if (ready) for (const item of paths) checks.push(await checkPath(base, item));
 
+  // The browser step runs while the application is still up, then the process is stopped.
+  let afterResult = null;
+  if (ready && afterReady) {
+    try {
+      afterResult = await afterReady(base);
+    } catch (error) {
+      afterResult = { ok: false, error: error.message };
+    }
+  }
+
   // Stop the whole process group: graceful first, then forced. The result records
   // whether the process really exited, so "cleaned up" is evidence, not an assumption.
   let stopMethod = 'already-exited';
@@ -102,5 +112,5 @@ export async function startAndProbe({ dir, manager, port, paths, startTimeoutMs 
   }
   const stopped = exit !== null;
 
-  return { ready, exit, stopped, stopMethod, checks, output: truncate(output, 20_000) };
+  return { ready, exit, stopped, stopMethod, checks, afterResult, output: truncate(output, 20_000) };
 }

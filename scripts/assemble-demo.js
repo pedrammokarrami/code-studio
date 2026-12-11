@@ -4,9 +4,11 @@ import { CANDIDATE, assemble } from '../server/assembly/index.js';
 
 /**
  * Runs the assembly of the pinned candidate and writes the evidence:
- *   <EVIDENCE_DIR>/evidence.json   stages, provenance, profile, preview
- *   <EVIDENCE_DIR>/commands/*.log  the exact command, exit code and output
- *   <EVIDENCE_DIR>/preview.log     the application's own output while it ran
+ *   <EVIDENCE_DIR>/evidence.json      stages, provenance, profile, preview
+ *   <EVIDENCE_DIR>/commands/*.log      the exact command, exit code and output
+ *   <EVIDENCE_DIR>/preview.log         the application's own output while it ran
+ *   <EVIDENCE_DIR>/browser-report.json browser checks, console and network
+ *   <EVIDENCE_DIR>/screenshots/        one screenshot per checked page
  * Exit code 0 only when every stage is PASS.
  */
 
@@ -17,7 +19,7 @@ const port = Number(process.env.ASSEMBLY_PORT || 3100);
 
 let evidence;
 try {
-  evidence = await assemble({ ...CANDIDATE, workspace, port, log: (line) => console.log(line) });
+  evidence = await assemble({ ...CANDIDATE, workspace, port, evidenceDir, log: (line) => console.log(line) });
 } catch (error) {
   // An unexpected exception is still a failure with evidence, never a silent pass.
   evidence = {

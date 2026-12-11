@@ -11,6 +11,8 @@ import { runCommand } from '../util.js';
 
 export const TOOL_ENV = { CI: '1', NEXT_TELEMETRY_DISABLED: '1', npm_config_fund: 'false' };
 
+// The exact argv is part of the plan, so the evidence records the flags that ran.
+// yarn install without --frozen-lockfile may rewrite yarn.lock, so it is never used.
 export function installPlan(profile) {
   if (!profile.lockfile) {
     return { ok: false, reason: 'No lockfile (package-lock.json or yarn.lock). Refusing to resolve dependencies without one.' };

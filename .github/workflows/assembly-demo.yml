@@ -15,7 +15,7 @@ permissions:
 jobs:
   assemble:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,10 +26,18 @@ jobs:
         with:
           node-version: 22
 
+      # The factory itself ships no runtime dependencies, so there is no lockfile to
+      # `npm ci` from. Playwright is installed at the exact pinned version.
+      - name: Install the browser tooling (pinned)
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.0
+
+      - name: Install Chromium for the browser check
+        run: npx playwright install --with-deps chromium
+
       - name: Unit tests for the assembly module
         run: node --test tests/assembly.test.js
 
-      - name: Assemble the pinned candidate
+      - name: Assemble the pinned candidate and verify it in a browser
         env:
           EVIDENCE_DIR: evidence
         run: node scripts/assemble-demo.js
