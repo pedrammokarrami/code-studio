@@ -210,8 +210,7 @@ async function handleApi(req, res, url) {
     const body = await readBody(req);
     const settings = await store.getSettings();
     const result = await readRemoteFile(settings.remote || {}, String(body.file || ''));
-    if (!result) return send(res, 404, { error: 'File not found on the server' });
-    return send(res, 200, result);
+    return send(res, result.kind === 'invalid' ? 400 : result.ok ? 200 : 404, result);
   }
 
   if (method === 'POST' && pathname === '/api/remote/patch') {

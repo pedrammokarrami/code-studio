@@ -46,6 +46,18 @@ async function sh(server, command, timeoutMs = 60000) {
   return runRemote(server, command, { timeoutMs });
 }
 
+/** A transport failure is not a missing file: report it as it is. */
+function transportFailure(result, file) {
+  if (result.ok) return null;
+  return {
+    ok: false,
+    kind: result.kind || 'failed',
+    file,
+    reason: result.reason || result.output?.trim() || `the server answered with exit ${result.exitCode}`,
+    output: result.output || '',
+  };
+}
+
 export async function applyPatch(server, patch, { backupRoot = '/root/code-studio-backups' } = {}) {
   const valid = validatePatch(patch);
   if (!valid.ok) return { ok: false, kind: 'invalid', reason: valid.problems.join('; ') };
@@ -55,15 +67,16 @@ export async function applyPatch(server, patch, { backupRoot = '/root/code-studi
 
   // 1. The file must exist; only existing files are repaired.
   const exists = await sh(server, `test -f ${q(file)} && wc -c < ${q(file)} || echo MISSING`);
-  if (exists.exitCode !== 0 || /MISSING/.test(exists.output)) {
+  const existsFailure = transportFailure(exists, file);
+  if (existsFailure) return existsFailure;
+  if (/MISSING/.test(exists.output)) {
     return { ok: false, kind: 'missing', reason: `${file} does not exist on the server` };
   }
 
   // 2. Backup with a timestamp, inside a directory only the operator can read.
   const backup = await sh(server, `mkdir -p ${q(backupRoot)} && cp -a ${q(file)} ${q(backupRoot)}/$(basename ${q(file)}).$(date +%Y%m%d-%H%M%S) && ls -t ${q(backupRoot)} | head -1`);
-  if (backup.exitCode !== 0) {
-    return { ok: false, kind: 'backup-failed', reason: backup.output.trim(), command: backup.command };
-  }
+  const backupFailure = transportFailure(backup, file);
+  if (backupFailure) return backupFailure;
   const backupName = backup.output.trim().split('\n').pop();
 
   // 3. Write the new contents through base64: nothing is interpolated by a shell.
@@ -104,6 +117,8 @@ async function restore(server, file, backupRoot, backupName, failure) {
 /** Read a file from the server so a repair can be based on its real contents. */
 export async function readRemoteFile(server, file) {
   const result = await sh(server, `test -f ${q(file)} && cat ${q(file)} || echo MISSING`);
-  if (/^MISSING$/m.test(result.output)) return null;
-  return { file, contents: result.output };
+  const failure = transportFailure(result, file);
+  if (failure) return failure;
+  if (/^MISSING$/m.test(result.output)) return { ok: false, kind: 'missing', file, reason: `${file} does not exist on the server` };
+  return { ok: true, kind: 'read', file, contents: result.output };
 }
