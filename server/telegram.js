@@ -122,7 +122,7 @@ export function startTelegram({ store, chatId, intervalMs = 5 * 60 * 1000, log =
         if (!text) continue;
         if (text.startsWith('/status') || text === 'وضعیت' || text === 'گزارش') {
           await send(factoryReport(store, 5, await siteStatus()));
-        if (text.startsWith('/start') || text.startsWith('/help')) {
+        } else if (text.startsWith('/start') || text.startsWith('/help')) {
           await send('Aigameria factory bot\nEvery message you send becomes a mission.\n/status — the current report\nA report is also sent every few minutes.');
         } else if (onMessage) {
           // Any other message is the mission itself: no commands to learn.
