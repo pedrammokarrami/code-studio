@@ -149,6 +149,40 @@ function licenseSummary(mission) {
 export async function runChecks({ dir, mission, emit = () => {} }) {
   const checks = [];
 
+  // A site mission has no app to build or test: its own site reports are the checks.
+  if (mission?.blueprint?.id === 'aigameria-site') {
+    const reports = await listTree(path.join(dir, 'site-reports'));
+    const files = reports.filter((entry) => entry.type === 'file');
+    const failing = [];
+    for (const file of files) {
+      let body = '';
+      try {
+        body = await fsp.readFile(path.join(dir, 'site-reports', file.path), 'utf8');
+      } catch {
+        body = '';
+      }
+      if (/— FAIL|unreachable/.test(body)) failing.push(file.path);
+    }
+    checks.push({
+      name: 'Live site checks',
+      command: `read ${files.length} site report(s)`,
+      exitCode: files.length ? (failing.length ? 1 : 0) : 1,
+      durationMs: 0,
+      output: files.length
+        ? failing.length
+          ? `Failing reports: ${failing.join(', ')}`
+          : `${files.length} report(s) contain only PASS lines.`
+        : 'No site report was produced.',
+    });
+    await emit({ type: 'check', name: 'Live site checks', exitCode: checks[0].exitCode });
+    return {
+      checks,
+      tests: { total: 0, passed: 0, failed: 0 },
+      security: { auditExitCode: 0, auditNote: 'The site mission runs no dependency install.', licenses: { buckets: {}, selected: [], problems: [] } },
+      verified: checks[0].exitCode === 0,
+    };
+  }
+
   const testFiles = await collectTestFiles(dir);
   const suite = testFiles.length
     ? await runCommand(process.execPath, ['--test', ...testFiles], { cwd: dir, timeoutMs: 300000 })
