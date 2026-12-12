@@ -33,6 +33,8 @@ export function createLearning({ dataDir }) {
   async function learnFrom(mission) {
     if (!mission || mission.status !== 'COMPLETED') return [];
     const kind = mission.blueprint?.id || 'general';
+    const already = await list(kind);
+    const kept = [...already];
     const worked = Object.values(mission.tasks || {}).filter(
       (task) => task.status === 'COMPLETED' && task.remoteSpec,
     );
@@ -44,7 +46,8 @@ export function createLearning({ dataDir }) {
         ...(spec.commands || []).map((command) => command.id),
         ...(spec.patches || []).map((patch) => patch.file),
       ].join('|');
-      await add(kind, {
+      if (!task.title || !signature || kept.some((item) => item.signature === signature)) continue;
+      kept.push({
         signature,
         title: task.title,
         objective: task.objective || task.title,
@@ -53,9 +56,14 @@ export function createLearning({ dataDir }) {
         patches: spec.patches || [],
         mission: mission.id,
         commit: task.evidence?.commit || null,
+        learnedAt: now(),
       });
     }
-    return list(kind);
+    if (kept.length === already.length) return kept;
+    const stored = kept.slice(-40);
+    await ensureDir(path.dirname(lessonsFile(kind)));
+    await writeJsonAtomic(lessonsFile(kind), { lessons: stored });
+    return stored;
   }
 
   return { list, add, learnFrom, lessonsFile };
