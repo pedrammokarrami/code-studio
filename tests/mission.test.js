@@ -75,3 +75,35 @@ test('a mission is planned, built, integrated, verified and reported', async (t)
   const ui = await fsp.readFile(path.join(repo, 'public', 'index.html'), 'utf8');
   assert.match(ui, /id="app"/);
 });
+
+
+test('two tasks of one mission never merge at the same moment', async () => {
+  const factory = new Factory({ store: {}, config: loadConfig({ FACTORY_CONCURRENCY: '3' }) });
+  const order = [];
+  let running = 0;
+  let peak = 0;
+  factory.workspaces = {
+    async mergeTask(mission, task) {
+      running += 1;
+      peak = Math.max(peak, running);
+      order.push(`start ${task.id}`);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      order.push(`end ${task.id}`);
+      running -= 1;
+      return { status: 'merged', commit: task.id };
+    },
+  };
+
+  const mission = { id: 'msn_merge' };
+  const merged = await Promise.all([
+    factory.mergeTask(mission, { id: 'T-one' }),
+    factory.mergeTask(mission, { id: 'T-two' }),
+  ]);
+
+  assert.equal(peak, 1);
+  assert.deepEqual(order, ['start T-one', 'end T-one', 'start T-two', 'end T-two']);
+  assert.deepEqual(
+    merged.map((result) => result.status),
+    ['merged', 'merged'],
+  );
+});

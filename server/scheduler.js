@@ -61,6 +61,26 @@ export class Factory {
     this.config = config;
     this.workspaces = createWorkspaceManager({ store });
     this.runs = new Map();
+    // Two tasks merging into the mission branch at the same time would collide in
+    // one git index, so merges of a mission go through one queue.
+    this.merges = new Map();
+  }
+
+  /** Merge one task into the mission branch, one task at a time per mission. */
+  mergeTask(mission, task) {
+    const previous = this.merges.get(mission.id) || Promise.resolve();
+    const next = previous.then(
+      () => this.workspaces.mergeTask(mission, task),
+      () => this.workspaces.mergeTask(mission, task),
+    );
+    this.merges.set(
+      mission.id,
+      next.then(
+        () => undefined,
+        () => undefined,
+      ),
+    );
+    return next;
   }
 
   isRunning(missionId) {
@@ -340,7 +360,7 @@ export class Factory {
         throw new Error(`Validation failed for ${task.id}. ${verification.note}`);
       }
 
-      const merge = await this.workspaces.mergeTask(mission, task);
+      const merge = await this.mergeTask(mission, task);
       mission.integrations = [
         ...(mission.integrations || []),
         {
