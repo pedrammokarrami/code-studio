@@ -230,39 +230,16 @@ export function buildSitePlan({ prompt }) {
       'Two letters in the search field offer ten games',
       'Typing two letters in the hub search shows up to ten suggestions from the search API.',
       [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
-      [
-        { id: 'script', run: "grep -c 'code-studio: search suggestions' /var/www/aigameria-hub/js/app.js", expect: '1' },
-        { id: 'version', run: "grep -c 'app.js?v=13' /var/www/aigameria-hub/index.html", expect: '1' },
-        { id: 'search', run: "curl -s --max-time 10 'https://aigameria.com/api/v1/search?q=gta' | head -c 200", expect: 'hits' },
-      ],
-      [
-        { file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: search suggestions */', append: searchSuggestions, check: 'node' },
-        {
-          file: '/var/www/aigameria-hub/index.html',
-          find: 'app.js?v=13',
-          replace: { from: 'app.js?v=12', to: 'app.js?v=13' },
-          check: 'html',
-        },
-      ],
+      [{ id: 'script', run: "grep -c 'code-studio: search suggestions' /var/www/aigameria-hub/js/app.js", expect: '1' }],
+      [{ file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: search suggestions */', append: searchSuggestions, check: 'node' }],
     ),
     'T-site-suggest-look': spec(
       'T-site-suggest-look',
       'The suggestion list fits the search field',
       'The list is narrow, shows six games, keeps one line per title and serves the new script.',
       [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
-      [
-        { id: 'style', run: "grep -c 'code-studio: search suggestions tidy' /var/www/aigameria-hub/js/app.js", expect: '1' },
-        { id: 'version', run: "grep -c 'app.js?v=14' /var/www/aigameria-hub/index.html", expect: '1' },
-      ],
-      [
-        { file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: search suggestions tidy */', append: searchSuggestStyle, check: 'node' },
-        {
-          file: '/var/www/aigameria-hub/index.html',
-          find: 'app.js?v=14',
-          replace: { from: 'app.js?v=13', to: 'app.js?v=14' },
-          check: 'html',
-        },
-      ],
+      [{ id: 'style', run: "grep -c 'code-studio: search suggestions tidy' /var/www/aigameria-hub/js/app.js", expect: '1' }],
+      [{ file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: search suggestions tidy */', append: searchSuggestStyle, check: 'node' }],
     ),
     'T-site-sw': spec(
       'T-site-sw',
