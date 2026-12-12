@@ -55,7 +55,7 @@ test('a server session needs a host, a user and one credential', () => {
   assert.equal(serverConfigured({ host: 'example.test', user: 'root', keyPath: '/root/.ssh/id_ed25519' }), true);
 });
 
-test('a site task whose server is not stored reports that its commands did not run', async (t) => {
+test('a site task fails loudly when its server session is missing', async (t) => {
   const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'factory-site-'));
   t.after(() => fsp.rm(dir, { recursive: true, force: true }));
   const realFetch = globalThis.fetch;
@@ -64,28 +64,29 @@ test('a site task whose server is not stored reports that its commands did not r
     globalThis.fetch = realFetch;
   });
 
-  const result = await executeTask({
-    mission: { prompt: 'سایتم' },
-    task: {
-      id: 'T-site-routes',
-      title: 'Read the live site from the server',
-      objective: 'The home page answers 200.',
-      generator: 'site',
-      remoteSpec: {
-        slug: 'aigameria',
-        commands: [{ id: 'home', run: 'curl -s -o /dev/null -w %{http_code} https://example.test/', expect: '200' }],
-        checks: [{ id: 'home', url: 'https://example.test/', expect: 200 }],
-      },
-    },
-    settings: { remote: {} },
-    provider: {},
-    workspaceDir: dir,
-  });
+  await assert.rejects(
+    () =>
+      executeTask({
+        mission: { prompt: 'سایتم' },
+        task: {
+          id: 'T-site-routes',
+          title: 'Read the live site from the server',
+          objective: 'The home page answers 200.',
+          generator: 'site',
+          remoteSpec: {
+            slug: 'aigameria',
+            commands: [{ id: 'home', run: 'curl -s -o /dev/null -w %{http_code} https://example.test/', expect: '200' }],
+            checks: [{ id: 'home', url: 'https://example.test/', expect: 200 }],
+          },
+        },
+        settings: { remote: {} },
+        provider: {},
+        workspaceDir: dir,
+      }),
+    /no server session is stored/,
+  );
 
-  assert.equal(result.agent, 'site-check');
-  assert.match(result.summary, /no server command ran/);
-  assert.equal(result.commands[0].exitCode, null);
-
+  // The measurement is still written down, so the report says what was not done.
   const report = await fsp.readFile(path.join(dir, 'site-reports', 'T-site-routes.md'), 'utf8');
   assert.match(report, /Commands on the server/);
   assert.match(report, /Not run: no server host/);

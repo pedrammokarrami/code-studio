@@ -118,9 +118,7 @@ export async function executeTask({ mission, task, settings, provider, workspace
       '',
       '## Commands on the server',
       '',
-      server.commands.length
-        ? ''
-        : '_This task declared no command for the server._',
+      ...(server.commands.length ? [] : ['_This task declared no command for the server._']),
       ...server.commands.map(
         (command) =>
           `- \`${command.id}\` exit ${command.exitCode === null ? 'not run' : command.exitCode} — \`${truncate(command.command, 160)}\` — ${
@@ -138,6 +136,14 @@ export async function executeTask({ mission, task, settings, provider, workspace
     ];
     // One report file per task: four tasks writing one file would conflict on merge.
     const files = await writeFiles(workspaceDir, { [`site-reports/${task.id}.md`]: `${lines.join('\n')}\n` });
+    // A task that declares commands has not done its job until they ran on the server.
+    if (server.commands.length && !server.configured) {
+      throw new AgentError(
+        `${task.id} declares ${server.commands.length} command(s) for the server, but no server session is stored: ` +
+          'put the host, the user and the password in Settings (or REMOTE_HOST, REMOTE_USER and REMOTE_PASSWORD) and resume the mission.',
+        { retryable: false },
+      );
+    }
     const failedCommands = server.commands.filter((command) => !command.ok && command.exitCode !== null);
     const failed = checks.filter((check) => !check.ok);
     if (!checks.length && !server.commands.length) throw new AgentError(`No check was declared for ${task.id}.`, { retryable: false });

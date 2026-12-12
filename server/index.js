@@ -6,7 +6,7 @@ import { PROVIDER_HELP, loadConfig } from './config.js';
 import { blueprints } from './blueprints/index.js';
 import { detectDrivers } from './agents/cli.js';
 import { progress } from './graph.js';
-import { Factory } from './scheduler.js';
+import { Factory, remoteSession } from './scheduler.js';
 import { Store } from './store.js';
 import { auditRepo, auditSummary } from './assembly/audit.js';
 import { startTelegram, taskLine } from './telegram.js';
@@ -268,6 +268,7 @@ async function handleApi(req, res, url) {
     const settings = await store.getSettings();
     const drivers = await detectDrivers();
     const missions = store.list();
+    const server = remoteSession(settings.remote, config.remote);
     return send(res, 200, {
       node: process.version,
       git: await which('git'),
@@ -277,6 +278,13 @@ async function handleApi(req, res, url) {
       maxRetries: settings.maxRetries,
       agentDriver: settings.agentDriver,
       provider: store.publicSettings(settings).provider,
+      // A site task runs on this server; the credential itself is never returned.
+      remote: {
+        host: server.host,
+        user: server.user,
+        configured: Boolean(server.host && server.user && (server.password || server.key || server.keyPath)),
+      },
+      telegram: { running: Boolean(telegram) },
       drivers,
       blueprints: blueprints.map((blueprint) => ({ id: blueprint.id, name: blueprint.name })),
       missions: missions.length,
