@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { capabilityFor, runBlueprintTask } from '../server/agents/builtin.js';
-import { executeTask, serverConfigured } from '../server/agents/index.js';
+import { executeTask, runServerPatches, serverConfigured } from '../server/agents/index.js';
 import { parseTestCounts } from '../server/util.js';
 
 test('a blueprint agent materialises exactly its own files', async (t) => {
@@ -91,4 +91,19 @@ test('a site task fails loudly when its server session is missing', async (t) =>
   assert.match(report, /Commands on the server/);
   assert.match(report, /Not run: no server host/);
   assert.match(report, /home` HTTP 200/);
+});
+
+
+test('a declared change is not applied without a server session', async () => {
+  const result = await runServerPatches(
+    {
+      id: 'T-site-live',
+      remoteSpec: { patches: [{ file: '/var/www/aigameria-hub/js/app.js', find: '/* marker */', append: '/* marker */' }] },
+    },
+    { remote: {} },
+  );
+  assert.equal(result.configured, false);
+  assert.equal(result.patches.length, 1);
+  assert.equal(result.patches[0].action, 'skipped');
+  assert.match(result.patches[0].note, /no server session/);
 });

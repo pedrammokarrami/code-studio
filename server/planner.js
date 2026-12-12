@@ -63,7 +63,27 @@ export function isSiteMission(prompt) {
 }
 
 export function buildSitePlan({ prompt }) {
-  const spec = (id, title, objective, checks, commands, deps = []) => ({
+  // One change the factory can make on the hub: show the arena feed in the panel.
+  const arenaSummary = [
+    '/* code-studio: arena summary */',
+    '(function () {',
+    '  function refresh() {',
+    "    fetch('/api/v1/arena/matches').then(function (r) { return r.json(); }).then(function (j) {",
+    '      var data = (j && j.data) || {};',
+    '      var matches = data.matches || [];',
+    "      var live = matches.filter(function (m) { return String(m.status || '').toLowerCase() === 'active'; }).length;",
+    "      var note = document.getElementById('panelNote');",
+    '      if (!note) return;',
+    "      var base = String(note.textContent || '').split(' · ')[0];",
+    "      note.textContent = live ? base + ' · ' + live + ' live now' : (matches.length ? base + ' · ' + matches.length + ' match' + (matches.length === 1 ? '' : 'es') : base);",
+    '    }).catch(function () {});',
+    '  }',
+    "  if (document.readyState !== 'loading') refresh();",
+    "  else window.addEventListener('load', function () { setTimeout(refresh, 1500); });",
+    '})();',
+  ].join('\n');
+
+  const spec = (id, title, objective, checks, commands, patches, deps = []) => ({
     id,
     level: 3,
     moduleId: 'site',
@@ -89,7 +109,7 @@ export function buildSitePlan({ prompt }) {
     note: '',
     lease: null,
     generator: 'site',
-    remoteSpec: { slug: 'aigameria', checks, commands },
+    remoteSpec: { slug: 'aigameria', checks, commands, patches },
   });
 
   const tasks = {
@@ -130,6 +150,25 @@ export function buildSitePlan({ prompt }) {
         { id: 'service', run: 'systemctl is-active aigameria-api', expect: 'active' },
       ],
     ),
+    'T-site-live': spec(
+      'T-site-live',
+      'The hub shows the live arena feed',
+      'The hub panel names how many matches the arena holds, and the page serves the new script.',
+      [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
+      [
+        { id: 'script', run: "grep -c 'code-studio: arena summary' /var/www/aigameria-hub/js/app.js", expect: '1' },
+        { id: 'version', run: "grep -c 'app.js?v=12' /var/www/aigameria-hub/index.html", expect: '1' },
+      ],
+      [
+        { file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: arena summary */', append: arenaSummary, check: 'node' },
+        {
+          file: '/var/www/aigameria-hub/index.html',
+          find: 'app.js?v=12',
+          replace: { from: 'app.js?v=11', to: 'app.js?v=12' },
+          check: 'html',
+        },
+      ],
+    ),
     'T-site-service': spec(
       'T-site-service',
       'nginx and the arena page are healthy',
@@ -148,7 +187,7 @@ export function buildSitePlan({ prompt }) {
     blueprint: {
       id: 'aigameria-site',
       name: 'Aigameria site completion',
-      summary: 'One task per job on the server: its commands run over ssh, its live route is measured over https, and every task is reported to Telegram. No model provider needed.',
+      summary: 'One task per job on the server: it changes the site over ssh, verifies the change with a command and the live route, and every task is reported to Telegram. No model provider needed.',
       stack: { runtime: 'Node.js over SSH', dependencies: [], database: 'the site backend', tests: 'curl and systemctl on the server', ui: 'the existing Aigameria site' },
       reuse: [
         { name: 'OpenSSH client', url: 'https://www.openssh.com', license: 'BSD', reason: 'The remote checks run over the same ssh client the app already uses.' },

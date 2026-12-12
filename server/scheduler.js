@@ -352,6 +352,14 @@ export class Factory {
         note: command.note || '',
         output: truncate(command.output || '', 600),
       }));
+      // Files a task changed on the server itself, with the backup it left behind.
+      task.evidence.serverPatches = (result.patches || []).map((patch) => ({
+        file: patch.file,
+        action: patch.action,
+        ok: Boolean(patch.ok),
+        note: patch.note || '',
+        backup: patch.backup || null,
+      }));
       task.evidence.tests = verification.tests;
       task.evidence.verified = verification.verified;
       task.evidence.note = verification.note;

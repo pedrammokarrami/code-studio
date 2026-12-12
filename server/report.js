@@ -111,6 +111,17 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     `${check.durationMs || 0}ms`,
   ]);
 
+  // A site task changes the server: these are the files it wrote there.
+  const patchRows = withEvidence.flatMap((task) =>
+    (task.evidence?.serverPatches || []).map((patch) => [
+      task.id,
+      patch.file,
+      patch.action,
+      patch.ok ? 'PASS' : 'FAIL',
+      patch.backup || '—',
+    ]),
+  );
+
   // A site task works on the server: these are the commands it ran there.
   const serverRows = withEvidence.flatMap((task) =>
     (task.evidence?.serverCommands || []).map((command) => [
@@ -179,6 +190,9 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     `Task-level tests: ${taskTests.tests} run, ${taskTests.passed} passed, ${taskTests.failed} failed.`,
     `Project-level suite: ${numbers.projectTests.total} run, ${numbers.projectTests.passed} passed, ${numbers.projectTests.failed} failed.`,
     '',
+    ...(patchRows.length
+      ? ['## Changes made on the server', '', table(['Task', 'File', 'Action', 'Result', 'Backup'], patchRows), '']
+      : []),
     ...(serverRows.length
       ? [
           '## Commands executed on the server',
@@ -243,6 +257,13 @@ export function buildReport({ mission, verification, gitLog, stats }) {
         expect: command.expect || '',
         ok: Boolean(command.ok),
         note: command.note || '',
+      })),
+      serverPatches: (task.evidence?.serverPatches || []).map((patch) => ({
+        file: patch.file,
+        action: patch.action,
+        ok: Boolean(patch.ok),
+        note: patch.note || '',
+        backup: patch.backup || null,
       })),
       note: task.note || '',
     })),

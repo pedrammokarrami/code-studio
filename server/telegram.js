@@ -72,10 +72,12 @@ export function taskLine(mission, task) {
   if (!['COMPLETED', 'FAILED', 'BLOCKED'].includes(status)) return null;
   const evidence = task.evidence || {};
   const server = (evidence.serverCommands || []).filter((command) => command.exitCode !== null);
+  const changed = (evidence.serverPatches || []).filter((patch) => patch.action === 'applied' || patch.action === 'already');
   const parts = [
     `${String(mission.title || mission.id).slice(0, 40)} — ${task.id} ${status}`,
     evidence.agent ? `agent ${evidence.agent}` : '',
     server.length ? `${server.filter((command) => command.ok).length}/${server.length} command(s) on the server` : '',
+    changed.length ? `${changed.length} file(s) changed on the server` : '',
     (evidence.filesChanged || 0) && !server.length ? `${evidence.filesChanged} file(s) changed` : '',
     String(task.note || '').replace(/\s+/g, ' ').slice(0, 160),
   ].filter(Boolean);

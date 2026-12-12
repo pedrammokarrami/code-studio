@@ -22,6 +22,15 @@ function siteMission() {
           verified: true,
           files: [{ path: 'site-reports/T-site-arena.md', lines: 15 }],
           commands: [],
+          serverPatches: [
+            {
+              file: '/var/www/aigameria-hub/js/app.js',
+              action: 'applied',
+              ok: true,
+              note: '',
+              backup: '/root/code-studio-backups/app.js.20261212-014500',
+            },
+          ],
           serverCommands: [
             {
               id: 'matches',
@@ -45,9 +54,12 @@ function siteMission() {
 
 test('the report lists every command a task ran on the server', () => {
   const report = buildReport({ mission: siteMission(), verification: null, gitLog: null, stats: null });
+  assert.match(report.markdown, /## Changes made on the server/);
+  assert.match(report.markdown, /\/var\/www\/aigameria-hub\/js\/app.js \| applied \| PASS/);
   assert.match(report.markdown, /## Commands executed on the server/);
   assert.match(report.markdown, /T-site-arena \| matches/);
   assert.match(report.markdown, /\| 0 \| PASS \|/);
+  assert.equal(report.tasks[0].serverPatches[0].action, 'applied');
   assert.equal(report.tasks[0].serverCommands[0].command, 'curl -s https://aigameria.com/api/v1/arena/matches');
 });
 

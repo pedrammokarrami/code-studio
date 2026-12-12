@@ -2,6 +2,7 @@ import { AgentError, runBlueprintTask } from './builtin.js';
 import { runCliAgent } from './cli.js';
 import { generateFiles, hasProvider } from './llm.js';
 import { runRemote } from '../remote/ssh.js';
+import { applyPatch, readRemoteFile } from '../remote/repair.js';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { ensureDir, safeJoin, truncate } from '../util.js';
@@ -100,6 +101,65 @@ export async function runServerCommands(task, settings) {
 }
 
 /**
+ * Apply one task's declared changes on the server itself: read the file, skip it
+ * when the change is already there, write the new contents through the repair
+ * tool (which keeps a timestamped backup and restores it when the check fails).
+ */
+export async function runServerPatches(task, settings) {
+  const remote = settings?.remote || {};
+  const configured = serverConfigured(remote);
+  const patches = [];
+  for (const declared of task.remoteSpec?.patches || []) {
+    const entry = {
+      file: String(declared.file || ''),
+      action: 'skipped',
+      ok: false,
+      note: '',
+      backup: null,
+    };
+    if (!configured) {
+      entry.note = 'Not applied: no server host, user and credential are stored in Settings.';
+      patches.push(entry);
+      continue;
+    }
+    const read = await readRemoteFile(remote, entry.file);
+    if (!read.ok) {
+      entry.note = `Could not read ${entry.file}: ${read.reason || read.kind}`;
+      patches.push(entry);
+      continue;
+    }
+    const current = String(read.contents || '');
+    if (declared.find && current.includes(String(declared.find))) {
+      entry.action = 'already';
+      entry.ok = true;
+      entry.note = 'The change is already on the server.';
+      patches.push(entry);
+      continue;
+    }
+    let next = '';
+    if (declared.replace) {
+      const from = String(declared.replace.from || '');
+      if (!current.includes(from)) {
+        entry.action = 'failed';
+        entry.note = `The text to replace was not found in ${entry.file}.`;
+        patches.push(entry);
+        continue;
+      }
+      next = current.replace(from, String(declared.replace.to || ''));
+    } else {
+      next = `${current.trimEnd()}\n\n${String(declared.append || '')}\n`;
+    }
+    const applied = await applyPatch(remote, { file: entry.file, content: next, check: declared.check || 'none' });
+    entry.action = applied.ok ? 'applied' : 'failed';
+    entry.ok = Boolean(applied.ok);
+    entry.backup = applied.backup || null;
+    entry.note = applied.ok ? '' : applied.reason || 'the verification failed and the file was restored';
+    patches.push(entry);
+  }
+  return { configured, host: remote.host || '', patches };
+}
+
+/**
  * Run one task with the best available agent:
  *   1. the CLI driver chosen in Settings (OpenHands, Goose, OpenCode, JCode, ACP),
  *   2. the provider-backed coding agent for architecturally generated tasks,
@@ -111,6 +171,7 @@ export async function executeTask({ mission, task, settings, provider, workspace
   // routes over https from this container. No model is needed for either.
   if (task.generator === 'site' && task.remoteSpec) {
     const server = await runServerCommands(task, settings);
+    const changes = await runServerPatches(task, settings);
     const checks = [];
     for (const check of task.remoteSpec.checks || []) {
       const started = Date.now();
@@ -129,6 +190,13 @@ export async function executeTask({ mission, task, settings, provider, workspace
       `# ${task.title}`,
       '',
       `Objective: ${task.objective}`,
+      '',
+      '## Changes on the server',
+      '',
+      ...(changes.patches.length ? [] : ['_This task changes no file on the server._']),
+      ...changes.patches.map(
+        (patch) => `- \`${patch.file}\` ${patch.action} — ${patch.ok ? 'PASS' : 'FAIL'}${patch.backup ? ` (backup ${patch.backup})` : ''}${patch.note ? ` (${patch.note})` : ''}`,
+      ),
       '',
       '## Commands on the server',
       '',
@@ -150,11 +218,19 @@ export async function executeTask({ mission, task, settings, provider, workspace
     ];
     // One report file per task: four tasks writing one file would conflict on merge.
     const files = await writeFiles(workspaceDir, { [`site-reports/${task.id}.md`]: `${lines.join('\n')}\n` });
-    // A task that declares commands has not done its job until they ran on the server.
-    if (server.commands.length && !server.configured) {
+    // A task that declares commands or changes has not done its job until they ran.
+    if ((server.commands.length || changes.patches.length) && !server.configured) {
       throw new AgentError(
-        `${task.id} declares ${server.commands.length} command(s) for the server, but no server session is stored: ` +
-          'put the host, the user and the password in Settings (or REMOTE_HOST, REMOTE_USER and REMOTE_PASSWORD) and resume the mission.',
+        `${task.id} declares work for the server (${server.commands.length} command(s), ${changes.patches.length} change(s)), ` +
+          'but no server session is stored: put the host, the user and the password in Settings ' +
+          '(or REMOTE_HOST, REMOTE_USER and REMOTE_PASSWORD) and resume the mission.',
+        { retryable: false },
+      );
+    }
+    const failedChanges = changes.patches.filter((patch) => !patch.ok);
+    if (failedChanges.length) {
+      throw new AgentError(
+        `The change on the server failed for ${task.id}: ${failedChanges.map((patch) => `${patch.file} (${patch.note || 'not applied'})`).join(', ')}`,
         { retryable: false },
       );
     }
@@ -171,11 +247,22 @@ export async function executeTask({ mission, task, settings, provider, workspace
       throw new AgentError(`Site check failed: ${failed.map((check) => `${check.id} ${check.status ?? 'unreachable'}`).join(', ')}`, { retryable: false });
     }
     const ran = server.commands.filter((command) => command.exitCode !== null);
+    const written = changes.patches.filter((patch) => patch.action === 'applied').length;
     const summary = [
       ran.length ? `${ran.filter((command) => command.ok).length}/${ran.length} server command(s) passed on ${server.host}` : 'no server command ran',
+      written || changes.patches.length ? `${written}/${changes.patches.length} file(s) changed on the server` : '',
       `${checks.length} live check(s) passed`,
-    ].join(' · ');
-    return { agent: ran.length ? 'site-server' : 'site-check', summary, files, usage: null, commands: server.commands };
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return {
+      agent: ran.length || written ? 'site-server' : 'site-check',
+      summary,
+      files,
+      usage: null,
+      commands: server.commands,
+      patches: changes.patches,
+    };
   }
 
   const chosen = settings.agentDriver && settings.agentDriver !== 'auto' ? settings.agentDriver : null;

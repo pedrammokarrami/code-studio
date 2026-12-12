@@ -314,6 +314,11 @@ function evidenceBlock(task) {
   const serverSummary = serverCommands.length
     ? ` · ${serverCommands.filter((command) => command.ok).length}/${serverCommands.length} command(s) on the server`
     : '';
+  // A site task changes the server: every file it wrote there is listed with its backup.
+  const serverPatches = evidence.serverPatches || [];
+  const changes = serverPatches
+    .map((patch) => `${patch.file}\n${patch.action} · ${patch.ok ? 'PASS' : 'FAIL'}${patch.backup ? ` · backup ${patch.backup}` : ''}${patch.note ? `\n${patch.note}` : ''}`)
+    .join('\n\n');
   const tests = evidence.tests ? `tests ${evidence.tests.passed}/${evidence.tests.total} passed` : 'no tests declared';
   return `
     <div class="task-sub">
@@ -322,6 +327,14 @@ function evidenceBlock(task) {
       ${evidence.filesChanged || (evidence.files || []).length} file(s)
       ${evidence.commit ? `· commit ${escapeHtml(String(evidence.commit).slice(0, 10))}` : ''}${escapeHtml(serverSummary)}
     </div>
+    ${
+      serverPatches.length
+        ? `<details class="evidence">
+      <summary>Changes on the server (${serverPatches.filter((patch) => patch.ok).length}/${serverPatches.length} applied)</summary>
+      <pre>${escapeHtml(changes)}</pre>
+    </details>`
+        : ''
+    }
     ${
       serverCommands.length
         ? `<details class="evidence">
