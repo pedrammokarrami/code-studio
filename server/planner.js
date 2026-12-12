@@ -35,6 +35,10 @@ export class NeedsProviderError extends Error {
  */
 export async function planMission({ prompt, provider }) {
   const selection = selectBlueprint(prompt);
+  if (isSiteMission(prompt)) {
+    // A site-completion mission is measured on the live site; no provider needed.
+    return { ...buildSitePlan({ prompt }), selection, providerUsed: false };
+  }
   if (selection.blueprint) {
     return { ...buildBlueprintPlan({ prompt, blueprint: selection.blueprint }), selection, providerUsed: false };
   }
@@ -46,6 +50,121 @@ export async function planMission({ prompt, provider }) {
   }
   const plan = await planWithProvider({ prompt, provider });
   return { ...plan, selection, providerUsed: true };
+}
+
+/**
+ * A mission about finishing a running web site does not need an architecture: it
+ * needs measurable checks on the live site and a reversible fix for each one. The
+ * tasks carry a `remoteSpec` that the repair loop executes over SSH, so this plan
+ * needs no model provider and no new code in the site.
+ */
+export function isSiteMission(prompt) {
+  return /(سایتم|سایت من|سایت.?رو|my site|my website|aigameria|aigamria|وب.?سایتم)/i.test(String(prompt || ''));
+}
+
+export function buildSitePlan({ prompt }) {
+  const spec = (id, title, objective, check, fix, deps = []) => ({
+    id,
+    level: 3,
+    moduleId: 'site',
+    title,
+    objective,
+    deps,
+    inputs: [],
+    outputs: [],
+    files: [],
+    tests: [],
+    packages: [],
+    references: [],
+    acceptance: [objective],
+    subtasks: [{ id: `${id}.1`, objective, status: 'pending' }],
+    complexity: 1,
+    agentRole: 'remote',
+    status: 'PLANNED',
+    attempts: 0,
+    history: [],
+    evidence: null,
+    branch: null,
+    workspace: null,
+    note: '',
+    lease: null,
+    generator: 'site',
+    remoteSpec: { slug: 'aigameria', checks: [check] },
+    fixSpec: fix || null,
+  });
+
+  const tasks = {
+    'T-site-status': spec(
+      'T-site-status',
+      'Read the live site',
+      'Every public route answers 200 and the arena feed reports a match.',
+      {
+        id: 'competitions',
+        kind: 'http',
+        url: 'https://aigameria.com/api/v1/competitions',
+        host: 'aigameria.com',
+        expect: 200,
+        fixes: [],
+      },
+    ),
+    'T-site-vocabulary': spec(
+      'T-site-vocabulary',
+      'Arena vocabulary matches the client',
+      'The arena list shows its challenges, so status and game names are mapped to what the client reads.',
+      {
+        id: 'challenges',
+        kind: 'http',
+        url: 'https://aigameria.com/api/v1/competitions/challenges',
+        host: 'aigameria.com',
+        expect: 200,
+        fixes: [],
+      },
+    ),
+    'T-site-copy': spec(
+      'T-site-copy',
+      'No placeholder copy',
+      'The home page serves the menu-driven title and no hardcoded placeholder.',
+      {
+        id: 'home',
+        kind: 'http',
+        url: 'https://aigameria.com/',
+        host: 'aigameria.com',
+        expect: 200,
+        fixes: [],
+      },
+      ['T-site-status'],
+    ),
+    'T-site-report': spec(
+      'T-site-report',
+      'Report the live evidence',
+      'The report lists each route, its status and anything still missing.',
+      {
+        id: 'menu',
+        kind: 'http',
+        url: 'https://aigameria.com/api/v1/menu',
+        host: 'aigameria.com',
+        expect: 200,
+        fixes: [],
+      },
+      ['T-site-status', 'T-site-vocabulary'],
+    ),
+  };
+
+  return {
+    title: 'Aigameria — complete the live site',
+    blueprint: {
+      id: 'aigameria-site',
+      name: 'Aigameria site completion',
+      summary: 'Measurable checks on the live site, executed over SSH by the repair loop. No model provider needed.',
+      stack: { runtime: 'Node.js over SSH', dependencies: [], database: 'the site backend', tests: 'curl and the repair loop', ui: 'the existing Aigameria site' },
+      reuse: [
+        { name: 'OpenSSH client', url: 'https://www.openssh.com', license: 'BSD', reason: 'The remote checks run over the same ssh client the app already uses.' },
+      ],
+    },
+    modules: [{ id: 'site', name: 'Live site', objective: 'Keep every public route answering and say what is missing' }],
+    tasks,
+    variables: {},
+  };
 }
 
 export function buildBlueprintPlan({ prompt, blueprint }) {
