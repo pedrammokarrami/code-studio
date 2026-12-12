@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildReport } from '../server/report.js';
+
+function siteMission() {
+  return {
+    id: 'msn_site',
+    title: 'Aigameria — complete the live site',
+    prompt: 'سایتم رو تکمیل کن',
+    status: 'COMPLETED',
+    modules: [{ id: 'site', name: 'Live site' }],
+    tasks: {
+      'T-site-arena': {
+        id: 'T-site-arena',
+        title: 'The arena feed lists the real matches',
+        moduleId: 'site',
+        deps: [],
+        status: 'COMPLETED',
+        note: 'Verified and merged.',
+        evidence: {
+          agent: 'site-server',
+          verified: true,
+          files: [{ path: 'site-reports/T-site-arena.md', lines: 15 }],
+          commands: [],
+          serverCommands: [
+            {
+              id: 'matches',
+              command: 'curl -s https://aigameria.com/api/v1/arena/matches',
+              expect: 'matches',
+              exitCode: 0,
+              ok: true,
+              note: '',
+              output: '{"matches":[{"title":"FC 27 Ultimate Showdown"}]}',
+            },
+          ],
+        },
+      },
+    },
+    agentRuns: [{ taskId: 'T-site-arena', agent: 'site-server' }],
+    stats: { retries: 0 },
+    checks: [],
+    research: { selected: [], findings: [], errors: [] },
+  };
+}
+
+test('the report lists every command a task ran on the server', () => {
+  const report = buildReport({ mission: siteMission(), verification: null, gitLog: null, stats: null });
+  assert.match(report.markdown, /## Commands executed on the server/);
+  assert.match(report.markdown, /T-site-arena \| matches/);
+  assert.match(report.markdown, /\| 0 \| PASS \|/);
+  assert.equal(report.tasks[0].serverCommands[0].command, 'curl -s https://aigameria.com/api/v1/arena/matches');
+});
+
+test('a missed server session is named as a limitation', () => {
+  const mission = siteMission();
+  mission.tasks['T-site-arena'].evidence.serverCommands[0].exitCode = null;
+  mission.tasks['T-site-arena'].evidence.serverCommands[0].ok = false;
+  const report = buildReport({ mission, verification: null, gitLog: null, stats: null });
+  assert.equal(report.markdown.includes('## Commands executed on the server'), false);
+  assert.match(report.markdown, /No server session was stored/);
+});

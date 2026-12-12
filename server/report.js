@@ -37,6 +37,10 @@ export function buildReport({ mission, verification, gitLog, stats }) {
   if (failed.length) limitations.push(`${failed.length} task(s) failed after their retry budget: ${failed.map((task) => task.id).join(', ')}.`);
   if (blocked.length) limitations.push(`${blocked.length} task(s) are blocked by unfinished dependencies.`);
   if (failingChecks.length) limitations.push(`Failing project checks: ${failingChecks.map((check) => check.name).join(', ')}.`);
+  const declaredServer = withEvidence.flatMap((task) => task.evidence?.serverCommands || []);
+  if (declaredServer.length && declaredServer.every((command) => command.exitCode === null)) {
+    limitations.push('No server session was stored, so no command ran on the server; only the live routes were measured over https.');
+  }
   if (research.unavailableRegistries?.length) limitations.push(`Registries that could not be reached: ${research.unavailableRegistries.join(', ')}.`);
   if (!mission.planning?.providerUsed && mission.blueprint?.id === 'taskflow') {
     limitations.push('This mission was built from the factory’s verified blueprint agent; arbitrary architectures need a model provider in Settings.');
@@ -107,6 +111,18 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     `${check.durationMs || 0}ms`,
   ]);
 
+  // A site task works on the server: these are the commands it ran there.
+  const serverRows = withEvidence.flatMap((task) =>
+    (task.evidence?.serverCommands || []).map((command) => [
+      task.id,
+      command.id,
+      `\`${command.command}\``,
+      command.exitCode === null ? 'not run' : command.exitCode,
+      command.ok ? 'PASS' : 'FAIL',
+      (command.output || '').split('\n').filter(Boolean).slice(-1)[0]?.slice(0, 90) || '',
+    ]),
+  );
+
   const reuseRows = (research.selected || []).map((item) => [item.name, item.license, item.url]);
   const candidateRows = (research.findings || [])
     .slice(0, 25)
@@ -163,6 +179,14 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     `Task-level tests: ${taskTests.tests} run, ${taskTests.passed} passed, ${taskTests.failed} failed.`,
     `Project-level suite: ${numbers.projectTests.total} run, ${numbers.projectTests.passed} passed, ${numbers.projectTests.failed} failed.`,
     '',
+    ...(serverRows.length
+      ? [
+          '## Commands executed on the server',
+          '',
+          table(['Task', 'Check', 'Command', 'Exit', 'Result', 'Answer'], serverRows),
+          '',
+        ]
+      : []),
     '## Build and verification',
     '',
     table(['Check', 'Command', 'Exit', 'Duration'], checkRows.length ? checkRows : [['—', '—', '—', '—']]),
@@ -212,6 +236,14 @@ export function buildReport({ mission, verification, gitLog, stats }) {
       files: task.evidence?.files || [],
       tests: task.evidence?.tests || null,
       commands: (task.evidence?.commands || []).map((command) => ({ command: command.command, exitCode: command.exitCode })),
+      serverCommands: (task.evidence?.serverCommands || []).map((command) => ({
+        id: command.id,
+        command: command.command,
+        exitCode: command.exitCode,
+        expect: command.expect || '',
+        ok: Boolean(command.ok),
+        note: command.note || '',
+      })),
       note: task.note || '',
     })),
     agents: agentRuns,

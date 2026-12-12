@@ -303,14 +303,33 @@ function evidenceBlock(task) {
   const commands = (evidence.commands || [])
     .map((command) => `${command.command} → exit ${command.exitCode} (${command.durationMs}ms)\n${command.output || ''}`)
     .join('\n\n');
+  // A site task works on the server: its own commands are shown as they ran there.
+  const serverCommands = evidence.serverCommands || [];
+  const server = serverCommands
+    .map((command) => {
+      const status = command.exitCode === null ? 'not run' : `exit ${command.exitCode} · ${command.ok ? 'PASS' : 'FAIL'}`;
+      return `${command.id} → ${status}${command.expect ? ` (expected ${command.expect})` : ''}\n${command.command}\n${command.output || ''}${command.note ? `\n${command.note}` : ''}`;
+    })
+    .join('\n\n');
+  const serverSummary = serverCommands.length
+    ? ` · ${serverCommands.filter((command) => command.ok).length}/${serverCommands.length} command(s) on the server`
+    : '';
   const tests = evidence.tests ? `tests ${evidence.tests.passed}/${evidence.tests.total} passed` : 'no tests declared';
   return `
     <div class="task-sub">
       ${escapeHtml(evidence.agent || 'agent')} · ${escapeHtml(tests)} ·
       ${evidence.verified ? 'verified' : 'not verified'} ·
       ${evidence.filesChanged || (evidence.files || []).length} file(s)
-      ${evidence.commit ? `· commit ${escapeHtml(String(evidence.commit).slice(0, 10))}` : ''}
+      ${evidence.commit ? `· commit ${escapeHtml(String(evidence.commit).slice(0, 10))}` : ''}${escapeHtml(serverSummary)}
     </div>
+    ${
+      serverCommands.length
+        ? `<details class="evidence">
+      <summary>Commands on the server (${serverCommands.filter((command) => command.ok).length}/${serverCommands.length} passed)</summary>
+      <pre>${escapeHtml(server)}</pre>
+    </details>`
+        : ''
+    }
     <details class="evidence">
       <summary>Commands and output</summary>
       <pre>${escapeHtml(commands || 'none')}</pre>
