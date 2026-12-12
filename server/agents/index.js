@@ -73,7 +73,8 @@ export async function executeTask({ mission, task, settings, provider, workspace
       '',
       'Measured from the factory container over https; nothing was changed on the site by this task.',
     ];
-    const files = await writeFiles(workspaceDir, { 'SITE-REPORT.md': `${lines.join('\n')}\n` });
+    // One report file per task: four tasks writing one file would conflict on merge.
+    const files = await writeFiles(workspaceDir, { [`site-reports/${task.id}.md`]: `${lines.join('\n')}\n` });
     const failed = checks.filter((check) => !check.ok);
     if (!checks.length) throw new AgentError(`No check was declared for ${task.id}.`, { retryable: false });
     if (failed.length) {

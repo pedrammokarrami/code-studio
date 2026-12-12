@@ -18,12 +18,12 @@ export async function verifyTask({ dir, task }) {
   if (task.evidence?.agent === 'site-check') {
     let report = '';
     try {
-      report = await fsp.readFile(path.join(dir, 'SITE-REPORT.md'), 'utf8');
+      report = await fsp.readFile(path.join(dir, 'site-reports', `${task.id}.md`), 'utf8');
     } catch {
       report = '';
     }
-    const failed = /— FAIL/.test(report);
-    const passed = report.length > 0 && !failed;
+    const failed = /— FAIL|— FAIL/.test(report);
+    const passed = report.length > 0 && !/— FAIL/.test(report);
     return {
       commands,
       tests,
