@@ -686,7 +686,24 @@ async function loadReport() {
     const data = await api(`/api/missions/${state.mission.id}/report`);
     state.report = data.report;
   } catch {
-    state.report = { markdown: 'This mission has no report yet. It is written when the mission finishes.' };
+    // No final report yet is not a dead end: say where the mission really is.
+    const mission = state.mission;
+    const failed = (mission?.tasks || []).filter((task) => ['FAILED', 'BLOCKED'].includes(task.status)).length;
+    state.report = {
+      markdown: mission
+        ? [
+            '# Mission report',
+            `There is no final report yet: the mission is **${mission.status}** in phase \`${mission.phase}\`.`,
+            `- Progress: ${mission.progress.completed} / ${mission.progress.total} tasks (${mission.progress.percent}%)`,
+            `- Running now: ${mission.running ? 'yes' : 'no'}`,
+            failed ? `- ${failed} task(s) failed or blocked; their commands are in the mission sheet.` : '',
+            mission.error ? `- Stopped because: ${mission.error}` : '',
+            'The unified report is written when the mission finishes.',
+          ]
+            .filter(Boolean)
+            .join('\n')
+        : 'This mission has no report yet.',
+    };
   }
   if (state.sheet === 'report') renderSheet();
 }
