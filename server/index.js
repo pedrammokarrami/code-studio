@@ -22,6 +22,8 @@ const publicDir = path.join(appRoot, 'public');
 const config = loadConfig();
 const store = new Store({ dataDir: config.dataDir });
 const factory = new Factory({ store, config });
+// Set once the server listens; null when no bot token is configured.
+let telegram = null;
 
 await store.init();
 const recovered = store.recoverInFlight();
@@ -287,6 +289,15 @@ async function handleApi(req, res, url) {
     });
   }
 
+  // Sends one report to the configured chat now, so delivery can be checked
+  // without waiting for the 30-minute timer. Only the report text is returned.
+  if (method === 'POST' && pathname === '/api/telegram/report') {
+    if (!telegram) return send(res, 503, { sent: false, error: 'The Telegram bot is not running (no token or chat id).' });
+    const text = await telegram.report();
+    const sent = await telegram.send(text);
+    return send(res, sent ? 200 : 502, { sent, text });
+  }
+
   if (pathname === '/api/missions') {
     if (method === 'GET') {
       return send(res, 200, { missions: store.list().map(missionSummary) });
@@ -456,7 +467,7 @@ server.listen(config.port, '0.0.0.0', async () => {
   console.log(`Autonomous software factory listening on http://0.0.0.0:${config.port}`);
   console.log(`Data directory: ${config.dataDir} · recovered ${recovered.length} in-flight task(s)`);
   // Progress reports every 30 minutes; the token comes from the environment only.
-  startTelegram({
+  telegram = startTelegram({
     store,
     chatId: process.env.TELEGRAM_CHAT_ID || '86871707',
     intervalMs: 30 * 60 * 1000,
