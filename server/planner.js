@@ -242,6 +242,7 @@ export function buildSitePlan({ prompt }) {
       [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
       [{ id: 'script', run: "grep -c 'code-studio: search suggestions' /var/www/aigameria-hub/js/app.js", expect: '1' }],
       [{ file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: search suggestions */', append: searchSuggestions, check: 'node' }],
+      ['T-site-live'],
     ),
     'T-site-suggest-look': spec(
       'T-site-suggest-look',
@@ -250,6 +251,7 @@ export function buildSitePlan({ prompt }) {
       [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
       [{ id: 'style', run: "grep -c 'code-studio: search suggestions tidy' /var/www/aigameria-hub/js/app.js", expect: '1' }],
       [{ file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: search suggestions tidy */', append: searchSuggestStyle, check: 'node' }],
+      ['T-site-suggest'],
     ),
     'T-site-sw': spec(
       'T-site-sw',
@@ -294,6 +296,7 @@ export function buildSitePlan({ prompt }) {
           check: 'node',
         },
       ],
+      ['T-site-suggest-look'],
     ),
     'T-site-media': spec(
       'T-site-media',
@@ -304,30 +307,22 @@ export function buildSitePlan({ prompt }) {
         { id: 'social', url: 'https://aigameria.com/social/', expect: 200 },
       ],
       [
-        { id: 'config', run: 'nginx -t 2>&1 | tail -1', expect: 'successful' },
-        { id: 'reload', run: 'systemctl reload nginx && echo RELOADED', expect: 'RELOADED' },
+        {
+          id: 'link',
+          run:
+            'mkdir -p /var/www/aigameria-hub/src && ln -sfn ../social/src/assets /var/www/aigameria-hub/src/assets && ' +
+            'test -f /var/www/aigameria-hub/src/assets/images/locked_sunset_horizon_1795477469663.jpg && echo LINKED',
+          expect: 'LINKED',
+        },
         {
           id: 'image',
-          run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/src/assets/images/locked_sunset_horizon_1795477469663.jpg",
+          run:
+            "curl -s -o /dev/null -w '%{http_code}' --max-time 10 " +
+            'https://aigameria.com/src/assets/images/locked_sunset_horizon_1795477469663.jpg',
           expect: '200',
         },
       ],
-      [
-        {
-          file: '/etc/nginx/sites-enabled/aigameria',
-          find: '# code-studio: social media alias',
-          replace: {
-            from: '    location /api/v1/menu',
-            to:
-              '    # code-studio: social media alias\n' +
-              '    location /src/assets/ {\n' +
-              '        rewrite ^/src/assets/(.*)$ /social/src/assets/$1 last;\n' +
-              '    }\n\n' +
-              '    location /api/v1/menu',
-          },
-          check: 'none',
-        },
-      ],
+      [],
     ),
     'T-site-service': spec(
       'T-site-service',
