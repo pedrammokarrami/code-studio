@@ -56,6 +56,8 @@ test('a missed server session is named as a limitation', () => {
   mission.tasks['T-site-arena'].evidence.serverCommands[0].exitCode = null;
   mission.tasks['T-site-arena'].evidence.serverCommands[0].ok = false;
   const report = buildReport({ mission, verification: null, gitLog: null, stats: null });
-  assert.equal(report.markdown.includes('## Commands executed on the server'), false);
+  // The command is still listed, as not run, and the report says why.
+  assert.match(report.markdown, /## Commands executed on the server/);
+  assert.match(report.markdown, /not run/);
   assert.match(report.markdown, /No server session was stored/);
 });
