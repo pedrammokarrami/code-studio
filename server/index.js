@@ -8,6 +8,7 @@ import { detectDrivers } from './agents/cli.js';
 import { progress } from './graph.js';
 import { Factory } from './scheduler.js';
 import { Store } from './store.js';
+import { auditRepo, auditSummary } from './assembly/audit.js';
 import { startTelegram } from './telegram.js';
 import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile } from './remote/repair.js';
@@ -248,6 +249,19 @@ async function handleApi(req, res, url) {
       maxCycles: Math.max(1, Math.min(6, Number(body.maxCycles) || 3)),
     });
     return send(res, result.kind === 'invalid' ? 400 : 200, result);
+  }
+
+  // Audit an existing repository: does it install, build and pass its own tests?
+  if (method === 'POST' && pathname === '/api/audit') {
+    const body = await readBody(req);
+    const slug = String(body.slug || 'audit').replace(/[^a-z0-9-]/gi, '-').toLowerCase();
+    const report = await auditRepo({
+      url: String(body.url || ''),
+      commit: String(body.commit || ''),
+      workspace: path.join(config.dataDir, 'audits', slug),
+      log: () => {},
+    });
+    return send(res, 200, { report, summary: auditSummary(report) });
   }
 
   if (method === 'GET' && pathname === '/api/system') {
