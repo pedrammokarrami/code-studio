@@ -10,6 +10,7 @@ import { Factory, remoteSession } from './scheduler.js';
 import { Store } from './store.js';
 import { auditRepo, auditSummary } from './assembly/audit.js';
 import { startTelegram, taskLine } from './telegram.js';
+import { TOOLS, runTool, toolCatalogue } from './tools.js';
 import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
@@ -264,6 +265,22 @@ async function handleApi(req, res, url) {
     return send(res, 200, { report, summary: auditSummary(report) });
   }
 
+  // The tools this factory carries: what it can run, and running one of them.
+  if (method === 'GET' && pathname === '/api/tools') {
+    return send(res, 200, await toolCatalogue());
+  }
+
+  if (method === 'POST' && pathname === '/api/tools/run') {
+    const body = await readBody(req);
+    const result = await runTool({
+      id: body.id,
+      args: body.args,
+      timeoutMs: body.timeoutMs,
+    });
+    const status = result.kind === 'invalid' ? 400 : result.kind === 'blocked' ? 503 : 200;
+    return send(res, status, result);
+  }
+
   if (method === 'GET' && pathname === '/api/system') {
     const settings = await store.getSettings();
     const drivers = await detectDrivers();
@@ -273,6 +290,9 @@ async function handleApi(req, res, url) {
       node: process.version,
       git: await which('git'),
       npm: await which('npm'),
+      python: await which('python3'),
+      // What the factory can run itself: the Replica tools in tools/replica.
+      tools: TOOLS.map((tool) => tool.id),
       // The factory learns: how many task specs an earlier mission proved.
       learned: (await factory.learning.list('aigameria-site')).length,
       dataDir: config.dataDir,

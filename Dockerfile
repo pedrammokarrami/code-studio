@@ -2,7 +2,8 @@ FROM node:22-alpine
 
 # git is the integration substrate; OpenSSH is the client of the remote server
 # control and sshpass feeds a password from the environment (never from argv).
-RUN apk add --no-cache git openssh-client sshpass && git --version && ssh -V
+# python3 runs the Replica tools in tools/replica, which are standard library only.
+RUN apk add --no-cache git openssh-client sshpass python3 && git --version && ssh -V && python3 --version
 
 WORKDIR /app
 

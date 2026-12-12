@@ -76,6 +76,12 @@ The Code Studio blueprint, with the status of every requirement, is in
 - Coding is done by the best tool available in the image: the CLI driver in Settings (OpenHands, Goose,
   OpenCode, JCode, ACP), otherwise the provider agent, otherwise the built-in blueprint agent. The factory
   never pretends a missing tool ran.
+- The factory carries the Replica skill pack's own checkers in `tools/replica/` (standard-library Python,
+  copied with the pack's licence) and runs them itself: `contrast.py` (WCAG contrast), `imgdiff.py`
+  (screenshot diff), `parity.py` (feature parity), `sweep.py` (rebrand sweep), `reviews.py` (feedback
+  ranking) and `listing.py` (store listing lint). `GET /api/tools` lists them with what runs here, and
+  `POST /api/tools/run {id, args}` runs one; only these six can run, an argument cannot be an absolute
+  path or climb out of the project, and the tool's own exit code and output come back as the evidence.
 
 ## API
 
@@ -91,7 +97,9 @@ The Code Studio blueprint, with the status of every requirement, is in
 | GET | `/api/missions/:id/report` | Structured report with Markdown |
 | GET | `/api/missions/:id/files` · `/file?path=` | The integrated project on the mission branch |
 | GET/PUT | `/api/settings` | Pipeline, provider, research mode (the API key is write-only) |
-| GET | `/api/system` | Runtime, git/npm, agent drivers, blueprints |
+| GET | `/api/system` | Runtime, git/npm/python, agent drivers, blueprints, carried tools |
+| GET | `/api/tools` | The Replica tools the image carries, and whether each can run |
+| POST | `/api/tools/run` | Run one of them (`id`, `args`): its own output and exit code |
 | POST | `/api/system/self-test` | Runs `node --test tests/` and returns the real output |
 
 ## Configuration
