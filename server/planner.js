@@ -371,6 +371,27 @@ export function buildSitePlan({ prompt }) {
         },
       ],
     ),
+    'T-site-chat-page': spec(
+      'T-site-chat-page',
+      'The social chat page is served with its socket',
+      'The chat page answers 200 and the room socket answers ready on the server.',
+      [
+        { id: 'page', url: 'https://aigameria.com/social/chat/', expect: 200 },
+        { id: 'rooms', url: 'https://aigameria.com/api/v1/social/rooms', expect: 200 },
+      ],
+      [
+        { id: 'page', run: "curl -s --max-time 10 https://aigameria.com/social/chat/ | head -c 300", expect: 'Social chat' },
+        {
+          id: 'socket',
+          run:
+            "node -e 'const ws=new WebSocket(\"wss://aigameria.com/ws/social/game:fc27?user_id=usr_903cc6892267\");" +
+            'const t=setTimeout(function(){console.log("TIMEOUT");process.exit(1)},12000);' +
+            'ws.onmessage=function(e){console.log("FRAME",String(e.data).slice(0,40));clearTimeout(t);ws.close();process.exit(0)};' +
+            "ws.onerror=function(){console.log(\"WS_ERROR\");process.exit(2)};'",
+          expect: 'ready',
+        },
+      ],
+    ),
     'T-site-service': spec(
       'T-site-service',
       'nginx and the arena page are healthy',
