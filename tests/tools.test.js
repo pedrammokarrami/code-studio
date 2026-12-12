@@ -43,7 +43,7 @@ test('an argument cannot climb out of the project or name an absolute path', asy
 });
 
 test('contrast answers for two hex colours, or says why it cannot run', async () => {
-  const result = await runTool({ id: 'contrast', args: ['#ffffff', '#111111', '--json'] });
+  const result = await runTool({ id: 'contrast', args: ['#ffffff', '#000000', '--json'] });
   if (result.kind === 'blocked') {
     // The container image has to carry python3; the message says so.
     assert.match(result.error, /python3/);
@@ -52,7 +52,8 @@ test('contrast answers for two hex colours, or says why it cannot run', async ()
   assert.equal(result.ok, true, result.output);
   assert.equal(result.exitCode, 0);
   assert.match(result.command, /tools\/replica\/contrast\.py/);
-  assert.match(result.output, /21/);
+  // White on black is the maximum ratio, so the tool really ran.
+  assert.match(result.output, /"ratio": 21\.0/);
 });
 
 test('a tool that fails keeps its own exit code as evidence', async () => {
