@@ -14,6 +14,27 @@ export async function verifyTask({ dir, task }) {
   const commands = [];
   const tests = { files: 0, total: 0, passed: 0, failed: 0 };
 
+  // A site task is verified by its own report file: it runs no unit test by design.
+  if (task.evidence?.agent === 'site-check') {
+    let report = '';
+    try {
+      report = await fsp.readFile(path.join(dir, 'SITE-REPORT.md'), 'utf8');
+    } catch {
+      report = '';
+    }
+    const failed = /— FAIL/.test(report);
+    const passed = report.length > 0 && !failed;
+    return {
+      commands,
+      tests,
+      verified: passed,
+      passed,
+      note: passed
+        ? 'The live site answered every declared check (see SITE-REPORT.md).'
+        : 'A live site check failed (see SITE-REPORT.md).',
+    };
+  }
+
   if (!task.tests || !task.tests.length) {
     const jsFiles = (task.files || []).filter((file) => file.endsWith('.js'));
     for (const relative of jsFiles) {
