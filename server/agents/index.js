@@ -76,9 +76,11 @@ export async function runServerCommands(task, settings) {
     const mentions = !entry.expect || entry.output.includes(entry.expect);
     entry.ok = Boolean(result.ok) && mentions;
     if (!entry.ok) {
+      // Keep what the server itself said, so a failure names its own cause.
+      const last = entry.output.split('\n').filter(Boolean).pop() || '';
       entry.note = result.ok
         ? `The answer did not contain “${entry.expect}”.`
-        : result.reason || `exit ${entry.exitCode} on ${remote.host}`;
+        : [result.reason, last].filter(Boolean).join(' · ') || `exit ${entry.exitCode} on ${remote.host}`;
     }
     commands.push(entry);
   }
