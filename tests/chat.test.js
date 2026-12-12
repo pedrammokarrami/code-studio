@@ -36,4 +36,33 @@ test('an action without a server asks for the connection line first', async () =
 test('the help text lists the chat commands', () => {
   assert.match(HELP, /سرور/);
   assert.match(HELP, /حلقه/);
+  assert.match(HELP, /ابزار/);
+});
+
+const noServer = { remote: {}, getSettings: async () => ({ remote: {} }) };
+
+test('the tools the factory carries are listed and run from the chat', async () => {
+  assert.equal(parseIntent('ابزارها').kind, 'tools');
+  const listed = await handleIntent(parseIntent('ابزارها'), noServer);
+  assert.match(listed.reply, /contrast/);
+  assert.match(listed.reply, /sweep/);
+
+  const intent = parseIntent('ابزار contrast #ffffff #000000 --json');
+  assert.equal(intent.kind, 'tool');
+  assert.equal(intent.id, 'contrast');
+  assert.deepEqual(intent.args, ['#ffffff', '#000000', '--json']);
+
+  const answer = await handleIntent(intent, noServer);
+  if (!answer.steps.length) {
+    // Without python3 in the image the honest answer is why, never a fake run.
+    assert.match(answer.reply, /python3/);
+    return;
+  }
+  assert.match(answer.reply, /exit 0/);
+});
+
+test('a tool the factory does not carry is refused, with the list', async () => {
+  const answer = await handleIntent(parseIntent('ابزار rm-rf /etc'), noServer);
+  assert.match(answer.reply, /Known tools/);
+  assert.equal(answer.steps.length, 0);
 });

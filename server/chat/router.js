@@ -1,6 +1,7 @@
 import { runRemote, testConnection } from '../remote/ssh.js';
 import { runRepairLoop } from '../remote/repair-loop.js';
 import { applyPatch } from '../remote/repair.js';
+import { runTool, toolCatalogue } from '../tools.js';
 
 /**
  * One chat, every action.
@@ -21,6 +22,14 @@ export function parseIntent(text) {
   if (!raw) return { kind: 'empty' };
 
   if (/^(کمک|help|راهنما)$/i.test(raw) || /help/.test(lower)) return { kind: 'help' };
+
+  // ابزارها / ابزار <id> <arg…> — a tool the factory carries runs here, no server needed
+  if (/^(ابزارها|ابزار|tools|tool)$/i.test(raw)) return { kind: 'tools' };
+  const tool = raw.match(/^(?:ابزار|tool)\s+([a-z][\w-]*)\s*(.*)$/i);
+  if (tool) {
+    const args = tool[2].trim() ? tool[2].trim().split(/\s+/) : [];
+    return { kind: 'tool', id: tool[1].toLowerCase(), args };
+  }
 
   // server <host> <user> <port> <password> — connect once, in plain language
   const server = raw.match(/(?:سرور|server)\s*[:=]?\s*([\w.-]+)\s+(?:کاربر|user)?\s*[:=]?\s*([\w.-]+)\s+(?:پورت|port)?\s*[:=]?\s*(\d{2,5})\s+(.+)$/i);
@@ -52,6 +61,8 @@ export const HELP = [
   '• چک سایت: «https://site.com رو چک کن» (کد ۲۰۰)',
   '• اجرای دستور: «اجرا: ls /opt»',
   '• حلقه تعمیر: «حلقه: https://site.com»',
+  '• ابزارها: «ابزارها»',
+  '• اجرای ابزار: «ابزار contrast #ffffff #000000»',
   '• وضعیت: «وضعیت»',
 ].join('\n');
 
@@ -72,6 +83,30 @@ export async function handleIntent(intent, { remote, saveRemote, getSettings }) 
   }
   if (intent.kind === 'connect-missing') {
     return { reply: 'برای اتصال این شکل بنویس: `سرور <آی‌پی> <کاربر> <پورت> <رمز>`', steps: [] };
+  }
+  if (intent.kind === 'tools') {
+    const catalogue = await toolCatalogue();
+    const lines = catalogue.tools.map((tool) => `• ${tool.id} — ${tool.summary}${tool.available ? '' : ' (اجرا نمی‌شود)'}`);
+    return {
+      reply: [
+        `ابزارهای همراه (${catalogue.python ? 'python3 آماده است' : 'python3 نصب نیست'}):`,
+        ...lines,
+        'اجرا: `ابزار contrast #ffffff #000000`',
+      ].join('\n'),
+      steps: [],
+    };
+  }
+  if (intent.kind === 'tool') {
+    // The tools are local, so this answer needs no server connection.
+    const result = await runTool({ id: intent.id, args: intent.args });
+    if (result.kind === 'invalid' || result.kind === 'blocked') return { reply: result.error, steps: [] };
+    const out = String(result.output || '').trim().slice(0, 1200);
+    return {
+      reply: result.ok
+        ? `${result.id} اجرا شد (exit 0):\n${out}`
+        : `${result.id} خطا داد (exit ${result.exitCode}):\n${out}`,
+      steps: [step(result.id, result.ok, `${result.command} · ${result.durationMs}ms`)],
+    };
   }
   if (intent.kind === 'connect') {
     if (!saveRemote) return { reply: 'ذخیره تنظیمات در دسترس نیست.', steps: [] };
