@@ -282,6 +282,7 @@ async function handleApi(req, res, url) {
       remote: {
         host: server.host,
         user: server.user,
+        port: server.port,
         configured: Boolean(server.host && server.user && (server.password || server.key || server.keyPath)),
       },
       telegram: { running: Boolean(telegram) },

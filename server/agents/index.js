@@ -170,8 +170,9 @@ export async function executeTask({ mission, task, settings, provider, workspace
   // A site task works on the server itself over ssh, then measures the public
   // routes over https from this container. No model is needed for either.
   if (task.generator === 'site' && task.remoteSpec) {
-    const server = await runServerCommands(task, settings);
+    // The change comes first, so the command that verifies it reads the new file.
     const changes = await runServerPatches(task, settings);
+    const server = await runServerCommands(task, settings);
     const checks = [];
     for (const check of task.remoteSpec.checks || []) {
       const started = Date.now();
