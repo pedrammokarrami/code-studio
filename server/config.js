@@ -21,6 +21,20 @@ export function loadConfig(env = process.env) {
       apiKey: env.PROVIDER_API_KEY || '',
     },
     githubToken: env.GITHUB_TOKEN || '',
+    telegram: {
+      token: env.TELEGRAM_BOT_TOKEN || '',
+      chatId: env.TELEGRAM_CHAT_ID || '',
+    },
+    // The server the factory works on. A published container starts with an empty
+    // data directory, so these arrive from the environment on every publish.
+    remote: {
+      host: env.REMOTE_HOST || env.AIGAMERIA_HOST || '',
+      port: Number(env.REMOTE_PORT || 22),
+      user: env.REMOTE_USER || '',
+      key: '',
+      keyPath: env.REMOTE_KEY_PATH || '',
+      password: env.REMOTE_PASSWORD || '',
+    },
   };
 }
 

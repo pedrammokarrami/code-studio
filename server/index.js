@@ -483,7 +483,8 @@ server.listen(config.port, '0.0.0.0', async () => {
   // Reports every 5 minutes; a plain sentence from the bot becomes a mission.
   telegram = startTelegram({
     store,
-    chatId: process.env.TELEGRAM_CHAT_ID || '86871707',
+    chatId: config.telegram.chatId || '86871707',
+    token: config.telegram.token || process.env.TELEGRAM_BOT_TOKEN,
     intervalMs: 5 * 60 * 1000,
     log: (line) => console.log(line),
     onMessage: async (text) => {

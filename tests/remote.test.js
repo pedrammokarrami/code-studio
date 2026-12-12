@@ -3,8 +3,34 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { loadConfig } from '../server/config.js';
 import { sshArgs, validateServer } from '../server/remote/ssh.js';
+import { remoteSession } from '../server/scheduler.js';
 import { Store } from '../server/store.js';
+
+test('the environment keeps the server session across a publish', () => {
+  const config = loadConfig({
+    REMOTE_HOST: '1.2.3.4',
+    REMOTE_USER: 'root',
+    REMOTE_PASSWORD: 'secret-value',
+    REMOTE_PORT: '6579',
+    TELEGRAM_BOT_TOKEN: 'token-value',
+    TELEGRAM_CHAT_ID: '123',
+  });
+  assert.equal(config.remote.host, '1.2.3.4');
+  assert.equal(config.remote.user, 'root');
+  assert.equal(config.remote.password, 'secret-value');
+  assert.equal(config.remote.port, 6579);
+  assert.equal(config.telegram.token, 'token-value');
+  assert.equal(config.telegram.chatId, '123');
+
+  // A stored value wins field by field; the environment fills the rest.
+  const live = remoteSession({ user: 'deploy' }, config.remote);
+  assert.equal(live.user, 'deploy');
+  assert.equal(live.host, '1.2.3.4');
+  assert.equal(live.password, 'secret-value');
+  assert.equal(live.port, 6579);
+});
 
 test('a server needs a host, a user, a valid port and a key', () => {
   const missing = validateServer({});

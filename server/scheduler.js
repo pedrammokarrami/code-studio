@@ -12,6 +12,22 @@ function firstLine(value, limit = 220) {
   return truncate(String(value || '').split('\n')[0], limit);
 }
 
+/**
+ * A stored server session wins field by field; whatever Settings does not hold
+ * comes from the environment, which is the only thing a publish keeps.
+ */
+export function remoteSession(stored = {}, fromEnv = {}) {
+  const pick = (key, fallback) => stored?.[key] || fromEnv?.[key] || fallback;
+  return {
+    host: pick('host', ''),
+    port: Number(pick('port', 22)) || 22,
+    user: pick('user', ''),
+    key: pick('key', ''),
+    keyPath: pick('keyPath', ''),
+    password: pick('password', ''),
+  };
+}
+
 export function summarizeTask(task) {
   return {
     id: task.id,
@@ -67,7 +83,8 @@ export class Factory {
       githubToken: stored.githubToken || this.config.githubToken,
       researchOffline: Boolean(stored.researchOffline || this.config.researchOffline),
       // A site task runs its commands on the server itself, over this session.
-      remote: stored.remote || this.config.remote || {},
+      // The stored session wins; the environment keeps it across a publish.
+      remote: remoteSession(stored.remote, this.config.remote),
       dataDir: this.config.dataDir,
     };
   }

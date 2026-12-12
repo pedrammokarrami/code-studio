@@ -94,6 +94,8 @@ The Code Studio blueprint, with the status of every requirement, is in
 | `FACTORY_AGENT_DRIVER` | `auto` | `builtin`, `openhands`, `goose`, `opencode`, `jcode`, `acp` |
 | `PROVIDER_BASE_URL`, `PROVIDER_MODEL`, `PROVIDER_API_KEY` | empty | Any OpenAI-compatible endpoint |
 | `GITHUB_TOKEN` | empty | Raises the GitHub search rate limit |
+| `REMOTE_HOST`, `REMOTE_PORT`, `REMOTE_USER`, `REMOTE_PASSWORD`, `REMOTE_KEY_PATH` | empty | The Linux server a site task runs its commands on. Kept in the environment, because a published container starts with an empty data directory |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | empty | The bot that reports every task as it finishes and turns a message into a mission |
 | `FACTORY_RESEARCH_OFFLINE` | `0` | `1` = curated catalogue only |
 | `FACTORY_AUTO_RESUME` | `1` | `0` = resume missions by hand after a restart |
 
