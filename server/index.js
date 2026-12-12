@@ -23,6 +23,12 @@ const publicDir = path.join(appRoot, 'public');
 const config = loadConfig();
 const store = new Store({ dataDir: config.dataDir });
 const factory = new Factory({ store, config });
+// The server session is the stored one, with the environment filling what a
+// publish cannot keep; every remote endpoint uses this same session.
+async function remoteServer() {
+  const settings = await store.getSettings();
+  return remoteSession(settings.remote, config.remote);
+}
 // Set once the server listens; null when no bot token is configured.
 let telegram = null;
 
@@ -197,32 +203,28 @@ async function handleApi(req, res, url) {
   }
 
   if (method === 'POST' && pathname === '/api/remote/test') {
-    const settings = await store.getSettings();
-    const result = await testConnection(settings.remote || {});
+    const result = await testConnection(await remoteServer());
     return send(res, result.kind === 'invalid' ? 400 : 200, result);
   }
 
   if (method === 'POST' && pathname === '/api/remote/run') {
     const body = await readBody(req);
-    const settings = await store.getSettings();
     const command = String(body.command || '').trim();
     if (command.length < 1 || command.length > 2000) return send(res, 400, { error: 'A command is required' });
     // Running a command on the server is an explicit, visible action of the user.
-    const result = await runRemote(settings.remote || {}, command);
+    const result = await runRemote(await remoteServer(), command);
     return send(res, result.kind === 'invalid' ? 400 : 200, result);
   }
 
   if (method === 'POST' && pathname === '/api/remote/read') {
     const body = await readBody(req);
-    const settings = await store.getSettings();
-    const result = await readRemoteFile(settings.remote || {}, String(body.file || ''));
+    const result = await readRemoteFile(await remoteServer(), String(body.file || ''));
     return send(res, result.kind === 'invalid' ? 400 : result.ok ? 200 : 404, result);
   }
 
   if (method === 'POST' && pathname === '/api/remote/patch') {
     const body = await readBody(req);
-    const settings = await store.getSettings();
-    const result = await applyPatch(settings.remote || {}, {
+    const result = await applyPatch(await remoteServer(), {
       file: body.file,
       content: body.content,
       check: body.check || 'none',
@@ -233,9 +235,8 @@ async function handleApi(req, res, url) {
   if (method === 'POST' && pathname === '/api/chat') {
     const body = await readBody(req);
     const intent = parseIntent(String(body.text || ''));
-    const settings = await store.getSettings();
     const answer = await handleIntent(intent, {
-      remote: settings.remote || {},
+      remote: await remoteServer(),
       getSettings: () => store.getSettings(),
       saveRemote: (remote) => store.saveSettings({ remote }),
     });
@@ -244,8 +245,7 @@ async function handleApi(req, res, url) {
 
   if (method === 'POST' && pathname === '/api/remote/loop') {
     const body = await readBody(req);
-    const settings = await store.getSettings();
-    const result = await runRepairLoop(settings.remote || {}, body.spec || {}, {
+    const result = await runRepairLoop(await remoteServer(), body.spec || {}, {
       maxCycles: Math.max(1, Math.min(6, Number(body.maxCycles) || 3)),
     });
     return send(res, result.kind === 'invalid' ? 400 : 200, result);
