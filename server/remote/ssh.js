@@ -111,7 +111,9 @@ export async function runRemote(server, command, { timeoutMs = 120000 } = {}) {
       exitCode: result.exitCode,
       durationMs: result.durationMs,
       timedOut: result.timedOut,
-      output: truncate(result.output, 8000),
+      // A whole file read has to survive intact, so the cap is generous; a shell
+      // command's own output stays bounded by this same number.
+      output: truncate(result.output, 200_000),
     };
   });
 }
