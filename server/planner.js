@@ -324,6 +324,27 @@ export function buildSitePlan({ prompt }) {
       ],
       [],
     ),
+    'T-site-accounts': spec(
+      'T-site-accounts',
+      'Accounts work and guests are locked out',
+      'The user API answers, the account script is served and the hub loads it.',
+      [
+        { id: 'session', url: 'https://aigameria.com/api/v1/users/session?token=probe', expect: 401 },
+        { id: 'account', url: 'https://aigameria.com/js/account.js', expect: 200 },
+        { id: 'hub', url: 'https://aigameria.com/', expect: 200 },
+      ],
+      [
+        {
+          id: 'api',
+          run:
+            "curl -s -o /dev/null -w '%{http_code}' --max-time 10 'https://aigameria.com/api/v1/users/session?token=probe'",
+          expect: '401',
+        },
+        { id: 'script', run: "grep -c 'code-studio: user accounts' /var/www/aigameria-hub/js/account.js", expect: '1' },
+        { id: 'tag', run: "grep -c '/js/account.js' /var/www/aigameria-hub/index.html", expect: '1' },
+        { id: 'password', run: "grep -c '_password_matches' /opt/aigameria/backend-aigameria/app/user_routes.py", expect: '1' },
+      ],
+    ),
     'T-site-service': spec(
       'T-site-service',
       'nginx and the arena page are healthy',
