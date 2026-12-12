@@ -63,6 +63,16 @@ export function isSiteMission(prompt) {
 }
 
 export function buildSitePlan({ prompt }) {
+  // One change the factory can make on the hub: never keep an old service worker.
+  const serviceWorkerUpdate = [
+    '/* code-studio: service worker update */',
+    "if ('serviceWorker' in navigator) {",
+    "  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (registration) {",
+    '    registration.update();',
+    '  }).catch(function () {});',
+    '}',
+  ].join('\n');
+
   // One change the factory can make on the hub: tidy the suggestion list it draws.
   const searchSuggestStyle = [
     '/* code-studio: search suggestions tidy */',
@@ -266,6 +276,21 @@ export function buildSitePlan({ prompt }) {
             to:
               "fetch(e.request).then((response) => { if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy)).catch(() => {}); } return response; }).catch(() => caches.match(e.request).then((cached) => cached || new Response('Offline', { status: 503 })))",
           },
+          check: 'node',
+        },
+      ],
+    ),
+    'T-site-sw-update': spec(
+      'T-site-sw-update',
+      'A visitor gets the new service worker at once',
+      'The page asks the browser to check sw.js from the network on every visit.',
+      [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
+      [{ id: 'script', run: "grep -c 'code-studio: service worker update' /var/www/aigameria-hub/js/app.js", expect: '1' }],
+      [
+        {
+          file: '/var/www/aigameria-hub/js/app.js',
+          find: '/* code-studio: service worker update */',
+          append: serviceWorkerUpdate,
           check: 'node',
         },
       ],
