@@ -67,6 +67,20 @@ test('every site plan publishes the site as its own last task', () => {
   const plan = buildSitePlan({ prompt: 'سایتم' });
   const deploy = plan.tasks['T-site-deploy'];
   assert.ok(deploy);
-  assert.deepEqual(deploy.deps, ['T-site-routes', 'T-site-service']);
+  assert.deepEqual(deploy.deps, ['T-site-routes', 'T-site-service', 'T-site-auth']);
   assert.ok(deploy.remoteSpec.commands.some((command) => command.expect === 'PUBLISHED'));
+});
+
+test('the plan puts the arcade sign in on the site, from this repository', () => {
+  const plan = buildSitePlan({ prompt: 'سایتم' });
+  const auth = plan.tasks['T-site-auth'];
+  assert.ok(auth, 'the site plan has no authentication task');
+  assert.deepEqual(auth.deps, ['T-site-accounts']);
+  const install = auth.remoteSpec.commands.find((command) => command.id === 'install');
+  assert.match(install.run, /raw\.githubusercontent\.com\/pedrammokarrami\/code-studio\/.+site\/account\/account\.js/);
+  assert.equal(install.expect, '1');
+  // The previous file is kept before it is replaced.
+  assert.match(auth.remoteSpec.commands.find((command) => command.id === 'backup').run, /code-studio-backups/);
+  // The hub loads the new file, not a cached copy of the old one.
+  assert.match(auth.remoteSpec.commands.find((command) => command.id === 'tag').run, /account\.js\?v=4/);
 });

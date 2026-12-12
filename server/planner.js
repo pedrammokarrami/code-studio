@@ -341,10 +341,53 @@ export function buildSitePlan({ prompt, lessons = [] }) {
             "curl -s -o /dev/null -w '%{http_code}' --max-time 10 'https://aigameria.com/api/v1/users/session?token=probe'",
           expect: '401',
         },
-        { id: 'script', run: "grep -c 'code-studio: user accounts' /var/www/aigameria-hub/js/account.js", expect: '1' },
+        { id: 'script', run: "curl -s --max-time 10 https://aigameria.com/js/account.js | grep -c 'register-or-session'", expect: '1' },
         { id: 'tag', run: "grep -c '/js/account.js' /var/www/aigameria-hub/index.html", expect: '1' },
         { id: 'password', run: "grep -c 'def _password_matches' /opt/aigameria/backend-aigameria/app/user_routes.py", expect: '1' },
       ],
+    ),
+    // The arcade player authentication: the file is taken from this public
+    // repository, so the design in site/account is what the hub serves.
+    'T-site-auth': spec(
+      'T-site-auth',
+      'Players sign in with the arcade card',
+      'The hub serves the arcade sign in and register from this repository, and the users API still answers under it.',
+      [
+        { id: 'account', url: 'https://aigameria.com/js/account.js', expect: 200 },
+        { id: 'session', url: 'https://aigameria.com/api/v1/users/session?token=probe', expect: 401 },
+      ],
+      [
+        {
+          id: 'backup',
+          run:
+            'mkdir -p /root/code-studio-backups && ' +
+            'cp -a /var/www/aigameria-hub/js/account.js /root/code-studio-backups/account.js.$(date +%Y%m%d-%H%M%S) && ' +
+            'ls -t /root/code-studio-backups | head -1',
+          expect: 'account.js.',
+        },
+        {
+          id: 'install',
+          run:
+            "curl -fsS --max-time 20 -o /var/www/aigameria-hub/js/account.js " +
+            "'https://raw.githubusercontent.com/pedrammokarrami/code-studio/feature/assembly-engine/site/account/account.js' && " +
+            "grep -c 'code-studio: player authentication' /var/www/aigameria-hub/js/account.js",
+          expect: '1',
+        },
+        {
+          id: 'tag',
+          run:
+            "sed -i 's|account.js?v=3|account.js?v=4|' /var/www/aigameria-hub/index.html && " +
+            "grep -c 'account.js?v=4' /var/www/aigameria-hub/index.html",
+          expect: '1',
+        },
+        {
+          id: 'served',
+          run: "curl -s --max-time 10 https://aigameria.com/js/account.js | grep -c 'code-studio: player authentication'",
+          expect: '1',
+        },
+      ],
+      [],
+      ['T-site-accounts'],
     ),
     'T-site-chat': spec(
       'T-site-chat',
@@ -426,7 +469,7 @@ export function buildSitePlan({ prompt, lessons = [] }) {
       },
     ],
     [],
-    ['T-site-routes', 'T-site-service'],
+    ['T-site-routes', 'T-site-service', 'T-site-auth'],
   );
 
   // What an earlier mission proved comes back as its own task, so it is checked again.
