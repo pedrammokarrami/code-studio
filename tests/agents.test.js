@@ -105,5 +105,5 @@ test('a declared change is not applied without a server session', async () => {
   assert.equal(result.configured, false);
   assert.equal(result.patches.length, 1);
   assert.equal(result.patches[0].action, 'skipped');
-  assert.match(result.patches[0].note, /no server session/);
+  assert.match(result.patches[0].note, /Not applied: no server host/);
 });
