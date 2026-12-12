@@ -63,6 +63,21 @@ export function isSiteMission(prompt) {
 }
 
 export function buildSitePlan({ prompt }) {
+  // One change the factory can make on the hub: tidy the suggestion list it draws.
+  const searchSuggestStyle = [
+    '/* code-studio: search suggestions tidy */',
+    '(function () {',
+    "  var css = document.createElement('style');",
+    "  css.id = 'cs-suggest-style';",
+    "  css.textContent = '#cs-suggest{width:min(320px,86vw)!important;right:auto!important;max-height:246px!important;box-shadow:0 12px 32px rgba(2,8,18,.55)!important}' +",
+    "    '#cs-suggest button{display:block!important;width:100%!important;text-align:left!important;background:none!important;border:0!important;padding:9px 10px!important;color:#e2e8f0!important;font:inherit!important;border-radius:9px!important}' +",
+    "    '#cs-suggest button:nth-child(n+7){display:none!important}' +",
+    "    '#cs-suggest strong{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}' +",
+    "    '#cs-suggest small{display:block!important;color:#8ba0b6!important;font-size:11px!important;line-height:1.35!important;max-height:2.7em!important;overflow:hidden!important}';",
+    '  document.head.appendChild(css);',
+    '})();',
+  ].join('\n');
+
   // One change the factory can make on the hub: suggest games from two letters.
   const searchSuggestions = [
     '/* code-studio: search suggestions */',
@@ -227,6 +242,54 @@ export function buildSitePlan({ prompt }) {
           find: 'app.js?v=13',
           replace: { from: 'app.js?v=12', to: 'app.js?v=13' },
           check: 'html',
+        },
+      ],
+    ),
+    'T-site-suggest-look': spec(
+      'T-site-suggest-look',
+      'The suggestion list fits the search field',
+      'The list is narrow, shows six games, keeps one line per title and serves the new script.',
+      [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
+      [
+        { id: 'style', run: "grep -c 'code-studio: search suggestions tidy' /var/www/aigameria-hub/js/app.js", expect: '1' },
+        { id: 'version', run: "grep -c 'app.js?v=14' /var/www/aigameria-hub/index.html", expect: '1' },
+      ],
+      [
+        { file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: search suggestions tidy */', append: searchSuggestStyle, check: 'node' },
+        {
+          file: '/var/www/aigameria-hub/index.html',
+          find: 'app.js?v=14',
+          replace: { from: 'app.js?v=13', to: 'app.js?v=14' },
+          check: 'html',
+        },
+      ],
+    ),
+    'T-site-sw': spec(
+      'T-site-sw',
+      'The service worker fetches the site from the network first',
+      'A new cache is installed and the page loads the current files instead of the cached copy.',
+      [{ id: 'sw', url: 'https://aigameria.com/sw.js', expect: 200 }],
+      [
+        { id: 'cache', run: "grep -c 'aigameria-v3' /var/www/aigameria-hub/sw.js", expect: '1' },
+        { id: 'network-first', run: "grep -c 'cache.put(e.request, copy)' /var/www/aigameria-hub/sw.js", expect: '1' },
+        { id: 'served', run: "curl -s --max-time 10 https://aigameria.com/sw.js | grep -c 'aigameria-v3'", expect: '1' },
+      ],
+      [
+        {
+          file: '/var/www/aigameria-hub/sw.js',
+          find: 'aigameria-v3',
+          replace: { from: "const CACHE_NAME = 'aigameria-v2';", to: "const CACHE_NAME = 'aigameria-v3';" },
+          check: 'node',
+        },
+        {
+          file: '/var/www/aigameria-hub/sw.js',
+          find: 'cache.put(e.request, copy)',
+          replace: {
+            from: 'caches.match(e.request).then((cached) => cached || fetch(e.request))',
+            to:
+              "fetch(e.request).then((response) => { if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy)).catch(() => {}); } return response; }).catch(() => caches.match(e.request).then((cached) => cached || new Response('Offline', { status: 503 })))",
+          },
+          check: 'node',
         },
       ],
     ),
