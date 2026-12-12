@@ -70,3 +70,41 @@ jobs:
           name: assembly-evidence
           path: evidence/
           if-no-files-found: warn
+
+  # The image the preview publishes: built, started and asked for its tools.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the container image
+        run: docker build -t code-studio:ci .
+
+      - name: Boot it and check the tools it carries
+        run: |
+          docker run -d --name factory -p 8098:8080 code-studio:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8098/api/health > health.json; then break; fi
+            sleep 1
+          done
+          echo "--- health"; cat health.json
+          curl -fsS http://127.0.0.1:8098/api/tools > tools.json
+          curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"id":"contrast","args":["#ffffff","#000000","--json"]}' \
+            http://127.0.0.1:8098/api/tools/run > run.json
+          echo "--- tools"; cat tools.json
+          echo "--- run"; cat run.json
+          node -e 'const t = require("./tools.json"); const r = require("./run.json");
+            if (!t.python) throw new Error("python3 is missing from the image");
+            if (t.tools.length !== 6) throw new Error(`image carries ${t.tools.length} tools`);
+            if (!r.ok || r.exitCode !== 0) throw new Error(`contrast failed: ${JSON.stringify(r)}`);
+            console.log("the image runs python3 and", t.tools.length, "tools");'
+          docker logs factory | tail -20
+          docker rm -f factory
