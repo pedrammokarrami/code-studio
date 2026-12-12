@@ -70,9 +70,21 @@ export async function runServerCommands(task, settings) {
       commands.push(entry);
       continue;
     }
-    const result = await runRemote(remote, entry.command, { timeoutMs: 60000 });
+    let result = await runRemote(remote, entry.command, { timeoutMs: 60000 });
+    // The first connections of a fresh container can race on the host key file;
+    // a refused login is a real answer and is never retried.
+    if (!result.ok && result.exitCode === 255 && !/Permission denied/i.test(String(result.output || ''))) {
+      result = await runRemote(remote, entry.command, { timeoutMs: 60000 });
+    }
     entry.exitCode = result.exitCode ?? null;
-    entry.output = truncate(String(result.output || '').trim(), 600);
+    entry.output = truncate(
+      String(result.output || '')
+        .split('\n')
+        .filter((line) => !/^Warning: Permanently added /.test(line))
+        .join('\n')
+        .trim(),
+      600,
+    );
     const mentions = !entry.expect || entry.output.includes(entry.expect);
     entry.ok = Boolean(result.ok) && mentions;
     if (!entry.ok) {
