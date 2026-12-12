@@ -60,7 +60,10 @@ export async function planMission({ prompt, provider, lessons = [] }) {
  * and no new code in the site.
  */
 export function isSiteMission(prompt) {
-  return /(سایتم|سایت من|سایت.?رو|my site|my website|aigameria|aigamria|وب.?سایتم)/i.test(String(prompt || ''));
+  // "سیایت را منتشر کن" and "publish my site" both mean the hub on the server.
+  return /(سایتم|سایت من|سایت.?رو|سایت.?را|سایتو|وب.?سایت|منتشر|my site|my website|publish (the )?site|aigameri?ia)/i.test(
+    String(prompt || ''),
+  );
 }
 
 export function buildSitePlan({ prompt, lessons = [] }) {

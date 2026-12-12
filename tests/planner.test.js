@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getBlueprint, selectBlueprint } from '../server/blueprints/index.js';
-import { buildBlueprintPlan, planMission } from '../server/planner.js';
+import { buildBlueprintPlan, isSiteMission, planMission } from '../server/planner.js';
 
 const ACCEPTANCE = 'Build a complete responsive task-management application with user authentication, project management, task assignments, notifications, database and administrative dashboard.';
 
@@ -68,4 +68,21 @@ test('a mission without a blueprint is blocked instead of guessed', async () => 
     () => planMission({ prompt: 'Train a chess engine in Rust', provider: { baseUrl: '', model: '', apiKey: '' } }),
     (error) => error.name === 'NeedsProviderError',
   );
+});
+
+test('the ways a user asks for the site all start a site mission', () => {
+  for (const prompt of ['سایت را منتشر کن', 'سایتم را کامل کن', 'سایتو درست کن', 'publish my site', 'aigameria']) {
+    assert.equal(isSiteMission(prompt), true, prompt);
+  }
+  assert.equal(isSiteMission('Train a chess engine in Rust'), false);
+});
+
+test('a site mission needs no provider and plans the arcade sign in', async () => {
+  const plan = await planMission({
+    prompt: 'سایت را منتشر کن',
+    provider: { baseUrl: '', model: '', apiKey: '' },
+  });
+  assert.equal(plan.providerUsed, false);
+  assert.ok(plan.tasks['T-site-auth'], 'the plan does not publish the sign in');
+  assert.ok(plan.tasks['T-site-deploy']);
 });
