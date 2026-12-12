@@ -273,6 +273,8 @@ async function handleApi(req, res, url) {
       node: process.version,
       git: await which('git'),
       npm: await which('npm'),
+      // The factory learns: how many task specs an earlier mission proved.
+      learned: (await factory.learning.list('aigameria-site')).length,
       dataDir: config.dataDir,
       concurrency: settings.concurrency,
       maxRetries: settings.maxRetries,

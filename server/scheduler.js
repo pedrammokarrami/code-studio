@@ -6,6 +6,7 @@ import { integrationSummary, mergeCompletedTasks, pendingMerges } from './integr
 import { runChecks, verifyTask } from './qa.js';
 import { buildReport } from './report.js';
 import { createWorkspaceManager } from './workspaces.js';
+import { createLearning } from './learning.js';
 import { now, truncate } from './util.js';
 
 function firstLine(value, limit = 220) {
@@ -60,6 +61,8 @@ export class Factory {
     this.store = store;
     this.config = config;
     this.workspaces = createWorkspaceManager({ store });
+    // What earlier missions proved is kept here and planned again.
+    this.learning = createLearning({ dataDir: config.dataDir });
     this.runs = new Map();
     // Two tasks merging into the mission branch at the same time would collide in
     // one git index, so merges of a mission go through one queue.
@@ -157,7 +160,11 @@ export class Factory {
 
     let plan;
     try {
-      plan = await planMission({ prompt: mission.prompt, provider: settings.provider });
+      plan = await planMission({
+        prompt: mission.prompt,
+        provider: settings.provider,
+        lessons: await this.learning.list('aigameria-site'),
+      });
     } catch (error) {
       if (error.name === 'NeedsProviderError') {
         mission.status = 'BLOCKED';
@@ -533,6 +540,17 @@ export class Factory {
       { reportReady: true },
     );
     await this.store.save(mission);
+
+    // A mission that completed teaches the next one: its task specs are kept.
+    const learned = await this.learning.learnFrom(mission);
+    if (mission.status === 'COMPLETED' && learned.length) {
+      this.store.addMessage(
+        mission,
+        'factory',
+        `Learned ${learned.length} task spec(s): the next mission of this kind checks them again as its own tasks.`,
+      );
+      await this.store.save(mission);
+    }
   }
 
   finish(mission, status) {

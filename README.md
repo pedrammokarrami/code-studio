@@ -66,6 +66,17 @@ docs/             the Code Studio business and technical blueprint and its requi
 The Code Studio blueprint, with the status of every requirement, is in
 [docs/CODE_STUDIO_BUSINESS_TECHNICAL_BLUEPRINT.md](docs/CODE_STUDIO_BUSINESS_TECHNICAL_BLUEPRINT.md).
 
+## Learning, publishing and tools
+
+- The factory learns: every task that completed keeps its spec (its live check, its server command, its
+  patch) in `data/learning/aigameria-site.json`, and the next site mission plans those specs again as its
+  own tasks. A mission that did not complete teaches nothing, and one spec is kept once.
+- A site mission publishes the site itself: `T-site-deploy` runs `nginx -t`, reloads nginx and verifies the
+  live pages, so a completed mission is live, not just written.
+- Coding is done by the best tool available in the image: the CLI driver in Settings (OpenHands, Goose,
+  OpenCode, JCode, ACP), otherwise the provider agent, otherwise the built-in blueprint agent. The factory
+  never pretends a missing tool ran.
+
 ## API
 
 | Method | Path | Purpose |

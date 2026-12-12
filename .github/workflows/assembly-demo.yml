@@ -50,7 +50,7 @@ jobs:
       - name: Unit tests for the assembly and remote modules
         run: |
           set +e
-          node --test tests/assembly.test.js tests/remote.test.js tests/repair.test.js tests/loop.test.js tests/chat.test.js tests/telegram.test.js tests/agents.test.js tests/planner.test.js tests/report.test.js tests/mission.test.js > unit-tests.log 2>&1
+          node --test tests/assembly.test.js tests/remote.test.js tests/repair.test.js tests/loop.test.js tests/chat.test.js tests/telegram.test.js tests/agents.test.js tests/planner.test.js tests/report.test.js tests/learning.test.js tests/mission.test.js > unit-tests.log 2>&1
           status=$?
           echo "--- failing tests"
           grep -A 12 '^not ok' unit-tests.log || echo "no failing test lines"

@@ -33,11 +33,12 @@ export class NeedsProviderError extends Error {
  * endpoint); if no provider is configured the mission is blocked with an explicit
  * reason instead of guessing at an architecture.
  */
-export async function planMission({ prompt, provider }) {
+export async function planMission({ prompt, provider, lessons = [] }) {
   const selection = selectBlueprint(prompt);
   if (isSiteMission(prompt)) {
     // A site-completion mission is measured on the live site; no provider needed.
-    return { ...buildSitePlan({ prompt }), selection, providerUsed: false };
+    // What an earlier mission proved is planned again, as its own task.
+    return { ...buildSitePlan({ prompt, lessons }), selection, providerUsed: false };
   }
   if (selection.blueprint) {
     return { ...buildBlueprintPlan({ prompt, blueprint: selection.blueprint }), selection, providerUsed: false };
@@ -62,7 +63,7 @@ export function isSiteMission(prompt) {
   return /(سایتم|سایت من|سایت.?رو|my site|my website|aigameria|aigamria|وب.?سایتم)/i.test(String(prompt || ''));
 }
 
-export function buildSitePlan({ prompt }) {
+export function buildSitePlan({ prompt, lessons = [] }) {
   // One change the factory can make on the hub: never keep an old service worker.
   const serviceWorkerUpdate = [
     '/* code-studio: service worker update */',
@@ -404,6 +405,42 @@ export function buildSitePlan({ prompt }) {
       ],
     ),
   };
+
+  // Publish the site: the changed files are served and the public pages answer.
+  tasks['T-site-deploy'] = spec(
+    'T-site-deploy',
+    'Publish the site',
+    'nginx accepts the configuration, reloads it and every public page answers 200.',
+    [
+      { id: 'home', url: 'https://aigameria.com/', expect: 200 },
+      { id: 'chat', url: 'https://aigameria.com/social/chat/', expect: 200 },
+      { id: 'arena', url: 'https://aigameria.com/arena/', expect: 200 },
+    ],
+    [
+      { id: 'config', run: 'nginx -t 2>&1 | tail -1', expect: 'successful' },
+      { id: 'publish', run: 'systemctl reload nginx && echo PUBLISHED', expect: 'PUBLISHED' },
+      {
+        id: 'live',
+        run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/social/chat/",
+        expect: '200',
+      },
+    ],
+    [],
+    ['T-site-routes', 'T-site-service'],
+  );
+
+  // What an earlier mission proved comes back as its own task, so it is checked again.
+  lessons.slice(0, 3).forEach((lesson, index) => {
+    const id = `T-learned-${index + 1}`;
+    tasks[id] = spec(
+      id,
+      lesson.title,
+      lesson.objective || lesson.title,
+      lesson.checks || [],
+      lesson.commands || [],
+      lesson.patches || [],
+    );
+  });
 
   return {
     title: 'Aigameria — complete the live site',

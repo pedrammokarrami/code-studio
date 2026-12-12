@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import fsp from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { createLearning } from '../server/learning.js';
+import { buildSitePlan } from '../server/planner.js';
+
+test('a completed mission teaches its task specs, once each', async (t) => {
+  const dataDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'factory-learning-'));
+  t.after(() => fsp.rm(dataDir, { recursive: true, force: true }));
+  const learning = createLearning({ dataDir });
+  const mission = {
+    id: 'msn_learn',
+    status: 'COMPLETED',
+    blueprint: { id: 'aigameria-site' },
+    tasks: {
+      'T-site-live': {
+        id: 'T-site-live',
+        title: 'The hub shows the live arena feed',
+        objective: 'The panel names the matches.',
+        status: 'COMPLETED',
+        evidence: { commit: 'abc1234567' },
+        remoteSpec: {
+          checks: [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
+          commands: [{ id: 'script', run: "grep -c 'arena' /var/www/aigameria-hub/js/app.js", expect: '1' }],
+          patches: [{ file: '/var/www/aigameria-hub/index.html', find: 'v=15' }],
+        },
+      },
+    },
+  };
+
+  const lessons = await learning.learnFrom(mission);
+  assert.equal(lessons.length, 1);
+  assert.equal(lessons[0].title, 'The hub shows the live arena feed');
+  assert.equal(lessons[0].commit, 'abc1234567');
+  assert.equal(lessons[0].checks[0].id, 'hub');
+
+  // The same mission again does not duplicate the lesson.
+  assert.equal((await learning.learnFrom(mission)).length, 1);
+
+  // A mission that did not complete teaches nothing new.
+  const failed = await learning.learnFrom({ ...mission, status: 'FAILED' });
+  assert.equal(failed.length, 1);
+});
+
+test('a learned task comes back as its own task in the next site plan', () => {
+  const lessons = [
+    {
+      signature: 'hub|script',
+      title: 'The hub shows the live arena feed',
+      objective: 'The panel names the matches.',
+      checks: [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
+      commands: [{ id: 'script', run: 'grep -c arena /var/www/aigameria-hub/js/app.js', expect: '1' }],
+      patches: [],
+    },
+  ];
+  const plan = buildSitePlan({ prompt: 'سایتم', lessons });
+  const learned = plan.tasks['T-learned-1'];
+  assert.ok(learned);
+  assert.equal(learned.title, 'The hub shows the live arena feed');
+  assert.equal(learned.remoteSpec.checks[0].id, 'hub');
+  assert.equal(learned.remoteSpec.commands[0].expect, '1');
+});
+
+test('every site plan publishes the site as its own last task', () => {
+  const plan = buildSitePlan({ prompt: 'سایتم' });
+  const deploy = plan.tasks['T-site-deploy'];
+  assert.ok(deploy);
+  assert.deepEqual(deploy.deps, ['T-site-routes', 'T-site-service']);
+  assert.ok(deploy.remoteSpec.commands.some((command) => command.expect === 'PUBLISHED'));
+});
