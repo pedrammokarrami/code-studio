@@ -39,9 +39,9 @@ test('a completed mission teaches its task specs, once each', async (t) => {
   // The same mission again does not duplicate the lesson.
   assert.equal((await learning.learnFrom(mission)).length, 1);
 
-  // A mission that did not complete teaches nothing new.
-  const failed = await learning.learnFrom({ ...mission, status: 'FAILED' });
-  assert.equal(failed.length, 1);
+  // A mission that did not complete teaches nothing, and the lesson stays stored.
+  assert.deepEqual(await learning.learnFrom({ ...mission, status: 'FAILED' }), []);
+  assert.equal((await learning.list('aigameria-site')).length, 1);
 });
 
 test('a learned task comes back as its own task in the next site plan', () => {
