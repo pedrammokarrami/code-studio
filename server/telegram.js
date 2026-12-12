@@ -13,13 +13,33 @@ import { progress } from './graph.js';
  */
 
 const API = 'https://api.telegram.org/bot';
+const SITE = 'https://aigameria.com';
+const SITE_CHECKS = [
+  { label: 'home', path: '/' },
+  { label: 'menu', path: '/api/v1/menu' },
+  { label: 'search', path: '/api/v1/search?q=gta' },
+];
 
-export function factoryReport(store, limit = 5) {
+/** Real HTTP status of the live site, one line per check. Never throws. */
+export async function siteStatus(fetchImpl = fetch, base = SITE) {
+  const results = [];
+  for (const check of SITE_CHECKS) {
+    try {
+      const response = await fetchImpl(`${base}${check.path}`, { redirect: 'manual', signal: AbortSignal.timeout(8000) });
+      results.push(`${check.label} ${response.status}`);
+    } catch (error) {
+      results.push(`${check.label} unreachable (${error.name})`);
+    }
+  }
+  return `Aigameria site: ${results.join(' · ')}`;
+}
+
+export function factoryReport(store, limit = 5, site = null) {
   const missions = store.list();
-  if (!missions.length) return 'Factory: no mission yet. Send one from the chat.';
+  const siteLine = site ? [site] : [];
+  if (!missions.length) return ['Factory: no mission yet. Send one from the chat.', ...siteLine].join('\n');
   const lines = missions.slice(0, limit).map((mission) => {
     const stats = progress(mission);
-    const failing = (mission.checks || []).filter((check) => check.exitCode !== 0).length;
     const parts = [
       `• ${String(mission.title).slice(0, 46)}`,
       `${mission.status}${mission.phase ? ` · ${mission.phase}` : ''}`,
@@ -30,7 +50,12 @@ export function factoryReport(store, limit = 5) {
     return parts.join(' — ');
   });
   const running = missions.filter((mission) => ['PLANNING', 'RESEARCHING', 'EXECUTING', 'INTEGRATING', 'VERIFYING'].includes(mission.status)).length;
-  return [`Factory report ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`, `${missions.length} mission(s), ${running} running`, ...lines].join('\n');
+  return [
+    `Factory report ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
+    `${missions.length} mission(s), ${running} running`,
+    ...lines,
+    ...siteLine,
+  ].join('\n');
 }
 
 function failedChecks(mission) {
@@ -77,8 +102,8 @@ export function startTelegram({ store, chatId, intervalMs = 30 * 60 * 1000, log 
     }
   }
 
-  const timer = setInterval(() => {
-    if (!stopped) send(factoryReport(store)).catch(() => {});
+  const timer = setInterval(async () => {
+    if (!stopped) await send(factoryReport(store, 5, await siteStatus()));
   }, intervalMs);
 
   (async function poll() {
@@ -96,7 +121,7 @@ export function startTelegram({ store, chatId, intervalMs = 30 * 60 * 1000, log 
         const text = String(update.message?.text || '').trim().toLowerCase();
         if (!text) continue;
         if (text.startsWith('/status') || text === 'وضعیت' || text === 'گزارش') {
-          await send(factoryReport(store));
+          await send(factoryReport(store, 5, await siteStatus()));
         } else if (text.startsWith('/start') || text.startsWith('/help')) {
           await send('Aigameria factory bot\n/status — the current report\nA report is also sent every 30 minutes.');
         }
@@ -110,7 +135,7 @@ export function startTelegram({ store, chatId, intervalMs = 30 * 60 * 1000, log 
       stopped = true;
       clearInterval(timer);
     },
-    report: () => factoryReport(store),
+    report: async () => factoryReport(store, 5, await siteStatus()),
     send,
   };
 }
