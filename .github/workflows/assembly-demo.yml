@@ -58,6 +58,17 @@ jobs:
           grep -E '^# (tests|pass|fail)' unit-tests.log || true
           exit $status
 
+      # The number the user asked for: one order in, one checked result out.
+      - name: Time a full mission from order to checked result
+        run: |
+          started=$(date +%s)
+          node --test tests/mission.test.js > mission-timing.log 2>&1
+          status=$?
+          seconds=$(( $(date +%s) - started ))
+          grep -E '^# (tests|pass|fail)' mission-timing.log || true
+          echo "of a mission, from the order to the checked result: ${seconds}s"
+          exit $status
+
       - name: Assemble the pinned candidate and verify it in a browser
         env:
           EVIDENCE_DIR: evidence
