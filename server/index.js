@@ -480,12 +480,29 @@ const server = http.createServer(async (req, res) => {
 server.listen(config.port, '0.0.0.0', async () => {
   console.log(`Autonomous software factory listening on http://0.0.0.0:${config.port}`);
   console.log(`Data directory: ${config.dataDir} · recovered ${recovered.length} in-flight task(s)`);
-  // Progress reports every 30 minutes; the token comes from the environment only.
+  // Reports every 5 minutes; a plain sentence from the bot becomes a mission.
   telegram = startTelegram({
     store,
     chatId: process.env.TELEGRAM_CHAT_ID || '86871707',
     intervalMs: 5 * 60 * 1000,
     log: (line) => console.log(line),
+    onMessage: async (text) => {
+      if (text.length < 12) return 'Describe the software you want, in one sentence.';
+      const settings = await store.getSettings();
+      const mission = store.createMission({
+        prompt: text,
+        title: text.split(/[.!?\n]/)[0].slice(0, 70),
+        settings: {
+          concurrency: settings.concurrency,
+          maxRetries: settings.maxRetries,
+          agentDriver: settings.agentDriver,
+        },
+      });
+      store.addMessage(mission, 'user', text);
+      await store.save(mission);
+      factory.start(mission);
+      return `Mission ${mission.id} started: ${mission.title}\nI report here every 5 minutes; /status shows it now.`;
+    },
   });
   if (process.env.FACTORY_AUTO_RESUME !== '0') {
     for (const mission of store.list()) {

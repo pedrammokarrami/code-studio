@@ -62,7 +62,7 @@ function failedChecks(mission) {
   return (mission.checks || []).some((check) => check.exitCode !== 0);
 }
 
-export function startTelegram({ store, chatId, intervalMs = 5 * 60 * 1000, log = () => {}, token = process.env.TELEGRAM_BOT_TOKEN, chat_id = null }) {
+export function startTelegram({ store, chatId, intervalMs = 5 * 60 * 1000, log = () => {}, onMessage = null, token = process.env.TELEGRAM_BOT_TOKEN, chat_id = null }) {
   const target = String(chat_id || chatId || process.env.TELEGRAM_CHAT_ID || '');
   if (!token) {
     log('[telegram] no TELEGRAM_BOT_TOKEN is set, so the bot is not started.');
@@ -122,8 +122,15 @@ export function startTelegram({ store, chatId, intervalMs = 5 * 60 * 1000, log =
         if (!text) continue;
         if (text.startsWith('/status') || text === 'وضعیت' || text === 'گزارش') {
           await send(factoryReport(store, 5, await siteStatus()));
-        } else if (text.startsWith('/start') || text.startsWith('/help')) {
-          await send('Aigameria factory bot\n/status — the current report\nA report is also sent every 30 minutes.');
+        if (text.startsWith('/start') || text.startsWith('/help')) {
+          await send('Aigameria factory bot\nEvery message you send becomes a mission.\n/status — the current report\nA report is also sent every few minutes.');
+        } else if (onMessage) {
+          // Any other message is the mission itself: no commands to learn.
+          try {
+            await send(await onMessage(String(update.message.text).trim()));
+          } catch (error) {
+            await send(`I could not start that mission: ${error.message}`);
+          }
         }
       }
     }
