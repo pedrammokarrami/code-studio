@@ -295,6 +295,40 @@ export function buildSitePlan({ prompt }) {
         },
       ],
     ),
+    'T-site-media': spec(
+      'T-site-media',
+      'The social page finds its images',
+      'Every image the social build asks for at /src/assets answers 200 instead of 404.',
+      [
+        { id: 'image', url: 'https://aigameria.com/src/assets/images/locked_sunset_horizon_1795477469663.jpg', expect: 200 },
+        { id: 'social', url: 'https://aigameria.com/social/', expect: 200 },
+      ],
+      [
+        { id: 'config', run: 'nginx -t 2>&1 | tail -1', expect: 'successful' },
+        { id: 'reload', run: 'systemctl reload nginx && echo RELOADED', expect: 'RELOADED' },
+        {
+          id: 'image',
+          run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/src/assets/images/locked_sunset_horizon_1795477469663.jpg",
+          expect: '200',
+        },
+      ],
+      [
+        {
+          file: '/etc/nginx/sites-enabled/aigameria',
+          find: '# code-studio: social media alias',
+          replace: {
+            from: '    location /api/v1/menu',
+            to:
+              '    # code-studio: social media alias\n' +
+              '    location /src/assets/ {\n' +
+              '        rewrite ^/src/assets/(.*)$ /social/src/assets/$1 last;\n' +
+              '    }\n\n' +
+              '    location /api/v1/menu',
+          },
+          check: 'none',
+        },
+      ],
+    ),
     'T-site-service': spec(
       'T-site-service',
       'nginx and the arena page are healthy',
