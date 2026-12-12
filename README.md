@@ -73,6 +73,12 @@ The Code Studio blueprint, with the status of every requirement, is in
   own tasks. A mission that did not complete teaches nothing, and one spec is kept once.
 - A site mission publishes the site itself: `T-site-deploy` runs `nginx -t`, reloads nginx and verifies the
   live pages, so a completed mission is live, not just written.
+- The hub's sign in and register are the arcade card in `site/account/account.js`: blue scanlines, the yellow
+  panel and its orange pillars, and the same `POST /api/v1/users/register-or-session`,
+  `GET /api/v1/users/session?token=`, `aigameria.token` in localStorage and guest lock on social and arena.
+  `T-site-auth` fetches that file from this repository's own branch, keeps a copy of the old one in
+  `/root/code-studio-backups`, checks the served script and moves the hub to `js/account.js?v=4`;
+  `scripts/auth-check.js` clicks it through in Chromium and CI runs it.
 - Coding is done by the best tool available in the image: the CLI driver in Settings (OpenHands, Goose,
   OpenCode, JCode, ACP), otherwise the provider agent, otherwise the built-in blueprint agent. The factory
   never pretends a missing tool ran.
