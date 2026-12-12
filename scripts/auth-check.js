@@ -1,0 +1,220 @@
+import fsp from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+/**
+ * Browser verification of the arcade player authentication (site/account/account.js).
+ *
+ * The page and a stand-in for the users API (/api/v1/users/...) are served here,
+ * so the script can be clicked through exactly as the hub loads it: register,
+ * sign in, session restore on reload, sign out, and a wrong password. A check
+ * passes only when the browser really did it. Screenshots and a JSON report are
+ * written to the evidence directory.
+ *
+ * Usage: node scripts/auth-check.js <evidenceDir>
+ * Exit code 0 only when every check passes.
+ */
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const appRoot = path.join(here, '..');
+const scriptFile = path.join(appRoot, 'site', 'account', 'account.js');
+const evidenceDir = path.resolve(process.argv[2] || path.join(appRoot, 'evidence', 'auth'));
+const shotsDir = path.join(evidenceDir, 'screenshots');
+await fsp.mkdir(shotsDir, { recursive: true });
+
+const results = [];
+function record(name, passed, detail) {
+  results.push({ name, status: passed ? 'PASS' : 'FAIL', detail: detail || '' });
+  console.log(`[auth] ${passed ? 'PASS' : 'FAIL'} ${name}${detail ? ` - ${detail}` : ''}`);
+}
+
+// The accounts the stand-in API knows, keyed by the email the player types.
+const accounts = new Map();
+function bodyOf(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on('data', (chunk) => chunks.push(chunk));
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'));
+      } catch {
+        resolve({});
+      }
+    });
+  });
+}
+
+function reply(res, status, payload) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(payload));
+}
+
+const page_html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aigameria</title>
+<style>body{margin:0;background:#eef2ff;font:400 15px/1.5 system-ui,sans-serif;color:#111827}
+header{display:flex;gap:20px;align-items:center;padding:18px 22px;background:#fff;border-bottom:1px solid #e5e7eb}
+a{color:#111827;text-decoration:none;font-weight:600}
+main{padding:32px 22px}</style></head>
+<body>
+<header><a href="/">Aigameria</a><a href="/arena/">Arena</a><a href="/social/">Social</a></header>
+<main><h1>The hub</h1><p>Sign in to open the arena and social.</p></main>
+<script src="/js/account.js?v=4"></script>
+</body></html>`;
+
+const script = await fsp.readFile(scriptFile, 'utf8');
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || '/', 'http://localhost');
+  if (url.pathname === '/' || url.pathname === '/index.html') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    return res.end(page_html);
+  }
+  if (url.pathname === '/js/account.js') {
+    res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
+    return res.end(script);
+  }
+  if (url.pathname === '/api/v1/users/register-or-session' && req.method === 'POST') {
+    const body = await bodyOf(req);
+    const mail = String(body.username || '').trim().toLowerCase();
+    const pass = String(body.password || '');
+    if (!mail || pass.length < 8) return reply(res, 422, { success: false, error: 'invalid fields' });
+    if (accounts.has(mail)) {
+      if (accounts.get(mail).password !== pass) return reply(res, 401, { success: false, error: 'wrong password' });
+      const account = accounts.get(mail);
+      return reply(res, 200, { success: true, data: { token: account.token, profile: account.profile } });
+    }
+    const account = {
+      password: pass,
+      token: `tok_${mail.replace(/[^a-z0-9]/g, '')}`,
+      profile: { username: mail, display_name: String(body.display_name || '') },
+    };
+    accounts.set(mail, account);
+    return reply(res, 200, { success: true, data: { token: account.token, profile: account.profile } });
+  }
+  if (url.pathname === '/api/v1/users/session' && req.method === 'GET') {
+    const token = url.searchParams.get('token') || '';
+    for (const account of accounts.values()) {
+      if (account.token === token) return reply(res, 200, { success: true, data: { profile: account.profile } });
+    }
+    return reply(res, 401, { success: false, error: 'unknown token' });
+  }
+  res.writeHead(404, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ success: false, error: 'not found' }));
+});
+
+const port = await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
+const baseUrl = `http://127.0.0.1:${port}`;
+
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: { width: 430, height: 932 } });
+const page = await context.newPage();
+const pageErrors = [];
+const consoleErrors = [];
+page.on('pageerror', (error) => pageErrors.push(error.message));
+page.on('console', (msg) => {
+  if (msg.type() === 'error') consoleErrors.push(msg.text());
+});
+
+const shot = async (name) => {
+  await page.screenshot({ path: path.join(shotsDir, `${name}.png`) });
+  return `screenshots/${name}.png`;
+};
+const chipText = () => page.locator('#ag-chip').innerText();
+const locked = (href) => page.locator(`a[href="${href}"]`).getAttribute('data-locked');
+const storage = () =>
+  page.evaluate(() => ({ token: localStorage.getItem('aigameria.token'), user: localStorage.getItem('aigameria.user') }));
+
+try {
+  // 1. The hub signs nobody in, and the arena and social are locked.
+  await page.goto(`${baseUrl}/`, { waitUntil: 'load' });
+  await page.waitForSelector('#ag-chip');
+  record('hub: the chip reads Sign in', (await chipText()) === 'Sign in', await chipText());
+  record('hub: the arena is locked for a guest', (await locked('/arena/')) === '1', `/arena/ data-locked=${await locked('/arena/')}`);
+
+  // 2. Tapping it opens the arcade sign in, over the hub.
+  await page.locator('#ag-chip').click();
+  await page.waitForSelector('#ag-card');
+  const title = await page.locator('#ag-card .label').innerText();
+  record('card: it opens on player authentication', /PLAYER AUTHENTICATION/i.test(title), title);
+  const signInShot = await shot('auth-sign-in');
+
+  // 3. Creating a player registers through the real endpoint shape.
+  await page.getByRole('button', { name: 'Create player' }).click();
+  await page.waitForSelector('#ag-card input[type="text"]');
+  await page.locator('#ag-card input[type="text"]').fill('Player One');
+  await page.locator('#ag-card input[type="email"]').fill('player1@example.com');
+  await page.locator('#ag-card input[type="password"]').first().fill('arcade12345');
+  await page.locator('#ag-card input[type="password"]').last().fill('arcade12345');
+  const registerShot = await shot('auth-register');
+  await page.locator('#ag-card button.submit').click();
+  await page.waitForFunction(() => document.getElementById('ag-chip').textContent === '@player1', null, { timeout: 15_000 });
+  record('register: the player is signed in as @player1', (await chipText()) === '@player1', await chipText());
+  record('register: the card closes after signing in', (await page.locator('#ag-wrap').count()) === 0, 'overlay removed');
+  const saved = await storage();
+  record('register: the token and profile are kept', saved.token === 'tok_player1examplecom' && /player1/.test(saved.user || ''), `token ${saved.token}`);
+  record('register: the arena unlocks', (await locked('/arena/')) === '0', `/arena/ data-locked=${await locked('/arena/')}`);
+  const signedInShot = await shot('auth-signed-in');
+
+  // 4. A reload restores the session from the token, not from memory.
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => document.getElementById('ag-chip').textContent === '@player1', null, { timeout: 15_000 });
+  record('reload: the session is restored from the token', (await chipText()) === '@player1', await chipText());
+
+  // 5. Signing out clears both stored values and locks the arena again.
+  await page.locator('#ag-chip').click();
+  await page.waitForSelector('#ag-card');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.waitForFunction(() => document.getElementById('ag-chip').textContent === 'Sign in', null, { timeout: 15_000 });
+  const cleared = await storage();
+  record('sign out: both stored values are gone', cleared.token === null && cleared.user === null, JSON.stringify(cleared));
+  record('sign out: the arena locks again', (await locked('/arena/')) === '1', `/arena/ data-locked=${await locked('/arena/')}`);
+
+  // 6. A wrong password is refused by the API and shown in the card.
+  await page.locator('#ag-chip').click();
+  await page.waitForSelector('#ag-card');
+  await page.locator('#ag-card input[type="email"]').fill('player1@example.com');
+  await page.locator('#ag-card input[type="password"]').fill('not-the-password');
+  await page.locator('#ag-card button.submit').click();
+  await page.waitForFunction(() => /Wrong password/.test(document.querySelector('#ag-card .err').textContent), null, { timeout: 15_000 });
+  const wrongShot = await shot('auth-wrong-password');
+  record('wrong password: the card says so', true, await page.locator('#ag-card .err').innerText());
+  record('wrong password: the player stays signed out', (await storage()).token === null, 'no token stored');
+
+  // 7. The lock on the hub tabs opens the sign in instead of the page.
+  await page.locator('#ag-wrap').click({ position: { x: 4, y: 4 } });
+  await page.waitForFunction(() => !document.getElementById('ag-wrap'), null, { timeout: 10_000 });
+  await page.locator('a[href="/arena/"]').click();
+  await page.waitForSelector('#ag-card');
+  record('guest: tapping a locked tab opens the sign in', page.url().endsWith('/'), `stayed on ${page.url()}`);
+
+  record('page: no uncaught errors', pageErrors.length === 0, `${pageErrors.length} page errors`);
+  record('console: no console errors', consoleErrors.length === 0, `${consoleErrors.length} console errors`);
+
+  await page.goto(`${baseUrl}/`, { waitUntil: 'load' });
+  await page.locator('#ag-chip').click();
+  await page.waitForSelector('#ag-card');
+  await shot('auth-sign-in-again');
+  globalThis.shots = { signInShot, registerShot, signedInShot, wrongShot };
+} catch (error) {
+  record('auth run completed', false, error.message);
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}
+
+const report = {
+  generatedAt: new Date().toISOString(),
+  page: 'site/account/account.js',
+  checks: results,
+  summary: {
+    total: results.length,
+    passed: results.filter((item) => item.status === 'PASS').length,
+    failed: results.filter((item) => item.status === 'FAIL').length,
+  },
+  screenshots: (await fsp.readdir(shotsDir)).sort(),
+};
+await fsp.writeFile(path.join(evidenceDir, 'auth-report.json'), `${JSON.stringify(report, null, 2)}\n`);
+console.log(`[auth] summary: ${report.summary.passed}/${report.summary.total} passed`);
+process.exitCode = report.summary.failed === 0 && results.length > 0 ? 0 : 1;
