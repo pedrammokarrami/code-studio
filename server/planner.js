@@ -343,7 +343,7 @@ export function buildSitePlan({ prompt, lessons = [] }) {
         },
         { id: 'script', run: "grep -c 'code-studio: user accounts' /var/www/aigameria-hub/js/account.js", expect: '1' },
         { id: 'tag', run: "grep -c '/js/account.js' /var/www/aigameria-hub/index.html", expect: '1' },
-        { id: 'password', run: "grep -c '_password_matches' /opt/aigameria/backend-aigameria/app/user_routes.py", expect: '1' },
+        { id: 'password', run: "grep -c 'def _password_matches' /opt/aigameria/backend-aigameria/app/user_routes.py", expect: '1' },
       ],
     ),
     'T-site-chat': spec(
