@@ -48,27 +48,36 @@ async function writeFiles(workspaceDir, files) {
  * A missing capability raises AgentUnavailableError; it never fakes a result.
  */
 export async function executeTask({ mission, task, settings, provider, workspaceDir }) {
-  // A site task is measured on the live server itself, through the repair loop.
+  // A site task is measured from this container over https: no SSH, no model needed.
   if (task.generator === 'site' && task.remoteSpec) {
-    const { runRepairLoop } = await import('../remote/repair-loop.js');
-    const result = await runRepairLoop(settings.remote || {}, task.remoteSpec, { maxCycles: 2 });
-    const checks = result.results || [];
+    const checks = [];
+    for (const check of task.remoteSpec.checks || []) {
+      const started = Date.now();
+      let status = null;
+      let detail = '';
+      try {
+        const response = await fetch(check.url, { redirect: 'follow', signal: AbortSignal.timeout(20000) });
+        status = response.status;
+        detail = `HTTP ${status} in ${Date.now() - started}ms`;
+      } catch (error) {
+        detail = `unreachable: ${error.message}`;
+      }
+      checks.push({ id: check.id, ok: status === (check.expect || 200), status, expected: check.expect || 200, detail });
+    }
     const lines = [
       `# ${task.title}`,
       '',
       `Objective: ${task.objective}`,
       '',
-      ...checks.map((check) => `- \`${check.id}\`: HTTP ${check.status ?? 'no answer'} (expected ${check.expected}) — ${check.ok ? 'PASS' : 'FAIL'}`),
+      ...checks.map((check) => `- \`${check.id}\` ${check.detail} (expected ${check.expected}) — ${check.ok ? 'PASS' : 'FAIL'}`),
       '',
-      `Verdict: **${result.kind}**${result.reason ? ` — ${result.reason}` : ''}`,
-      '',
-      'This check ran over SSH on the live server; it did not change the site by itself.',
+      'Measured from the factory container over https; nothing was changed on the site by this task.',
     ];
     const files = await writeFiles(workspaceDir, { 'SITE-REPORT.md': `${lines.join('\n')}\n` });
     const failed = checks.filter((check) => !check.ok);
-    if (!checks.length) throw new AgentError(`No check answered for ${task.id}: ${result.reason || result.kind}`, { retryable: false });
+    if (!checks.length) throw new AgentError(`No check was declared for ${task.id}.`, { retryable: false });
     if (failed.length) {
-      throw new AgentError(`Site check failed: ${failed.map((check) => `${check.id} ${check.status ?? 'no answer'}`).join(', ')}`, { retryable: false });
+      throw new AgentError(`Site check failed: ${failed.map((check) => `${check.id} ${check.status ?? 'unreachable'}`).join(', ')}`, { retryable: false });
     }
     return { agent: 'site-check', summary: `${checks.length} live check(s) passed.`, files, usage: null, commands: [] };
   }
