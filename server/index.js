@@ -470,7 +470,7 @@ server.listen(config.port, '0.0.0.0', async () => {
   telegram = startTelegram({
     store,
     chatId: process.env.TELEGRAM_CHAT_ID || '86871707',
-    intervalMs: 30 * 60 * 1000,
+    intervalMs: 5 * 60 * 1000,
     log: (line) => console.log(line),
   });
   if (process.env.FACTORY_AUTO_RESUME !== '0') {

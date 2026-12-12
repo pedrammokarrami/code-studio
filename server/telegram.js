@@ -62,7 +62,7 @@ function failedChecks(mission) {
   return (mission.checks || []).some((check) => check.exitCode !== 0);
 }
 
-export function startTelegram({ store, chatId, intervalMs = 30 * 60 * 1000, log = () => {}, token = process.env.TELEGRAM_BOT_TOKEN, chat_id = null }) {
+export function startTelegram({ store, chatId, intervalMs = 5 * 60 * 1000, log = () => {}, token = process.env.TELEGRAM_BOT_TOKEN, chat_id = null }) {
   const target = String(chat_id || chatId || process.env.TELEGRAM_CHAT_ID || '');
   if (!token) {
     log('[telegram] no TELEGRAM_BOT_TOKEN is set, so the bot is not started.');
