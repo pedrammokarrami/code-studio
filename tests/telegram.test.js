@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { factoryReport, siteStatus } from '../server/telegram.js';
+import { factoryReport, siteStatus, taskLine } from '../server/telegram.js';
 
 const emptyStore = { list: () => [] };
 
@@ -51,4 +51,27 @@ test('an unreachable site is reported, not thrown', async () => {
   };
   const line = await siteStatus(down, 'https://example.test');
   assert.match(line, /unreachable/);
+});
+
+test('every finished task is reported on its own', () => {
+  const mission = { id: 'msn_1', title: 'Aigameria — complete the live site' };
+  const done = {
+    id: 'T-site-arena',
+    status: 'COMPLETED',
+    note: '2 live check(s) passed.',
+    evidence: {
+      agent: 'site-server',
+      serverCommands: [
+        { exitCode: 0, ok: true },
+        { exitCode: 0, ok: true },
+      ],
+    },
+  };
+  const line = taskLine(mission, done);
+  assert.match(line, /T-site-arena COMPLETED/);
+  assert.match(line, /agent site-server/);
+  assert.match(line, /2\/2 command\(s\) on the server/);
+
+  assert.equal(taskLine(mission, { ...done, status: 'RUNNING' }), null);
+  assert.equal(taskLine(null, done), null);
 });

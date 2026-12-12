@@ -9,7 +9,7 @@ import { progress } from './graph.js';
 import { Factory } from './scheduler.js';
 import { Store } from './store.js';
 import { auditRepo, auditSummary } from './assembly/audit.js';
-import { startTelegram } from './telegram.js';
+import { startTelegram, taskLine } from './telegram.js';
 import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
@@ -504,6 +504,16 @@ server.listen(config.port, '0.0.0.0', async () => {
       return `Mission ${mission.id} started: ${mission.title}\nI report here every 5 minutes; /status shows it now.`;
     },
   });
+  // Every task is reported on its own, not only in the five-minute digest.
+  if (telegram) {
+    store.onEvent(({ missionId, event }) => {
+      if (event.type !== 'task') return;
+      const mission = store.get(missionId);
+      const task = mission?.tasks?.[event.task?.id];
+      const line = taskLine(mission, task);
+      if (line) telegram.send(`Task report\n${line}`);
+    });
+  }
   if (process.env.FACTORY_AUTO_RESUME !== '0') {
     for (const mission of store.list()) {
       if (mission.status === 'PAUSED' && !mission.cancelRequested) {

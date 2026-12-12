@@ -68,6 +68,7 @@ export class Store {
     this.settingsFile = path.join(dataDir, 'settings.json');
     this.missions = new Map();
     this.subscribers = new Map();
+    this.eventListeners = new Set();
     this.writeChains = new Map();
   }
 
@@ -232,6 +233,13 @@ export class Store {
   emit(id, event) {
     const payload = { at: now(), ...event };
     this.broadcast(id, payload);
+    for (const listener of this.eventListeners) {
+      try {
+        listener({ missionId: id, event: payload });
+      } catch {
+        /* a reporter must never break a mission */
+      }
+    }
     const file = path.join(this.missionDir(id), 'events.jsonl');
     const previous = this.writeChains.get(id) || Promise.resolve();
     const next = previous
@@ -260,6 +268,14 @@ export class Store {
     this.subscribers.get(id).add(listener);
     return () => {
       this.subscribers.get(id)?.delete(listener);
+    };
+  }
+
+  /** Every transition of every mission, for a bridge that reports outside the app. */
+  onEvent(listener) {
+    this.eventListeners.add(listener);
+    return () => {
+      this.eventListeners.delete(listener);
     };
   }
 

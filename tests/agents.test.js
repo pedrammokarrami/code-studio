@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { capabilityFor, runBlueprintTask } from '../server/agents/builtin.js';
+import { executeTask, serverConfigured } from '../server/agents/index.js';
 import { parseTestCounts } from '../server/util.js';
 
 test('a blueprint agent materialises exactly its own files', async (t) => {
@@ -45,4 +46,48 @@ test('an unknown task is refused rather than silently skipped', async (t) => {
 test('test output is parsed into counts', () => {
   const counts = parseTestCounts(['# tests 4', '# pass 4', '# fail 0'].join('\n'));
   assert.deepEqual(counts, { tests: 4, passed: 4, failed: 0 });
+});
+
+test('a server session needs a host, a user and one credential', () => {
+  assert.equal(serverConfigured({}), false);
+  assert.equal(serverConfigured({ host: 'example.test', user: 'root' }), false);
+  assert.equal(serverConfigured({ host: 'example.test', user: 'root', password: 'secret' }), true);
+  assert.equal(serverConfigured({ host: 'example.test', user: 'root', keyPath: '/root/.ssh/id_ed25519' }), true);
+});
+
+test('a site task whose server is not stored reports that its commands did not run', async (t) => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'factory-site-'));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ status: 200 });
+  t.after(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  const result = await executeTask({
+    mission: { prompt: 'سایتم' },
+    task: {
+      id: 'T-site-routes',
+      title: 'Read the live site from the server',
+      objective: 'The home page answers 200.',
+      generator: 'site',
+      remoteSpec: {
+        slug: 'aigameria',
+        commands: [{ id: 'home', run: 'curl -s -o /dev/null -w %{http_code} https://example.test/', expect: '200' }],
+        checks: [{ id: 'home', url: 'https://example.test/', expect: 200 }],
+      },
+    },
+    settings: { remote: {} },
+    provider: {},
+    workspaceDir: dir,
+  });
+
+  assert.equal(result.agent, 'site-check');
+  assert.match(result.summary, /no server command ran/);
+  assert.equal(result.commands[0].exitCode, null);
+
+  const report = await fsp.readFile(path.join(dir, 'site-reports', 'T-site-routes.md'), 'utf8');
+  assert.match(report, /Commands on the server/);
+  assert.match(report, /Not run: no server host/);
+  assert.match(report, /home` HTTP 200/);
 });

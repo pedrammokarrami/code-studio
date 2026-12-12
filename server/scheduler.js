@@ -66,6 +66,8 @@ export class Factory {
       provider,
       githubToken: stored.githubToken || this.config.githubToken,
       researchOffline: Boolean(stored.researchOffline || this.config.researchOffline),
+      // A site task runs its commands on the server itself, over this session.
+      remote: stored.remote || this.config.remote || {},
       dataDir: this.config.dataDir,
     };
   }
@@ -302,6 +304,16 @@ export class Factory {
         durationMs: command.durationMs,
         timedOut: command.timedOut,
         output: truncate(command.output, 4000),
+      }));
+      // Commands a task ran on the server itself, kept apart from the local checks.
+      task.evidence.serverCommands = (result.commands || []).map((command) => ({
+        id: command.id,
+        command: command.command,
+        exitCode: command.exitCode ?? null,
+        expect: command.expect || '',
+        ok: Boolean(command.ok),
+        note: command.note || '',
+        output: truncate(command.output || '', 600),
       }));
       task.evidence.tests = verification.tests;
       task.evidence.verified = verification.verified;

@@ -62,6 +62,26 @@ function failedChecks(mission) {
   return (mission.checks || []).some((check) => check.exitCode !== 0);
 }
 
+/**
+ * One message per finished task, so every separate job is reported on its own:
+ * its status, the agent that ran it, the commands it ran on the server and its note.
+ */
+export function taskLine(mission, task) {
+  if (!mission || !task) return null;
+  const status = String(task.status || '');
+  if (!['COMPLETED', 'FAILED', 'BLOCKED'].includes(status)) return null;
+  const evidence = task.evidence || {};
+  const server = (evidence.serverCommands || []).filter((command) => command.exitCode !== null);
+  const parts = [
+    `${String(mission.title || mission.id).slice(0, 40)} — ${task.id} ${status}`,
+    evidence.agent ? `agent ${evidence.agent}` : '',
+    server.length ? `${server.filter((command) => command.ok).length}/${server.length} command(s) on the server` : '',
+    (evidence.filesChanged || 0) && !server.length ? `${evidence.filesChanged} file(s) changed` : '',
+    String(task.note || '').replace(/\s+/g, ' ').slice(0, 160),
+  ].filter(Boolean);
+  return parts.join('\n');
+}
+
 export function startTelegram({ store, chatId, intervalMs = 5 * 60 * 1000, log = () => {}, onMessage = null, token = process.env.TELEGRAM_BOT_TOKEN, chat_id = null }) {
   const target = String(chat_id || chatId || process.env.TELEGRAM_CHAT_ID || '');
   if (!token) {

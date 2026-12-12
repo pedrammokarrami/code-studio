@@ -53,17 +53,17 @@ export async function planMission({ prompt, provider }) {
 }
 
 /**
- * A mission about finishing a running web site does not need an architecture: it
- * needs measurable checks on the live site and a reversible fix for each one. The
- * tasks carry a `remoteSpec` that the repair loop executes over SSH, so this plan
- * needs no model provider and no new code in the site.
+ * A mission about finishing a running web site does not need an architecture: each
+ * task is one job on the server itself, described by the commands it runs over ssh
+ * and the live route it measures afterwards. So this plan needs no model provider
+ * and no new code in the site.
  */
 export function isSiteMission(prompt) {
   return /(سایتم|سایت من|سایت.?رو|my site|my website|aigameria|aigamria|وب.?سایتم)/i.test(String(prompt || ''));
 }
 
 export function buildSitePlan({ prompt }) {
-  const spec = (id, title, objective, check, fix, deps = []) => ({
+  const spec = (id, title, objective, checks, commands, deps = []) => ({
     id,
     level: 3,
     moduleId: 'site',
@@ -89,64 +89,57 @@ export function buildSitePlan({ prompt }) {
     note: '',
     lease: null,
     generator: 'site',
-    remoteSpec: { slug: 'aigameria', checks: [check] },
-    fixSpec: fix || null,
+    remoteSpec: { slug: 'aigameria', checks, commands },
   });
 
   const tasks = {
-    'T-site-status': spec(
-      'T-site-status',
-      'Read the live site',
-      'Every public route answers 200 and the arena feed reports a match.',
-      {
-        id: 'competitions',
-        kind: 'http',
-        url: 'https://aigameria.com/api/v1/competitions',
-        host: 'aigameria.com',
-        expect: 200,
-        fixes: [],
-      },
+    'T-site-routes': spec(
+      'T-site-routes',
+      'Read the live site from the server',
+      'The home page and the menu API answer 200 when the server itself asks for them.',
+      [
+        { id: 'home', url: 'https://aigameria.com/', expect: 200 },
+        { id: 'menu', url: 'https://aigameria.com/api/v1/menu', expect: 200 },
+      ],
+      [
+        { id: 'home', run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/", expect: '200' },
+        { id: 'menu', run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/api/v1/menu", expect: '200' },
+      ],
     ),
-    'T-site-vocabulary': spec(
-      'T-site-vocabulary',
-      'Arena vocabulary matches the client',
-      'The arena list shows its challenges, so status and game names are mapped to what the client reads.',
-      {
-        id: 'challenges',
-        kind: 'http',
-        url: 'https://aigameria.com/api/v1/competitions/challenges',
-        host: 'aigameria.com',
-        expect: 200,
-        fixes: [],
-      },
+    'T-site-arena': spec(
+      'T-site-arena',
+      'The arena feed lists the real matches',
+      'The arena API returns its matches and the arena page loads the script that draws them.',
+      [{ id: 'matches', url: 'https://aigameria.com/api/v1/arena/matches', expect: 200 }],
+      [
+        { id: 'matches', run: "curl -s --max-time 10 https://aigameria.com/api/v1/arena/matches | head -c 400", expect: 'matches' },
+        { id: 'feed', run: "grep -c '/api/v1/arena/matches' /var/www/aigameria-hub/arena/cs-arena.js", expect: '1' },
+      ],
     ),
-    'T-site-copy': spec(
-      'T-site-copy',
-      'No placeholder copy',
-      'The home page serves the menu-driven title and no hardcoded placeholder.',
-      {
-        id: 'home',
-        kind: 'http',
-        url: 'https://aigameria.com/',
-        host: 'aigameria.com',
-        expect: 200,
-        fixes: [],
-      },
-      ['T-site-status'],
+    'T-site-search': spec(
+      'T-site-search',
+      'Search answers a two-character query',
+      'The search API answers a two-letter query on the server and the API service is running.',
+      [{ id: 'search', url: 'https://aigameria.com/api/v1/search?q=gt', expect: 200 }],
+      [
+        {
+          id: 'search',
+          run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 'https://aigameria.com/api/v1/search?q=gt'",
+          expect: '200',
+        },
+        { id: 'service', run: 'systemctl is-active aigameria-api', expect: 'active' },
+      ],
     ),
-    'T-site-report': spec(
-      'T-site-report',
-      'Report the live evidence',
-      'The report lists each route, its status and anything still missing.',
-      {
-        id: 'menu',
-        kind: 'http',
-        url: 'https://aigameria.com/api/v1/menu',
-        host: 'aigameria.com',
-        expect: 200,
-        fixes: [],
-      },
-      ['T-site-status', 'T-site-vocabulary'],
+    'T-site-service': spec(
+      'T-site-service',
+      'nginx and the arena page are healthy',
+      'nginx accepts its configuration, both services run and the arena page answers 200.',
+      [{ id: 'arena', url: 'https://aigameria.com/arena/', expect: 200 }],
+      [
+        { id: 'nginx-config', run: 'nginx -t 2>&1 | tail -1', expect: 'successful' },
+        { id: 'nginx', run: 'systemctl is-active nginx', expect: 'active' },
+        { id: 'arena', run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/arena/", expect: '200' },
+      ],
     ),
   };
 
@@ -155,8 +148,8 @@ export function buildSitePlan({ prompt }) {
     blueprint: {
       id: 'aigameria-site',
       name: 'Aigameria site completion',
-      summary: 'Measurable checks on the live site, executed over SSH by the repair loop. No model provider needed.',
-      stack: { runtime: 'Node.js over SSH', dependencies: [], database: 'the site backend', tests: 'curl and the repair loop', ui: 'the existing Aigameria site' },
+      summary: 'One task per job on the server: its commands run over ssh, its live route is measured over https, and every task is reported to Telegram. No model provider needed.',
+      stack: { runtime: 'Node.js over SSH', dependencies: [], database: 'the site backend', tests: 'curl and systemctl on the server', ui: 'the existing Aigameria site' },
       reuse: [
         { name: 'OpenSSH client', url: 'https://www.openssh.com', license: 'BSD', reason: 'The remote checks run over the same ssh client the app already uses.' },
       ],

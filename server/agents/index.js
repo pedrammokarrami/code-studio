@@ -1,9 +1,10 @@
 import { AgentError, runBlueprintTask } from './builtin.js';
 import { runCliAgent } from './cli.js';
 import { generateFiles, hasProvider } from './llm.js';
+import { runRemote } from '../remote/ssh.js';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { ensureDir, safeJoin } from '../util.js';
+import { ensureDir, safeJoin, truncate } from '../util.js';
 
 export class AgentUnavailableError extends Error {
   constructor(message) {
@@ -40,6 +41,50 @@ async function writeFiles(workspaceDir, files) {
   return written;
 }
 
+/** A server session is usable only when it has a host, a user and one credential. */
+export function serverConfigured(remote = {}) {
+  return Boolean(remote.host && remote.user && (remote.key || remote.keyPath || remote.password));
+}
+
+/**
+ * Run one task's declared commands on the server itself, over the same ssh
+ * session the app uses. Each command keeps its real exit code and the tail of its
+ * output; a command that was not run says so instead of looking successful.
+ */
+export async function runServerCommands(task, settings) {
+  const remote = settings?.remote || {};
+  const configured = serverConfigured(remote);
+  const commands = [];
+  for (const declared of task.remoteSpec?.commands || []) {
+    const entry = {
+      id: declared.id || 'command',
+      command: String(declared.run || ''),
+      expect: declared.expect === undefined ? '' : String(declared.expect),
+      exitCode: null,
+      ok: false,
+      note: '',
+      output: '',
+    };
+    if (!configured) {
+      entry.note = 'Not run: no server host, user and credential are stored in Settings.';
+      commands.push(entry);
+      continue;
+    }
+    const result = await runRemote(remote, entry.command, { timeoutMs: 60000 });
+    entry.exitCode = result.exitCode ?? null;
+    entry.output = truncate(String(result.output || '').trim(), 600);
+    const mentions = !entry.expect || entry.output.includes(entry.expect);
+    entry.ok = Boolean(result.ok) && mentions;
+    if (!entry.ok) {
+      entry.note = result.ok
+        ? `The answer did not contain “${entry.expect}”.`
+        : result.reason || `exit ${entry.exitCode} on ${remote.host}`;
+    }
+    commands.push(entry);
+  }
+  return { configured, host: remote.host || '', commands };
+}
+
 /**
  * Run one task with the best available agent:
  *   1. the CLI driver chosen in Settings (OpenHands, Goose, OpenCode, JCode, ACP),
@@ -48,8 +93,10 @@ async function writeFiles(workspaceDir, files) {
  * A missing capability raises AgentUnavailableError; it never fakes a result.
  */
 export async function executeTask({ mission, task, settings, provider, workspaceDir }) {
-  // A site task is measured from this container over https: no SSH, no model needed.
+  // A site task works on the server itself over ssh, then measures the public
+  // routes over https from this container. No model is needed for either.
   if (task.generator === 'site' && task.remoteSpec) {
+    const server = await runServerCommands(task, settings);
     const checks = [];
     for (const check of task.remoteSpec.checks || []) {
       const started = Date.now();
@@ -69,18 +116,46 @@ export async function executeTask({ mission, task, settings, provider, workspace
       '',
       `Objective: ${task.objective}`,
       '',
+      '## Commands on the server',
+      '',
+      server.commands.length
+        ? ''
+        : '_This task declared no command for the server._',
+      ...server.commands.map(
+        (command) =>
+          `- \`${command.id}\` exit ${command.exitCode === null ? 'not run' : command.exitCode} — \`${truncate(command.command, 160)}\` — ${
+            command.ok ? 'PASS' : 'NOT VERIFIED'
+          }${command.note ? ` (${command.note})` : ''}`,
+      ),
+      '',
+      '## Live routes measured from the factory',
+      '',
       ...checks.map((check) => `- \`${check.id}\` ${check.detail} (expected ${check.expected}) — ${check.ok ? 'PASS' : 'FAIL'}`),
       '',
-      'Measured from the factory container over https; nothing was changed on the site by this task.',
+      server.configured
+        ? `Commands were run over ssh on ${server.host}; the live routes were measured over https.`
+        : 'No server session is stored in Settings, so the commands were not run and only the live routes were measured over https.',
     ];
     // One report file per task: four tasks writing one file would conflict on merge.
     const files = await writeFiles(workspaceDir, { [`site-reports/${task.id}.md`]: `${lines.join('\n')}\n` });
+    const failedCommands = server.commands.filter((command) => !command.ok && command.exitCode !== null);
     const failed = checks.filter((check) => !check.ok);
-    if (!checks.length) throw new AgentError(`No check was declared for ${task.id}.`, { retryable: false });
+    if (!checks.length && !server.commands.length) throw new AgentError(`No check was declared for ${task.id}.`, { retryable: false });
+    if (failedCommands.length) {
+      throw new AgentError(
+        `Server command failed for ${task.id}: ${failedCommands.map((command) => `${command.id} ${command.note || 'not verified'}`).join(', ')}`,
+        { retryable: false },
+      );
+    }
     if (failed.length) {
       throw new AgentError(`Site check failed: ${failed.map((check) => `${check.id} ${check.status ?? 'unreachable'}`).join(', ')}`, { retryable: false });
     }
-    return { agent: 'site-check', summary: `${checks.length} live check(s) passed.`, files, usage: null, commands: [] };
+    const ran = server.commands.filter((command) => command.exitCode !== null);
+    const summary = [
+      ran.length ? `${ran.filter((command) => command.ok).length}/${ran.length} server command(s) passed on ${server.host}` : 'no server command ran',
+      `${checks.length} live check(s) passed`,
+    ].join(' · ');
+    return { agent: ran.length ? 'site-server' : 'site-check', summary, files, usage: null, commands: server.commands };
   }
 
   const chosen = settings.agentDriver && settings.agentDriver !== 'auto' ? settings.agentDriver : null;
