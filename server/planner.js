@@ -345,6 +345,32 @@ export function buildSitePlan({ prompt }) {
         { id: 'password', run: "grep -c '_password_matches' /opt/aigameria/backend-aigameria/app/user_routes.py", expect: '1' },
       ],
     ),
+    'T-site-chat': spec(
+      'T-site-chat',
+      'The room chat answers over REST and over the socket',
+      'The rooms list, a room message and the chat socket all answer on the server.',
+      [
+        { id: 'rooms', url: 'https://aigameria.com/api/v1/social/rooms', expect: 200 },
+        { id: 'room', url: 'https://aigameria.com/api/v1/social/rooms/game:fc27/messages?limit=5', expect: 200 },
+      ],
+      [
+        { id: 'rooms', run: "curl -s --max-time 10 https://aigameria.com/api/v1/social/rooms | head -c 300", expect: 'rooms' },
+        {
+          id: 'messages',
+          run: "curl -s --max-time 10 'https://aigameria.com/api/v1/social/rooms/game:fc27/messages?limit=5' | head -c 200",
+          expect: 'messages',
+        },
+        {
+          id: 'socket',
+          run:
+            "node -e 'const ws=new WebSocket(\"wss://aigameria.com/ws/social/game:fc27?user_id=usr_903cc6892267\");" +
+            'const t=setTimeout(function(){console.log("TIMEOUT");process.exit(1)},12000);' +
+            'ws.onmessage=function(e){console.log("FRAME",String(e.data).slice(0,40));clearTimeout(t);ws.close();process.exit(0)};' +
+            "ws.onerror=function(){console.log(\"WS_ERROR\");process.exit(2)};'",
+          expect: 'ready',
+        },
+      ],
+    ),
     'T-site-service': spec(
       'T-site-service',
       'nginx and the arena page are healthy',
