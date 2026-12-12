@@ -121,3 +121,22 @@ prompt to report (plan, parallel build, merge, project test suite, syntax check,
 Not claimed: any external coding-agent CLI (OpenHands, Goose, OpenCode, JCode, ACP) is exercised only when
 it is installed in the image; provider-backed planning needs a configured endpoint; longer browser E2E runs
 belong to the generated project, not to this factory. See `ARCHITECTURE.md` for the full decision record.
+
+
+## Skills this project carries
+
+Two open-source skill packs are vendored as project skills, so Code Studio reads them from
+`.claude/skills/` and `.agents/skills/`:
+
+| Pack | Skills | Source | Licence |
+| --- | --- | --- | --- |
+| Replica | `replica-recon`, `replica-architect`, `replica-design`, `replica-build`, `replica-backend`, `replica-test`, `replica-diff`, `replica-entrepreneur`, `replica-brand`, `replica-launch`, `replica-deploy` | https://github.com/Jakeschincariol/replica-skill | MIT |
+| OpenSEO | `seo-audit`, `keyword-research`, `keyword-clustering`, `competitor-analysis`, `link-prospecting`, `local-seo`, `ai-visibility-audit`, `ai-prompt-research`, `design-pass`, `test-audit`, `merge-ready`, `review-brief`, `review-simplify`, `review-ui-states`, `simple-issue-description`, `takeover`, `deslop`, `papercuts`, `competitive-landscape`, `seo-coach`, `seo-report`, `seo-project-setup`, `setup-openseo`, `verify-local-mcp` | https://github.com/every-app/open-seo | see that repository's LICENSE |
+
+Replica runs in order (recon → architect → design → build → backend → test → diff →
+entrepreneur → brand → launch → deploy); each reads what the last wrote, in `replica/` in the
+project. Its tools are standard-library Python 3.8 or newer, and it rebuilds what an app does,
+never what it owns: no source code, logos, copy or content of the original.
+
+Both packs are vendored at their repositories' own commit, unmodified: `replica-skill/` and
+`open-seo/` keep their README and LICENSE beside the copies in `.claude/skills/` and `.agents/skills/`.
