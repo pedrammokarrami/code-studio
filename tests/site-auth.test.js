@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(here, '..', 'site', 'account', 'account.js');
+const hub = path.join(here, '..', 'site', 'hub');
+const persian = /[\u0600-\u06ff]/;
 
 test('the arcade sign in compiles as a browser script', async () => {
   const source = await fsp.readFile(file, 'utf8');
@@ -123,4 +125,42 @@ test('the hub SOCIAL button opens the Social app itself', async () => {
   assert.match(source, /function socialClick/);
   assert.match(source, /\[data-tab="social"\]/, "the hub's own SOCIAL button is the door");
   assert.match(source, /location\.href = '\/social\/'/, 'it goes to the app, not the chat page');
+});
+
+test('the hub page and its scripts carry no Persian and no patched styles', async () => {
+  const page = await fsp.readFile(path.join(hub, 'index.html'), 'utf8');
+  assert.doesNotMatch(page, persian, 'not one word of the page is Persian');
+  assert.match(page, /css\/agc\.css/, 'the collection has its own stylesheet');
+  assert.match(page, /js\/agc\.js/, 'and its own script');
+  assert.doesNotMatch(page, /phone\.js|social-phone/, 'the empty phone shell is gone');
+
+  const script = await fsp.readFile(path.join(hub, 'app.js'), 'utf8');
+  assert.doesNotThrow(() => new Function(script), 'the hub script compiles');
+  assert.doesNotMatch(script, persian, 'the hub script speaks English only');
+  assert.doesNotMatch(script, /cssText/, 'no style is written from the script');
+  assert.match(script, /function renderMenu/, 'the panel draws the menu API');
+
+  const styles = await fsp.readFile(path.join(hub, 'hub.css'), 'utf8');
+  assert.doesNotMatch(styles, persian, 'the layout speaks English only');
+  assert.doesNotMatch(styles, /!important/, 'no rule is patched over another');
+  assert.match(styles, /\.panel \{/, 'the panel is laid out once');
+});
+
+test('two characters open the suggestions collection in its four looks', async () => {
+  const collection = await fsp.readFile(path.join(hub, 'agc.js'), 'utf8');
+  assert.doesNotThrow(() => new Function(collection), 'the collection compiles');
+  assert.doesNotMatch(collection, persian, 'the collection speaks English only');
+  assert.match(collection, /MIN_CHARS = 2/, 'two characters are enough');
+  assert.match(collection, /id = 'aigameria-dynamic-collection'/);
+  assert.match(collection, /api\/v1\/search\?q=/, 'the cards are the search answers');
+  assert.match(collection, /api\/v1\/games/, 'and the genre is the game own realm');
+  assert.match(collection, /agRoom\.open/, 'a card opens its game in the coaching room');
+
+  const looks = await fsp.readFile(path.join(hub, 'agc.css'), 'utf8');
+  assert.doesNotMatch(looks, persian, 'the looks speak English only');
+  assert.match(looks, /\.agc-type-intro \.agc-card/);
+  assert.match(looks, /\.agc-type-tutorial \.agc-card/);
+  assert.match(looks, /\.agc-type-social \.agc-card/);
+  assert.match(looks, /\.agc-type-arena \.agc-card/);
+  assert.match(looks, /@keyframes agcArenaPulse/);
 });
