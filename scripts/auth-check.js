@@ -235,26 +235,54 @@ try {
   await account().click();
   await page.waitForSelector('#ag-profile');
   const profile = await page.evaluate(() => ({
-    tabs: document.querySelectorAll('.cp-nav .cp-tab').length,
     items: document.querySelectorAll('#ag-profile .cp-item').length,
     slot: !!document.getElementById('center-square-slot'),
     sound: /Sound On/i.test(document.querySelector('#ag-profile .cp-actions')?.textContent || ''),
     game: !!document.getElementById('ag-game'),
+    name: document.querySelector('#ag-profile .cp-name')?.textContent || '',
+    tabs: document.querySelectorAll('#ag-profile .cp-tab, #ag-profile .cp-nav, #ag-profile .cp-mobile-tabs').length,
+    avatar: !!document.querySelector('#ag-profile .cp-avatar'),
+    exit: /Exit Account/i.test(document.querySelector('#ag-profile .cp-exit')?.textContent || ''),
   }));
   record(
     'profile: the signed-in screen is the crash profile page',
-    profile.tabs === 4 && profile.items === 5 && profile.slot && profile.sound,
-    `${profile.tabs} tabs, ${profile.items} items, slot ${profile.slot}, sound ${profile.sound}`,
+    profile.items === 5 && profile.slot && profile.sound,
+    `${profile.items} items, slot ${profile.slot}, sound ${profile.sound}`,
+  );
+  record(
+    'profile: no top tab bar, the player name instead',
+    profile.tabs === 0 && profile.name.length > 0,
+    `${profile.tabs} tab bar(s), name "${profile.name}"`,
+  );
+  record(
+    'profile: the avatar is theirs and the way out is Exit Account',
+    profile.avatar && profile.exit,
+    `avatar ${profile.avatar}, exit ${profile.exit}`,
   );
   record('profile: the game band stays off that page', !profile.game, `game canvas ${profile.game}`);
-  await page.locator('#ag-profile .cp-item').nth(2).click();
-  record(
-    'profile: a menu item becomes the active target',
-    /Searches/.test(await page.locator('#ag-profile .cp-readout-value').innerText()),
-    await page.locator('#ag-profile .cp-readout-value').innerText(),
+
+  // The player picks their own picture: the file becomes the avatar.
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
   );
+  await page.locator('#ag-profile .cp-file').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: png });
+  await page.waitForFunction(
+    () => Object.keys(localStorage).some((key) => key.startsWith('aigameria.avatar') && /^data:image\//.test(localStorage.getItem(key) || '')),
+    null,
+    { timeout: 15_000 },
+  );
+  record(
+    'profile: the chosen picture becomes the avatar',
+    (await page.locator('#ag-profile .cp-avatar img').count()) === 1,
+    'the avatar shows the file',
+  );
+
+  await page.locator('#ag-profile .cp-item').nth(2).click();
+  const target = (await page.locator('#ag-profile .cp-readout-value').innerText()).trim();
+  record('profile: a menu item becomes the active target', target === 'Searches', target);
   const profileShot = await shot('auth-profile');
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Exit Account' }).click();
   await waitForChip('sign in to aigameria');
   const cleared = await storage();
   record('sign out: both stored values are gone', cleared.token === null && cleared.user === null, JSON.stringify(cleared));

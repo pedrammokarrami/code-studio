@@ -713,12 +713,6 @@
   // (3168851): the same header, island menu, 1:1 centre slot and controls dock,
   // with the same colours, gradients, shadows, labels and crate blips.
   var PROFILE = 'https://cdn.jsdelivr.net/gh/pedrammokarrami/Aigameria-crash-profile@31688517b8b464992d02ca31bc84f1e522ae7bd0';
-  var TOP_TABS = [
-    { id: 'profile', label: 'Profile' },
-    { id: 'island', label: 'Island' },
-    { id: 'crates', label: 'Crates' },
-    { id: 'options', label: 'Options' },
-  ];
   var SIDE_ITEMS = [
     { id: 'character', label: 'Character', slot: 'SLOT-01' },
     { id: 'traits', label: 'Traits', slot: 'SLOT-02' },
@@ -779,6 +773,57 @@
     } catch (e) { /* a browser that blocks audio still moves the menu */ }
   }
 
+  // The picture the player picks for themselves: kept on the device as a small
+  // JPEG, so it is still the avatar on the next visit.
+  var AVATAR_KEY = 'aigameria.avatar';
+
+  // The picture belongs to the account, so two players on one device each keep
+  // their own.
+  function avatarKey() {
+    var login = String((user && user.username) || '').toLowerCase();
+    return AVATAR_KEY + (login ? '.' + login : '');
+  }
+
+  function avatarSaved() {
+    try {
+      var saved = localStorage.getItem(avatarKey()) || '';
+      return /^data:image\//.test(saved) ? saved : '';
+    } catch (e) { return ''; }
+  }
+
+  function avatarKeep(data) {
+    try { localStorage.setItem(avatarKey(), data); } catch (e) { /* a browser with storage off still shows it */ }
+  }
+
+  // The chosen file is drawn once, square and 160 px, which is small enough to
+  // keep on the device and sharp enough for the button.
+  function avatarPick(file, done) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var picture = new Image();
+      picture.onload = function () {
+        var size = 160;
+        var canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        var paint = canvas.getContext('2d');
+        var side = Math.min(picture.width, picture.height);
+        paint.drawImage(
+          picture,
+          (picture.width - side) / 2, (picture.height - side) / 2, side, side,
+          0, 0, size, size
+        );
+        var data = '';
+        try { data = canvas.toDataURL('image/jpeg', 0.82); } catch (e) { data = ''; }
+        done(data);
+      };
+      picture.onerror = function () { done(''); };
+      picture.src = String(reader.result || '');
+    };
+    reader.onerror = function () { done(''); };
+    reader.readAsDataURL(file);
+  }
+
   function profileStyle() {
     if (document.getElementById('ag-profile-style')) return;
     var s = document.createElement('style');
@@ -805,20 +850,19 @@
       '@keyframes cpNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}',
       '@media (prefers-reduced-motion:reduce){.cp-nudge{animation:none}}',
       '.cp-header{position:sticky;top:0;z-index:40;border-bottom:2px solid rgba(201,122,43,.7);background:rgba(8,23,43,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}',
-      '.cp-header-in{margin:0 auto;display:flex;max-width:1440px;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px}',
-      '.cp-wordmark{font-size:20px;letter-spacing:.025em;color:#ffb81c;white-space:nowrap;text-decoration:none}',
-      '.cp-nav{display:none;align-items:center;gap:24px}',
-      '.cp-tab{position:relative;min-height:40px;padding:6px 8px;border:0;background:none;font-size:16px;letter-spacing:.025em;color:rgba(255,243,214,.85);white-space:nowrap;cursor:pointer}',
-      '.cp-tab:hover{color:#ff9d1c}',
-      '.cp-tab[aria-current]{color:#ffd452;transform:scale(1.04)}',
-      '.cp-tab i{position:absolute;left:4px;right:4px;bottom:0;height:4px;border-radius:999px;background:#ff6b00;opacity:0;transition:opacity .15s}',
-      '.cp-tab[aria-current] i{opacity:1}',
-      '.cp-reset{display:inline-flex;min-height:40px;align-items:center;gap:8px;border-radius:12px;padding:6px 16px;font-size:14px;letter-spacing:.025em;white-space:nowrap;cursor:pointer;font-family:inherit}',
+      '.cp-header-in{margin:0 auto;display:flex;max-width:1440px;align-items:center;gap:12px;padding:12px 16px}',
+      '.cp-wordmark{display:none;font-size:20px;letter-spacing:.025em;color:#ffb81c;white-space:nowrap;text-decoration:none;flex:none}',
+      '.cp-player{display:flex;align-items:center;gap:10px;min-width:0;flex:1}',
+      '.cp-avatar{display:flex;height:44px;width:44px;flex:none;align-items:center;justify-content:center;overflow:hidden;border-radius:999px;border:2px solid #ffd452;padding:0;background:#0c2342;color:#ffd452;font-family:"Titan One","Fredoka",sans-serif;font-size:18px;cursor:pointer;box-shadow:0 4px 0 #3b1804,inset 0 0 12px rgba(0,0,0,.6)}',
+      '.cp-avatar:hover{border-color:#fff3a8}',
+      '.cp-avatar.cp-has{border-color:#ffb81c;background:#061325}',
+      '.cp-avatar img{display:block;width:100%;height:100%;object-fit:cover}',
+      '.cp-who{display:flex;flex-direction:column;min-width:0}',
+      '.cp-name{max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;letter-spacing:.025em;color:#fff8ea}',
+      '.cp-handle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#7dd3fc}',
+      '.cp-exit{display:inline-flex;min-height:40px;flex:none;align-items:center;border-radius:12px;padding:6px 14px;font-size:14px;letter-spacing:.025em;white-space:nowrap;cursor:pointer;font-family:inherit}',
+      '.cp-file{display:none}',
       '.cp-main{position:relative;z-index:10;margin:0 auto;display:flex;width:100%;max-width:1440px;flex:1;flex-direction:column;justify-content:center;padding:20px 16px}',
-      '.cp-mobile-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-radius:12px;padding:6px;margin-bottom:20px}',
-      '.cp-mobile-tabs button{min-height:42px;border:0;background:none;border-radius:8px;padding:0 8px;font-size:12px;letter-spacing:.025em;color:#ffe8ba;cursor:pointer;font-family:"Titan One","Fredoka",sans-serif}',
-      '.cp-mobile-tabs button:hover{color:#fff}',
-      '.cp-mobile-tabs button[aria-current]{color:#fffdf5}',
       '.cp-grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:24px}',
       '.cp-left{order:2}.cp-center{order:1}.cp-right{order:3}',
       '.cp-panel{border-radius:16px;padding:16px}',
@@ -861,7 +905,7 @@
       '.cp-foot{position:relative;z-index:10;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:0 16px 28px}',
       '.cp-foot button{min-height:44px;border-radius:12px;padding:8px 18px;font-size:14px;letter-spacing:.025em;cursor:pointer;font-family:"Titan One","Fredoka",sans-serif}',
       '@media (min-width:640px){.cp-header-in{padding:12px 24px}.cp-main{padding:20px 24px}.cp-wordmark{font-size:24px}.cp-items{grid-template-columns:repeat(3,minmax(0,1fr))}.cp-slot{max-width:390px}.cp-slot{padding:12px}.cp-stage h3{font-size:24px}.cp-panel,.cp-dock{padding:20px}}',
-      '@media (min-width:768px){.cp-nav{display:flex}.cp-mobile-tabs{display:none}}',
+      '@media (min-width:480px){.cp-wordmark{display:block}}',
       '@media (min-width:1024px){.cp-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:32px}.cp-main{padding:32px 24px}.cp-left{order:1;grid-column:span 3}.cp-center{order:2;grid-column:span 6}.cp-right{order:3;grid-column:span 3}.cp-items{grid-template-columns:minmax(0,1fr)}.cp-actions{grid-template-columns:minmax(0,1fr)}.cp-slot{max-width:440px}}',
       '@media (min-width:1280px){.cp-item .cp-item-tag{display:inline}}',
     ].join('\n');
@@ -882,7 +926,7 @@
   function profileInto(sheet) {
     profileStyle();
     crashFonts();
-    var state = { tab: 'profile', item: 'character', sound: true, flash: false };
+    var state = { item: 'character', sound: true, flash: false, avatar: avatarSaved() };
     var page = el('div', 'cp');
     page.id = 'ag-profile';
 
@@ -898,9 +942,8 @@
     page.appendChild(backdrop);
 
     function summary() {
-      var top = TOP_TABS.filter(function (t) { return t.id === state.tab; })[0] || TOP_TABS[0];
       var side = SIDE_ITEMS.filter(function (s) { return s.id === state.item; })[0] || SIDE_ITEMS[0];
-      return { slot: side.slot, label: top.label + ' · ' + side.label };
+      return { slot: side.slot, label: side.label };
     }
 
     function select() {
@@ -910,66 +953,57 @@
       setTimeout(function () { state.flash = false; paint(); }, 180);
     }
 
-    // ---- The header: wordmark, the four top tabs and Reset. ----
+    // ---- The header: the wordmark, the player and the way out. ----
     var header = el('header', 'cp-header');
     var headIn = el('div', 'cp-header-in');
     var wordmark = el('a', 'cp-wordmark cp-display cp-title-shadow', 'Crash Profile');
     wordmark.href = '#top';
-    wordmark.onclick = function (ev) {
-      ev.preventDefault();
-      state.tab = 'profile';
-      crateBlip(state.sound, 'nav');
-      paint();
-    };
+    wordmark.onclick = function (ev) { ev.preventDefault(); };
     headIn.appendChild(wordmark);
 
-    var nav = el('nav', 'cp-nav');
-    nav.setAttribute('aria-label', 'Primary game menu');
-    var topButtons = TOP_TABS.map(function (item) {
-      var b = el('button', 'cp-tab cp-display cp-label-shadow', item.label);
-      b.type = 'button';
-      b.appendChild(el('i'));
-      b.onclick = function () {
-        state.tab = item.id;
-        crateBlip(state.sound, 'nav');
-        paint();
-      };
-      nav.appendChild(b);
-      return { id: item.id, node: b };
-    });
-    headIn.appendChild(nav);
+    // Who is playing: their own picture, their name, and the way out.
+    var player = el('div', 'cp-player');
+    var avatar = el('button', 'cp-avatar');
+    avatar.type = 'button';
+    avatar.setAttribute('aria-label', 'Choose your avatar picture');
+    avatar.onclick = function () { picker.click(); };
+    var who = el('div', 'cp-who');
+    var name = el('span', 'cp-name cp-display cp-label-shadow', '');
+    var handle = el('span', 'cp-handle cp-mono', '');
+    who.appendChild(name);
+    who.appendChild(handle);
+    player.appendChild(avatar);
+    player.appendChild(who);
+    headIn.appendChild(player);
 
-    var resetWrap = el('div');
-    var reset = el('button', 'cp-reset cp-btn-orange cp-display cp-label-shadow');
-    reset.type = 'button';
-    reset.innerHTML = icon('RotateCcw', 16) + '<span>Reset</span>';
-    reset.onclick = function () {
-      state.tab = 'profile';
-      state.item = 'character';
-      crateBlip(state.sound, 'reset');
-      paint();
-    };
-    resetWrap.appendChild(reset);
-    headIn.appendChild(resetWrap);
+    var exit = el('button', 'cp-exit cp-btn-orange cp-display cp-label-shadow', 'Exit Account');
+    exit.type = 'button';
+    exit.onclick = function () { save(null); close(); chip(); };
+    headIn.appendChild(exit);
+
     header.appendChild(headIn);
     page.appendChild(header);
 
-    // ---- The page: the mobile tab row, then the three zones. ----
-    var main = el('main', 'cp-main');
-    var mobile = el('nav', 'cp-mobile-tabs cp-wood');
-    mobile.setAttribute('aria-label', 'Mobile game menu tabs');
-    var mobileButtons = TOP_TABS.map(function (item) {
-      var b = el('button', 'cp-display cp-label-shadow', item.label);
-      b.type = 'button';
-      b.onclick = function () {
-        state.tab = item.id;
-        crateBlip(state.sound, 'nav');
+    // The file picker stays hidden: the avatar button opens it.
+    var picker = el('input', 'cp-file');
+    picker.type = 'file';
+    picker.accept = 'image/*';
+    picker.onchange = function () {
+      var file = picker.files && picker.files[0];
+      if (!file) return;
+      avatarPick(file, function (data) {
+        if (!data) return;
+        state.avatar = data;
+        avatarKeep(data);
+        crateBlip(state.sound, 'select');
         paint();
-      };
-      mobile.appendChild(b);
-      return { id: item.id, node: b };
-    });
-    main.appendChild(mobile);
+      });
+      picker.value = '';
+    };
+    page.appendChild(picker);
+
+    // ---- The page: the three zones of the shell. ----
+    var main = el('main', 'cp-main');
 
     var grid = el('div', 'cp-grid');
 
@@ -1057,14 +1091,8 @@
 
     var next = el('button', 'cp-action cp-btn-wood cp-label-shadow');
     next.type = 'button';
-    next.innerHTML = icon('SkipForward', 16) + '<span>Next Mode</span>';
-    next.onclick = function () {
-      var ids = TOP_TABS.map(function (t) { return t.id; });
-      var at = ids.indexOf(state.tab);
-      state.tab = ids[(at + 1) % ids.length];
-      crateBlip(state.sound, 'nav');
-      paint();
-    };
+    next.innerHTML = icon('SkipForward', 16) + '<span>Next</span>';
+    next.onclick = function () { step(1); };
     actions.appendChild(next);
 
     var soundBtn = el('button', 'cp-action cp-btn-wood cp-label-shadow');
@@ -1103,15 +1131,11 @@
     main.appendChild(grid);
     page.appendChild(main);
 
-    // The account's own two actions, in the crate style, under the page.
+    // The account's own way back to the game, in the same crate style.
     var foot = el('div', 'cp-foot');
-    var outBtn = el('button', 'cp-btn-wood cp-label-shadow', 'Sign out');
-    outBtn.type = 'button';
-    outBtn.onclick = function () { save(null); close(); chip(); };
-    var back = el('button', 'cp-btn-orange cp-label-shadow', 'Back to the game');
+    var back = el('button', 'cp-btn-wood cp-label-shadow', 'Back to the game');
     back.type = 'button';
     back.onclick = close;
-    foot.appendChild(outBtn);
     foot.appendChild(back);
     page.appendChild(foot);
 
@@ -1127,15 +1151,6 @@
     function paint() {
       var info = summary();
       var active = 0;
-      topButtons.forEach(function (entry) {
-        if (entry.id === state.tab) entry.node.setAttribute('aria-current', 'page');
-        else entry.node.removeAttribute('aria-current');
-      });
-      mobileButtons.forEach(function (entry) {
-        entry.node.className = 'cp-display cp-label-shadow' + (entry.id === state.tab ? ' cp-btn-orange' : '');
-        if (entry.id === state.tab) entry.node.setAttribute('aria-current', 'page');
-        else entry.node.removeAttribute('aria-current');
-      });
       itemButtons.forEach(function (entry, index) {
         var on = entry.id === state.item;
         if (on) active = index;
@@ -1150,6 +1165,28 @@
       target.textContent = info.label;
       dockCode.textContent = info.slot;
       readoutValue.textContent = info.label;
+
+      // Who is playing: their name, their handle and their own picture.
+      var long = String((user && (user.display_name || '')) || '').trim();
+      var login = String((user && user.username) || '').trim();
+      var short = login.split('@')[0];
+      name.textContent = long || short || 'Player';
+      handle.textContent = '@' + (short || 'player');
+      if (state.avatar) {
+        var picture = avatar.querySelector('img');
+        if (!picture) {
+          picture = el('img');
+          picture.alt = '';
+          avatar.textContent = '';
+          avatar.appendChild(picture);
+        }
+        if (picture.getAttribute('src') !== state.avatar) picture.setAttribute('src', state.avatar);
+        avatar.className = 'cp-avatar cp-has';
+      } else {
+        avatar.className = 'cp-avatar';
+        avatar.textContent = String(name.textContent).charAt(0).toUpperCase();
+      }
+
       soundBtn.innerHTML = icon(state.sound ? 'Volume2' : 'VolumeX', 16) +
         '<span>' + (state.sound ? 'Sound On' : 'Sound Off') + '</span>';
       soundBtn.setAttribute('aria-pressed', state.sound ? 'true' : 'false');

@@ -92,12 +92,14 @@ The Code Studio blueprint, with the status of every requirement, is in
   the two notes of a coin, a fall when the hero dies, the four notes of a one-up, and the start jingle.
   `scripts/auth-check.js` plays it in Chromium (it runs right and jumps) and CI runs it.
 - A signed-in player gets the profile page of `pedrammokarrami/Aigameria-crash-profile` at its latest commit
-  (`3168851`), cloned: the `Crash Profile` wordmark, the Profile / Island / Crates / Options tabs (the same
-  four as a row on a phone), the `Island Menu` (Character, Traits, Searches, Crates, Save Slot with their `SLOT`
-  tags), the 1:1 centre slot with its crate braces and `Center Stage`, the Controls dock (Select, Next Mode,
-  Sound, the up/down steps and the active target readout), the island backdrop, Titan One, Fredoka and
-  JetBrains Mono, and the repository's own crate blips; `Sign out` and `Back to the game` sit under it in the
-  same wood style. The level is not on that page.
+  (`3168851`), cloned: the `Crash Profile` wordmark, the player's own avatar and name in the header (the avatar
+  button opens the device's file picker, and the chosen picture is drawn square at 160 px and kept under
+  `aigameria.avatar.<email>` for the next visit), `Exit Account` in the orange crate button, the `Island Menu`
+  (Character, Traits, Searches, Crates, Save Slot with their `SLOT` tags), the 1:1 centre slot with its crate
+  braces and `Center Stage`, the Controls dock (Select, Next, Sound, the up/down steps and the active target
+  readout), the island backdrop, Titan One, Fredoka and JetBrains Mono, and the repository's own crate blips;
+  `Back to the game` sits under it in the same wood style. The repository's top tab bar is gone, and the level is
+  not on that page.
   `T-site-auth` fetches that file from this repository's own branch, keeps a copy of the old one in
   `/root/code-studio-backups`, checks the served script (it must carry the game) and points the hub at
   `js/account.js?v=<the file's md5>`, so a changed file is never served from a cache;

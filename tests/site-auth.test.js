@@ -100,4 +100,9 @@ test('the signed-in page is the crash profile shell of its repository', async ()
   assert.match(source, /'Crash Profile'/);
   assert.match(source, /function crateBlip/, 'the crate blips are the repository ones');
   assert.match(source, /Titan\+One/, 'the repository fonts are loaded');
+  assert.match(source, /'Exit Account'/, 'the way out is Exit Account');
+  assert.match(source, /function avatarPick/, 'the player picks their own picture');
+  assert.match(source, /aigameria\.avatar/, 'the picture stays on the device');
+  assert.match(source, /'cp-name /, 'the player name is in the header');
+  assert.doesNotMatch(source, /cp-mobile-tabs|cp-nav/, 'the top tab bar is gone');
 });
