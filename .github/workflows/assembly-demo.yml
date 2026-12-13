@@ -87,6 +87,41 @@ jobs:
           path: evidence/
           if-no-files-found: warn
 
+  # One prompt in, one checked result out, measured through the factory's own API.
+  mission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Boot the factory with an empty data directory
+        run: |
+          PORT=8097 DATA_DIR="$RUNNER_TEMP/factory" node server/index.js > factory-run.log 2>&1 &
+          for i in $(seq 1 25); do
+            if curl -fsS http://127.0.0.1:8097/api/health > factory-health.json; then break; fi
+            sleep 1
+          done
+          cat factory-run.log
+          cat factory-health.json 2>/dev/null || true
+          test -s factory-health.json
+
+      - name: Time a mission from the prompt to the checked result
+        run: node scripts/mission-timing.js http://127.0.0.1:8097 evidence
+
+      - name: Upload the mission record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mission-record
+          path: evidence/
+          if-no-files-found: warn
+
   # The image the preview publishes: built, started and asked for its tools.
   image:
     runs-on: ubuntu-latest
