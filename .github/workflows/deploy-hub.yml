@@ -227,6 +227,8 @@ jobs:
             '    proxy_pass http://127.0.0.1:8095/;' \
             '    proxy_http_version 1.1;' \
             '    proxy_set_header Host \$host;' \
+            '    proxy_set_header Origin \"\";' \
+            '    proxy_set_header Referer \"\";' \
             '    proxy_set_header X-Forwarded-For \$remote_addr;' \
             '    proxy_read_timeout 60s;' \
             '}' > /etc/nginx/snippets/aigameria-ai.conf &&
@@ -260,11 +262,11 @@ jobs:
           head -c 400 live-ai.html
           grep -q 'src/main.js' live-ai.html || { echo 'the AI core page is not served' >&2; exit 1; }
           grep -q 'ai-adapter.js' live-ai.html || { echo 'the AI core has no adapter' >&2; exit 1; }
-          answer=$(curl -fsS -m 60 -X POST "https://aigameria.com/aigameria-ai/api/v1/ask" \
+          answer=$(curl -fsS -m 60 -X POST "https://aigameria.com/aigameria-ai/api/chat" \
             -H 'content-type: application/json' \
-            -d '{"question":"بهترین لوداوت و تنظیمات برای FC 27 چیست؟","include_sources":true,"use_cache":true}')
+            -d '{"model":"gemini-1.5-flash","messages":[{"role":"system","content":"You are Aigameria, a professional gaming coach. Answer with concrete settings and steps."},{"role":"user","content":"best loadout and settings in FC 27?"}]}')
           echo '--- the coach answered'
           printf '%s' "$answer" | head -c 700
-          printf '%s' "$answer" | grep -q '"ok":true' || { echo 'the coach did not answer' >&2; exit 1; }
-          printf '%s' "$answer" | grep -q 'markdown\|steps' || { echo 'the answer had no words' >&2; exit 1; }
+          printf '%s' "$answer" | grep -q 'choices\|answer\|text\|content' \
+            || { echo 'the coach did not answer' >&2; exit 1; }
           echo 'the AI core answers through the live coach'
