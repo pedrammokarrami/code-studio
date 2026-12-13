@@ -140,6 +140,11 @@ Publishing measures the same way: a publish of this repository to its preview li
 and the first `/api/health` read answered `200` with `uptimeSeconds: 19`, so a publish is a live link in about
 20 seconds; in that container `python3` is present and all six Replica tools report `available`.
 
+The site publish landed: `T-site-auth` kept `account.js.20261213-001548` in `/root/code-studio-backups`,
+served `site/account/account.js` as `/js/account.js?v=4`, and `https://aigameria.com/js/account.js` now answers
+with the arcade card (its `code-studio: player authentication` marker); `T-site-deploy` reloaded nginx and the
+live pages answered `200` about 20 seconds after that task started.
+
 Not claimed: any external coding-agent CLI (OpenHands, Goose, OpenCode, JCode, ACP) is exercised only when
 it is installed in the image; provider-backed planning needs a configured endpoint; longer browser E2E runs
 belong to the generated project, not to this factory. See `ARCHITECTURE.md` for the full decision record.

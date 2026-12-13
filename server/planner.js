@@ -244,7 +244,9 @@ export function buildSitePlan({ prompt, lessons = [] }) {
       'Two letters in the search field offer ten games',
       'Typing two letters in the hub search shows up to ten suggestions from the search API.',
       [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
-      [{ id: 'script', run: "grep -c 'code-studio: search suggestions' /var/www/aigameria-hub/js/app.js", expect: '1' }],
+      // The whole comment marker: a plain `grep -c` for the text also counts the
+      // "tidy" marker below, which turned one change into two matches.
+      [{ id: 'script', run: "grep -cF '/* code-studio: search suggestions */' /var/www/aigameria-hub/js/app.js", expect: '1' }],
       [{ file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: search suggestions */', append: searchSuggestions, check: 'node' }],
       ['T-site-live'],
     ),
@@ -253,7 +255,7 @@ export function buildSitePlan({ prompt, lessons = [] }) {
       'The suggestion list fits the search field',
       'The list is narrow, shows six games, keeps one line per title and serves the new script.',
       [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
-      [{ id: 'style', run: "grep -c 'code-studio: search suggestions tidy' /var/www/aigameria-hub/js/app.js", expect: '1' }],
+      [{ id: 'style', run: "grep -cF '/* code-studio: search suggestions tidy */' /var/www/aigameria-hub/js/app.js", expect: '1' }],
       [{ file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: search suggestions tidy */', append: searchSuggestStyle, check: 'node' }],
       ['T-site-suggest'],
     ),

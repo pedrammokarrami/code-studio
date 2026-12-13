@@ -86,3 +86,11 @@ test('a site mission needs no provider and plans the arcade sign in', async () =
   assert.ok(plan.tasks['T-site-auth'], 'the plan does not publish the sign in');
   assert.ok(plan.tasks['T-site-deploy']);
 });
+
+test('a hub check greps the whole marker, so the tidy marker cannot count twice', () => {
+  const plan = buildSitePlan({ prompt: 'سایت را منتشر کن' });
+  const find = (taskId, checkId) =>
+    plan.tasks[taskId].remoteSpec.commands.find((command) => command.id === checkId).run;
+  assert.match(find('T-site-suggest', 'script'), /grep -cF '\/\* code-studio: search suggestions \*\/'/);
+  assert.match(find('T-site-suggest-look', 'style'), /grep -cF '\/\* code-studio: search suggestions tidy \*\/'/);
+});
