@@ -915,9 +915,9 @@
     out.dir = 'rtl';
     out.lang = 'fa';
     body.appendChild(out);
-    var via = el('p', 'muted');
+    var via = el('p', 'muted via');
     body.appendChild(via);
-    var note = el('p', 'hintline');
+    var note = el('p', 'hintline note');
     body.appendChild(note);
 
     // Hearing the game: the phone's microphone, or a relay on your own network.
