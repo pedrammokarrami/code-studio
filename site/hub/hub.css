@@ -34,7 +34,7 @@ body { overflow: hidden; }
   -webkit-backdrop-filter: blur(12px);
 }
 
-.brand { display: flex; align-items: center; min-width: 0; color: var(--accent, #ff9f43); text-decoration: none; }
+.brand { display: flex; flex: 0 0 auto; align-items: center; color: var(--accent, #ff9f43); text-decoration: none; }
 .wordmark {
   font-family: var(--font-brand, "Michroma", sans-serif);
   font-size: 13px;

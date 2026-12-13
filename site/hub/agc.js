@@ -261,6 +261,23 @@
     return words(hit.layer);
   }
 
+  /* A line that only repeats the badge (a game's own realm and genre) is not
+     said twice on one card. */
+  function repeats(line, mark) {
+    function parts(value) {
+      return String(value || '').toLowerCase().replace(/_/g, ' ').split('\u00b7')
+        .map(function (one) { return one.trim(); })
+        .filter(Boolean);
+    }
+    var held = parts(mark);
+    var said = parts(line);
+    if (!said.length) return true;
+    for (var i = 0; i < said.length; i += 1) {
+      if (held.indexOf(said[i]) < 0) return false;
+    }
+    return true;
+  }
+
   function card(hit, place) {
     var game = gameOf(hit);
     var genre = game && GENRES.indexOf(String(game.realm || '')) >= 0 ? String(game.realm) : '';
@@ -273,7 +290,7 @@
     if (mark) item.appendChild(el('span', 'agc-badge', mark));
     item.appendChild(el('h4', 'agc-card-title', String(hit.title || (game && game.name) || '')));
     var line = String(hit.snippet || '');
-    if (line && line === mark) line = '';
+    if (line && mark && repeats(line, mark)) line = '';
     if (!line && game && !mark) line = [words(game.realm), words(game.genre)].filter(Boolean).join(' \u00b7 ');
     if (line) item.appendChild(el('p', 'agc-card-sub', line));
     item.addEventListener('click', function () { open(hit); });
