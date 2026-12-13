@@ -100,7 +100,7 @@ body { overflow: hidden; }
   background: var(--live, #34f27c);
 }
 
-.env-tag { display: none; }
+.env-tag, .env-tag[hidden] { display: none; }
 
 /* the dock: the panel and the four tabs, both above the home bar */
 .dock {

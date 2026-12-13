@@ -48,18 +48,24 @@ function setFold() {
 }
 if (fold) fold.addEventListener('click', setFold);
 
-/* the arena and the social club are applications of their own */
+/* Route menu actions to the applications that actually implement them. */
 function openItem(item) {
-  const id = String((item && item.id) || '');
-  if (/tournament|arena/i.test(id)) { location.href = '/arena/'; return; }
-  if (/social|club/i.test(id)) { location.href = '/social/'; return; }
-  const note = $('#panelNote');
-  if (note) note.textContent = String((item && item.title) || id) + ' \u00b7 ready here';
+  const action = String((item && (item.action || item.id)) || '').toLowerCase();
+  if (action === 'tournament' || action === 'arena') { location.href = '/arena/'; return; }
+  if (action === 'social' || action === 'club') { location.href = '/social/'; return; }
+  if (action === 'store') { location.href = '/social/?tab=store'; return; }
+  if (action === 'demo' || action === 'coach') { location.href = '/coach/'; return; }
+  if (action === 'identity') {
+    const profile = document.querySelector('[data-ag-profile]');
+    if (profile) { profile.click(); return; }
+  }
+  if (panelNote) panelNote.textContent = 'This action is not available yet.';
 }
 
 async function renderMenu() {
   try {
     const answer = await fetch('/api/v1/menu');
+    if (!answer.ok) throw new Error('Menu request failed');
     const body = await answer.json();
     const data = (body && body.data) || {};
     const brand = data.brand || {};
@@ -81,7 +87,8 @@ async function renderMenu() {
       panelBody.appendChild(row);
     });
   } catch (error) {
-    /* the panel keeps the title the page was served with */
+    readyNote = 'Could not load the menu. Please try again.';
+    paintNote();
   }
 }
 
@@ -100,9 +107,10 @@ async function countLive() {
   }
 }
 
-/* the hub's SOCIAL tab is the Social app itself */
+/* the hub's SOCIAL and COACH tabs open their own applications */
 document.addEventListener('click', (event) => {
   if (!event.target || !event.target.closest) return;
+  if (event.target.closest('[data-tab="coach"]')) { location.href = '/coach/'; return; }
   if (!event.target.closest('[data-tab="social"]')) return;
   location.href = '/social/';
 });

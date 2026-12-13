@@ -9,13 +9,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Michroma&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/system.css?v=5">
-<link rel="stylesheet" href="css/hub.css?v=1">
-<link rel="stylesheet" href="css/agc.css?v=1">
-<link rel="manifest" href="manifest.json?v=4">
+<link rel="stylesheet" href="/css/system.css?v=5">
+<link rel="stylesheet" href="/css/hub.css?v=1">
+<link rel="stylesheet" href="/css/agc.css?v=1">
+<link rel="manifest" href="/manifest.json?v=4">
 </head>
 <body>
-<script src="js/icons.js?v=4"></script>
+<script src="/js/icons.js?v=4"></script>
 
 <div id="scene" class="backdrop" aria-hidden="true"></div>
 <div class="scrim" aria-hidden="true"></div>
@@ -31,9 +31,9 @@
     </form>
   </div>
 
-  <button class="avatar" type="button" aria-label="Your profile"><span class="av-face">KR</span><span class="status" aria-hidden="true"></span></button>
+  <button class="avatar" type="button" aria-label="Your profile"><span class="av-face">?</span><span class="status" aria-hidden="true"></span></button>
 
-  <div class="env-tag glass glass--thin" id="envTag"><i></i><span id="envName">Tactical Command</span></div>
+  <div class="env-tag glass glass--thin" id="envTag" hidden><i></i><span id="envName"></span></div>
 </header>
 
 <main class="dock">
@@ -58,8 +58,8 @@
 
 <div id="boot" class="boot" role="status"><span class="wordmark">AIGAMERIA</span><em>Linking command hub</em></div>
 
-<script type="module" src="js/app.js?v=1"></script>
-<script src="js/agc.js?v=1" defer></script>
+<script type="module" src="/js/app.js?v=1"></script>
+<script src="/js/agc.js?v=1" defer></script>
 <script src="/js/account.js?v=813af7cd" defer></script>
 </body>
 </html>

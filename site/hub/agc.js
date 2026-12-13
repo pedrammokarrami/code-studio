@@ -381,6 +381,7 @@
     function typed() {
       var value = String(input.value || '').trim();
       clearTimeout(timer);
+      ask += 1;
       if (value.length < MIN_CHARS) { hide(); return; }
       timer = setTimeout(function () { find(value); }, WAIT);
     }

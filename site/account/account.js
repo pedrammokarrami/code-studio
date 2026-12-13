@@ -376,6 +376,17 @@
       hub.setAttribute('aria-label', signedIn()
         ? 'Your profile: @' + String(user.username).split('@')[0]
         : 'Sign in to Aigameria');
+      var face = hub.querySelector('.av-face');
+      if (face) {
+        var display = signedIn() ? String(user.display_name || user.username || '').trim() : '';
+        face.textContent = display ? display.slice(0, 2).toUpperCase() : '?';
+      }
+      var env = document.getElementById('envTag');
+      var envName = document.getElementById('envName');
+      if (env && envName) {
+        envName.textContent = signedIn() ? String(user.rank_tier || '') : '';
+        env.hidden = !envName.textContent;
+      }
     } else {
       // A page without a profile control gets the small chip instead.
       if (!b) { b = document.createElement('button'); b.id = 'ag-chip'; b.type = 'button'; document.body.appendChild(b); }

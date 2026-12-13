@@ -171,6 +171,10 @@
       });
       var rooms = (out[1].data && out[1].data.rooms) || [];
       view.replaceChildren();
+      if (!out[1].ok) {
+        view.appendChild(empty('Could not load lounges. Please try again.'));
+        return;
+      }
       if (!rooms.length) {
         view.appendChild(empty('The hub has not opened a lounge yet: it creates them from the games it has learned.'));
         return;
@@ -441,6 +445,10 @@
     loading();
     return ask('/api/v1/clubs').then(function (out) {
       view.replaceChildren();
+      if (!out.ok) {
+        view.appendChild(empty('Could not load clubs. Please try again.'));
+        return;
+      }
       var body = out.data || {};
       var clubs = body.clubs || body.items || [];
 
@@ -541,6 +549,10 @@
       ask('/api/v1/clubs/' + encodeURIComponent(id)),
       ask('/api/v1/clubs/' + encodeURIComponent(id) + '/members')
     ]).then(function (out) {
+      if (!out[0].ok || !out[1].ok) {
+        view.replaceChildren(empty('Could not load the club and its members. Please try again.'));
+        return;
+      }
       var detail = (out[0].data && out[0].data.club) || club;
       var members = (out[1].data && out[1].data.members) || [];
       var title = String(detail.name || id);
@@ -617,6 +629,10 @@
     loading();
     return ask('/api/v1/arena/matches').then(function (out) {
       view.replaceChildren();
+      if (!out.ok) {
+        view.appendChild(empty('Could not load matches. Please try again.'));
+        return;
+      }
       var matches = (out.data && out.data.matches) || [];
       if (!matches.length) {
         view.appendChild(empty('No match is scheduled: the arena opens one from a challenge.'));
@@ -645,6 +661,10 @@
     loading();
     return ask('/api/v1/storefront/items').then(function (out) {
       view.replaceChildren();
+      if (!out.ok) {
+        view.appendChild(empty('Could not load the store. Please try again.'));
+        return;
+      }
       var items = (out.data && out.data.items) || [];
       if (!items.length) {
         view.appendChild(empty('The store has no item yet.'));
@@ -702,6 +722,10 @@
       }
 
       return ask('/api/v1/users/' + encodeURIComponent(me.user_id) + '/followers').then(function (out) {
+        if (!out.ok) {
+          view.appendChild(empty('Could not load followers. Please try again.'));
+          return null;
+        }
         var followers = (out.data && (out.data.followers || out.data.users)) || [];
         var box = el('div', 'card plain');
         box.appendChild(el('h3', null, 'Followers'));
@@ -722,5 +746,8 @@
   /* ---- start ----------------------------------------------------------- */
 
   paintTabs();
-  loadMe().then(function () { openTab('lounges'); });
+  var requestedTab = new URLSearchParams(location.search).get('tab');
+  loadMe().then(function () {
+    openTab(Object.prototype.hasOwnProperty.call(LABELS, requestedTab) ? requestedTab : 'lounges');
+  });
 })();
