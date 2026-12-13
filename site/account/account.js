@@ -158,7 +158,7 @@
     var width = 4200;
     var gaps = [[980, 1080], [2150, 2270], [3300, 3400]];
     var coins = [], pipes = [], hills = [];
-    var hero = { x: 40, y: 0, vy: 0, w: 28, h: 32, face: 1, walk: 0 };
+    var hero = { x: 150, y: 0, vy: 0, w: 28, h: 32, face: 1, walk: 0 };
     var camera = 0, score = 0, coinCount = 0, lives = 3;
     var keys = { left: false, right: false };
     var jumpPressed = false, onGround = true, hurtFor = 0, last = 0, loop = null;
@@ -171,6 +171,10 @@
         if (index % 4 === 2) pipes.push({ x: x + 90, w: 50, h: 88 });
         if (index % 3 === 0) hills.push({ x: x + 30, r: 64 });
       }
+      // The first screen shows the whole scene: two hills, a pipe and a coin.
+      hills.push({ x: 30, r: 46 });
+      hills.push({ x: 130, r: 62 });
+      pipes.push({ x: 268, w: 50, h: 88 });
     }
 
     function resize() {
@@ -204,11 +208,11 @@
 
     function hurt() {
       lives -= 1;
-      hero.x = Math.max(20, hero.x - 90);
+      hero.x = Math.max(150, hero.x - 90);
       hero.y = groundY - hero.h;
       hero.vy = 0;
       hurtFor = 0.9;
-      if (lives < 1) { lives = 3; coinCount = 0; score = 0; hero.x = 20; }
+      if (lives < 1) { lives = 3; coinCount = 0; score = 0; hero.x = 150; }
       beep(140, 0.18);
     }
 
