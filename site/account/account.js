@@ -710,32 +710,37 @@
     if (document.getElementById('ag-sub-style')) return;
     var s = document.createElement('style');
     s.id = 'ag-sub-style';
+    // The game sub sheet is the petrosub page's own design: a glass popup with a
+    // scan-line hologram, pill buttons, and a soft blurred backdrop.
     s.textContent = [
-      '#ag-sub{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:18px 14px;background:rgba(3,10,18,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-family:' + MONO + '}',
-      '#ag-sub .card2{width:100%;max-width:430px;padding:16px;border:3px solid ' + C.yellow + ';border-radius:18px;background:' + C.panel + ';color:' + C.white + ';box-shadow:0 18px 40px rgba(0,0,0,.55)}',
-      '#ag-sub h2{margin:0 0 4px;color:' + C.yellow + ';font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;letter-spacing:.12em;text-transform:uppercase}',
-      '#ag-sub .state{margin:0 0 12px;color:#9fb2cc;font-size:10px;line-height:1.5;letter-spacing:.1em;text-transform:uppercase}',
-      '#ag-sub .state b{color:' + C.yellow + '}',
-      '#ag-sub label{display:block;margin:0 0 6px;color:' + C.yellow + ';font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}',
-      '#ag-sub textarea{display:block;width:100%;box-sizing:border-box;min-height:66px;padding:10px;border:3px solid ' + C.black + ';border-radius:10px;background:' + C.black + ';color:' + C.white + ';font-family:inherit;font-size:13px;line-height:1.5;resize:vertical}',
-      '#ag-sub textarea:focus{outline:none;border-color:' + C.yellow + '}',
-      '#ag-sub .row{display:flex;gap:8px;margin:10px 0 0;flex-wrap:wrap}',
-      '#ag-sub .b{flex:1;min-width:88px;padding:11px 8px;border:3px solid ' + C.black + ';border-radius:10px;background:#1b2438;color:' + C.yellow + ';font-family:inherit;font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}',
-      '#ag-sub .b.go{background:' + C.yellow + ';color:' + C.black + '}',
-      '#ag-sub .b.live{background:' + C.red + ';color:' + C.white + '}',
-      '#ag-sub .b[disabled]{opacity:.55;cursor:default}',
-      '#ag-sub .out{min-height:22px;margin:12px 0 0;color:' + C.white + ';font-family:inherit;font-size:15px;line-height:1.9;text-align:right;direction:rtl}',
-      '#ag-sub .via{margin:4px 0 0;color:#9fb2cc;font-size:9px;line-height:1.5;letter-spacing:.06em}',
-      '#ag-sub .note{margin:6px 0 0;color:' + C.red + ';font-size:10px;line-height:1.5;letter-spacing:.06em}',
-      '#ag-sub .close{display:block;width:100%;margin:14px 0 0;padding:10px;border:3px solid ' + C.black + ';border-radius:10px;background:' + C.black + ';color:' + C.white + ';font-family:inherit;font-weight:700;font-size:10px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}',
-      '#ag-sub .row2{display:flex;gap:8px;margin:10px 0 0;flex-wrap:wrap}',
-      '#ag-sub .hear{margin:8px 0 0;min-height:14px;color:#9fb2cc;font-size:9px;line-height:1.5;letter-spacing:.06em}',
-      '#ag-sub .relay{display:flex;gap:8px;margin:10px 0 0}',
-      '#ag-sub .relay input{flex:1;min-width:0;padding:10px;border:3px solid ' + C.black + ';border-radius:10px;background:' + C.black + ';color:' + C.white + ';font-family:inherit;font-size:11px}',
-      '#ag-sub .relay input:focus{outline:none;border-color:' + C.yellow + '}',
-      '#ag-subtitle{position:fixed;left:10px;right:10px;bottom:74px;z-index:119;display:none;padding:12px 14px;border:3px solid ' + C.black + ';border-radius:14px;background:rgba(11,11,11,.86);color:' + C.white + ';font-family:' + MONO + ';font-size:16px;line-height:1.8;text-align:center;direction:rtl}',
+      '#ag-sub{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,18,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-family:system-ui,"Vazirmatn",Tahoma,sans-serif;font-size:16px;color:#eef6ff}',
+      '#ag-sub .subsheet{position:relative;display:flex;flex-direction:column;width:min(94vw,560px);max-height:88vh;max-height:88dvh;overflow:hidden;border:1px solid rgba(255,255,255,.28);border-radius:32px;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.05));-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 30px 90px rgba(0,0,0,.55);animation:agSheetIn .6s cubic-bezier(.2,.8,.2,1)}',
+      '@keyframes agSheetIn{0%{opacity:0;transform:translateY(28px) scale(.96);filter:blur(10px)}60%{filter:blur(0)}100%{opacity:1;transform:none;filter:none}}',
+      '#ag-sub .subsheet::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(143,227,255,.06) 0 1px,transparent 1px 4px);animation:agScan 10s linear infinite}',
+      '@keyframes agScan{from{background-position:0 0}to{background-position:0 120px}}',
+      '#ag-sub .head{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px}',
+      '#ag-sub .body{position:relative;z-index:1;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:4px 22px 20px;text-align:start}',
+      '#ag-sub .step{margin:0 0 2px;color:#8fe3ff;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}',
+      '#ag-sub h2{margin:0;font-size:1.3rem;font-weight:700}',
+      '#ag-sub .gb{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 22px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.05));color:#eef6ff;font:inherit;font-weight:600;letter-spacing:.02em;text-align:center;cursor:pointer;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -12px 24px rgba(255,255,255,.04),0 12px 32px rgba(0,0,0,.28);transition:transform .2s ease,border-color .2s ease,background .2s ease}',
+      '#ag-sub .gb:hover{border-color:rgba(255,255,255,.38)}',
+      '#ag-sub .gb:active{transform:scale(.97)}',
+      '#ag-sub .gb:disabled{opacity:.45;cursor:default;transform:none}',
+      '#ag-sub .gb.on{border-color:#8fe3ff;background:linear-gradient(145deg,rgba(143,227,255,.42),rgba(143,227,255,.08))}',
+      '#ag-sub .gb.small{min-height:40px;padding:8px 16px;font-size:.92rem}',
+      '#ag-sub .gb.primary{border-color:transparent;background:linear-gradient(145deg,#ffe6b3,#ffb35c);color:#1d1400;box-shadow:0 14px 36px rgba(255,180,90,.3)}',
+      '#ag-sub .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:100%}',
+      '#ag-sub .field{display:flex;flex-direction:column;gap:6px;width:100%;text-align:start}',
+      '#ag-sub .field > span{color:#a9bddb;font-size:.9rem}',
+      '#ag-sub .field input,#ag-sub .field textarea{width:100%;resize:vertical;min-height:48px;padding:10px 16px;border:1px solid rgba(255,255,255,.22);border-radius:18px;background:rgba(255,255,255,.07);color:#eef6ff;font:inherit;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}',
+      '#ag-sub .field input:focus,#ag-sub .field textarea:focus{outline:3px solid rgba(143,227,255,.9);outline-offset:3px}',
+      '#ag-sub .out{margin:0;width:100%;min-height:1.7em;font-size:1.2rem;line-height:1.7;text-align:start}',
+      '#ag-sub .muted{margin:0;width:100%;color:#a9bddb;font-size:.88rem}',
+      '#ag-sub .muted b{color:#8fe3ff;font-weight:600}',
+      '#ag-sub .hintline{margin:0;width:100%;min-height:1.4em;color:#ffd28c;font-size:.92rem}',
+      '#ag-subtitle{position:fixed;left:12px;right:12px;bottom:92px;z-index:119;display:none;padding:14px 18px;border:1px solid rgba(255,255,255,.28);border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.05));-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);color:#eef6ff;font-family:system-ui,"Vazirmatn",Tahoma,sans-serif;font-size:1.25rem;line-height:1.7;text-align:center;direction:rtl;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 18px 48px rgba(0,0,0,.45)}',
       '#ag-subtitle.on{display:block}',
-    ].join('\n').replace(/ inherit(?=[;}])/g, ' ' + MONO);
+    ].join('\n');
     document.head.appendChild(s);
   }
 
@@ -861,67 +866,80 @@
     closeSub();
     var sheet2 = el('div');
     sheet2.id = 'ag-sub';
-    var card2 = el('div', 'card2');
-    card2.appendChild(el('h2', '', 'Game sub'));
+    var panel = el('div', 'subsheet');
 
-    var state = el('p', 'state');
+    var head = el('div', 'head');
+    var headText = el('div');
+    headText.appendChild(el('p', 'step', 'Game sub'));
+    headText.appendChild(el('h2', '', 'Game sub'));
+    head.appendChild(headText);
+    var closeBtn = el('button', 'gb small', 'Close');
+    closeBtn.type = 'button';
+    closeBtn.onclick = closeSub;
+    head.appendChild(closeBtn);
+    panel.appendChild(head);
+
+    var body = el('div', 'body');
+    var state = el('p', 'muted');
     state.innerHTML = 'English → Persian · subtitle overlay <b>' + (subLive ? 'live' : 'off') + '</b>';
-    card2.appendChild(state);
+    body.appendChild(state);
 
-    card2.appendChild(el('label', '', 'A game line in English'));
+    var lineField = el('label', 'field');
+    lineField.appendChild(el('span', '', 'A game line in English'));
     var input = el('textarea');
     input.id = 'ag-sub-in';
     input.placeholder = 'Reload before the wave hits.';
     input.rows = 2;
-    card2.appendChild(input);
+    lineField.appendChild(input);
+    body.appendChild(lineField);
 
     var row = el('div', 'row');
-    var run = el('button', 'b go', 'Translate');
+    var run = el('button', 'gb primary small', 'Translate');
     run.id = 'ag-sub-run';
     run.type = 'button';
-    var talk = el('button', 'b', 'Speak');
+    var talk = el('button', 'gb small', 'Speak');
     talk.type = 'button';
-    var live = el('button', 'b' + (subLive ? ' live' : ''), subLive ? 'Stop live' : 'Start live');
+    var live = el('button', 'gb small' + (subLive ? ' on' : ''), subLive ? 'Stop live' : 'Start live');
     live.type = 'button';
     row.appendChild(run);
     row.appendChild(talk);
     row.appendChild(live);
-    card2.appendChild(row);
+    body.appendChild(row);
+
+    var out = el('p', 'out');
+    out.id = 'ag-sub-out';
+    out.dir = 'rtl';
+    out.lang = 'fa';
+    body.appendChild(out);
+    var via = el('p', 'muted');
+    body.appendChild(via);
+    var note = el('p', 'hintline');
+    body.appendChild(note);
 
     // Hearing the game: the phone's microphone, or a relay on your own network.
-    var row2 = el('div', 'row2');
-    var listen = el('button', 'b', 'Listen (mic)');
-    listen.type = 'button';
-    var relay = el('button', 'b', 'Relay');
-    relay.type = 'button';
-    row2.appendChild(listen);
-    row2.appendChild(relay);
-    card2.appendChild(row2);
-
-    var hearLine = el('p', 'hear', 'Hearing: off');
-    card2.appendChild(hearLine);
-
-    var relayRow = el('div', 'relay');
+    var relayField = el('label', 'field');
+    relayField.appendChild(el('span', '', 'Your relay (optional), which hears the game and answers with the line'));
     var relayInput = el('input');
     relayInput.type = 'url';
     relayInput.placeholder = 'https://your-relay.local/translate';
     relayInput.value = relayUrl();
     relayInput.autocomplete = 'off';
-    relayRow.appendChild(relayInput);
-    card2.appendChild(relayRow);
+    relayField.appendChild(relayInput);
+    body.appendChild(relayField);
 
-    var out = el('p', 'out');
-    out.id = 'ag-sub-out';
-    var via = el('p', 'via');
-    var note = el('p', 'note');
-    card2.appendChild(out);
-    card2.appendChild(via);
-    card2.appendChild(note);
+    var row2 = el('div', 'row');
+    var listen = el('button', 'gb small', 'Listen (mic)');
+    listen.type = 'button';
+    var relay = el('button', 'gb small', 'Relay');
+    relay.type = 'button';
+    row2.appendChild(listen);
+    row2.appendChild(relay);
+    body.appendChild(row2);
 
-    var closeBtn = el('button', 'close', 'Close');
-    closeBtn.type = 'button';
-    closeBtn.onclick = closeSub;
-    card2.appendChild(closeBtn);
+    var hearLine = el('p', 'muted', 'Hearing: off');
+    body.appendChild(hearLine);
+
+    panel.appendChild(body);
 
     function showLine(text, source) {
       showSubLine(text, source);
@@ -950,7 +968,7 @@
     live.onclick = function () {
       subLive = !subLive;
       live.textContent = subLive ? 'Stop live' : 'Start live';
-      live.className = 'b' + (subLive ? ' live' : '');
+      live.className = 'gb small' + (subLive ? ' on' : '');
       state.innerHTML = 'English → Persian · subtitle overlay <b>' + (subLive ? 'live' : 'off') + '</b>';
       var line = document.getElementById('ag-subtitle');
       if (line) {
@@ -979,7 +997,7 @@
     listen.onclick = function () {
       if (hear) {
         stopListen();
-        listen.className = 'b';
+        listen.className = 'gb small';
         hearLine.textContent = 'Mic: off';
         return;
       }
@@ -991,19 +1009,19 @@
           // A refused or broken microphone leaves the button off, not glowing.
           if (/^Microphone/.test(text)) {
             stopListen();
-            listen.className = 'b';
+            listen.className = 'gb small';
             hearLine.textContent = 'Mic: off';
           }
         },
         heard
       );
-      if (started) listen.className = 'b live';
+      if (started) listen.className = 'gb small on';
     };
 
     relay.onclick = function () {
       if (relayTimer || recorder) {
         stopRelay();
-        relay.className = 'b';
+        relay.className = 'gb small';
         hearLine.textContent = 'Relay: off';
         return;
       }
@@ -1020,14 +1038,14 @@
         function (text) { note.textContent = text; },
         heardRelay
       );
-      if (started) relay.className = 'b live';
+      if (started) relay.className = 'gb small on';
     };
 
     input.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); run.onclick(); }
     });
 
-    sheet2.appendChild(card2);
+    sheet2.appendChild(panel);
     sheet2.onclick = function (ev) { if (ev.target === sheet2) closeSub(); };
     document.body.appendChild(sheet2);
     subSheet = sheet2;
