@@ -104,7 +104,7 @@
       '#ag-game{position:fixed;left:0;right:0;bottom:0;z-index:96;display:block;width:100%;height:200px;image-rendering:pixelated;touch-action:manipulation}',
       '#ag-scene{position:fixed;left:0;right:0;bottom:0;z-index:97;height:200px;pointer-events:none}',
       '#ag-scene .hint{position:absolute;left:50%;top:44px;transform:translateX(-50%);color:' + C.white + ';font:700 9px/1.4 inherit;letter-spacing:.08em;text-align:center;text-shadow:2px 2px 0 ' + C.black + '}',
-      '#ag-scene .foot{position:absolute;left:0;right:0;bottom:26px;text-align:center;color:' + C.yellow + ';font:700 9px/1.5 inherit;letter-spacing:.1em;text-shadow:2px 2px 0 ' + C.black + '}',
+      '#ag-scene .foot{position:absolute;left:50%;top:8px;transform:translateX(-50%);white-space:nowrap;padding:4px 8px;background:' + C.black + ';color:' + C.yellow + ';font:700 9px/1.4 inherit;letter-spacing:.1em}',
       '#ag-left,#ag-right,#ag-jump{position:fixed;z-index:97;bottom:34px;pointer-events:auto;width:56px;height:56px;border:3px solid ' + C.black + ';background:#1b2438;color:' + C.yellow + ';font:700 20px/1 ui-monospace,monospace;box-shadow:0 4px 0 ' + C.black + ';cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}',
       '#ag-left{left:14px}',
       '#ag-right{left:80px}',
@@ -317,9 +317,9 @@
         ctx.fillStyle = C.black;
         ctx.fillRect(cx - 8, coin.y - 10, 16, 20);
         ctx.fillStyle = C.yellow;
-        ctx.fillRect(cx - 5, coin.y - 7, 10, 14);
+        ctx.fillRect(cx - 6, coin.y - 8, 12, 16);
         ctx.fillStyle = C.yellowDark;
-        ctx.fillRect(cx - 1, coin.y - 4, 3, 8);
+        ctx.fillRect(cx - 6, coin.y - 8, 6, 16);
       }
       // ground bricks
       ctx.fillStyle = C.black;
