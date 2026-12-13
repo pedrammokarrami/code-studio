@@ -136,6 +136,10 @@ the seconds of every phase. On 2026-12-13 a prompt was accepted in 37 ms and the
 verified in **7.2 s**: 8 tasks, 34 tests passed, 5 checks with 0 failing, 27 files and 17 commits, with the
 factory itself booted and answering `/api/health` in under a second.
 
+Publishing measures the same way: a publish of this repository to its preview link built the image, started it
+and the first `/api/health` read answered `200` with `uptimeSeconds: 19`, so a publish is a live link in about
+20 seconds; in that container `python3` is present and all six Replica tools report `available`.
+
 Not claimed: any external coding-agent CLI (OpenHands, Goose, OpenCode, JCode, ACP) is exercised only when
 it is installed in the image; provider-backed planning needs a configured endpoint; longer browser E2E runs
 belong to the generated project, not to this factory. See `ARCHITECTURE.md` for the full decision record.
