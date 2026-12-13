@@ -257,16 +257,9 @@
     var b = document.getElementById('ag-chip');
     if (hub) {
       if (b && b.parentElement) b.parentElement.removeChild(b);
-      if (!hub.getAttribute('data-ag-profile')) {
-        hub.setAttribute('data-ag-profile', '1');
-        hub.addEventListener('click', function (ev) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          open(signedIn() ? 'out' : 'in');
-        }, true);
-      }
-      // The hub's own click goes nowhere useful when nobody is signed in, and the
-      // card has the profile and the sign out, so the same button always opens it.
+      hub.setAttribute('data-ag-profile', '1');
+      // The hub's own click would open its profile panel; the listener in start()
+      // stops it on the way down and opens this card instead.
       hub.setAttribute('data-signed', signedIn() ? '1' : '0');
       hub.setAttribute('aria-label', signedIn()
         ? 'Your profile: @' + String(user.username).split('@')[0]
@@ -280,6 +273,17 @@
     }
     var t = document.querySelectorAll('[data-tab="social"],[data-tab="arena"],[href="/social/"],[href="/arena/"],[href="/social/chat/"]');
     for (var i = 0; i < t.length; i += 1) t[i].setAttribute('data-locked', signedIn() ? '0' : '1');
+  }
+
+  // One account button: the hub's own, and it opens the card on the way down, so
+  // the hub's handler for the same button never runs and no panel opens behind it.
+  function profileClick(ev) {
+    if (!ev.target || !ev.target.closest) return;
+    var hit = ev.target.closest('[data-ag-profile]');
+    if (!hit) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    open(signedIn() ? 'out' : 'in');
   }
 
   // ---- The scene: a small platformer on a canvas band under the card. ----
@@ -1234,6 +1238,7 @@
     css();
     load();
     document.addEventListener('click', gate, true);
+    document.addEventListener('click', profileClick, true);
     chip();
     renameHubButton();
     restore();
