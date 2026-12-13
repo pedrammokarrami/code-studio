@@ -154,6 +154,13 @@ try {
     return canvas ? canvas.toDataURL().length : 0;
   });
   record('game: the frame is drawn on a canvas', painted > 2000, `${painted} bytes of canvas`);
+  // The band is fixed to the bottom of the screen: it must be painted above the
+  // card's own background, or the player sees a sky and no game at all.
+  const onTop = await page.evaluate(() => {
+    const hit = document.elementFromPoint(window.innerWidth / 2, window.innerHeight - 40);
+    return hit ? hit.id : '';
+  });
+  record('game: the band shows above the card', onTop === 'ag-game', `the bottom of the screen is ${onTop || 'nothing'}`);
   const before = await page.evaluate(() => window.agGame.read());
   await page.evaluate(() => window.agGame.press('right'));
   await page.waitForTimeout(700);

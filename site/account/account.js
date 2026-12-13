@@ -100,8 +100,8 @@
       '#ag-panel .keys{display:none;margin:12px 0 0;padding:10px;border:3px solid ' + C.yellow + ';background:' + C.black + ';color:' + C.white + ';font:700 10px/1.7 inherit;letter-spacing:.06em;text-transform:uppercase;white-space:pre-line}',
       '#ag-panel .keys.on{display:block}',
       '#ag-card .guest{display:block;margin:14px auto 0;width:100%;padding:10px;border:3px solid ' + C.black + ';background:' + C.black + ';color:' + C.white + ';font:700 10px/1 inherit;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}',
-      '#ag-game{position:fixed;left:0;right:0;bottom:0;z-index:90;display:block;width:100%;height:200px;image-rendering:pixelated}',
-      '#ag-scene{position:fixed;left:0;right:0;bottom:0;z-index:96;height:200px;pointer-events:none}',
+      '#ag-game{position:fixed;left:0;right:0;bottom:0;z-index:96;display:block;width:100%;height:200px;image-rendering:pixelated;touch-action:manipulation}',
+      '#ag-scene{position:fixed;left:0;right:0;bottom:0;z-index:97;height:200px;pointer-events:none}',
       '#ag-scene .hint{position:absolute;left:50%;top:44px;transform:translateX(-50%);color:' + C.white + ';font:700 9px/1.4 inherit;letter-spacing:.08em;text-align:center;text-shadow:2px 2px 0 ' + C.black + '}',
       '#ag-scene .foot{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:' + C.black + ';font:700 9px/1.5 inherit;letter-spacing:.1em;text-shadow:1px 1px 0 rgba(255,255,255,.4)}',
       '#ag-left,#ag-right,#ag-jump{position:fixed;z-index:97;bottom:34px;pointer-events:auto;width:56px;height:56px;border:3px solid ' + C.black + ';background:#1b2438;color:' + C.yellow + ';font:700 20px/1 ui-monospace,monospace;box-shadow:0 4px 0 ' + C.black + ';cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}',
@@ -383,6 +383,8 @@
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('resize', resize);
+    // The hint says tapping the band controls the hero, so a tap on it jumps.
+    canvas.addEventListener('pointerdown', function (ev) { ev.preventDefault(); jumpPressed = true; });
 
     gameApi = {
       read: read,
