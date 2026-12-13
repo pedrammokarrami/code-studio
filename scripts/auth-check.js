@@ -148,6 +148,24 @@ try {
   record('card: it opens on player authentication', /PLAYER AUTHENTICATION/i.test(title), title);
   const signInShot = await shot('auth-sign-in');
 
+  // 2b. The background is a playable platformer, not a picture behind the card.
+  const painted = await page.evaluate(() => {
+    const canvas = document.getElementById('ag-game');
+    return canvas ? canvas.toDataURL().length : 0;
+  });
+  record('game: the frame is drawn on a canvas', painted > 2000, `${painted} bytes of canvas`);
+  const before = await page.evaluate(() => window.agGame.read());
+  await page.evaluate(() => window.agGame.press('right'));
+  await page.waitForTimeout(700);
+  await page.evaluate(() => window.agGame.release('right'));
+  const moved = await page.evaluate(() => window.agGame.read());
+  record('game: the hero runs to the right', moved.x > before.x + 40, `x ${before.x} then ${moved.x}`);
+  await page.evaluate(() => window.agGame.press('jump'));
+  await page.waitForTimeout(150);
+  const aired = await page.evaluate(() => window.agGame.read());
+  record('game: the hero jumps', aired.y < moved.y - 10, `y ${moved.y} then ${aired.y}`);
+  const gameShot = await shot('auth-game-background');
+
   // 3. Creating a player registers through the real endpoint shape.
   await page.getByRole('button', { name: 'Create player' }).click();
   await page.waitForSelector('#ag-card input[type="text"]');

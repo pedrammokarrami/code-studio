@@ -23,3 +23,13 @@ test('it keeps the users API, the token and the guest lock', async () => {
   assert.match(source, /aigameria\.token/);
   assert.match(source, /data-locked/);
 });
+
+test('the background is a playable game with a tiny checked state', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /id = 'ag-game'/, 'the canvas is created');
+  assert.match(source, /getContext\('2d'\)/);
+  assert.match(source, /requestAnimationFrame/);
+  assert.match(source, /window\.agGame = \{/, 'the browser check reads the player');
+  assert.match(source, /jumpPressed/);
+  assert.match(source, /'ag-left'|'ag-jump'/);
+});

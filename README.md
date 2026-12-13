@@ -76,6 +76,9 @@ The Code Studio blueprint, with the status of every requirement, is in
 - The hub's sign in and register are the arcade card in `site/account/account.js`: blue scanlines, the yellow
   panel and its orange pillars, and the same `POST /api/v1/users/register-or-session`,
   `GET /api/v1/users/session?token=`, `aigameria.token` in localStorage and guest lock on social and arena.
+  Behind the card, on a canvas, runs a small platformer: a white pixel hero on yellow ground with blocks, orange
+  pipes, coins to collect and enemies to stomp, moved by the arrow keys, space, or the three buttons, with score,
+  coins and lives in the HUD. `scripts/auth-check.js` plays it in Chromium (it runs right and jumps) and CI runs it.
   `T-site-auth` fetches that file from this repository's own branch, keeps a copy of the old one in
   `/root/code-studio-backups`, checks the served script and moves the hub to `js/account.js?v=4`;
   `scripts/auth-check.js` clicks it through in Chromium and CI runs it.
