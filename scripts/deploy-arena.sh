@@ -49,7 +49,10 @@ say ""
 
 say "== arena build =="
 cd /opt/aigameria/arena-repo
-VITE_API_BASE_URL=https://aigameria.com npx vite build --base=/arena/ >/tmp/arena-build.log 2>&1 || {
+# The server build leaves the browser-only model package external; the app is the
+# same otherwise. It is written here from this repository's own copy.
+curl -fsSL -o vite.config.server.ts "$REPO/scripts/arena.vite.config.ts"
+VITE_API_BASE_URL=https://aigameria.com npx vite build --config vite.config.server.ts --base=/arena/ >/tmp/arena-build.log 2>&1 || {
   tail -25 /tmp/arena-build.log
   exit 1
 }
