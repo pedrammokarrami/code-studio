@@ -125,6 +125,22 @@
     return node;
   }
 
+  // The hub's bottom bar still says AIGAMERIA on its right-hand button. The site
+  // calls it GAME SUB now, so the card renames it every time it is drawn.
+  function renameHubButton() {
+    var nodes = document.querySelectorAll('nav button, nav a, [role="tab"], footer button, footer a');
+    var last = null;
+    for (var i = 0; i < nodes.length; i += 1) {
+      var node = nodes[i];
+      if (node.closest('#ag-wrap, #ag-card')) continue;
+      if (/^\s*aigameria\s*$/i.test(String(node.textContent || ''))) last = node;
+    }
+    if (!last) return;
+    var label = last.querySelector('span') || last;
+    if (label.textContent !== 'GAME SUB') label.textContent = 'GAME SUB';
+    last.setAttribute('data-renamed', 'game-sub');
+  }
+
   function chip() {
     var b = document.getElementById('ag-chip');
     if (!b) { b = document.createElement('button'); b.id = 'ag-chip'; b.type = 'button'; document.body.appendChild(b); }
@@ -659,8 +675,9 @@
     load();
     document.addEventListener('click', gate, true);
     chip();
+    renameHubButton();
     restore();
-    setInterval(chip, 4000);
+    setInterval(function () { chip(); renameHubButton(); }, 4000);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
