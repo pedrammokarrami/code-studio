@@ -381,13 +381,13 @@ export function buildSitePlan({ prompt, lessons = [] }) {
         {
           id: 'tag',
           run:
-            "sed -i 's|account.js?v=3|account.js?v=4|' /var/www/aigameria-hub/index.html && " +
-            "grep -c 'account.js?v=4' /var/www/aigameria-hub/index.html",
+            "sed -i -E 's|account\\.js\\?v=[0-9]+|account.js?v=6|' /var/www/aigameria-hub/index.html && " +
+            "grep -c 'account.js?v=6' /var/www/aigameria-hub/index.html",
           expect: '1',
         },
         {
           id: 'served',
-          run: "curl -s --max-time 10 https://aigameria.com/js/account.js | grep -c 'code-studio: player authentication'",
+          run: "curl -s --max-time 10 https://aigameria.com/js/account.js | grep -c 'ag-game'",
           expect: '1',
         },
       ],

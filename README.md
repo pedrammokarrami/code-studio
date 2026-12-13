@@ -80,8 +80,8 @@ The Code Studio blueprint, with the status of every requirement, is in
   pipes, coins to collect and enemies to stomp, moved by the arrow keys, space, or the three buttons, with score,
   coins and lives in the HUD. `scripts/auth-check.js` plays it in Chromium (it runs right and jumps) and CI runs it.
   `T-site-auth` fetches that file from this repository's own branch, keeps a copy of the old one in
-  `/root/code-studio-backups`, checks the served script and moves the hub to `js/account.js?v=4`;
-  `scripts/auth-check.js` clicks it through in Chromium and CI runs it.
+  `/root/code-studio-backups`, checks the served script (it must carry the game) and moves the hub to
+  `js/account.js?v=6`; `scripts/auth-check.js` clicks it through in Chromium and CI runs it.
 - Coding is done by the best tool available in the image: the CLI driver in Settings (OpenHands, Goose,
   OpenCode, JCode, ACP), otherwise the provider agent, otherwise the built-in blueprint agent. The factory
   never pretends a missing tool ran.

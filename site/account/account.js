@@ -41,7 +41,7 @@
       '#ag-chip:hover{background:' + C.orange + ';color:' + C.white + '}',
       '#ag-chip.on{background:' + C.black + ';color:' + C.yellow + ';border-color:' + C.yellow + '}',
       // The frame draws the sky; the wrap only holds the card over it.
-      '#ag-wrap{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:24px 14px 96px;overflow:auto;color:' + C.white + ';font-family:ui-monospace,"Courier New",monospace;-webkit-font-smoothing:none}',
+      '#ag-wrap{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-start;justify-content:center;padding:78px 14px 96px;overflow:auto;color:' + C.white + ';font-family:ui-monospace,"Courier New",monospace;-webkit-font-smoothing:none}',
       '#ag-wrap::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.28) 100%)}',
       '#ag-game{position:fixed;inset:0;z-index:90;display:block;width:100%;height:100%;image-rendering:pixelated}',
       '#ag-hud{position:fixed;z-index:96;top:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:92vw;font:700 10px/1 ui-monospace,"Courier New",monospace;letter-spacing:.10em;color:' + C.yellow + '}',
@@ -152,7 +152,7 @@
       canvas.style.width = W + 'px';
       canvas.style.height = H + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      groundY = Math.round(H * 0.72);
+      groundY = Math.round(H - 64);
       build();
       if (!hero.y) hero.y = groundY - hero.h;
     }

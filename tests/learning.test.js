@@ -82,5 +82,7 @@ test('the plan puts the arcade sign in on the site, from this repository', () =>
   // The previous file is kept before it is replaced.
   assert.match(auth.remoteSpec.commands.find((command) => command.id === 'backup').run, /code-studio-backups/);
   // The hub loads the new file, not a cached copy of the old one.
-  assert.match(auth.remoteSpec.commands.find((command) => command.id === 'tag').run, /account\.js\?v=4/);
+  assert.match(auth.remoteSpec.commands.find((command) => command.id === 'tag').run, /account\.js\?v=6/);
+  // The served script carries the game the page plays behind the card.
+  assert.match(auth.remoteSpec.commands.find((command) => command.id === 'served').run, /ag-game/);
 });
