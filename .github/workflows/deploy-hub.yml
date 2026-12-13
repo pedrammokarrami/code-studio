@@ -152,6 +152,13 @@ jobs:
              rm -rf /var/www/aigameria-hub/arena &&
              mkdir -p /var/www/aigameria-hub/arena &&
              tar xzf /tmp/arena.tgz -C /var/www/aigameria-hub/arena &&
+             if [ -d /opt/aigameria/arena-repo/dist ]; then
+               cp -a /opt/aigameria/arena-repo/dist /root/code-studio-backups/arena-repo-\$stamp &&
+               rm -rf /opt/aigameria/arena-repo/dist &&
+               mkdir -p /opt/aigameria/arena-repo/dist &&
+               tar xzf /tmp/arena.tgz -C /opt/aigameria/arena-repo/dist &&
+               echo 'the arena build on the server is refreshed too';
+             fi &&
              echo 'the arena that was there is kept in /root/code-studio-backups/arena-'\$stamp &&
              ls /var/www/aigameria-hub/arena"
 
