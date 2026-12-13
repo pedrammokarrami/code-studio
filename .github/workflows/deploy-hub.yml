@@ -1,0 +1,86 @@
+name: Deploy the hub
+
+# The hub is a folder on the Linux server, not a container: a push of the files
+# that changed is the whole deploy. This workflow copies them there over ssh as
+# they are in this branch, so the served hub cannot drift from the repository,
+# and then reads the live site back so a failed deploy is red, not silent.
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - 'site/hub/**'
+      - '.github/workflows/deploy-hub.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hub
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      TARGET: /var/www/aigameria-hub
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse to run without the server password
+        run: |
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty: add the root password of the server.' >&2
+            exit 1
+          fi
+
+      - name: Install the ssh client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq sshpass
+
+      - name: Keep the hub that is there now
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y%m%d-%H%M%S)
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "mkdir -p /root/code-studio-backups/hub-$stamp &&
+             cp $TARGET/index.html $TARGET/js/app.js $TARGET/css/hub.css $TARGET/sw.js /root/code-studio-backups/hub-$stamp/ &&
+             ls -l /root/code-studio-backups/hub-$stamp"
+
+      - name: Write the hub on the server
+        run: |
+          set -euo pipefail
+          # One file at a time, through base64: no quoting, no line of the file
+          # is ever read by a shell.
+          send() {
+            base64 -w0 "$1" | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "base64 -d > $2"
+          }
+          send site/hub/index.html "$TARGET/index.html"
+          send site/hub/app.js "$TARGET/js/app.js"
+          send site/hub/hub.css "$TARGET/css/hub.css"
+          send site/hub/sw.js "$TARGET/sw.js"
+
+      - name: Read the live hub back
+        run: |
+          set -euo pipefail
+          bust=$(date +%s)
+          curl -fsS "https://aigameria.com/?deploy=$bust" > live.html
+          echo '--- the hub that is served now ---'
+          cat live.html
+          if grep -q 'id="panel"' live.html; then
+            echo 'the Quick Launch panel is still served' >&2
+            exit 1
+          fi
+          grep -q 'js/agc.js' live.html || { echo 'the analysis sheet is not linked' >&2; exit 1; }
+          curl -fsS -o /dev/null -w 'app.js %{http_code} %{size_download} bytes\n' "https://aigameria.com/js/app.js?deploy=$bust"
+          curl -fsS -o /dev/null -w 'agc.js %{http_code} %{size_download} bytes\n' "https://aigameria.com/js/agc.js?deploy=$bust"
+          curl -fsS "https://aigameria.com/css/hub.css?deploy=$bust" > live-hub.css
+          if grep -q '^\.panel' live-hub.css; then
+            echo 'the panel styles are still served' >&2
+            exit 1
+          fi
+          curl -fsS "https://aigameria.com/sw.js?deploy=$bust" | grep -q 'aigameria-v9' \
+            || { echo 'the service worker keeps its old cache name' >&2; exit 1; }
+          echo 'the live hub has no Quick Launch panel'
