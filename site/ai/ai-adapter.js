@@ -3,26 +3,26 @@
  *
  * `src/chat/aigameria-adapter.js` in the AI core calls exactly one object:
  * `window.AigameriaAPI.send({ text })`. This script is that object: it asks the
- * gaming coach the hub runs on the server and hands the answer back as text.
- * Nothing is invented here — when the coach is away, the page is told so.
+ * gaming coach that researches the live web on the server (`/aigameria-ask/`,
+ * the coach backend on port 8080) and hands the answer back as words. When that
+ * coach is away, the free gateway's own coach answers instead. Nothing is
+ * invented here — when neither answers, the page is told so.
  */
 (function () {
   'use strict';
 
+  var ASK = '/aigameria-ask/api/v1/ask';
   var CHAT = '/aigameria-ai/api/chat';
-  var MODEL = 'gemini-1.5-flash';
-  var SYSTEM =
-    'You are Aigameria, a professional gaming coach. Answer in the language of ' +
-    'the question with concrete settings, loadouts, steps and counter-play. Keep ' +
-    'gaming terms (FPS, ADS, DPI, loadout, meta) as they are. Be exact, short ' +
-    'and up to date; if something changes by patch, say which patch you mean.';
-  var TIMEOUT_MS = 60000;
+  var AGENT = 'aigameria-local-agent';
+  var ASK_TIMEOUT_MS = 90000;
+  var CHAT_TIMEOUT_MS = 30000;
+  var LIMIT = 2400;
 
-  function post(path, body) {
+  function post(path, body, timeout) {
     var controller = new AbortController();
     var timer = setTimeout(function () {
       controller.abort();
-    }, TIMEOUT_MS);
+    }, timeout);
     return fetch(path, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -42,7 +42,7 @@
               (payload && payload.error && (payload.error.message || payload.error)) ||
               (payload && payload.detail) ||
               'the coach answered ' + answer.status;
-            throw new Error('The coach could not answer: ' + String(reason));
+            throw new Error(String(reason));
           }
           return payload;
         });
@@ -52,51 +52,86 @@
       });
   }
 
+  /** The live coach: it searches the web, reads the pages and cites them. */
+  function askLive(question) {
+    return post(ASK, { question: question, include_sources: true, use_cache: true }, ASK_TIMEOUT_MS)
+      .then(function (body) {
+        return words(body);
+      });
+  }
+
+  /** The gateway's own coach: small and offline, and there as a last word. */
+  function askLocal(question) {
+    return post(CHAT, { model: AGENT, message: question }, CHAT_TIMEOUT_MS)
+      .then(function (body) {
+        return words(body);
+      });
+  }
+
   /** The words of an answer, whichever field the coach puts them in. */
   function words(body) {
     if (!body) return '';
     if (typeof body === 'string') return body.trim();
+    if (typeof body.markdown === 'string' && body.markdown.trim()) return body.markdown.trim();
     var choice = body.choices && body.choices[0];
     if (choice && choice.message && typeof choice.message.content === 'string') {
       return choice.message.content.trim();
     }
-    if (typeof body.text === 'string') return body.text.trim();
-    if (typeof body.message === 'string') return body.message.trim();
-    if (typeof body.answer === 'string') return body.answer.trim();
-    if (typeof body.content === 'string') return body.content.trim();
+    if (typeof body.text === 'string' && body.text.trim()) return body.text.trim();
+    if (typeof body.message === 'string' && body.message.trim()) return body.message.trim();
+    if (typeof body.answer === 'string' && body.answer.trim()) return body.answer.trim();
+    if (typeof body.content === 'string' && body.content.trim()) return body.content.trim();
     var answer = body.answer && typeof body.answer === 'object' ? body.answer : null;
     if (answer) {
       if (typeof answer.markdown === 'string' && answer.markdown.trim()) return answer.markdown.trim();
       if (typeof answer.text === 'string') return answer.text.trim();
     }
-    if (Array.isArray(body.steps)) return body.steps.join('\n');
-    return '';
+    var structured = body.structured || {};
+    var lines = [];
+    if (structured.summary) lines.push(structured.summary);
+    (structured.steps || []).forEach(function (step, index) {
+      lines.push(index + 1 + '. ' + step);
+    });
+    (structured.loadout_or_settings || []).forEach(function (item) {
+      lines.push('· ' + item);
+    });
+    (structured.pro_tips || []).forEach(function (item) {
+      lines.push('Tip: ' + item);
+    });
+    return lines.join('\n').trim();
   }
 
   /** The answer as the bubble shows it: the coach's own words, without markup. */
   function plain(text) {
-    return String(text)
+    var shown = String(text)
       .replace(/^#{1,6}\s*/gm, '')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
       .replace(/`([^`]+)`/g, '$1')
       .replace(/^\s*[-*]\s+/gm, '· ')
+      .replace(/\n{3,}/g, '\n\n')
       .trim();
+    if (shown.length > LIMIT) {
+      shown = shown.slice(0, LIMIT).replace(/\s+\S*$/, '') + '…';
+    }
+    return shown;
   }
 
   window.AigameriaAPI = {
     async send(payload) {
       var question = String((payload && payload.text) || '').trim();
       if (!question) return { text: 'Ask about a game and the coach answers.' };
-      var body = await post(CHAT, {
-        model: MODEL,
-        messages: [
-          { role: 'system', content: SYSTEM },
-          { role: 'user', content: question },
-        ],
-      });
-      var text = plain(words(body));
-      if (!text) throw new Error('The coach answered without a word.');
-      return { text: text };
+      var text = '';
+      try {
+        text = await askLive(question);
+      } catch (error) {
+        text = '';
+      }
+      if (!plain(text)) {
+        text = await askLocal(question);
+      }
+      var answer = plain(text);
+      if (!answer) throw new Error('The coach answered without a word.');
+      return { text: answer };
     },
   };
 }());

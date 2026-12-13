@@ -214,15 +214,65 @@ jobs:
           ssh_run "sed -i 's|</body>|  <script src=\"./ai-adapter.js\"></script>\n</body>|' /var/www/aigameria-hub/ai/index.html &&
                    grep -n 'ai-adapter' /var/www/aigameria-hub/ai/index.html"
 
+      - name: Give the coach a context it can answer in
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The keyless model that writes the plan refuses a request that is too
+          # big (413 Payload Too Large), so the research the coach reads is
+          # capped: it still collects live pages, but the plan is written from a
+          # context that fits. The old unit is kept as a drop-in of its own name.
+          ssh_run "mkdir -p /etc/systemd/system/aigameria-backend.service.d &&
+                   test -f /etc/systemd/system/aigameria-backend.service.d/aigameria-coach.conf &&
+                     cp /etc/systemd/system/aigameria-backend.service.d/aigameria-coach.conf /root/code-studio-backups/coach-\$(date -u +%Y%m%d-%H%M%S).conf || true;
+                   printf '%s\n' \
+                     '[Service]' \
+                     'Environment=AIGAMERIA_MAX_SEARCH_QUERIES=3' \
+                     'Environment=AIGAMERIA_MAX_SEARCH_RESULTS_PER_QUERY=4' \
+                     'Environment=AIGAMERIA_MAX_PAGES=4' \
+                     'Environment=AIGAMERIA_MAX_CHARS_PER_PAGE=1200' \
+                     'Environment=AIGAMERIA_MAX_CONTEXT_CHARS=6000' \
+                     > /etc/systemd/system/aigameria-backend.service.d/aigameria-coach.conf &&
+                   cat /etc/systemd/system/aigameria-backend.service.d/aigameria-coach.conf &&
+                   systemctl daemon-reload &&
+                   systemctl restart aigameria-backend &&
+                   sleep 3 &&
+                   curl -fsS -m 10 http://127.0.0.1:8080/health | head -c 300"
+          if ! ssh_run "curl -fsS -m 10 http://127.0.0.1:8080/health" >/dev/null; then
+            ssh_run "rm -f /etc/systemd/system/aigameria-backend.service.d/aigameria-coach.conf &&
+                     systemctl daemon-reload && systemctl restart aigameria-backend"
+            echo 'the coach was put back: it did not come up with the shorter context' >&2
+            exit 1
+          fi
+          echo '--- the coach writes a plan from a context that fits'
+          ssh_run "curl -s -m 90 -X POST http://127.0.0.1:8080/api/v1/ask -H 'content-type: application/json' -d '{\"question\":\"valorant aim tips\",\"use_cache\":false}'" > live-ask.json
+          head -c 700 live-ask.json
+          grep -q '"markdown"' live-ask.json || { echo 'the coach gave no answer' >&2; exit 1; }
+          echo 'the coach answers'
+
       - name: Point the AI core's chat at the coach
         run: |
           set -euo pipefail
           ssh_run() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          # The coach answers on the server's own loopback port; this is the one
-          # public path it is given, so the page and the coach share an origin.
+          # Two faces of the coach, both on the site's own origin: the live coach
+          # that researches the web (port 8080), and the free gateway behind it
+          # (port 8095) which answers when that coach is away. The Origin and
+          # Referer headers are emptied, because the gateway refuses another origin.
           ssh_run "printf '%s\n' \
+            'location /aigameria-ask/ {' \
+            '    proxy_pass http://127.0.0.1:8080/;' \
+            '    proxy_http_version 1.1;' \
+            '    proxy_set_header Host \$host;' \
+            '    proxy_set_header Origin \"\";' \
+            '    proxy_set_header Referer \"\";' \
+            '    proxy_set_header X-Forwarded-For \$remote_addr;' \
+            '    proxy_read_timeout 120s;' \
+            '    proxy_send_timeout 120s;' \
+            '}' \
             'location /aigameria-ai/ {' \
             '    proxy_pass http://127.0.0.1:8095/;' \
             '    proxy_http_version 1.1;' \
@@ -262,11 +312,13 @@ jobs:
           head -c 400 live-ai.html
           grep -q 'src/main.js' live-ai.html || { echo 'the AI core page is not served' >&2; exit 1; }
           grep -q 'ai-adapter.js' live-ai.html || { echo 'the AI core has no adapter' >&2; exit 1; }
-          answer=$(curl -fsS -m 60 -X POST "https://aigameria.com/aigameria-ai/api/chat" \
+          answer=$(curl -fsS -m 90 -X POST "https://aigameria.com/aigameria-ask/api/v1/ask" \
             -H 'content-type: application/json' \
-            -d '{"model":"gemini-1.5-flash","messages":[{"role":"system","content":"You are Aigameria, a professional gaming coach. Answer with concrete settings and steps."},{"role":"user","content":"best loadout and settings in FC 27?"}]}')
+            -d '{"question":"best sensitivity and aim tips in Valorant"}')
           echo '--- the coach answered'
           printf '%s' "$answer" | head -c 700
-          printf '%s' "$answer" | grep -q 'choices\|answer\|text\|content' \
+          printf '%s' "$answer" | grep -q '"markdown"' \
             || { echo 'the coach did not answer' >&2; exit 1; }
+          printf '%s' "$answer" | grep -q '"sources"' \
+            || { echo 'the coach answered with no source' >&2; exit 1; }
           echo 'the AI core answers through the live coach'
