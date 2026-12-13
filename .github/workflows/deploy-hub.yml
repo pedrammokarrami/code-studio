@@ -9,6 +9,7 @@ on:
     branches: [feature/assembly-engine]
     paths:
       - 'site/hub/**'
+      - 'server/arena-adapter.js'
       - '.github/workflows/deploy-hub.yml'
   workflow_dispatch:
 
@@ -61,6 +62,48 @@ jobs:
           send site/hub/app.js "$TARGET/js/app.js"
           send site/hub/hub.css "$TARGET/css/hub.css"
           send site/hub/sw.js "$TARGET/sw.js"
+
+      - name: Write the arena adapter and restart it
+        run: |
+          set -euo pipefail
+          send() {
+            base64 -w0 "$1" | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "base64 -d > $2"
+          }
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          send server/arena-adapter.js /opt/aigameria/arena-adapter/arena-adapter.js
+          remote "mkdir -p /opt/aigameria/arena-adapter/data &&
+               systemctl restart aigameria-arena-adapter &&
+               sleep 1 &&
+               curl -fsS http://127.0.0.1:8092/health"
+
+      - name: Publish, join and remove one match on the live arena
+        run: |
+          set -euo pipefail
+          bust=$(date +%s)
+          created=$(curl -fsS -X POST "https://aigameria.com/api/v1/competitions/challenges" \
+            -H 'content-type: application/json' \
+            -d '{"title":"Deploy check open challenge","discipline":"fc27","mode":"solo","initialPoolStake":100}')
+          echo "--- create answer: $created"
+          id=$(printf '%s' "$created" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
+          test -n "$id" || { echo 'the live arena did not answer with a match id' >&2; exit 1; }
+
+          list=$(curl -fsS "https://aigameria.com/api/v1/competitions?deploy=$bust")
+          printf '%s' "$list" | grep -q 'Deploy check open challenge' \
+            || { echo 'the published match is not served' >&2; exit 1; }
+          curl -fsS -X POST "https://aigameria.com/api/v1/competitions/$id/join" \
+            -H 'content-type: application/json' -d '{"joined":true}' | grep -q '"ok":true' \
+            || { echo 'the live join was not accepted' >&2; exit 1; }
+          again=$(curl -fsS "https://aigameria.com/api/v1/competitions?deploy=$bust")
+          printf '%s' "$again" | grep -q '"joined":true' \
+            || { echo 'the join did not survive the reload' >&2; exit 1; }
+
+          # The check removes its own match, over loopback so no proxy is needed.
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "curl -fsS -X DELETE http://127.0.0.1:8092/api/v1/competitions/$id" | grep -q '"ok":true' \
+            || { echo 'the check could not remove its own match' >&2; exit 1; }
+          echo 'the live arena publishes, joins and removes one match'
 
       - name: Read the live hub back
         run: |
