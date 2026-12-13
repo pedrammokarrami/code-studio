@@ -58,7 +58,19 @@ const STATUSES = {
   cancelled: 'COMPLETED',
 };
 
-let games = { at: 0, byId: {} };
+/**
+ * The API's own names for the arena's five games, used only while its list
+ * cannot be read: a live answer always replaces them, field by field.
+ */
+const KNOWN_TITLES = {
+  fc27: 'FC 27',
+  cs2: 'Counter-Strike 2',
+  cod: 'Call of Duty',
+  dota2: 'Dota 2',
+  tekken8: 'Tekken 8',
+};
+
+let games = { at: 0, byId: { ...KNOWN_TITLES } };
 
 /** The hub's game list, read once every ten minutes, for a game's own title. */
 async function gameTitles() {
@@ -71,7 +83,7 @@ async function gameTitles() {
     list.forEach((game) => {
       byId[String(game.game_id || '').toLowerCase()] = String(game.name || game.game_id || '');
     });
-    if (Object.keys(byId).length) games = { at: Date.now(), byId };
+    if (Object.keys(byId).length) games = { at: Date.now(), byId: { ...KNOWN_TITLES, ...byId } };
   } catch (error) {
     /* the last list is kept: a title is never made up */
   }
