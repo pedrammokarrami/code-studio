@@ -14,6 +14,9 @@
   var WAIT = 220;
   var SEARCH = '/api/v1/search?q=';
   var GAMES = '/api/v1/games';
+  var SOCIAL = '/api/v1/social/rooms';
+  var ARENA = '/api/v1/arena/matches';
+  var FEED_MS = 60000;
 
   // A layer of the answer is a section, in this order, in the look it belongs to.
   var SECTIONS = [
@@ -30,6 +33,10 @@
   var root = null;
   var games = {};
   var gamesAsk = null;
+  var rooms = [];
+  var challenges = [];
+  var feedAsk = null;
+  var feedAt = 0;
   var timer = null;
   var ask = 0;
 
@@ -111,6 +118,86 @@
     return gamesAsk;
   }
 
+  /* The lounges and the matches of the hub, one minute old at most, so a card
+     says how many are in a room or whether a match is still open. */
+  function loadFeed() {
+    if (feedAsk && Date.now() - feedAt < FEED_MS) return feedAsk;
+    feedAt = Date.now();
+    feedAsk = Promise.all([
+      fetch(SOCIAL).then(function (answer) { return answer.json(); }).catch(function () { return null; }),
+      fetch(ARENA).then(function (answer) { return answer.json(); }).catch(function () { return null; })
+    ]).then(function (out) {
+      rooms = ((out[0] && out[0].data) || {}).rooms || [];
+      challenges = ((out[1] && out[1].data) || {}).matches || [];
+    });
+    return feedAsk;
+  }
+
+  function number(value) {
+    var count = Number(value);
+    return isFinite(count) ? count : 0;
+  }
+
+  function plural(count, one, many) {
+    return count + ' ' + (count === 1 ? one : many);
+  }
+
+  /* A lounge or a match is shown when it belongs to a game the answer found,
+     or when the query is in its own words: nothing is made up here. */
+  function feedHits(query, ids) {
+    var text = String(query || '').toLowerCase();
+
+    function related(id) {
+      return ids.indexOf(String(id || '').toLowerCase()) >= 0;
+    }
+
+    function about(title, line) {
+      if (!text) return false;
+      return String(title || '').toLowerCase().indexOf(text) >= 0 ||
+        String(line || '').toLowerCase().indexOf(text) >= 0;
+    }
+
+    var lounges = rooms.filter(function (room) {
+      return related(room.game_id) || about(room.room_name, room.last_message);
+    }).sort(function (a, b) {
+      return number(b.occupants) - number(a.occupants) || number(b.message_count) - number(a.message_count);
+    }).slice(0, 8).map(function (room) {
+      var live = number(room.occupants);
+      var messages = number(room.message_count);
+      return {
+        layer: 'social',
+        game_id: room.game_id,
+        title: room.room_name || room.room_id || '',
+        badge: live ? live + ' online' : plural(messages, 'message', 'messages'),
+        snippet: room.last_message || 'Open the lounge',
+        href: '/social/'
+      };
+    });
+
+    var arenas = challenges.filter(function (match) {
+      return related(match.game_id) || about(match.title, match.description);
+    }).sort(function (a, b) {
+      var order = ['active', 'open', 'pending', 'completed'];
+      return order.indexOf(String(a.status || '').toLowerCase()) - order.indexOf(String(b.status || '').toLowerCase());
+    }).slice(0, 8).map(function (match) {
+      var status = String(match.status || 'open');
+      var size = number(match.squad_size);
+      var capacity = number(match.capacity);
+      var wager = match.wager_amount != null ? match.wager_amount : match.wager_coins;
+      return {
+        layer: 'arena',
+        game_id: match.game_id,
+        title: match.title || match.challenge_id || '',
+        badge: status.charAt(0).toUpperCase() + status.slice(1) + (capacity ? ' \u00b7 ' + size + '/' + capacity : ''),
+        snippet: match.description ||
+          [words(match.mode), wager != null ? wager + ' ' + String(match.currency || 'coins') : ''].filter(Boolean).join(' \u00b7 '),
+        href: '/arena/'
+      };
+    });
+
+    return lounges.concat(arenas);
+  }
+
   function gameOf(hit) {
     return games[String(hit.game_id || '').trim().toLowerCase()] || null;
   }
@@ -135,9 +222,10 @@
   }
 
   function open(hit) {
+    hide();
+    if (hit.href) { location.href = hit.href; return; }
     var game = gameOf(hit);
     var name = (game && game.name) || hit.title || hit.game_id || '';
-    hide();
     if (window.agRoom && typeof window.agRoom.open === 'function') {
       window.agRoom.open(name);
       return;
@@ -164,7 +252,7 @@
     item.setAttribute('role', 'button');
     item.setAttribute('tabindex', '0');
     item.style.animationDelay = Math.min(place, 8) * 55 + 'ms';
-    var mark = badge(hit, game);
+    var mark = hit.badge || badge(hit, game);
     if (mark) item.appendChild(el('span', 'agc-badge', mark));
     item.appendChild(el('h4', 'agc-card-title', String(hit.title || (game && game.name) || '')));
     var line = String(hit.snippet || '');
@@ -179,7 +267,7 @@
     return item;
   }
 
-  function draw(hits, locals, query) {
+  function draw(hits, locals, extra, query) {
     look();
     root.replaceChildren();
     var groups = {};
@@ -193,6 +281,7 @@
 
     hits.forEach(group);
     locals.forEach(group);
+    extra.forEach(group);
 
     if (!order.length) {
       root.appendChild(el('p', 'agc-empty', 'No match for "' + query + '".'));
@@ -219,20 +308,27 @@
     var mine = ++ask;
     Promise.all([
       loadGames(),
+      loadFeed(),
       fetch(SEARCH + encodeURIComponent(query))
         .then(function (answer) { return answer.json(); })
         .catch(function () { return null; })
     ]).then(function (out) {
       if (mine !== ask) return;
-      var body = out[1];
+      var body = out[2];
       var hits = (body && body.data && body.data.hits) || [];
       var locals = matches(query).filter(function (one) {
         return !hits.some(function (hit) {
           return String(hit.game_id || '') === one.game_id && String(hit.layer || '') === 'game';
         });
       });
-      if (!hits.length && !locals.length) { hide(); return; }
-      draw(hits, locals, query);
+      var ids = [];
+      hits.concat(locals).forEach(function (hit) {
+        var id = String(hit.game_id || '').trim().toLowerCase();
+        if (id && ids.indexOf(id) < 0) ids.push(id);
+      });
+      var extra = feedHits(query, ids);
+      if (!hits.length && !locals.length && !extra.length) { hide(); return; }
+      draw(hits, locals, extra, query);
       show();
     });
   }

@@ -154,6 +154,8 @@ test('two characters open the suggestions collection in its four looks', async (
   assert.match(collection, /id = 'aigameria-dynamic-collection'/);
   assert.match(collection, /api\/v1\/search\?q=/, 'the cards are the search answers');
   assert.match(collection, /api\/v1\/games/, 'and the genre is the game own realm');
+  assert.match(collection, /api\/v1\/social\/rooms/, 'the lounges come from the hub too');
+  assert.match(collection, /api\/v1\/arena\/matches/, 'and the arena matches from theirs');
   assert.match(collection, /agRoom\.open/, 'a card opens its game in the coaching room');
 
   const looks = await fsp.readFile(path.join(hub, 'agc.css'), 'utf8');
