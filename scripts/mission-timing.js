@@ -46,22 +46,19 @@ for (let attempt = 0; attempt < 1200; attempt += 1) {
 }
 const elapsedSeconds = (Date.now() - orderAt) / 1000;
 
-const tasks = (mission.order || Object.keys(mission.tasks || {}))
-  .map((taskId) => mission.tasks && mission.tasks[taskId])
-  .filter(Boolean)
-  .map((task) => ({
-    id: task.id,
-    status: task.status,
-    attempts: task.attempts,
-    tests: task.evidence?.testCounts || null,
-    commit: task.evidence?.commit || null,
-  }));
+const tasks = Object.values(mission.tasks || {}).map((task) => ({
+  id: task.id,
+  status: task.status,
+  attempts: task.attempts,
+  tests: task.evidence?.testCounts || null,
+  commit: task.evidence?.commit || null,
+}));
 const unfinished = tasks.filter((task) => task.status !== 'COMPLETED');
 
 console.log(`[timing] mission ${mission.status} in ${elapsedSeconds.toFixed(1)} s`);
 for (const step of transitions) console.log(`  +${(step.at / 1000).toFixed(1)}s ${step.status} (${step.phase})`);
 for (const task of tasks) console.log(`  ${task.status.padEnd(9)} ${task.id}${task.commit ? ` · ${task.commit.slice(0, 7)}` : ''}`);
-console.log(`[timing] checks: ${(mission.checks || []).map((check) => `${check.id}=${check.ok}`).join(', ') || 'none'}`);
+console.log(`[timing] checks: ${JSON.stringify(mission.checks || [])}`);
 console.log(`[timing] report numbers: ${JSON.stringify(mission.report?.numbers || {})}`);
 
 await fsp.mkdir(evidenceDir, { recursive: true });
