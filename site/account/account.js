@@ -253,7 +253,7 @@
           beep(980, 0.08);
         }
       }
-      camera = Math.max(0, Math.min(width - W, hero.x - W * 0.25));
+      camera = Math.max(0, Math.min(width - W, hero.x - W * 0.6));
     }
 
     function draw() {
