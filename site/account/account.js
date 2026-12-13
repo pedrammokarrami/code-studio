@@ -8,6 +8,9 @@
     black: '#0b0b0b', white: '#f7f7f7', orange: '#e2570e', red: '#d21f1f',
     ground: '#c8641a', groundDark: '#8a3f0c', green: '#3aa03a', greenDark: '#1d6b1d',
     panel: '#101a30', panelLine: '#1d2a45', steel: '#c9ced8',
+    gold: '#fbd000', goldDark: '#b8860b', brick: '#203040', night: '#16222f',
+    arcade: '#e52521', arcadeDark: '#8f0d0a', arcadeLight: '#ff7b78', coin: '#e45c10',
+    dim: '#8d96a3',
   };
   var sfx = true;
   var MONO = 'ui-monospace,"Courier New",monospace';
@@ -61,6 +64,8 @@
     s.textContent = [
       '#ag-chip{position:fixed;z-index:70;top:12px;right:12px;border:3px solid ' + C.black + ';background:' + C.yellow + ';color:' + C.black + ';padding:8px 12px;font:700 12px/1 ui-monospace,"Courier New",monospace;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 4px 0 ' + C.black + ';cursor:pointer}',
       '#ag-chip.on{background:' + C.black + ';color:' + C.yellow + ';border-color:' + C.yellow + '}',
+      // The hub's own avatar is the one account button; a signed-in player sees it ring.
+      '[data-ag-profile][data-signed="1"]{box-shadow:0 0 0 3px ' + C.gold + ',0 0 0 5px ' + C.black + '}',
       '#ag-wrap{position:fixed;left:0;right:0;top:0;bottom:200px;z-index:95;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 10px 14px;background:' + C.sky + ';background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 2px,rgba(0,0,0,0) 2px 4px);color:' + C.white + ';font-family:ui-monospace,"Courier New",monospace;-webkit-font-smoothing:none}',
       '#ag-wrap::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.3) 100%)}',
       '#ag-hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font:700 10px/1 ui-monospace,"Courier New",monospace;letter-spacing:.1em;color:' + C.yellow + '}',
@@ -125,6 +130,72 @@
     return node;
   }
 
+  // ---- The look: the arcade screen, drawn over the level as the whole page. ----
+  // Its own stylesheet, added once on the first open and after the base one, so
+  // the hub's pages keep their design and only this card wears the arcade look.
+  function look() {
+    if (document.getElementById('ag-look')) return;
+    if (!document.getElementById('ag-font')) {
+      var font = document.createElement('link');
+      font.id = 'ag-font';
+      font.rel = 'stylesheet';
+      font.href = 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap';
+      document.head.appendChild(font);
+    }
+    var PIX = '"Press Start 2P",ui-monospace,"Courier New",monospace';
+    var s = document.createElement('style');
+    s.id = 'ag-look';
+    s.textContent = [
+      // While the card is open the level and the card are the page; the hub is
+      // still there, invisible behind them, so nothing of it shows through.
+      'body.ag-open>*{visibility:hidden}',
+      'body.ag-open>#ag-wrap,body.ag-open>#ag-game,body.ag-open>#ag-scene,body.ag-open>#ag-crt,body.ag-open>#ag-left,body.ag-open>#ag-right,body.ag-open>#ag-jump{visibility:visible}',
+      '#ag-game{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1;width:100%;height:100%}',
+      '#ag-crt{position:fixed;inset:0;z-index:98;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,rgba(0,0,0,0) 1px 3px),radial-gradient(ellipse at center,rgba(0,0,0,0) 52%,rgba(0,0,0,.6) 100%)}',
+      '#ag-wrap{bottom:0;justify-content:flex-start;background:transparent;padding:54px 12px 150px;-webkit-font-smoothing:none}',
+      '#ag-wrap::before{display:none}',
+      '#ag-scene{inset:0;height:auto}',
+      '#ag-scene .hint{display:none}',
+      '#ag-scene .foot{top:auto;bottom:98px;font:700 8px/1.6 ' + PIX + ';background:rgba(0,0,0,.62);border:3px solid ' + C.black + ';color:' + C.gold + ';letter-spacing:0;text-shadow:2px 2px 0 ' + C.black + '}',
+      '#ag-hud{font:700 8px/1.4 ' + PIX + ';letter-spacing:0;text-shadow:2px 2px 0 ' + C.black + '}',
+      '#ag-hud b,#ag-sfx{border:3px solid ' + C.black + ';background:rgba(0,0,0,.8);color:' + C.gold + ';padding:8px 7px;font:700 8px/1 ' + PIX + ';letter-spacing:0;box-shadow:0 3px 0 ' + C.black + '}',
+      '#ag-card{max-width:420px}',
+      '#ag-card .title{color:' + C.gold + ';font:700 14px/1.7 ' + PIX + ';letter-spacing:0;text-shadow:-3px 0 ' + C.black + ',0 -3px ' + C.black + ',3px 0 ' + C.black + ',0 3px ' + C.black + ',4px 4px 0 #b81d13,0 0 16px rgba(0,0,0,.65)}',
+      '#ag-card .status{justify-content:space-between;margin:10px 2px 16px;color:' + C.gold + ';font:700 8px/1 ' + PIX + ';letter-spacing:0;text-shadow:2px 2px 0 ' + C.black + '}',
+      '#ag-coins i{width:12px;height:12px;margin-right:5px;background:' + C.gold + ';border:2px solid ' + C.black + ';box-shadow:inset -3px 0 0 ' + C.coin + ';vertical-align:-2px}',
+      '#ag-card .tabs{gap:4px;padding:0 6px;margin:0 auto -4px}',
+      '#ag-tab-in,#ag-tab-up{padding:14px 4px;border:4px solid ' + C.black + ';border-bottom:0;background:rgba(0,0,0,.55);color:' + C.dim + ';font:700 10px/1 ' + PIX + ';letter-spacing:0}',
+      '#ag-tab-in.on,#ag-tab-up.on{background:rgba(32,48,64,.94);color:' + C.gold + ';box-shadow:inset 0 4px 0 ' + C.gold + ',inset 4px 0 0 ' + C.gold + ',inset -4px 0 0 ' + C.gold + '}',
+      '#ag-card .tabs .star{width:20px;padding:0 0 4px;color:' + C.gold + ';font:700 12px/1 ' + PIX + ';text-shadow:2px 2px 0 ' + C.black + '}',
+      '#ag-panel{border:0;padding:16px 14px 14px;background-color:rgba(32,48,64,.9);background-image:linear-gradient(90deg,rgba(0,0,0,.4) 2px,rgba(0,0,0,0) 2px),linear-gradient(rgba(0,0,0,.4) 2px,rgba(0,0,0,0) 2px);background-size:58px 58px;box-shadow:inset 0 0 0 4px ' + C.gold + ',inset 0 0 0 8px ' + C.black + ',0 10px 0 rgba(0,0,0,.4)}',
+      '#ag-panel .field{margin:0 0 12px}',
+      '#ag-panel .name{margin:0 0 7px;color:' + C.gold + ';font:700 8px/1.6 ' + PIX + ';letter-spacing:0;text-shadow:2px 2px 0 ' + C.black + '}',
+      '#ag-panel .name em{color:' + C.dim + ';font:700 8px/1 ' + PIX + '}',
+      '#ag-panel input{padding:13px 10px;border:0;background:' + C.night + ';color:' + C.gold + ';font:700 10px/1.4 ' + PIX + ';letter-spacing:0;box-shadow:inset 4px 4px 0 #0b1118,inset -4px -4px 0 #3a536b}',
+      '#ag-panel input::placeholder{color:#5d6b7d;letter-spacing:0}',
+      '#ag-panel input:focus{border:0;outline:none;box-shadow:0 0 0 3px ' + C.gold + ',inset 4px 4px 0 #0b1118}',
+      '#ag-panel input.bad{box-shadow:0 0 0 3px ' + C.arcade + ',inset 4px 4px 0 #0b1118}',
+      '#ag-panel .err{font:700 8px/1.8 ' + PIX + ';letter-spacing:0}',
+      '#ag-panel .err.on{border:3px solid ' + C.black + ';background:' + C.arcadeDark + ';color:' + C.white}',
+      '#ag-panel .actions{gap:8px;margin:0}',
+      '#ag-panel .submit{padding:16px 6px;border:0;background:' + C.arcade + ';color:' + C.white + ';font:700 10px/1.5 ' + PIX + ';letter-spacing:0;text-shadow:2px 2px 0 ' + C.arcadeDark + ';box-shadow:inset 0 4px 0 ' + C.arcadeLight + ',inset 0 -4px 0 ' + C.arcadeDark + ',0 5px 0 ' + C.black + '}',
+      '#ag-panel .submit small{font:700 7px/1.9 ' + PIX + ';letter-spacing:0}',
+      '#ag-panel .submit:hover{background:#f0392f}',
+      '#ag-panel .submit:active{transform:translateY(3px);box-shadow:inset 0 4px 0 ' + C.arcadeLight + ',inset 0 -4px 0 ' + C.arcadeDark + ',0 2px 0 ' + C.black + '}',
+      '#ag-panel .help{width:54px;border:0;background:' + C.gold + ';color:' + C.black + ';font:700 15px/1 ' + PIX + ';box-shadow:0 5px 0 ' + C.black + ';animation:agPulse 1.8s steps(2,end) infinite}',
+      '@keyframes agPulse{50%{background:#fff2a6}}',
+      '#ag-panel .keys{border:3px solid ' + C.gold + ';font:700 8px/1.9 ' + PIX + ';letter-spacing:0}',
+      '#ag-panel .or{margin:14px 0;color:' + C.dim + ';font:700 7px/1 ' + PIX + ';letter-spacing:.1em}',
+      '#ag-panel .or::before,#ag-panel .or::after{height:3px;background:' + C.black + '}',
+      '#ag-panel .google{padding:15px 8px;border:0;background:#f8f9fa;color:#101010;font:700 7px/1.4 ' + PIX + ';letter-spacing:0;box-shadow:0 4px 0 ' + C.black + '}',
+      '#ag-card .guest{margin:12px 0 0;padding:13px 8px;border:0;background:rgba(0,0,0,.62);color:' + C.dim + ';font:700 8px/1 ' + PIX + ';letter-spacing:0;box-shadow:0 4px 0 ' + C.black + '}',
+      '#ag-card .foot{margin:14px 0 0;text-align:center;color:' + C.dim + ';font:700 7px/2.1 ' + PIX + ';letter-spacing:0;text-shadow:2px 2px 0 ' + C.black + '}',
+      '#ag-left,#ag-right,#ag-jump{border:3px solid ' + C.black + ';background:rgba(0,0,0,.72);color:' + C.gold + ';font:700 11px/1 ' + PIX + ';box-shadow:0 4px 0 ' + C.black + '}',
+      '#ag-jump{background:' + C.gold + ';color:' + C.black + ';font-size:9px}',
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+
   // The hub's bottom bar still says AIGAMERIA on its right-hand button. The site
   // calls it GAME SUB now, so the card renames it every time it is drawn.
   function renameHubButton() {
@@ -157,12 +228,56 @@
     }
   }
 
+  // The hub already has one account button at the top right: its avatar. The card
+  // uses that button rather than adding a second one beside it, so the profile and
+  // the sign in are never two controls drawn on top of each other.
+  function hubProfile() {
+    // The header is searched first: its avatar is the account button of the hub.
+    var groups = [
+      'header button, header a[role="button"], header .avatar',
+      'button.avatar, [class*="avatar"]',
+    ];
+    for (var g = 0; g < groups.length; g += 1) {
+      var nodes = document.querySelectorAll(groups[g]);
+      for (var i = 0; i < nodes.length; i += 1) {
+        var node = nodes[i];
+        if (node.closest('#ag-wrap, #ag-card, #ag-sub, #ag-hud, #ag-scene, nav, footer')) continue;
+        var label = ' ' + String(node.getAttribute('aria-label') || '') + ' ' +
+          String(node.getAttribute('title') || '') + ' ' + String(node.id || '') + ' ' + String(node.className || '') + ' ';
+        var text = String(node.textContent || '').trim().toLowerCase();
+        if (/profile|sign in|sign-in|signin|log in|login|account/i.test(label)) return node;
+        if (/^(sign in|log in|login|profile)$/.test(text)) return node;
+      }
+    }
+    return null;
+  }
+
   function chip() {
+    var hub = hubProfile();
     var b = document.getElementById('ag-chip');
-    if (!b) { b = document.createElement('button'); b.id = 'ag-chip'; b.type = 'button'; document.body.appendChild(b); }
-    b.className = signedIn() ? 'on' : '';
-    b.textContent = signedIn() ? '@' + String(user.username).split('@')[0] : 'Sign in';
-    b.onclick = function () { open(signedIn() ? 'out' : 'in'); };
+    if (hub) {
+      if (b && b.parentElement) b.parentElement.removeChild(b);
+      if (!hub.getAttribute('data-ag-profile')) {
+        hub.setAttribute('data-ag-profile', '1');
+        hub.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          open(signedIn() ? 'out' : 'in');
+        }, true);
+      }
+      // The hub's own click goes nowhere useful when nobody is signed in, and the
+      // card has the profile and the sign out, so the same button always opens it.
+      hub.setAttribute('data-signed', signedIn() ? '1' : '0');
+      hub.setAttribute('aria-label', signedIn()
+        ? 'Your profile: @' + String(user.username).split('@')[0]
+        : 'Sign in to Aigameria');
+    } else {
+      // A page without a profile control gets the small chip instead.
+      if (!b) { b = document.createElement('button'); b.id = 'ag-chip'; b.type = 'button'; document.body.appendChild(b); }
+      b.className = signedIn() ? 'on' : '';
+      b.textContent = signedIn() ? '@' + String(user.username).split('@')[0] : 'Sign in';
+      b.onclick = function () { open(signedIn() ? 'out' : 'in'); };
+    }
     var t = document.querySelectorAll('[data-tab="social"],[data-tab="arena"],[href="/social/"],[href="/arena/"],[href="/social/chat/"]');
     for (var i = 0; i < t.length; i += 1) t[i].setAttribute('data-locked', signedIn() ? '0' : '1');
   }
@@ -186,7 +301,7 @@
     canvas.id = 'ag-game';
     document.body.appendChild(canvas);
     var ctx = canvas.getContext('2d');
-    var W = 0, H = 200, groundY = 0;
+    var W = 0, H = 0, groundY = 0;
     var width = 4200;
     var gaps = [[980, 1080], [2150, 2270], [3300, 3400]];
     var coins = [], pipes = [], hills = [];
@@ -212,13 +327,16 @@
     function resize() {
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
+      // The level is the whole screen behind the card, so it follows the window.
+      H = window.innerHeight;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       groundY = H - 40;
       build();
-      if (!hero.y) hero.y = groundY - hero.h;
+      if (!hero.y || hero.y + hero.h > groundY) hero.y = groundY - hero.h;
     }
 
     function read() {
@@ -289,11 +407,10 @@
     }
 
     function draw() {
-      // The sky is drawn here, so the band keeps it even where the card does not reach.
+      // The sky is drawn here, so the level keeps it everywhere the card does
+      // not reach; the scan lines come from the CRT layer over the whole page.
       ctx.fillStyle = C.sky;
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(0,0,0,.16)';
-      for (var band = 0; band < H; band += 4) ctx.fillRect(0, band, W, 2);
       // hills first, behind the ground
       for (var h = 0; h < hills.length; h += 1) {
         var hill = hills[h];
@@ -452,6 +569,9 @@
   function close() {
     if (sheet && sheet.parentElement) sheet.parentElement.removeChild(sheet);
     sheet = null;
+    var crt = document.getElementById('ag-crt');
+    if (crt && crt.parentElement) crt.parentElement.removeChild(crt);
+    document.body.classList.remove('ag-open');
     stopGame();
   }
 
@@ -487,9 +607,23 @@
     return wrap;
   }
 
+  // The two lines under the card, as the arcade screen of the reference has them.
+  function signature() {
+    var foot = el('p', 'foot');
+    foot.innerHTML = 'PRESS START TO CONNECT<br>\u00a9 1985-2026 RETRO AUTH INC.';
+    return foot;
+  }
+
   function open(nextMode) {
     close();
     mode = nextMode || 'in';
+    look();
+    // The level and the card are the whole page while the card is open, so the
+    // hub behind them is hidden instead of showing through the transparent sheet.
+    document.body.classList.add('ag-open');
+    var crt = el('div');
+    crt.id = 'ag-crt';
+    document.body.appendChild(crt);
     sheet = el('div');
     sheet.id = 'ag-wrap';
     hud(sheet);
@@ -523,8 +657,14 @@
       outGuest.type = 'button';
       outGuest.onclick = close;
       card.appendChild(outGuest);
+      card.appendChild(signature());
       sheet.appendChild(card);
-      sheet.onclick = function (ev) { if (ev.target === sheet) close(); };
+      // The background is the level, so a tap on it jumps instead of closing the card.
+      sheet.addEventListener('pointerdown', function (ev) {
+        if (ev.target !== sheet) return;
+        ev.preventDefault();
+        if (gameApi && gameApi.press) gameApi.press('jump');
+      });
       document.body.appendChild(sheet);
       return;
     }
@@ -650,9 +790,15 @@
     guest.type = 'button';
     guest.onclick = close;
     card.appendChild(guest);
+    card.appendChild(signature());
 
     sheet.appendChild(card);
-    sheet.onclick = function (ev) { if (ev.target === sheet) close(); };
+    // The background is the level, so a tap on it jumps instead of closing the card.
+    sheet.addEventListener('pointerdown', function (ev) {
+      if (ev.target !== sheet) return;
+      ev.preventDefault();
+      if (gameApi && gameApi.press) gameApi.press('jump');
+    });
     document.body.appendChild(sheet);
     var first = sheet.querySelector('input');
     if (first) first.focus();
@@ -874,7 +1020,7 @@
 
     var head = el('div', 'head');
     var headText = el('div');
-    headText.appendChild(el('p', 'step', 'Game sub'));
+    headText.appendChild(el('p', 'step', 'English to Persian'));
     headText.appendChild(el('h2', '', 'Game sub'));
     head.appendChild(headText);
     var closeBtn = el('button', 'gb small', 'Close');

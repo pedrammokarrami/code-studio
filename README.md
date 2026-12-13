@@ -73,16 +73,19 @@ The Code Studio blueprint, with the status of every requirement, is in
   own tasks. A mission that did not complete teaches nothing, and one spec is kept once.
 - A site mission publishes the site itself: `T-site-deploy` runs `nginx -t`, reloads nginx and verifies the
   live pages, so a completed mission is live, not just written.
-- The hub's sign in and register are the arcade card in `site/account/account.js`, after the retro screen
-  the user sent: a blue scanlined sky, the HUD (`♪ SFX`, `AI RUN`, `WORLD 1-1`, `DIST`), the yellow title
-  `Player authentication`, the `COINS` and `SCORE` line, the `LOGIN` and `REGISTER` tabs with the star, a navy
-  grid panel with `PLAYER NAME`, `EMAIL`, `PASSWORD`, the red `START GAME (LOGIN)` (or `CREATE PLAYER`) button
-  and the yellow `?` help, `OR`, `CONTINUE WITH GOOGLE` and `CONTINUE AS GUEST`, and the same
+- The hub's sign in and register are the arcade screen in `site/account/account.js`, after the reference the
+  user sent: one account button only, the hub's own avatar at the top right (the card binds it instead of drawing
+  a second control over it), and the whole screen a playable `World 1-1` level under a CRT layer of scan lines
+  and vignette, with the HUD (`♪ SFX`, `AI RUN`, `WORLD 1-1`, `DIST`), the pixel `PRESS START 2P` type, the
+  yellow `PLAYER AUTHENTICATION` title, the `COINS` and `SCORE` line, the `LOGIN` and `REGISTER` tabs with the
+  star, a brick panel with `PLAYER NAME`, `EMAIL`, `PASSWORD`, the red `START GAME (LOGIN)` (or `CREATE PLAYER`)
+  button and the pulsing yellow `?` help, `OR`, `CONTINUE WITH GOOGLE`, `CONTINUE AS GUEST`, and the
+  `PRESS START TO CONNECT` / `© 1985-2026 RETRO AUTH INC.` footer, on the same
   `POST /api/v1/users/register-or-session`, `GET /api/v1/users/session?token=`, `aigameria.token` in
   localStorage and guest lock on social and arena.
-  Behind the card, on a canvas band along the bottom of the screen, runs a small platformer: a white pixel hero on
-  orange brick ground with green hills, green pipes, coins to collect and gaps to fall into, moved by the arrow
-  keys, space, or the three buttons, with coins, score, distance and lives in the HUD.
+  The level is the page behind the card: a white pixel hero on orange brick ground with green hills, green
+  pipes, coins to collect and gaps to fall into, moved by the arrow keys, a tap on the background, or the three
+  buttons (`◀`, `▶`, `JUMP ▲`), with coins, score, distance and lives in the HUD.
   `scripts/auth-check.js` plays it in Chromium (it runs right and jumps) and CI runs it.
   `T-site-auth` fetches that file from this repository's own branch, keeps a copy of the old one in
   `/root/code-studio-backups`, checks the served script (it must carry the game) and points the hub at

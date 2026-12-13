@@ -59,7 +59,8 @@ header{display:flex;gap:20px;align-items:center;padding:18px 22px;background:#ff
 a{color:#111827;text-decoration:none;font-weight:600}
 main{padding:32px 22px}</style></head>
 <body>
-<header><a href="/">Aigameria</a><a href="/arena/">Arena</a><a href="/social/">Social</a></header>
+<header><a href="/">Aigameria</a><a href="/arena/">Arena</a><a href="/social/">Social</a>
+<button class="avatar" aria-label="Your profile, offline">KR</button></header>
 <main><h1>The hub</h1><p>Sign in to open the arena and social.</p></main>
 <script src="/js/account.js?v=4"></script>
 </body></html>`;
@@ -123,10 +124,12 @@ const shot = async (name) => {
 };
 // The card uppercases its text in CSS, so the browser reports what is rendered.
 const norm = (value) => String(value || '').trim().toUpperCase();
-const chipText = async () => norm(await page.locator('#ag-chip').innerText());
+// The hub's own avatar is the one account button: the card never adds a second.
+const account = () => page.locator('header button.avatar');
+const chipText = async () => norm(await account().getAttribute('aria-label'));
 const waitForChip = (text) =>
   page.waitForFunction(
-    (wanted) => document.getElementById('ag-chip').textContent.trim().toUpperCase() === wanted,
+    (wanted) => String(document.querySelector('header button.avatar').getAttribute('aria-label') || '').trim().toUpperCase() === wanted,
     text.toUpperCase(),
     { timeout: 15_000 },
   );
@@ -137,12 +140,13 @@ const storage = () =>
 try {
   // 1. The hub signs nobody in, and the arena and social are locked.
   await page.goto(`${baseUrl}/`, { waitUntil: 'load' });
-  await page.waitForSelector('#ag-chip');
-  record('hub: the chip reads Sign in', (await chipText()) === 'SIGN IN', await chipText());
+  await page.waitForSelector('header button.avatar[data-ag-profile]');
+  record('hub: the avatar is the sign in', (await chipText()) === 'SIGN IN TO AIGAMERIA', await chipText());
+  record('hub: the card adds no second account button', (await page.locator('#ag-chip').count()) === 0, 'one button only');
   record('hub: the arena is locked for a guest', (await locked('/arena/')) === '1', `/arena/ data-locked=${await locked('/arena/')}`);
 
-  // 2. Tapping it opens the arcade sign in, over the hub.
-  await page.locator('#ag-chip').click();
+  // 2. Tapping it opens the arcade sign in, over the level.
+  await account().click();
   await page.waitForSelector('#ag-card');
   const title = await page.locator('#ag-card .title').innerText();
   record('card: it opens on player authentication', /PLAYER AUTHENTICATION/i.test(title), title);
@@ -154,13 +158,24 @@ try {
     return canvas ? canvas.toDataURL().length : 0;
   });
   record('game: the frame is drawn on a canvas', painted > 2000, `${painted} bytes of canvas`);
-  // The band is fixed to the bottom of the screen: it must be painted above the
-  // card's own background, or the player sees a sky and no game at all.
-  const onTop = await page.evaluate(() => {
-    const hit = document.elementFromPoint(window.innerWidth / 2, window.innerHeight - 40);
-    return hit ? hit.id : '';
+  // The level fills the screen behind the card: the canvas covers the viewport,
+  // the sheet over it paints nothing, and the hub is hidden behind both.
+  const level = await page.evaluate(() => {
+    const canvas = document.getElementById('ag-game');
+    const wrap = document.getElementById('ag-wrap');
+    const brand = document.querySelector('header a');
+    const rect = canvas ? canvas.getBoundingClientRect() : { width: 0, height: 0 };
+    return {
+      covers: Math.round(rect.width) === window.innerWidth && Math.round(rect.height) === window.innerHeight,
+      clear: wrap ? getComputedStyle(wrap).backgroundColor.replace(/\s/g, '') === 'rgba(0,0,0,0)' : false,
+      hub: brand ? getComputedStyle(brand).visibility : 'missing',
+    };
   });
-  record('game: the band shows above the card', onTop === 'ag-game', `the bottom of the screen is ${onTop || 'nothing'}`);
+  record(
+    'game: the level fills the screen behind the card',
+    level.covers && level.clear && level.hub === 'hidden',
+    `covers ${level.covers}, sheet clear ${level.clear}, hub ${level.hub}`,
+  );
   const before = await page.evaluate(() => window.agGame.read());
   await page.evaluate(() => window.agGame.press('right'));
   await page.waitForTimeout(700);
@@ -185,8 +200,8 @@ try {
   await page.locator('#ag-card input[type="password"]').last().fill('arcade12345');
   const registerShot = await shot('auth-register');
   await page.locator('#ag-card button.submit').click();
-  await waitForChip('@player1');
-  record('register: the player is signed in as @player1', (await chipText()) === '@PLAYER1', await chipText());
+  await waitForChip('your profile: @player1');
+  record('register: the player is signed in as @player1', (await chipText()) === 'YOUR PROFILE: @PLAYER1', await chipText());
   record('register: the card closes after signing in', (await page.locator('#ag-wrap').count()) === 0, 'overlay removed');
   const saved = await storage();
   record('register: the token and profile are kept', saved.token === 'tok_player1examplecom' && /player1/i.test(saved.user || ''), `token ${saved.token}`);
@@ -195,20 +210,20 @@ try {
 
   // 4. A reload restores the session from the token, not from memory.
   await page.reload({ waitUntil: 'load' });
-  await waitForChip('@player1');
-  record('reload: the session is restored from the token', (await chipText()) === '@PLAYER1', await chipText());
+  await waitForChip('your profile: @player1');
+  record('reload: the session is restored from the token', (await chipText()) === 'YOUR PROFILE: @PLAYER1', await chipText());
 
   // 5. Signing out clears both stored values and locks the arena again.
-  await page.locator('#ag-chip').click();
+  await account().click();
   await page.waitForSelector('#ag-card');
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await waitForChip('Sign in');
+  await waitForChip('sign in to aigameria');
   const cleared = await storage();
   record('sign out: both stored values are gone', cleared.token === null && cleared.user === null, JSON.stringify(cleared));
   record('sign out: the arena locks again', (await locked('/arena/')) === '1', `/arena/ data-locked=${await locked('/arena/')}`);
 
   // 6. A wrong password is refused by the API and shown in the card.
-  await page.locator('#ag-chip').click();
+  await account().click();
   await page.waitForSelector('#ag-card');
   await page.locator('#ag-card input[type="email"]').fill('player1@example.com');
   await page.locator('#ag-card input[type="password"]').fill('not-the-password');
@@ -219,7 +234,7 @@ try {
   record('wrong password: the player stays signed out', (await storage()).token === null, 'no token stored');
 
   // 7. The lock on the hub tabs opens the sign in instead of the page.
-  await page.locator('#ag-wrap').click({ position: { x: 4, y: 4 } });
+  await page.locator('#ag-card .guest').click();
   await page.waitForFunction(() => !document.getElementById('ag-wrap'), null, { timeout: 10_000 });
   await page.locator('a[href="/arena/"]').click();
   await page.waitForSelector('#ag-card');
@@ -231,7 +246,7 @@ try {
   record('console: no console errors', unexpected.length === 0, `${unexpected.length} console errors: ${unexpected.join(' | ')}`);
 
   await page.goto(`${baseUrl}/`, { waitUntil: 'load' });
-  await page.locator('#ag-chip').click();
+  await account().click();
   await page.waitForSelector('#ag-card');
   await shot('auth-sign-in-again');
   globalThis.shots = { signInShot, registerShot, signedInShot, wrongShot };

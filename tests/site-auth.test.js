@@ -64,3 +64,14 @@ test('the background is a playable game with a tiny checked state', async () => 
   assert.match(source, /jumpPressed/);
   assert.match(source, /'ag-left'|'ag-jump'/);
 });
+
+test('the hub has one account button and the card is the arcade screen', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /function hubProfile/, 'the hub avatar is the one account button');
+  assert.match(source, /data-ag-profile/);
+  assert.match(source, /function look/, 'the arcade look has a stylesheet of its own');
+  assert.match(source, /Press\+Start\+2P/, 'the pixel font is loaded');
+  assert.match(source, /id = 'ag-crt'/, 'the CRT layer lies over the page');
+  assert.match(source, /body\.ag-open>#ag-wrap/, 'the level and the card are the whole page');
+  assert.match(source, /RETRO AUTH INC/, 'the footer is the reference one');
+});
