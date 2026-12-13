@@ -34,6 +34,9 @@
     me: 'Me'
   };
 
+  // The four a player can put on a message; the room decides what it keeps.
+  var REACTIONS = ['\u{1F44D}', '\u{1F525}', '\u{1F602}', '\u{1F3AF}'];
+
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
@@ -295,15 +298,76 @@
     head.appendChild(el('span', 'at', time(message.created_at)));
     box.appendChild(head);
     box.appendChild(el('p', 'body', String(message.content || '')));
-    var reactions = message.reactions || [];
-    if (reactions.length) {
-      var meta = el('div', 'meta');
-      reactions.forEach(function (one) {
-        meta.appendChild(pill(String(one.emoji || '') + ' ' + count(one.count)));
+
+    // The reactions the message already has, and the one-tap set to add ours:
+    // the socket carries both, so nothing is kept on this device.
+    var bar = el('div', 'meta');
+    (message.reactions || []).forEach(function (one) {
+      var emoji = String(one.emoji || '');
+      var n = count(one.count);
+      var mark = pill(emoji + ' ' + n);
+      mark.setAttribute('data-emoji', emoji);
+      mark.setAttribute('data-count', String(n));
+      bar.appendChild(mark);
+    });
+    if (state.me) {
+      var add = el('button', 'react-add', '\uFF0B');
+      add.type = 'button';
+      add.setAttribute('aria-label', 'React to this message');
+      var pick = el('div', 'react');
+      REACTIONS.forEach(function (emoji) {
+        var one = el('button', 'react-one', emoji);
+        one.type = 'button';
+        one.setAttribute('aria-label', 'React');
+        one.addEventListener('click', function (event) {
+          event.stopPropagation();
+          react(message.message_id, emoji);
+        });
+        pick.appendChild(one);
       });
-      box.appendChild(meta);
+      add.addEventListener('click', function (event) {
+        event.stopPropagation();
+        pick.classList.toggle('open');
+      });
+      bar.appendChild(add);
+      bar.appendChild(pick);
     }
+    if (bar.childNodes.length) box.appendChild(bar);
     return box;
+  }
+
+  function react(messageId, emoji) {
+    if (!state.socket || state.socket.readyState !== 1) {
+      say('The lounge is not connected: open it again to react.');
+      return;
+    }
+    state.socket.send(JSON.stringify({ type: 'reaction', message_id: messageId, emoji: emoji }));
+  }
+
+  /* A reaction the room reports: the message it belongs to gains one. */
+  function markReaction(messageId, emoji) {
+    var id = String(messageId || '').replace(/[^A-Za-z0-9_-]/g, '');
+    var node = id ? document.querySelector('.msg[data-message="' + id + '"]') : null;
+    if (!node) return;
+    var bar = node.querySelector('.meta');
+    if (!bar) {
+      bar = el('div', 'meta');
+      node.appendChild(bar);
+    }
+    var held = null;
+    Array.prototype.forEach.call(bar.querySelectorAll('.pill[data-emoji]'), function (one) {
+      if (one.getAttribute('data-emoji') === emoji) held = one;
+    });
+    if (held) {
+      var n = count(held.getAttribute('data-count')) + 1;
+      held.setAttribute('data-count', String(n));
+      held.textContent = emoji + ' ' + n;
+      return;
+    }
+    var fresh = pill(emoji + ' 1');
+    fresh.setAttribute('data-emoji', emoji);
+    fresh.setAttribute('data-count', '1');
+    bar.insertBefore(fresh, bar.firstChild);
   }
 
   function append(message) {
@@ -351,6 +415,10 @@
         append(data.message && typeof data.message === 'object' ? data.message : data);
         return;
       }
+      if (data.type === 'reaction') {
+        markReaction(data.message_id, String(data.emoji || ''));
+        return;
+      }
       if (data.type === 'typing') {
         if (String(data.user_id) === String(state.me.user_id)) return;
         hint.textContent = data.is_typing ? String(data.display_name || '') + ' is typing' : '';
@@ -367,7 +435,7 @@
     });
   }
 
-  /* ---- clubs ----------------------------------------------------------- */
+  /* ---- clubs: /api/v1/clubs, its members and the join the hub knows ----- */
 
   function paintClubs() {
     loading();
@@ -375,34 +443,171 @@
       view.replaceChildren();
       var body = out.data || {};
       var clubs = body.clubs || body.items || [];
+
+      var bar = el('div', 'room-bar');
+      var make = el('button', 'pill', 'Create a club');
+      make.type = 'button';
+      make.addEventListener('click', paintCreateClub);
+      bar.appendChild(make);
+      view.appendChild(bar);
+
       if (!clubs.length) {
-        view.appendChild(empty('No club has been created yet: the first one is made in the arena.'));
+        view.appendChild(empty('No club has been created yet: make the first one here.'));
         return;
       }
       clubs.forEach(function (club) {
-        var card = el('div', 'card plain');
+        var card = el('button', 'card');
+        card.type = 'button';
         card.appendChild(el('h3', null, String(club.name || club.club_id || '')));
         var about = String(club.description || '');
         if (about) card.appendChild(el('p', null, about));
         var meta = el('div', 'meta');
         if (club.tag) meta.appendChild(pill(String(club.tag)));
         if (club.member_count != null) meta.appendChild(pill(count(club.member_count) + ' members'));
-        if (club.game_slug || club.game_title) meta.appendChild(pill(String(club.game_slug || club.game_title)));
+        var game = String(club.game_title || club.game_slug || '');
+        if (game) meta.appendChild(pill(game));
         card.appendChild(meta);
-        if (state.me) {
-          var join = el('button', 'pill', 'Join this club');
-          join.type = 'button';
-          join.addEventListener('click', function () {
-            ask('/api/v1/clubs/' + encodeURIComponent(club.club_id) + '/join', { user_id: state.me.user_id })
-              .then(function (answer) {
-                if (!answer.ok) say(answer.detail || 'The club did not accept the join.');
-                else paintClubs();
-              });
-          });
-          meta.appendChild(join);
-        }
+        card.addEventListener('click', function () { openClub(club); });
         view.appendChild(card);
       });
+    });
+  }
+
+  function paintCreateClub() {
+    if (!state.me) {
+      view.replaceChildren(empty('Sign in at the hub to create a club.', true));
+      return;
+    }
+    view.replaceChildren();
+
+    var bar = el('div', 'room-bar');
+    var back = el('button', 'back', '\u2039');
+    back.type = 'button';
+    back.setAttribute('aria-label', 'Back to the clubs');
+    back.addEventListener('click', paintClubs);
+    bar.appendChild(back);
+    bar.appendChild(el('h3', null, 'Create a club'));
+    view.appendChild(bar);
+
+    var form = el('form', 'card plain');
+    function field(label, name, placeholder) {
+      var line = el('label', 'field');
+      line.appendChild(el('span', null, label));
+      var input = el('input');
+      input.name = name;
+      input.placeholder = placeholder || '';
+      input.maxLength = 160;
+      line.appendChild(input);
+      form.appendChild(line);
+      return input;
+    }
+    var name = field('Club name', 'name');
+    var tag = field('Tag', 'tag');
+    var game = field('Game', 'game_slug', 'A game of the hub');
+    var about = field('Description', 'description');
+    var send = el('button', 'pill', 'Create');
+    send.type = 'submit';
+    form.appendChild(send);
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var text = String(name.value || '').trim();
+      if (!text) { say('The club needs a name.'); return; }
+      send.disabled = true;
+      ask('/api/v1/clubs', {
+        user_id: state.me.user_id,
+        name: text,
+        tag: String(tag.value || '').trim(),
+        game_slug: String(game.value || '').trim(),
+        description: String(about.value || '').trim()
+      }).then(function (answer) {
+        send.disabled = false;
+        if (!answer.ok) { say(answer.detail || 'The club was not created.'); return; }
+        var made = (answer.data && answer.data.club) || null;
+        if (made) openClub(made);
+        else paintClubs();
+      });
+    });
+    view.appendChild(form);
+  }
+
+  function openClub(club) {
+    state.tab = 'clubs';
+    state.room = null;
+    paintTabs();
+    view.replaceChildren(el('p', 'loading', 'Reading the club'));
+    var id = String(club.club_id || club.id || '');
+    Promise.all([
+      ask('/api/v1/clubs/' + encodeURIComponent(id)),
+      ask('/api/v1/clubs/' + encodeURIComponent(id) + '/members')
+    ]).then(function (out) {
+      var detail = (out[0].data && out[0].data.club) || club;
+      var members = (out[1].data && out[1].data.members) || [];
+      var title = String(detail.name || id);
+      viewName.textContent = title;
+      view.replaceChildren();
+
+      var bar = el('div', 'room-bar');
+      var back = el('button', 'back', '\u2039');
+      back.type = 'button';
+      back.setAttribute('aria-label', 'Back to the clubs');
+      back.addEventListener('click', function () {
+        state.room = null;
+        paintClubs();
+      });
+      bar.appendChild(back);
+      bar.appendChild(el('h3', null, title));
+      view.appendChild(bar);
+
+      var card = el('div', 'card plain');
+      var about = String(detail.description || '');
+      if (about) card.appendChild(el('p', null, about));
+      var meta = el('div', 'meta');
+      if (detail.tag) meta.appendChild(pill(String(detail.tag)));
+      if (detail.member_count != null) meta.appendChild(pill(count(detail.member_count) + ' members'));
+      var game = String(detail.game_title || detail.game_slug || '');
+      if (game) meta.appendChild(pill(game));
+      if (detail.region) meta.appendChild(pill(String(detail.region)));
+
+      var joined = members.some(function (one) {
+        return String(one.user_id || one.id || '') === String(state.me && state.me.user_id);
+      });
+      if (state.me) {
+        var act = el('button', 'pill', joined ? 'Leave this club' : 'Join this club');
+        act.type = 'button';
+        act.addEventListener('click', function (event) {
+          event.stopPropagation();
+          act.disabled = true;
+          ask('/api/v1/clubs/' + encodeURIComponent(id) + (joined ? '/leave' : '/join'), {
+            user_id: state.me.user_id
+          }).then(function (answer) {
+            if (!answer.ok) {
+              act.disabled = false;
+              say(answer.detail || 'The club did not answer.');
+              return;
+            }
+            openClub(detail);
+          });
+        });
+        meta.appendChild(act);
+      }
+      card.appendChild(meta);
+      view.appendChild(card);
+
+      var roster = el('div', 'card plain');
+      roster.appendChild(el('h3', null, 'Members'));
+      if (!members.length) {
+        roster.appendChild(el('p', null, 'Nobody has joined this club yet.'));
+      } else {
+        var rows = el('div', 'meta');
+        members.slice(0, 40).forEach(function (one) {
+          rows.appendChild(pill(String(one.display_name || one.username || one.user_id || one.id || '')));
+        });
+        roster.appendChild(rows);
+      }
+      view.appendChild(roster);
+
+      if (!state.me) view.appendChild(empty('Sign in at the hub to join this club.', true));
     });
   }
 

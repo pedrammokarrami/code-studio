@@ -343,6 +343,57 @@ body {
   text-transform: uppercase;
 }
 
+/* a club's own form, and the reactions a message takes */
+.field {
+  display: block;
+  margin-bottom: 10px;
+}
+.field span {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.field input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.field input:focus { border-color: var(--accent); }
+
+.react-add {
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-faint);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.msg.mine .react-add { border-color: rgba(7, 4, 15, 0.3); color: rgba(7, 4, 15, 0.75); }
+.react { display: none; gap: 4px; }
+.react.open { display: flex; }
+.react-one {
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.msg.mine .react-one { border-color: rgba(7, 4, 15, 0.25); background: rgba(7, 4, 15, 0.12); }
+
 @media (min-width: 720px) {
   .tabs, .view-body, .top { padding-left: 24px; padding-right: 24px; }
   .view-body { max-width: 860px; width: 100%; margin: 0 auto; }

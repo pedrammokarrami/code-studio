@@ -184,6 +184,10 @@ test('the social app holds no data of its own: it reads the API', async () => {
   assert.match(script, /\/messages', \{/, 'a message is posted to the room');
   assert.match(script, /\/ws\/social\//, 'the room speaks over its socket');
   assert.match(script, /\/api\/v1\/clubs/, 'the clubs are the API');
+  assert.match(script, /\/api\/v1\/clubs', \{\n/, 'a club is created with the same API');
+  assert.match(script, /'\/leave' : '\/join'/, 'and joined or left by its own routes');
+  assert.match(script, /type: 'reaction'/, 'a reaction is sent through the room socket');
+  assert.match(script, /data\.type === 'reaction'/, 'and the room reports one back');
   assert.match(script, /\/api\/v1\/arena\/matches/, 'the arena is the API');
   assert.match(script, /\/api\/v1\/storefront\/items/, 'the store is the API');
   assert.match(script, /\/api\/v1\/users\/session\?token=/, 'the reader is the hub session');
