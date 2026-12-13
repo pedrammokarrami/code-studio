@@ -130,7 +130,7 @@ test('the hub SOCIAL button opens the Social app itself', async () => {
 test('the hub page and its scripts carry no Persian and no patched styles', async () => {
   const page = await fsp.readFile(path.join(hub, 'index.html'), 'utf8');
   assert.doesNotMatch(page, persian, 'not one word of the page is Persian');
-  assert.doesNotMatch(page, /agc\.css|agc\.js/, 'no suggestion sheet is loaded over the menu');
+  assert.match(page, /agc\.css/, 'the analysis sheet\'s looks are loaded');
   assert.doesNotMatch(page, /phone\.js|social-phone/, 'the empty phone shell is gone');
 
   const script = await fsp.readFile(path.join(hub, 'app.js'), 'utf8');
@@ -145,25 +145,26 @@ test('the hub page and its scripts carry no Persian and no patched styles', asyn
   assert.match(styles, /\.panel \{/, 'the panel is laid out once');
 });
 
-test('the hub search opens one game room and draws no box', async () => {
+test('two characters start the analysis and its cards under the search', async () => {
   const page = await fsp.readFile(path.join(hub, 'index.html'), 'utf8');
-  assert.doesNotMatch(page, /agc/, 'the page loads no collection of its own');
   assert.match(page, /id="panel"/, 'the Quick Launch panel stays');
   assert.match(page, /id="searchForm"/, 'and its search field');
+  assert.match(page, /css\/agc\.css/, 'the sheet has its own looks');
+  assert.match(page, /js\/agc\.js/, 'and its own script');
 
-  const source = await fsp.readFile(path.join(hub, 'app.js'), 'utf8');
-  assert.doesNotThrow(() => new Function(source), 'the hub script compiles');
-  assert.doesNotMatch(source, persian, 'the hub script speaks English only');
-  assert.match(source, /function openGame/, 'the search opens a game, never a box');
-  assert.match(source, /api\/v1\/games/, 'it asks the game list');
-  assert.match(source, /'\/coach\/\?game='/, 'and that game room is where it goes');
+  const source = await fsp.readFile(path.join(hub, 'agc.js'), 'utf8');
+  assert.doesNotThrow(() => new Function(source), 'the sheet compiles');
+  assert.match(source, /MIN_CHARS = 2/, 'two characters are enough');
+  assert.match(source, /api\/v1\/search\?q=/, 'the cards are the search answer');
+  assert.match(source, /renderAigameriaCollection/, 'the answer is handed to one renderer');
+  assert.match(source, /aigameria-dynamic-collection/, 'the cards land in its own wrapper');
+  assert.match(source, /\/coach\/\?game=/, 'a card opens its game room');
 
-  for (const gone of ['agc.js', 'agc.css']) {
-    await assert.rejects(
-      fsp.readFile(path.join(hub, gone), 'utf8'),
-      `${gone} is gone from the hub`,
-    );
-  }
+  const looks = await fsp.readFile(path.join(hub, 'agc.css'), 'utf8');
+  assert.match(looks, /\.agc-type-intro \.agc-card/, 'the game card');
+  assert.match(looks, /\.agc-type-tutorial \.agc-card/, 'the tutorial card');
+  assert.match(looks, /\.agc-type-social \.agc-card/, 'the social card');
+  assert.match(looks, /\.agc-type-arena \.agc-card/, 'and the arena card');
 });
 
 test('the social app holds no data of its own: it reads the API', async () => {
