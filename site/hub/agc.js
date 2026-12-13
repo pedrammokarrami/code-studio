@@ -128,8 +128,7 @@
       found.push({
         game_id: id,
         layer: 'game',
-        title: game.name || id,
-        snippet: [words(game.realm), words(game.genre)].filter(Boolean).join(' \u00b7 ')
+        title: game.name || id
       });
     });
     return found;
@@ -169,7 +168,7 @@
     if (mark) item.appendChild(el('span', 'agc-badge', mark));
     item.appendChild(el('h4', 'agc-card-title', String(hit.title || (game && game.name) || '')));
     var line = String(hit.snippet || '');
-    if (!line && game) line = [words(game.realm), words(game.genre)].filter(Boolean).join(' \u00b7 ');
+    if (!line && game && !mark) line = [words(game.realm), words(game.genre)].filter(Boolean).join(' \u00b7 ');
     if (line) item.appendChild(el('p', 'agc-card-sub', line));
     item.addEventListener('click', function () { open(hit); });
     item.addEventListener('keydown', function (ev) {
