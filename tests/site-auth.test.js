@@ -111,7 +111,7 @@ test('a game card in the hub opens the game room with all of it', async () => {
   const source = await fsp.readFile(file, 'utf8');
   assert.match(source, /function roomOpen/);
   assert.match(source, /id = 'ag-room'/, 'the room is a sheet over the page');
-  assert.match(source, /closest\('\.game-card'\)/, "the hub's own cards are the door");
+  assert.match(source, /closest\('\.game-card, #cs-suggest button'\)/, "the hub's own cards are the door");
   assert.match(source, /api\/v1\/games/, 'the record comes from the games list');
   assert.match(source, /rating_value/, 'the rating is shown');
   assert.match(source, /platforms/, 'the platforms are shown');
