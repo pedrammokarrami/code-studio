@@ -61,7 +61,9 @@ main{padding:32px 22px}</style></head>
 <body>
 <header><a href="/">Aigameria</a><a href="/arena/">Arena</a><a href="/social/">Social</a>
 <button class="avatar" aria-label="Your profile, offline">KR</button></header>
-<main><h1>The hub</h1><p>Sign in to open the arena and social.</p></main>
+<main><h1>The hub</h1><p>Sign in to open the arena and social.</p>
+<div class="games-grid"><div class="game-card glass"><div class="t-title">Age of Empires IV</div><div class="t-data">strategy</div></div></div>
+</main>
 <script src="/js/account.js?v=4"></script>
 </body></html>`;
 
@@ -75,6 +77,25 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/js/account.js') {
     res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
     return res.end(script);
+  }
+  if (url.pathname === '/api/v1/games' && req.method === 'GET') {
+    return reply(res, 200, {
+      success: true,
+      data: {
+        games: [
+          {
+            game_id: 'age-of-empires-4',
+            name: 'Age of Empires IV',
+            realm: 'strategy',
+            genre: 'rts',
+            platforms: ['pc', 'ps5', 'xbox'],
+            rating_label: 'Skill Ceiling',
+            rating_value: 9,
+            accent_color: '#00F2FE',
+          },
+        ],
+      },
+    });
   }
   if (url.pathname === '/api/v1/users/register-or-session' && req.method === 'POST') {
     const body = await bodyOf(req);
@@ -144,6 +165,33 @@ try {
   record('hub: the avatar is the sign in', (await chipText()) === 'SIGN IN TO AIGAMERIA', await chipText());
   record('hub: the card adds no second account button', (await page.locator('#ag-chip').count()) === 0, 'one button only');
   record('hub: the arena is locked for a guest', (await locked('/arena/')) === '1', `/arena/ data-locked=${await locked('/arena/')}`);
+
+  // 1b. A game card opens its room, with everything the game is in it.
+  await page.waitForFunction(() => window.agRoom && window.agRoom.games.list.length > 0, null, { timeout: 15_000 });
+  await page.locator('.game-card').click();
+  await page.waitForSelector('#ag-room');
+  const room = await page.evaluate(() => ({
+    title: document.querySelector('#ag-room .roomtitle')?.textContent || '',
+    id: document.querySelector('#ag-room .roomid')?.textContent || '',
+    rating: document.querySelector('#ag-room .roomrating .value')?.textContent || '',
+    steps: document.querySelectorAll('#ag-room .roomsteps i.on').length,
+    chips: [...document.querySelectorAll('#ag-room .roomchip')].map((node) => node.textContent).join(','),
+    cells: [...document.querySelectorAll('#ag-room .roomcell .label')].map((node) => node.textContent).join(','),
+  }));
+  record(
+    'room: a game card opens the game room',
+    room.title === 'Age of Empires IV' && room.id === 'age-of-empires-4',
+    `${room.title} (${room.id})`,
+  );
+  record(
+    'room: everything the game is, is in it',
+    room.rating === '9' && room.steps === 9 && room.chips === 'PC,PS5,XBOX' && room.cells === 'Genre,Realm,Platforms',
+    `${room.rating}/10, ${room.steps} steps, ${room.chips}, ${room.cells}`,
+  );
+  const roomShot = await shot('hub-game-room');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('ag-room'), null, { timeout: 10_000 });
+  record('room: Escape closes it', true, 'closed');
 
   // 2. Tapping it opens the arcade sign in, over the level.
   await account().click();
@@ -315,7 +363,7 @@ try {
   await account().click();
   await page.waitForSelector('#ag-card');
   await shot('auth-sign-in-again');
-  globalThis.shots = { signInShot, registerShot, signedInShot, profileShot, wrongShot };
+  globalThis.shots = { signInShot, registerShot, signedInShot, profileShot, roomShot, wrongShot };
 } catch (error) {
   record('auth run completed', false, error.message);
 } finally {

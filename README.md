@@ -100,6 +100,11 @@ The Code Studio blueprint, with the status of every requirement, is in
   readout), the island backdrop, Titan One, Fredoka and JetBrains Mono, and the repository's own crate blips;
   `Back to the game` sits under it in the same wood style. The repository's top tab bar is gone, and the level is
   not on that page.
+- A game card in the hub opens the game's room: the hub leaves its own cards unclickable, so
+  `site/account/account.js` catches the click and shows what the game is, from `/api/v1/games` — its name and
+  `game_id`, its `SKILL CEILING` rating with a ten-step bar, and its genre, realm and platforms as chips — in a
+  glass sheet that rises from the bottom on a phone and becomes a centred dialog from 720 px, closed by its X, its
+  `Done`, Escape or the backdrop.
   `T-site-auth` fetches that file from this repository's own branch, keeps a copy of the old one in
   `/root/code-studio-backups`, checks the served script (it must carry the game) and points the hub at
   `js/account.js?v=<the file's md5>`, so a changed file is never served from a cache;
