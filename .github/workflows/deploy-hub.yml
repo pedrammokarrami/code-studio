@@ -158,6 +158,11 @@ jobs:
       - name: Read the live arena bundle back
         run: |
           set -euo pipefail
+          # Where the arena really comes from, so a copy that lands elsewhere is seen.
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "ls -l /var/www/aigameria-hub/arena &&
+             grep -o 'assets/[^\"]*\\.js' /var/www/aigameria-hub/arena/index.html | head -3 ;
+             nginx -T 2>/dev/null | grep -n -A8 'location .*arena' | head -40"
           bust=$(date +%s)
           curl -fsS "https://aigameria.com/arena/?deploy=$bust" > live-arena.html
           asset=$(grep -o '/arena/assets/[A-Za-z0-9._-]*\.js' live-arena.html | head -1)
