@@ -858,7 +858,7 @@
       '.cp-avatar.cp-has{border-color:#ffb81c;background:#061325}',
       '.cp-avatar img{display:block;width:100%;height:100%;object-fit:cover}',
       '.cp-who{display:flex;flex-direction:column;min-width:0}',
-      '.cp-name{max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;letter-spacing:.025em;color:#fff8ea}',
+      '.cp-name{max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;letter-spacing:.025em;color:#fff8ea}',
       '.cp-handle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#7dd3fc}',
       '.cp-exit{display:inline-flex;min-height:40px;flex:none;align-items:center;border-radius:12px;padding:6px 14px;font-size:14px;letter-spacing:.025em;white-space:nowrap;cursor:pointer;font-family:inherit}',
       '.cp-file{display:none}',
@@ -1170,6 +1170,9 @@
       var long = String((user && (user.display_name || '')) || '').trim();
       var login = String((user && user.username) || '').trim();
       var short = login.split('@')[0];
+      // A display name that is only the email would fill the bar with an address,
+      // so the part before the @ is what the header shows.
+      if (long.indexOf('@') !== -1) long = long.split('@')[0];
       name.textContent = long || short || 'Player';
       handle.textContent = '@' + (short || 'player');
       if (state.avatar) {
