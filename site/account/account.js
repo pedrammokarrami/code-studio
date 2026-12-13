@@ -171,7 +171,7 @@
       '#ag-panel .field{margin:0 0 10px}',
       '#ag-panel .name{margin:0 0 7px;color:' + C.gold + ';font:700 8px/1.6 ' + PIX + ';letter-spacing:0;text-shadow:2px 2px 0 ' + C.black + '}',
       '#ag-panel .name em{color:' + C.dim + ';font:700 8px/1 ' + PIX + '}',
-      '#ag-panel input{padding:11px 10px;border:0;background:' + C.night + ';color:' + C.gold + ';font:700 10px/1.4 ' + PIX + ';letter-spacing:0;box-shadow:inset 4px 4px 0 #0b1118,inset -4px -4px 0 #3a536b}',',
+      '#ag-panel input{padding:11px 10px;border:0;background:' + C.night + ';color:' + C.gold + ';font:700 10px/1.4 ' + PIX + ';letter-spacing:0;box-shadow:inset 4px 4px 0 #0b1118,inset -4px -4px 0 #3a536b}',
       '#ag-panel input::placeholder{color:#5d6b7d;letter-spacing:0}',
       '#ag-panel input:focus{border:0;outline:none;box-shadow:0 0 0 3px ' + C.gold + ',inset 4px 4px 0 #0b1118}',
       '#ag-panel input.bad{box-shadow:0 0 0 3px ' + C.arcade + ',inset 4px 4px 0 #0b1118}',
