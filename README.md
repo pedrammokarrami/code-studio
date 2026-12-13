@@ -73,12 +73,17 @@ The Code Studio blueprint, with the status of every requirement, is in
   own tasks. A mission that did not complete teaches nothing, and one spec is kept once.
 - A site mission publishes the site itself: `T-site-deploy` runs `nginx -t`, reloads nginx and verifies the
   live pages, so a completed mission is live, not just written.
-- The hub's sign in and register are the arcade card in `site/account/account.js`: blue scanlines, the yellow
-  panel and its orange pillars, and the same `POST /api/v1/users/register-or-session`,
-  `GET /api/v1/users/session?token=`, `aigameria.token` in localStorage and guest lock on social and arena.
-  Behind the card, on a canvas, runs a small platformer: a white pixel hero on yellow ground with blocks, orange
-  pipes, coins to collect and enemies to stomp, moved by the arrow keys, space, or the three buttons, with score,
-  coins and lives in the HUD. `scripts/auth-check.js` plays it in Chromium (it runs right and jumps) and CI runs it.
+- The hub's sign in and register are the arcade card in `site/account/account.js`, after the retro screen
+  the user sent: a blue scanlined sky, the HUD (`♪ SFX`, `AI RUN`, `WORLD 1-1`, `DIST`), the yellow title
+  `Player authentication`, the `COINS` and `SCORE` line, the `LOGIN` and `REGISTER` tabs with the star, a navy
+  grid panel with `PLAYER NAME`, `EMAIL`, `PASSWORD`, the red `START GAME (LOGIN)` (or `CREATE PLAYER`) button
+  and the yellow `?` help, `OR`, `CONTINUE WITH GOOGLE` and `CONTINUE AS GUEST`, and the same
+  `POST /api/v1/users/register-or-session`, `GET /api/v1/users/session?token=`, `aigameria.token` in
+  localStorage and guest lock on social and arena.
+  Behind the card, on a canvas band along the bottom of the screen, runs a small platformer: a white pixel hero on
+  orange brick ground with green hills, green pipes, coins to collect and gaps to fall into, moved by the arrow
+  keys, space, or the three buttons, with coins, score, distance and lives in the HUD.
+  `scripts/auth-check.js` plays it in Chromium (it runs right and jumps) and CI runs it.
   `T-site-auth` fetches that file from this repository's own branch, keeps a copy of the old one in
   `/root/code-studio-backups`, checks the served script (it must carry the game) and points the hub at
   `js/account.js?v=<the file's md5>`, so a changed file is never served from a cache;

@@ -24,6 +24,16 @@ test('it keeps the users API, the token and the guest lock', async () => {
   assert.match(source, /data-locked/);
 });
 
+test('the card is the retro login and register screen', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /el\('h1', 'title', 'Player authentication'\)/);
+  assert.match(source, /id = 'ag-hud'/);
+  assert.match(source, /id = 'ag-tab-in'/);
+  assert.match(source, /id = 'ag-tab-up'/);
+  assert.match(source, /id = 'ag-coins'/);
+  assert.match(source, /id = 'ag-score'/);
+});
+
 test('the background is a playable game with a tiny checked state', async () => {
   const source = await fsp.readFile(file, 'utf8');
   assert.match(source, /id = 'ag-game'/, 'the canvas is created');

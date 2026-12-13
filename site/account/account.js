@@ -4,9 +4,12 @@
   var K = 'aigameria.token', U = 'aigameria.user', API = '/api/v1/users/';
   var token = '', user = null, sheet = null, mode = 'in';
   var C = {
-    blue: '#4a90e2', blueDark: '#2f6fb8', yellow: '#ffd400', yellowDark: '#c9a400',
-    black: '#0b0b0b', white: '#f7f7f7', orange: '#e25b12', red: '#c81f1f',
+    sky: '#4a90e2', skyDark: '#2f6fb8', yellow: '#ffd400', yellowDark: '#b8860b',
+    black: '#0b0b0b', white: '#f7f7f7', orange: '#e2570e', red: '#d21f1f',
+    ground: '#c8641a', groundDark: '#8a3f0c', green: '#3aa03a', greenDark: '#1d6b1d',
+    panel: '#101a30', panelLine: '#1d2a45', steel: '#c9ced8',
   };
+  var sfx = true;
 
   function load() {
     try {
@@ -30,59 +33,84 @@
   }
 
   function signedIn() { return !!(user && user.username); }
+  function pad(n, size) { var s = String(n); while (s.length < size) s = '0' + s; return s; }
+
+  function beep(freq, length) {
+    if (!sfx) return;
+    try {
+      var Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      var ctx = window.__agAudio || (window.__agAudio = new Audio());
+      if (ctx.state === 'suspended') ctx.resume();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + length);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + length);
+    } catch (e) { /* a browser that blocks audio still plays the game */ }
+  }
 
   function css() {
     if (document.getElementById('ag-style')) return;
     var s = document.createElement('style');
     s.id = 'ag-style';
     s.textContent = [
-      // The machine: blue scanlines, a vignette, and a card that does not move.
       '#ag-chip{position:fixed;z-index:70;top:12px;right:12px;border:3px solid ' + C.black + ';background:' + C.yellow + ';color:' + C.black + ';padding:8px 12px;font:700 12px/1 ui-monospace,"Courier New",monospace;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 4px 0 ' + C.black + ';cursor:pointer}',
-      '#ag-chip:hover{background:' + C.orange + ';color:' + C.white + '}',
       '#ag-chip.on{background:' + C.black + ';color:' + C.yellow + ';border-color:' + C.yellow + '}',
-      // The frame draws the sky; the wrap only holds the card over it.
-      '#ag-wrap{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-start;justify-content:center;padding:78px 14px 96px;overflow:auto;color:' + C.white + ';font-family:ui-monospace,"Courier New",monospace;-webkit-font-smoothing:none}',
-      '#ag-wrap::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.28) 100%)}',
-      '#ag-game{position:fixed;inset:0;z-index:90;display:block;width:100%;height:100%;image-rendering:pixelated}',
-      '#ag-hud{position:fixed;z-index:96;top:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:92vw;font:700 10px/1 ui-monospace,"Courier New",monospace;letter-spacing:.10em;color:' + C.yellow + '}',
-      '#ag-hud span{border:2px solid ' + C.black + ';background:' + C.black + ';padding:6px 7px;box-shadow:0 3px 0 rgba(0,0,0,.4)}',
-      '#ag-left,#ag-right,#ag-jump{position:fixed;z-index:96;bottom:18px;width:62px;height:62px;border:3px solid ' + C.black + ';background:' + C.yellow + ';color:' + C.black + ';font:700 22px/1 ui-monospace,"Courier New",monospace;box-shadow:0 5px 0 ' + C.black + ';cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}',
-      '#ag-left{left:18px}',
-      '#ag-right{left:88px}',
-      '#ag-jump{right:18px;background:' + C.orange + ';color:' + C.white + '}',
-      '#ag-left:active,#ag-right:active,#ag-jump:active{transform:translateY(3px);box-shadow:0 2px 0 ' + C.black + '}',
-      '#ag-card{position:relative;width:100%;max-width:430px;text-align:center;animation:ag-in .18s steps(3) both}',
-      '@keyframes ag-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
-      '#ag-card .brand{display:inline-block;margin:0 0 18px;padding:6px 10px;border:3px solid ' + C.black + ';background:' + C.black + ';color:' + C.yellow + ';text-decoration:none;font:700 16px/1 inherit;letter-spacing:.22em;text-transform:uppercase;text-shadow:2px 2px 0 ' + C.blueDark + '}',
-      '#ag-card .label{display:block;margin:0 0 12px;color:' + C.yellow + ';font:700 18px/1.2 inherit;letter-spacing:.16em;text-transform:uppercase;text-shadow:2px 2px 0 ' + C.black + ';word-break:break-word}',
-      // The panel: black frame, yellow body, orange pillars, black screen for the form.
-      '#ag-panel{margin:0 auto;border:4px solid ' + C.black + ';background:' + C.yellow + ';box-shadow:0 10px 0 rgba(0,0,0,.35)}',
-      '#ag-panel .bar{height:16px;background:' + C.black + '}',
-      '#ag-panel .body{display:flex;align-items:stretch;gap:0;padding:0}',
-      '#ag-panel .pillar{width:14px;background:' + C.orange + ';border-right:3px solid ' + C.black + ';border-left:3px solid ' + C.black + '}',
-      '#ag-panel .screen{flex:1;min-width:0;background:' + C.black + ';padding:20px 16px;text-align:left}',
-      '#ag-card .sub{margin:0 0 16px;color:' + C.white + ';font:400 12px/1.5 inherit;letter-spacing:.06em}',
-      '#ag-card .sub button{border:0;background:none;padding:0;color:' + C.yellow + ';font:700 12px/1.5 inherit;letter-spacing:.10em;text-transform:uppercase;cursor:pointer;text-decoration:underline;text-underline-offset:3px}',
-      '#ag-card form{margin:0}',
-      '#ag-card .group{display:flex;flex-direction:column;gap:10px}',
-      '#ag-card .group input{display:block;width:100%;box-sizing:border-box;padding:11px 12px;border:3px solid ' + C.yellow + ';background:' + C.black + ';color:' + C.white + ';font:700 13px/1.2 inherit;letter-spacing:.06em;border-radius:0;box-shadow:0 3px 0 rgba(255,212,0,.28)}',
-      '#ag-card .group input::placeholder{color:#9a9a9a;text-transform:uppercase;letter-spacing:.08em}',
-      '#ag-card .group input:focus{outline:none;border-color:' + C.white + ';box-shadow:0 0 0 3px ' + C.orange + '}',
-      '#ag-card .group input.bad{border-color:' + C.orange + ';box-shadow:0 0 0 3px ' + C.red + '}',
-      '#ag-card .err{min-height:0;margin:0;padding:0;color:' + C.orange + ';font:700 11px/1.4 inherit;letter-spacing:.06em;text-transform:uppercase}',
-      '#ag-card .err.on{margin:12px 0 0;padding:10px;background:' + C.red + ';color:' + C.white + ';border:3px solid ' + C.black + '}',
-      '#ag-card .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 0;color:' + C.white + ';font:700 10px/1.4 inherit;letter-spacing:.08em;text-transform:uppercase}',
-      '#ag-card .row label{display:flex;align-items:center;gap:8px;cursor:pointer}',
-      '#ag-card .row input{width:16px;height:16px;margin:0;accent-color:' + C.orange + '}',
-      '#ag-card .row button{border:0;background:none;padding:0;color:' + C.yellow + ';font:700 10px/1.4 inherit;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-decoration:underline;text-underline-offset:3px}',
-      '#ag-card .submit{display:block;width:100%;margin:18px 0 0;padding:13px 16px;border:3px solid ' + C.black + ';background:' + C.yellow + ';color:' + C.black + ';font:700 14px/1 inherit;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 0 ' + C.yellowDark + '}',
-      '#ag-card .submit:hover{background:' + C.orange + ';color:' + C.white + ';box-shadow:0 5px 0 #8f3607}',
-      '#ag-card .submit:active{transform:translateY(3px);box-shadow:0 2px 0 ' + C.yellowDark + '}',
-      '#ag-card .submit[disabled]{opacity:.6;cursor:default;transform:none}',
-      '#ag-card .guest{display:block;width:100%;margin:14px 0 0;padding:0;border:0;background:none;color:' + C.white + ';font:400 11px/1.5 inherit;letter-spacing:.06em;cursor:pointer;text-decoration:underline;text-underline-offset:3px}',
-      // A locked social or arena tab says so, in the machine's own words.
-      '[data-locked="1"]::after{content:" [LOCKED]";font-size:11px;font-weight:700;letter-spacing:.06em}',
-      '@media (prefers-reduced-motion:reduce){#ag-card{animation:none}}',
+      '#ag-wrap{position:fixed;inset:0;z-index:95;overflow:auto;padding:10px 10px 206px;background:' + C.sky + ';background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 2px,rgba(0,0,0,0) 2px 4px);color:' + C.white + ';font-family:ui-monospace,"Courier New",monospace;-webkit-font-smoothing:none}',
+      '#ag-wrap::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.3) 100%)}',
+      '#ag-hud{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font:700 10px/1 ui-monospace,"Courier New",monospace;letter-spacing:.1em;color:' + C.yellow + '}',
+      '#ag-hud>div{display:flex;gap:6px}',
+      '#ag-hud b,#ag-sfx{border:2px solid ' + C.black + ';background:' + C.black + ';color:' + C.yellow + ';padding:7px 7px;font:700 10px/1 inherit;letter-spacing:.08em;box-shadow:0 3px 0 rgba(0,0,0,.45)}',
+      '#ag-sfx{cursor:pointer}',
+      '#ag-card{max-width:430px;margin:8px auto 0;text-align:center}',
+      '#ag-card .title{margin:0;color:' + C.yellow + ';font:700 21px/1.25 inherit;letter-spacing:.1em;text-transform:uppercase;text-shadow:3px 3px 0 ' + C.black + ';word-break:break-word}',
+      '#ag-card .status{display:flex;justify-content:center;align-items:center;gap:12px;margin:8px 0 12px;color:' + C.yellow + ';font:700 11px/1 inherit;letter-spacing:.1em;text-shadow:2px 2px 0 ' + C.black + '}',
+      '#ag-card .status i{display:inline-block;width:9px;height:14px;margin-right:4px;background:' + C.yellow + ';border:2px solid ' + C.black + ';vertical-align:-2px}',
+      '#ag-card .tabs{display:flex;align-items:flex-end;gap:6px;max-width:400px;margin:0 auto -4px;padding:0 8px}',
+      '#ag-tab-in,#ag-tab-up{flex:1;padding:11px 6px;border:3px solid ' + C.black + ';border-bottom:0;background:' + C.black + ';color:' + C.yellow;font:700 12px/1 inherit;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}',
+      '#ag-tab-in.on,#ag-tab-up.on{background:' + C.yellow + ';color:' + C.black}',
+      '#ag-card .tabs .star{width:34px;padding-bottom:2px;color:' + C.yellow + ';font:700 22px/1 inherit;text-shadow:2px 2px 0 ' + C.black + '}',
+      '#ag-panel{position:relative;border:4px solid ' + C.yellow + ';background:' + C.panel + ';background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:26px 26px;padding:14px 14px 16px;box-shadow:0 8px 0 rgba(0,0,0,.35);text-align:left}',
+      '#ag-panel .field{display:block;margin:0 0 12px}',
+      '#ag-panel .name{display:block;margin:0 0 6px;color:' + C.yellow + ';font:700 11px/1 inherit;letter-spacing:.14em;text-transform:uppercase}',
+      '#ag-panel .name em{margin-left:6px;font-style:normal;color:' + C.white + '}',
+      '#ag-panel input{display:block;width:100%;box-sizing:border-box;padding:12px;border:3px solid ' + C.black + ';background:' + C.black + ';color:' + C.white + ';font:700 13px/1.2 inherit;letter-spacing:.1em}',
+      '#ag-panel input::placeholder{color:#7d8798;text-transform:uppercase;letter-spacing:.08em}',
+      '#ag-panel input:focus{outline:none;border-color:' + C.yellow + ';box-shadow:0 0 0 2px ' + C.yellow}',
+      '#ag-panel input.bad{border-color:' + C.red + ';box-shadow:0 0 0 2px ' + C.red + '}',
+      '#ag-panel .err{min-height:0;margin:0;color:' + C.red + ';font:700 10px/1.4 inherit;letter-spacing:.06em;text-transform:uppercase}',
+      '#ag-panel .err.on{margin:0 0 10px;padding:9px;background:' + C.red + ';color:' + C.white + ';border:3px solid ' + C.black + '}',
+      '#ag-panel .actions{display:flex;gap:10px;margin:4px 0 0}',
+      '#ag-panel .submit{flex:1;padding:15px 10px;border:3px solid ' + C.black + ';background:' + C.red + ';color:' + C.white + ';font:700 15px/1.1 inherit;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 0 #7d0f0f}',
+      '#ag-panel .submit:hover{background:#f03030}',
+      '#ag-panel .submit:active{transform:translateY(3px);box-shadow:0 2px 0 #7d0f0f}',
+      '#ag-panel .submit[disabled]{opacity:.6;cursor:default;transform:none}',
+      '#ag-panel .submit small{display:block;font:700 10px/1.6 inherit;letter-spacing:.08em}',
+      '#ag-panel .help{width:64px;border:3px solid ' + C.black + ';background:' + C.yellow + ';color:' + C.black + ';font:700 22px/1 inherit;cursor:pointer;box-shadow:0 5px 0 ' + C.yellowDark + '}',
+      '#ag-panel .help:active{transform:translateY(3px);box-shadow:0 2px 0 ' + C.yellowDark + '}',
+      '#ag-panel .or{display:flex;align-items:center;gap:10px;margin:16px 0;color:' + C.steel + ';font:700 11px/1 inherit;letter-spacing:.2em}',
+      '#ag-panel .or::before,#ag-panel .or::after{content:"";flex:1;height:3px;background:' + C.black + '}',
+      '#ag-panel .google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;border:3px solid ' + C.black + ';background:' + C.white + ';color:' + C.black + ';font:700 12px/1 inherit;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.45)}',
+      '#ag-panel .google:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}',
+      '#ag-panel .google span{display:inline-block;width:16px;height:16px;background:conic-gradient(' + C.red + ' 0 25%,' + C.yellow + ' 0 50%,' + C.green + ' 0 75%,' + C.sky + ' 0);border:2px solid ' + C.black + '}',
+      '#ag-panel .keys{display:none;margin:12px 0 0;padding:10px;border:3px solid ' + C.yellow + ';background:' + C.black + ';color:' + C.white + ';font:700 10px/1.7 inherit;letter-spacing:.06em;text-transform:uppercase;white-space:pre-line}',
+      '#ag-panel .keys.on{display:block}',
+      '#ag-card .guest{display:block;margin:14px auto 0;width:100%;padding:10px;border:3px solid ' + C.black + ';background:' + C.black + ';color:' + C.white + ';font:700 10px/1 inherit;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}',
+      '#ag-game{position:fixed;left:0;right:0;bottom:0;z-index:90;display:block;width:100%;height:200px;image-rendering:pixelated}',
+      '#ag-scene{position:fixed;left:0;right:0;bottom:0;z-index:96;height:200px;pointer-events:none}',
+      '#ag-scene .hint{position:absolute;left:50%;top:44px;transform:translateX(-50%);color:' + C.white + ';font:700 9px/1.4 inherit;letter-spacing:.08em;text-align:center;text-shadow:2px 2px 0 ' + C.black + '}',
+      '#ag-scene .foot{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:' + C.black + ';font:700 9px/1.5 inherit;letter-spacing:.1em;text-shadow:1px 1px 0 rgba(255,255,255,.4)}',
+      '#ag-left,#ag-right,#ag-jump{position:fixed;z-index:97;bottom:34px;pointer-events:auto;width:56px;height:56px;border:3px solid ' + C.black + ';background:#1b2438;color:' + C.yellow + ';font:700 20px/1 ui-monospace,monospace;box-shadow:0 4px 0 ' + C.black + ';cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}',
+      '#ag-left{left:14px}',
+      '#ag-right{left:80px}',
+      '#ag-jump{right:14px;width:112px;background:' + C.yellow + ';color:' + C.black + ';font-size:14px;letter-spacing:.08em}',
+      '#ag-left:active,#ag-right:active,#ag-jump:active{transform:translateY(3px);box-shadow:0 1px 0 ' + C.black + '}',
+      '[data-locked="1"]::after{content:" [LOCKED]";font-size:11px;font-weight:700}',
+      '@media (max-width:380px){#ag-card .title{font-size:18px}}',
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -104,16 +132,18 @@
     for (var i = 0; i < t.length; i += 1) t[i].setAttribute('data-locked', signedIn() ? '0' : '1');
   }
 
-  function close() {
-    if (sheet && sheet.parentElement) sheet.parentElement.removeChild(sheet);
-    sheet = null;
-    stopGame();
-  }
+  // ---- The scene: a small platformer on a canvas band under the card. ----
+  var gameApi = null;
 
-  // The background of the sign in is a small platformer: a white pixel hero on
-  // yellow ground and blocks, orange pipes, coins to collect and enemies to stomp.
-  // Arrow keys, space or the three buttons move it; the card stays on top.
-  var gameLoop = null;
+  function stopGame() {
+    if (gameApi && gameApi.stop) gameApi.stop();
+    gameApi = null;
+    var ids = ['ag-game', 'ag-scene', 'ag-left', 'ag-right', 'ag-jump'];
+    for (var i = 0; i < ids.length; i += 1) {
+      var node = document.getElementById(ids[i]);
+      if (node && node.parentElement) node.parentElement.removeChild(node);
+    }
+  }
 
   function game() {
     if (document.getElementById('ag-game')) return;
@@ -121,67 +151,75 @@
     canvas.id = 'ag-game';
     document.body.appendChild(canvas);
     var ctx = canvas.getContext('2d');
-    var W = 0, H = 0, dpr = 1, groundY = 0;
-    var width = 6400;
-    var gaps = [[1200, 1330], [2600, 2760], [4300, 4440], [5300, 5410]];
-    var blocks = [], coins = [], pipes = [], enemies = [];
-    var hero = { x: 80, y: 0, vy: 0, w: 26, h: 30, face: 1, walk: 0 };
+    var W = 0, H = 200, groundY = 0;
+    var width = 4200;
+    var gaps = [[980, 1080], [2150, 2270], [3300, 3400]];
+    var coins = [], pipes = [], hills = [];
+    var hero = { x: 40, y: 0, vy: 0, w: 24, h: 28, face: 1, walk: 0 };
     var camera = 0, score = 0, coinCount = 0, lives = 3;
     var keys = { left: false, right: false };
-    var jumpPressed = false, onGround = true, hurtFor = 0;
-    var lastFrame = 0;
+    var jumpPressed = false, onGround = true, hurtFor = 0, last = 0, loop = null;
 
     function build() {
-      blocks = []; coins = []; pipes = []; enemies = [];
-      for (var x = 320; x < width - 400; x += 210) {
-        var index = Math.round(x / 210);
-        blocks.push({ x: x, y: groundY - 128, w: 78, h: 26, question: index % 3 === 0 });
-        coins.push({ x: x + 30, y: groundY - 172, taken: false });
-        if (index % 5 === 2) pipes.push({ x: x + 140, w: 52, h: 104 });
-        if (index % 3 === 1) {
-          enemies.push({ x: x + 320, min: x + 220, max: x + 430, y: groundY - 24, dir: -1, alive: true, w: 26, h: 24 });
-        }
+      coins = []; pipes = []; hills = [];
+      for (var x = 220; x < width - 300; x += 190) {
+        var index = Math.round(x / 190);
+        coins.push({ x: x, y: groundY - 96, taken: false });
+        if (index % 4 === 2) pipes.push({ x: x + 90, w: 46, h: 74 });
+        if (index % 3 === 0) hills.push({ x: x + 30, r: 64 });
       }
     }
 
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth; H = window.innerHeight;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       canvas.style.width = W + 'px';
-      canvas.style.height = H + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      groundY = Math.round(H - 64);
+      groundY = H - 40;
       build();
       if (!hero.y) hero.y = groundY - hero.h;
     }
 
-    function overlap(a, b) {
-      return a.x < b.x + (b.w || 26) && a.x + a.w > b.x && a.y < b.y + (b.h || 24) && a.y + a.h > b.y;
+    function read() {
+      var pct = Math.min(100, Math.round((hero.x / (width - W)) * 100));
+      return { x: Math.round(hero.x), y: Math.round(hero.y), coins: coinCount, score: score, lives: lives, dist: pct };
+    }
+
+    function update() {
+      var dist = document.getElementById('ag-dist');
+      var foot = document.getElementById('ag-level');
+      var state = read();
+      if (dist) dist.textContent = 'DIST ' + state.dist + '%';
+      if (foot) foot.textContent = 'LEVEL 1 · LIVES ×' + lives + ' · COINS ×' + pad(coinCount, 2);
+      var coinsEl = document.getElementById('ag-coins');
+      var scoreEl = document.getElementById('ag-score');
+      if (coinsEl) coinsEl.textContent = 'COINS ×' + pad(coinCount, 2);
+      if (scoreEl) scoreEl.textContent = 'SCORE ' + pad(score, 6);
     }
 
     function hurt() {
       lives -= 1;
-      score = Math.max(0, score - 50);
-      hero.x = Math.max(40, hero.x - 140);
+      hero.x = Math.max(20, hero.x - 90);
       hero.y = groundY - hero.h;
       hero.vy = 0;
       hurtFor = 0.9;
-      if (lives < 1) { lives = 3; coinCount = 0; score = 0; hero.x = 80; }
+      if (lives < 1) { lives = 3; coinCount = 0; score = 0; hero.x = 20; }
+      beep(140, 0.18);
     }
 
     function step(dt) {
       var vx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       if (vx) { hero.face = vx; hero.walk += dt * 14; }
-      hero.x = Math.max(0, Math.min(width - hero.w, hero.x + vx * 180 * dt));
+      hero.x = Math.max(0, Math.min(width - hero.w, hero.x + vx * 170 * dt));
       hero.vy = Math.min(900, hero.vy + 1500 * dt);
       hero.y += hero.vy * dt;
       if (hurtFor > 0) hurtFor -= dt;
 
       var overGap = false;
       for (var g = 0; g < gaps.length; g += 1) {
-        if (hero.x + hero.w - 8 > gaps[g][0] && hero.x + 8 < gaps[g][1]) overGap = true;
+        if (hero.x + hero.w - 6 > gaps[g][0] && hero.x + 6 < gaps[g][1]) overGap = true;
       }
       if (!overGap && hero.y + hero.h >= groundY) {
         hero.y = groundY - hero.h;
@@ -190,161 +228,117 @@
       } else {
         onGround = false;
       }
-      if (jumpPressed && onGround) { hero.vy = -560; onGround = false; }
+      if (jumpPressed && onGround) {
+        hero.vy = -540;
+        onGround = false;
+        beep(660, 0.09);
+      }
       jumpPressed = false;
       if (hero.y > H + 120) hurt();
 
-      for (var i = 0; i < coins.length; i += 1) {
-        var coin = coins[i];
-        if (!coin.taken && Math.abs(coin.x - (hero.x + hero.w / 2)) < 36 && Math.abs(coin.y - (hero.y + hero.h / 2)) < 44) {
+      for (var c = 0; c < coins.length; c += 1) {
+        var coin = coins[c];
+        if (coin.taken) continue;
+        if (Math.abs(coin.x - (hero.x + hero.w / 2)) < 30 && Math.abs(coin.y - (hero.y + hero.h / 2)) < 34) {
           coin.taken = true;
           coinCount += 1;
           score += 100;
+          beep(980, 0.08);
         }
       }
-      for (var e = 0; e < enemies.length; e += 1) {
-        var enemy = enemies[e];
-        if (!enemy.alive) continue;
-        enemy.x += enemy.dir * 46 * dt;
-        if (enemy.x < enemy.min) { enemy.x = enemy.min; enemy.dir = 1; }
-        if (enemy.x > enemy.max) { enemy.x = enemy.max; enemy.dir = -1; }
-        if (overlap(hero, enemy)) {
-          if (hero.vy > 0 && hero.y + hero.h - 10 < enemy.y + 6) {
-            enemy.alive = false;
-            score += 200;
-            hero.vy = -260;
-          } else if (hurtFor <= 0) {
-            hurt();
-          }
-        }
-      }
-      camera = Math.max(0, Math.min(width - W, hero.x - W * 0.35));
-    }
-
-    function sky(x, y, w, h) {
-      ctx.fillStyle = '#4a90e2';
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = 'rgba(0,0,0,.14)';
-      for (var line = y; line < y + h; line += 4) ctx.fillRect(x, line, w, 2);
-    }
-
-    function drawHero() {
-      if (hurtFor > 0 && Math.floor(hurtFor * 12) % 2 === 0) return;
-      var x = Math.round(hero.x - camera);
-      var y = Math.round(hero.y);
-      ctx.fillStyle = '#0b0b0b';
-      ctx.fillRect(x - 2, y - 2, hero.w + 4, hero.h + 4);
-      ctx.fillStyle = '#f7f7f7';
-      ctx.fillRect(x, y, hero.w, hero.h);
-      ctx.fillStyle = '#0b0b0b';
-      ctx.fillRect(x + (hero.face > 0 ? 15 : 6), y + 7, 4, 4);
-      var stride = Math.floor(hero.walk) % 2 === 0 ? 0 : 5;
-      ctx.fillRect(x + 3, y + hero.h - 6, 7, 4 + stride);
-      ctx.fillRect(x + hero.w - 10, y + hero.h - 6, 7, 9 - stride);
+      camera = Math.max(0, Math.min(width - W, hero.x - W * 0.25));
     }
 
     function draw() {
-      sky(0, 0, W, H);
-      ctx.fillStyle = '#ffd400';
-      ctx.fillRect(-camera, groundY, width, H - groundY);
-      ctx.fillStyle = '#0b0b0b';
-      ctx.fillRect(-camera, groundY, width, 4);
-      ctx.fillStyle = 'rgba(0,0,0,.22)';
-      for (var bx = 0; bx < width; bx += 32) {
-        ctx.fillRect(bx - camera + 3, groundY + 10, 12, 3);
-        ctx.fillRect(bx - camera + 14, groundY + 18, 12, 3);
+      ctx.clearRect(0, 0, W, H);
+      // hills first, behind the ground
+      for (var h = 0; h < hills.length; h += 1) {
+        var hill = hills[h];
+        var hx = Math.round(hill.x - camera);
+        if (hx > W + hill.r || hx < -hill.r) continue;
+        ctx.fillStyle = C.greenDark;
+        ctx.beginPath();
+        ctx.arc(hx, groundY + 6, hill.r, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = C.green;
+        ctx.beginPath();
+        ctx.arc(hx, groundY + 10, hill.r - 10, Math.PI, 0);
+        ctx.fill();
       }
-      for (var g = 0; g < gaps.length; g += 1) {
-        sky(gaps[g][0] - camera, groundY, gaps[g][1] - gaps[g][0], H - groundY);
-      }
-
+      // pipes
       for (var p = 0; p < pipes.length; p += 1) {
         var pipe = pipes[p];
         var px = Math.round(pipe.x - camera);
         if (px > W || px + pipe.w < 0) continue;
-        ctx.fillStyle = '#0b0b0b';
+        ctx.fillStyle = C.black;
         ctx.fillRect(px - 4, groundY - pipe.h - 4, pipe.w + 8, pipe.h + 4);
-        ctx.fillStyle = '#e25b12';
+        ctx.fillStyle = C.green;
         ctx.fillRect(px, groundY - pipe.h, pipe.w, pipe.h);
-        ctx.fillStyle = '#0b0b0b';
-        ctx.fillRect(px + pipe.w - 12, groundY - pipe.h, 12, pipe.h);
-        ctx.fillRect(px - 8, groundY - pipe.h - 18, pipe.w + 16, 14);
-        ctx.fillStyle = '#e25b12';
-        ctx.fillRect(px - 5, groundY - pipe.h - 15, pipe.w + 10, 8);
+        ctx.fillStyle = C.greenDark;
+        ctx.fillRect(px + pipe.w - 12, groundY - pipe.h + 12, 12, pipe.h);
+        ctx.fillStyle = C.black;
+        ctx.fillRect(px - 8, groundY - pipe.h - 16, pipe.w + 16, 14);
+        ctx.fillStyle = C.green;
+        ctx.fillRect(px - 5, groundY - pipe.h - 13, pipe.w + 10, 8);
       }
-
-      for (var b = 0; b < blocks.length; b += 1) {
-        var block = blocks[b];
-        var gx = Math.round(block.x - camera);
-        if (gx > W || gx + block.w < 0) continue;
-        ctx.fillStyle = '#0b0b0b';
-        ctx.fillRect(gx - 3, block.y - 3, block.w + 6, block.h + 6);
-        if (block.question) {
-          ctx.fillStyle = '#ffd400';
-          ctx.fillRect(gx, block.y, block.w, block.h);
-          ctx.fillStyle = '#0b0b0b';
-          ctx.fillRect(gx + block.w / 2 - 3, block.y + 5, 7, 4);
-          ctx.fillRect(gx + block.w / 2 + 1, block.y + 8, 5, 4);
-          ctx.fillRect(gx + block.w / 2 - 1, block.y + 12, 5, 3);
-          ctx.fillRect(gx + block.w / 2 - 1, block.y + 18, 5, 4);
-        } else {
-          ctx.fillStyle = '#c9a400';
-          ctx.fillRect(gx, block.y, block.w, block.h);
-          ctx.fillStyle = '#ffd400';
-          ctx.fillRect(gx + 3, block.y + 3, block.w / 2 - 5, block.h - 6);
-          ctx.fillRect(gx + block.w / 2 + 2, block.y + 3, block.w / 2 - 5, block.h - 6);
-        }
-      }
-
+      // coins
       for (var c = 0; c < coins.length; c += 1) {
         var coin = coins[c];
         if (coin.taken) continue;
         var cx = Math.round(coin.x - camera);
         if (cx > W || cx < -20) continue;
-        ctx.fillStyle = '#0b0b0b';
-        ctx.fillRect(cx - 9, coin.y - 9, 18, 18);
-        ctx.fillStyle = '#ffd400';
-        ctx.fillRect(cx - 6, coin.y - 6, 12, 12);
-        ctx.fillStyle = '#0b0b0b';
-        ctx.fillRect(cx - 2, coin.y - 3, 4, 6);
+        ctx.fillStyle = C.black;
+        ctx.fillRect(cx - 8, coin.y - 10, 16, 20);
+        ctx.fillStyle = C.yellow;
+        ctx.fillRect(cx - 5, coin.y - 7, 10, 14);
+        ctx.fillStyle = C.yellowDark;
+        ctx.fillRect(cx - 1, coin.y - 4, 3, 8);
       }
-
-      for (var n = 0; n < enemies.length; n += 1) {
-        var enemy = enemies[n];
-        if (!enemy.alive) continue;
-        var ex = Math.round(enemy.x - camera);
-        if (ex > W || ex < -30) continue;
-        ctx.fillStyle = '#0b0b0b';
-        ctx.fillRect(ex - 2, enemy.y - 2, enemy.w + 4, enemy.h + 4);
-        ctx.fillStyle = '#e25b12';
-        ctx.fillRect(ex, enemy.y, enemy.w, enemy.h - 6);
-        ctx.fillStyle = '#0b0b0b';
-        ctx.fillRect(ex + 4, enemy.y + 6, 5, 5);
-        ctx.fillRect(ex + enemy.w - 9, enemy.y + 6, 5, 5);
-        ctx.fillStyle = '#f7f7f7';
-        ctx.fillRect(ex + 3, enemy.y + enemy.h - 5, 8, 5);
-        ctx.fillRect(ex + enemy.w - 11, enemy.y + enemy.h - 5, 8, 5);
+      // ground bricks
+      ctx.fillStyle = C.black;
+      ctx.fillRect(0, groundY - 3, W, H - groundY + 3);
+      for (var bx = 0; bx < width; bx += 32) {
+        var gx = Math.round(bx - camera);
+        if (gx > W || gx < -32) continue;
+        ctx.fillStyle = C.ground;
+        ctx.fillRect(gx + 1, groundY + 1, 30, 12);
+        ctx.fillStyle = C.groundDark;
+        ctx.fillRect(gx + 1, groundY + 13, 30, 12);
+        ctx.fillStyle = C.black;
+        ctx.fillRect(gx + 1, groundY + 13, 30, 3);
       }
-
-      drawHero();
-    }
-
-    function hudText() {
-      var scoreEl = document.getElementById('ag-score');
-      var coinEl = document.getElementById('ag-coins');
-      var lifeEl = document.getElementById('ag-lives');
-      if (scoreEl) scoreEl.textContent = 'Score ' + score;
-      if (coinEl) coinEl.textContent = 'Coins ' + coinCount;
-      if (lifeEl) lifeEl.textContent = 'Lives ' + lives;
+      for (var g = 0; g < gaps.length; g += 1) {
+        var gap = gaps[g];
+        ctx.fillStyle = C.sky;
+        ctx.fillRect(Math.round(gap[0] - camera), groundY - 3, gap[1] - gap[0], H - groundY + 3);
+      }
+      // the hero
+      if (!(hurtFor > 0 && Math.floor(hurtFor * 12) % 2 === 0)) {
+        var x = Math.round(hero.x - camera);
+        var y = Math.round(hero.y);
+        ctx.fillStyle = C.black;
+        ctx.fillRect(x - 2, y - 2, hero.w + 4, hero.h + 4);
+        ctx.fillStyle = C.white;
+        ctx.fillRect(x, y, hero.w, hero.h);
+        ctx.fillStyle = C.red;
+        ctx.fillRect(x, y, hero.w, 6);
+        ctx.fillStyle = C.black;
+        ctx.fillRect(x + (hero.face > 0 ? 14 : 5), y + 9, 4, 4);
+        var stride = Math.floor(hero.walk) % 2 === 0 ? 0 : 4;
+        ctx.fillRect(x + 3, y + hero.h - 5, 7, 3 + stride);
+        ctx.fillRect(x + hero.w - 10, y + hero.h - 5, 7, 7 - stride);
+      }
+      ctx.fillStyle = 'rgba(0,0,0,.25)';
+      ctx.fillRect(0, H - 3, W, 2);
     }
 
     function frame(now) {
-      var dt = Math.min(0.034, Math.max(0.001, (now - lastFrame) / 1000 || 0.016));
-      lastFrame = now;
+      var dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000 || 0.016));
+      last = now;
       step(dt);
       draw();
-      hudText();
-      gameLoop = window.requestAnimationFrame(frame);
+      update();
+      loop = window.requestAnimationFrame(frame);
     }
 
     function control(label, id, press, release) {
@@ -359,9 +353,18 @@
       document.body.appendChild(b);
       return b;
     }
+    var scene = el('div');
+    scene.id = 'ag-scene';
+    scene.appendChild(el('div', 'hint', 'TAP BG TO CONTROL HERO'));
+    var foot = el('div', 'foot');
+    foot.id = 'ag-level';
+    foot.textContent = 'LEVEL 1 · LIVES ×3 · COINS ×00';
+    scene.appendChild(foot);
+    document.body.appendChild(scene);
+
     control('◀', 'ag-left', function () { keys.left = true; }, function () { keys.left = false; });
     control('▶', 'ag-right', function () { keys.right = true; }, function () { keys.right = false; });
-    control('⤒', 'ag-jump', function () { jumpPressed = true; }, function () {});
+    control('JUMP ▲', 'ag-jump', function () { jumpPressed = true; }, function () {});
 
     function typing(ev) {
       var tag = ev.target && ev.target.tagName;
@@ -379,10 +382,10 @@
     }
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
+    window.addEventListener('resize', resize);
 
-    // The state a browser check reads and the keys it can press, without a keyboard.
-    window.agGame = {
-      read: function () { return { x: Math.round(hero.x), y: Math.round(hero.y), coins: coinCount, score: score, lives: lives }; },
+    gameApi = {
+      read: read,
       press: function (name) {
         if (name === 'jump') jumpPressed = true;
         else if (name === 'left') keys.left = true;
@@ -392,39 +395,51 @@
         if (name === 'left') keys.left = false;
         if (name === 'right') keys.right = false;
       },
-      stop: function () { if (gameLoop) window.cancelAnimationFrame(gameLoop); gameLoop = null; },
+      stop: function () { if (loop) window.cancelAnimationFrame(loop); loop = null; },
     };
-
-    window.addEventListener('resize', resize);
+    window.agGame = gameApi;
     resize();
-    lastFrame = 0;
+    last = 0;
     frame(0);
   }
 
-  function stopGame() {
-    if (window.agGame && window.agGame.stop) window.agGame.stop();
-    var canvas = document.getElementById('ag-game');
-    if (canvas && canvas.parentElement) canvas.parentElement.removeChild(canvas);
-    var left = document.getElementById('ag-left');
-    if (left && left.parentElement) left.parentElement.removeChild(left);
-    var right = document.getElementById('ag-right');
-    if (right && right.parentElement) right.parentElement.removeChild(right);
-    var jump = document.getElementById('ag-jump');
-    if (jump && jump.parentElement) jump.parentElement.removeChild(jump);
+  // ---- The card: the two tabs, the form and the help. ----
+  function close() {
+    if (sheet && sheet.parentElement) sheet.parentElement.removeChild(sheet);
+    sheet = null;
+    stopGame();
   }
 
   function hud(container) {
     var bar = el('div');
     bar.id = 'ag-hud';
-    bar.appendChild(el('span', '', 'World 1-1'));
-    bar.appendChild(el('span', '', signedIn() ? 'Player 1' : 'Player --'));
-    var score = el('span', '', 'Score 0'); score.id = 'ag-score';
-    var coins = el('span', '', 'Coins 0'); coins.id = 'ag-coins';
-    var lives = el('span', '', 'Lives 3'); lives.id = 'ag-lives';
-    bar.appendChild(score);
-    bar.appendChild(coins);
-    bar.appendChild(lives);
+    var left = el('div');
+    var audio = el('button', '', '♪ SFX:ON');
+    audio.id = 'ag-sfx';
+    audio.type = 'button';
+    audio.onclick = function () {
+      sfx = !sfx;
+      audio.textContent = sfx ? '♪ SFX:ON' : '♪ SFX:OFF';
+    };
+    left.appendChild(audio);
+    left.appendChild(el('b', '', 'AI RUN'));
+    left.appendChild(el('b', '', 'WORLD 1-1'));
+    var right = el('div');
+    var dist = el('b', '', 'DIST 0%');
+    dist.id = 'ag-dist';
+    right.appendChild(dist);
+    bar.appendChild(left);
+    bar.appendChild(right);
     container.appendChild(bar);
+  }
+
+  function field(name, icon, input) {
+    var wrap = el('label', 'field');
+    var label = el('span', 'name', name);
+    if (icon) label.appendChild(el('em', '', icon));
+    wrap.appendChild(label);
+    wrap.appendChild(input);
+    return wrap;
   }
 
   function open(nextMode) {
@@ -432,91 +447,126 @@
     mode = nextMode || 'in';
     sheet = el('div');
     sheet.id = 'ag-wrap';
-    game();
     hud(sheet);
+    game();
 
     var card = el('div');
     card.id = 'ag-card';
+    card.appendChild(el('h1', 'title', 'Player authentication'));
 
-    var brand = el('a', 'brand', 'Aigameria');
-    brand.href = '/';
-    card.appendChild(brand);
-
-    var login = mode === 'in';
-    card.appendChild(el('span', 'label', login ? 'Player authentication' : 'New player'));
+    var status = el('div', 'status');
+    var coins = el('span');
+    coins.id = 'ag-coins';
+    coins.appendChild(el('i'));
+    coins.appendChild(document.createTextNode('COINS ×00'));
+    var score = el('span', '', 'SCORE 000000');
+    score.id = 'ag-score';
+    status.appendChild(coins);
+    status.appendChild(score);
+    card.appendChild(status);
 
     if (mode === 'out') {
+      card.appendChild(el('div', 'status', 'Player 1 ready: @' + String(user.username).split('@')[0]));
       var outPanel = el('div');
       outPanel.id = 'ag-panel';
-      outPanel.appendChild(el('div', 'bar'));
-      var outBody = el('div', 'body');
-      outBody.appendChild(el('div', 'pillar'));
-      var outScreen = el('div', 'screen');
-      outScreen.appendChild(el('p', 'sub', 'Player 1 ready: @' + String(user.username).split('@')[0]));
       var outBtn = el('button', 'submit', 'Sign out');
       outBtn.type = 'button';
       outBtn.onclick = function () { save(null); close(); chip(); };
-      outScreen.appendChild(outBtn);
-      outBody.appendChild(outScreen);
-      outBody.appendChild(el('div', 'pillar'));
-      outPanel.appendChild(outBody);
+      outPanel.appendChild(outBtn);
       card.appendChild(outPanel);
+      var outGuest = el('button', 'guest', 'Back to the game');
+      outGuest.type = 'button';
+      outGuest.onclick = close;
+      card.appendChild(outGuest);
       sheet.appendChild(card);
       sheet.onclick = function (ev) { if (ev.target === sheet) close(); };
       document.body.appendChild(sheet);
       return;
     }
 
-    var sub = el('p', 'sub');
-    sub.appendChild(el('span', '', login ? 'New player? ' : 'Already a player? '));
-    var switchBtn = el('button', '', login ? 'Create player' : 'Sign in');
-    switchBtn.type = 'button';
-    switchBtn.onclick = function () { open(login ? 'up' : 'in'); };
-    sub.appendChild(switchBtn);
-    card.appendChild(sub);
+    var tabs = el('div', 'tabs');
+    var loginTab = el('button', mode === 'in' ? 'on' : '', 'Login');
+    loginTab.id = 'ag-tab-in';
+    loginTab.type = 'button';
+    loginTab.onclick = function () { open('in'); };
+    var registerTab = el('button', mode === 'up' ? 'on' : '', 'Register');
+    registerTab.id = 'ag-tab-up';
+    registerTab.type = 'button';
+    registerTab.onclick = function () { open('up'); };
+    tabs.appendChild(loginTab);
+    tabs.appendChild(registerTab);
+    tabs.appendChild(el('span', 'star', '✦'));
+    card.appendChild(tabs);
 
+    var login = mode === 'in';
     var panel = el('div');
     panel.id = 'ag-panel';
-    panel.appendChild(el('div', 'bar'));
-    var body = el('div', 'body');
-    body.appendChild(el('div', 'pillar'));
-    var screen = el('div', 'screen');
 
     var form = el('form');
-    var group = el('div', 'group');
-    var nameInput = login ? null : el('input');
-    if (nameInput) { nameInput.type = 'text'; nameInput.placeholder = 'Full name'; nameInput.autocomplete = 'name'; group.appendChild(nameInput); }
+    var nameInput = null;
+    if (!login) {
+      nameInput = el('input');
+      nameInput.type = 'text';
+      nameInput.placeholder = 'Player one';
+      nameInput.autocomplete = 'name';
+      form.appendChild(field('Player name', '★', nameInput));
+    }
     var emailInput = el('input');
-    emailInput.type = 'email'; emailInput.placeholder = 'Email address'; emailInput.autocomplete = 'email'; emailInput.required = true;
-    group.appendChild(emailInput);
+    emailInput.type = 'email';
+    emailInput.placeholder = 'Mario@world1.com';
+    emailInput.autocomplete = 'email';
+    emailInput.required = true;
+    form.appendChild(field('Email', '✉', emailInput));
+
     var passInput = el('input');
-    passInput.type = 'password'; passInput.placeholder = login ? 'Password' : 'Password (min 8)';
-    passInput.autocomplete = login ? 'current-password' : 'new-password'; passInput.required = true;
-    group.appendChild(passInput);
-    var confirmInput = login ? null : el('input');
-    if (confirmInput) { confirmInput.type = 'password'; confirmInput.placeholder = 'Confirm password'; confirmInput.autocomplete = 'new-password'; group.appendChild(confirmInput); }
-    form.appendChild(group);
+    passInput.type = 'password';
+    passInput.placeholder = '••••••••';
+    passInput.autocomplete = login ? 'current-password' : 'new-password';
+    passInput.required = true;
+    form.appendChild(field('Password', '⚿', passInput));
+
+    var confirmInput = null;
+    if (!login) {
+      confirmInput = el('input');
+      confirmInput.type = 'password';
+      confirmInput.placeholder = '••••••••';
+      confirmInput.autocomplete = 'new-password';
+      form.appendChild(field('Confirm', '⚿', confirmInput));
+    }
 
     var err = el('p', 'err', '');
     form.appendChild(err);
 
-    if (login) {
-      var row = el('div', 'row');
-      var lab = el('label');
-      var box = el('input'); box.type = 'checkbox'; box.id = 'ag-remember';
-      lab.appendChild(box);
-      lab.appendChild(el('span', '', 'Remember me'));
-      var forgot = el('button', '', 'Forgot password');
-      forgot.type = 'button';
-      forgot.onclick = function () { show(err, 'Ask an admin to reset the password of this account.'); };
-      row.appendChild(lab);
-      row.appendChild(forgot);
-      form.appendChild(row);
-    }
+    var actions = el('div', 'actions');
+    var submit = el('button', 'submit', login ? 'Start game' : 'Create player');
+    submit.type = 'submit';
+    if (login) submit.appendChild(el('small', '', '(login)'));
+    var help = el('button', 'help', '?');
+    help.type = 'button';
+    help.setAttribute('aria-label', 'help');
+    actions.appendChild(submit);
+    actions.appendChild(help);
+    form.appendChild(actions);
 
-    var submitBtn = el('button', 'submit', login ? 'Press start' : 'Create player');
-    submitBtn.type = 'submit';
-    form.appendChild(submitBtn);
+    var keys = el('div', 'keys', '');
+    keys.textContent = [
+      '← → or A D: run',
+      'space or ↑: jump',
+      'play to collect coins',
+      'online: your account signs in',
+    ].join('\n');
+    form.appendChild(keys);
+    help.onclick = function () { keys.className = keys.className === 'keys on' ? 'keys' : 'keys on'; };
+
+    form.appendChild(el('div', 'or', 'OR'));
+    var google = el('button', 'google');
+    google.type = 'button';
+    google.appendChild(el('span'));
+    google.appendChild(document.createTextNode('Continue with Google'));
+    google.onclick = function () {
+      show(err, 'Google sign-in is not connected on this site yet; use your email and password.');
+    };
+    form.appendChild(google);
 
     form.onsubmit = function (ev) {
       ev.preventDefault();
@@ -528,9 +578,9 @@
       var full = nameInput ? String(nameInput.value || '').trim() : '';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { emailInput.className = 'bad'; return show(err, 'Enter a valid email address.'); }
       if (pass.length < 8) { passInput.className = 'bad'; return show(err, 'The password needs at least 8 characters.'); }
-      if (!login && full.length < 2) { nameInput.className = 'bad'; return show(err, 'Enter your full name.'); }
+      if (!login && full.length < 2) { nameInput.className = 'bad'; return show(err, 'Enter your player name.'); }
       if (!login && String(confirmInput.value || '') !== pass) { confirmInput.className = 'bad'; return show(err, 'The passwords do not match.'); }
-      submitBtn.disabled = true;
+      submit.disabled = true;
       fetch(API + 'register-or-session', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -538,20 +588,17 @@
       })
         .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
         .then(function (res) {
-          submitBtn.disabled = false;
+          submit.disabled = false;
           if (res.status === 200 && res.body && res.body.success) { save(res.body.data); close(); chip(); return; }
           if (res.status === 401) {
             return show(err, login ? 'Wrong password for this account.' : 'This account already has a password. Sign in instead.');
           }
           show(err, (res.body && (res.body.detail || res.body.error)) || 'The account could not be opened.');
         })
-        .catch(function () { submitBtn.disabled = false; show(err, 'The server did not answer. Try again.'); });
+        .catch(function () { submit.disabled = false; show(err, 'The server did not answer. Try again.'); });
     };
 
-    screen.appendChild(form);
-    body.appendChild(screen);
-    body.appendChild(el('div', 'pillar'));
-    panel.appendChild(body);
+    panel.appendChild(form);
     card.appendChild(panel);
 
     var guest = el('button', 'guest', 'Continue as guest');

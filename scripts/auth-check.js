@@ -144,7 +144,7 @@ try {
   // 2. Tapping it opens the arcade sign in, over the hub.
   await page.locator('#ag-chip').click();
   await page.waitForSelector('#ag-card');
-  const title = await page.locator('#ag-card .label').innerText();
+  const title = await page.locator('#ag-card .title').innerText();
   record('card: it opens on player authentication', /PLAYER AUTHENTICATION/i.test(title), title);
   const signInShot = await shot('auth-sign-in');
 
@@ -166,9 +166,12 @@ try {
   record('game: the hero jumps', aired.y < moved.y - 10, `y ${moved.y} then ${aired.y}`);
   const gameShot = await shot('auth-game-background');
 
-  // 3. Creating a player registers through the real endpoint shape.
-  await page.getByRole('button', { name: 'Create player' }).click();
+  // 3. The register tab switches the card, then creating a player registers
+  //    through the real endpoint shape.
+  record('card: the login tab is the open one', (await page.locator('#ag-tab-in').getAttribute('class') || '').includes('on'), 'LOGIN is highlighted');
+  await page.locator('#ag-tab-up').click();
   await page.waitForSelector('#ag-card input[type="text"]');
+  record('card: the register tab shows the player name', (await page.locator('#ag-card .name').first().innerText()).toUpperCase().includes('PLAYER NAME'), 'the name field is on');
   await page.locator('#ag-card input[type="text"]').fill('Player One');
   await page.locator('#ag-card input[type="email"]').fill('player1@example.com');
   await page.locator('#ag-card input[type="password"]').first().fill('arcade12345');
