@@ -18,7 +18,8 @@
   var ARENA = '/api/v1/arena/matches';
   var FEED_MS = 60000;
 
-  // A layer of the answer is a section, in this order, in the look it belongs to.
+  // A layer of the answer is a section: the four the user gave, and every other
+  // layer of the answer is a guide, so the collection stays those four.
   var SECTIONS = [
     { layers: ['game', 'games'], look: 'agc-type-intro', title: 'Games' },
     { layers: ['maps', 'map', 'level', 'levels'], look: 'agc-type-tutorial', title: 'Maps' },
@@ -26,6 +27,7 @@
     { layers: ['social', 'club', 'clubs', 'chat', 'post', 'posts'], look: 'agc-type-social', title: 'Community' },
     { layers: ['arena', 'match', 'matches', 'tournament', 'tournaments', 'competition'], look: 'agc-type-arena', title: 'Arena' }
   ];
+  var ELSEWHERE = SECTIONS[2];
 
   var GENRES = ['shooter', 'sports', 'story', 'strategy'];
 
@@ -55,19 +57,12 @@
     for (var i = 0; i < SECTIONS.length; i += 1) {
       if (SECTIONS[i].layers.indexOf(layer) >= 0) return SECTIONS[i];
     }
-    var name = words(layer);
-    return {
-      layers: [layer],
-      look: 'agc-type-intro',
-      title: name ? name.charAt(0).toUpperCase() + name.slice(1) : 'More'
-    };
+    return ELSEWHERE;
   }
 
-  function rank(layer) {
-    for (var i = 0; i < SECTIONS.length; i += 1) {
-      if (SECTIONS[i].layers.indexOf(layer) >= 0) return i;
-    }
-    return SECTIONS.length;
+  function rank(section) {
+    var place = SECTIONS.indexOf(section);
+    return place < 0 ? SECTIONS.indexOf(ELSEWHERE) : place;
   }
 
   function look() {
@@ -256,6 +251,7 @@
     if (mark) item.appendChild(el('span', 'agc-badge', mark));
     item.appendChild(el('h4', 'agc-card-title', String(hit.title || (game && game.name) || '')));
     var line = String(hit.snippet || '');
+    if (line && line === mark) line = '';
     if (!line && game && !mark) line = [words(game.realm), words(game.genre)].filter(Boolean).join(' \u00b7 ');
     if (line) item.appendChild(el('p', 'agc-card-sub', line));
     item.addEventListener('click', function () { open(hit); });
@@ -274,9 +270,12 @@
     var order = [];
 
     function group(hit) {
-      var layer = String(hit.layer || '').trim().toLowerCase() || 'more';
-      if (!groups[layer]) { groups[layer] = []; order.push(layer); }
-      groups[layer].push(hit);
+      var meta = sectionOf(String(hit.layer || '').trim().toLowerCase());
+      if (!groups[meta.title]) {
+        groups[meta.title] = { meta: meta, items: [] };
+        order.push(meta.title);
+      }
+      groups[meta.title].items.push(hit);
     }
 
     hits.forEach(group);
@@ -288,13 +287,13 @@
       return;
     }
 
-    order.sort(function (a, b) { return rank(a) - rank(b); });
-    order.forEach(function (layer) {
-      var meta = sectionOf(layer);
-      var items = groups[layer].slice(0, 12);
-      var box = el('section', 'agc-section ' + meta.look);
+    order.sort(function (a, b) { return rank(groups[a].meta) - rank(groups[b].meta); });
+    order.forEach(function (name) {
+      var one = groups[name];
+      var items = one.items.slice(0, 8);
+      var box = el('section', 'agc-section ' + one.meta.look);
       var head = el('div', 'agc-section-header');
-      head.appendChild(el('h3', 'agc-section-title', meta.title));
+      head.appendChild(el('h3', 'agc-section-title', one.meta.title));
       head.appendChild(el('span', 'agc-section-count', items.length + (items.length === 1 ? ' item' : ' items')));
       box.appendChild(head);
       var track = el('div', 'agc-scroll-track');
