@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getBlueprint, selectBlueprint } from '../server/blueprints/index.js';
-import { buildBlueprintPlan, isSiteMission, planMission } from '../server/planner.js';
+import { buildBlueprintPlan, buildSitePlan, isSiteMission, planMission } from '../server/planner.js';
 
 const ACCEPTANCE = 'Build a complete responsive task-management application with user authentication, project management, task assignments, notifications, database and administrative dashboard.';
 
