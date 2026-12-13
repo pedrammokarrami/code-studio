@@ -20,10 +20,10 @@ function doneBoot() {
 setTimeout(doneBoot, 3000);
 window.addEventListener('load', () => setTimeout(doneBoot, 500));
 
-/* the hub's SOCIAL and COACH tabs open their own applications */
+/* the hub's SOCIAL tab opens the social app; COACH opens the AI core itself */
 document.addEventListener('click', (event) => {
   if (!event.target || !event.target.closest) return;
-  if (event.target.closest('[data-tab="coach"]')) { location.href = '/coach/'; return; }
+  if (event.target.closest('[data-tab="coach"]')) { location.href = '/ai/'; return; }
   if (!event.target.closest('[data-tab="social"]')) return;
   location.href = '/social/';
 });

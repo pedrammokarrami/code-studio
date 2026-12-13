@@ -9,6 +9,7 @@ on:
     branches: [feature/assembly-engine]
     paths:
       - 'site/hub/**'
+      - 'site/ai/**'
       - 'server/arena-adapter.js'
       - '.github/workflows/deploy-hub.yml'
   workflow_dispatch:
@@ -185,3 +186,85 @@ jobs:
           grep -q 'arena-write-notice' live-arena.js \
             || { echo 'the live arena is still the old bundle' >&2; exit 1; }
           echo "the live arena is the new bundle: $asset"
+
+      - name: Copy the AI core to the server
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The AI core is its own repository at its latest commit: the runner
+          # clones that commit and copies the files the page loads as they are.
+          git clone --depth 1 --branch feature/ai-core-morphing https://github.com/elahekhademi75/Aigameria.git ai-core
+          git -C ai-core log -1 --format='AI core commit %H · %ad'
+          tar czf ai-core.tgz -C ai-core .
+          base64 -w0 ai-core.tgz | ssh_run \
+            "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
+             mkdir -p /root/code-studio-backups &&
+             cp -a /var/www/aigameria-hub/ai /root/code-studio-backups/ai-\$stamp 2>/dev/null || true;
+             base64 -d > /tmp/ai-core.tgz &&
+             rm -rf /var/www/aigameria-hub/ai &&
+             mkdir -p /var/www/aigameria-hub/ai &&
+             tar xzf /tmp/ai-core.tgz -C /var/www/aigameria-hub/ai &&
+             ls /var/www/aigameria-hub/ai | head"
+          # The one object its chat calls is the hub's own adapter.
+          base64 -w0 site/ai/ai-adapter.js | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/ai/ai-adapter.js"
+          # The adapter is loaded after the core, so the chat finds it at once.
+          ssh_run "sed -i 's|</body>|  <script src=\"./ai-adapter.js\"></script>\n</body>|' /var/www/aigameria-hub/ai/index.html &&
+                   grep -n 'ai-adapter' /var/www/aigameria-hub/ai/index.html"
+
+      - name: Point the AI core's chat at the coach
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The coach answers on the server's own loopback port; this is the one
+          # public path it is given, so the page and the coach share an origin.
+          ssh_run "printf '%s\n' \
+            'location /aigameria-ai/ {' \
+            '    proxy_pass http://127.0.0.1:8095/;' \
+            '    proxy_http_version 1.1;' \
+            '    proxy_set_header Host \$host;' \
+            '    proxy_set_header X-Forwarded-For \$remote_addr;' \
+            '    proxy_read_timeout 60s;' \
+            '}' > /etc/nginx/snippets/aigameria-ai.conf &&
+            cat /etc/nginx/snippets/aigameria-ai.conf &&
+            echo '--- locations that are served now' &&
+            nginx -T 2>/dev/null | grep -n 'location' | head -30"
+          cfg=$(ssh_run "grep -rl 'server_name .*aigameria\\.com' /etc/nginx/sites-enabled | head -1")
+          test -n "$cfg" || { echo 'the aigameria.com vhost was not found' >&2; exit 1; }
+          echo "the vhost is $cfg"
+          backup="/root/code-studio-backups/nginx-$(date -u +%Y%m%d-%H%M%S).conf"
+          ssh_run "cp $cfg $backup && ls -l $backup"
+          if ! ssh_run "grep -q 'aigameria-ai.conf' $cfg"; then
+            ssh_run "sed -i '0,/server_name[^;]*aigameria\\.com[^;]*;/s//&\n    include \/etc\/nginx\/snippets\/aigameria-ai.conf;/' $cfg"
+            ssh_run "grep -n 'aigameria-ai.conf' $cfg"
+          fi
+          if ! ssh_run "nginx -t"; then
+            ssh_run "cp $backup $cfg && nginx -t && systemctl reload nginx"
+            echo 'the vhost was put back: nginx did not accept it' >&2
+            exit 1
+          fi
+          ssh_run "systemctl reload nginx"
+          echo '--- the coach answers through the site'
+          curl -fsS -m 20 "https://aigameria.com/aigameria-ai/health" | head -c 400
+
+      - name: Ask the live coach one game question
+        run: |
+          set -euo pipefail
+          bust=$(date +%s)
+          curl -fsS "https://aigameria.com/ai/?deploy=$bust" > live-ai.html
+          echo '--- the AI core that is served now'
+          head -c 400 live-ai.html
+          grep -q 'src/main.js' live-ai.html || { echo 'the AI core page is not served' >&2; exit 1; }
+          grep -q 'ai-adapter.js' live-ai.html || { echo 'the AI core has no adapter' >&2; exit 1; }
+          answer=$(curl -fsS -m 60 -X POST "https://aigameria.com/aigameria-ai/api/v1/ask" \
+            -H 'content-type: application/json' \
+            -d '{"question":"بهترین لوداوت و تنظیمات برای FC 27 چیست؟","include_sources":true,"use_cache":true}')
+          echo '--- the coach answered'
+          printf '%s' "$answer" | head -c 700
+          printf '%s' "$answer" | grep -q '"ok":true' || { echo 'the coach did not answer' >&2; exit 1; }
+          printf '%s' "$answer" | grep -q 'markdown\|steps' || { echo 'the answer had no words' >&2; exit 1; }
+          echo 'the AI core answers through the live coach'
