@@ -115,6 +115,26 @@
     return games[String(hit.game_id || '').trim().toLowerCase()] || null;
   }
 
+  /* Two characters are shorter than the search takes, so the games the hub
+     already holds are matched here, and the card is the game's own record. */
+  function matches(query) {
+    var text = String(query || '').toLowerCase();
+    if (!text) return [];
+    var found = [];
+    Object.keys(games).forEach(function (id) {
+      var game = games[id];
+      var line = [game.name, game.realm, game.genre].filter(Boolean).join(' ').toLowerCase();
+      if (line.indexOf(text) < 0) return;
+      found.push({
+        game_id: id,
+        layer: 'game',
+        title: game.name || id,
+        snippet: [words(game.realm), words(game.genre)].filter(Boolean).join(' \u00b7 ')
+      });
+    });
+    return found;
+  }
+
   function open(hit) {
     var game = gameOf(hit);
     var name = (game && game.name) || hit.title || hit.game_id || '';
@@ -160,31 +180,37 @@
     return item;
   }
 
-  function draw(hits, query) {
+  function draw(hits, locals, query) {
     look();
     root.replaceChildren();
-    if (!hits.length) {
-      root.appendChild(el('p', 'agc-empty', 'No match for "' + query + '".'));
-      return;
-    }
     var groups = {};
     var order = [];
-    hits.forEach(function (hit) {
+
+    function group(hit) {
       var layer = String(hit.layer || '').trim().toLowerCase() || 'more';
       if (!groups[layer]) { groups[layer] = []; order.push(layer); }
       groups[layer].push(hit);
-    });
+    }
+
+    hits.forEach(group);
+    locals.forEach(group);
+
+    if (!order.length) {
+      root.appendChild(el('p', 'agc-empty', 'No match for "' + query + '".'));
+      return;
+    }
+
     order.sort(function (a, b) { return rank(a) - rank(b); });
     order.forEach(function (layer) {
       var meta = sectionOf(layer);
+      var items = groups[layer].slice(0, 12);
       var box = el('section', 'agc-section ' + meta.look);
       var head = el('div', 'agc-section-header');
       head.appendChild(el('h3', 'agc-section-title', meta.title));
-      var count = groups[layer].length;
-      head.appendChild(el('span', 'agc-section-count', count + (count === 1 ? ' item' : ' items')));
+      head.appendChild(el('span', 'agc-section-count', items.length + (items.length === 1 ? ' item' : ' items')));
       box.appendChild(head);
       var track = el('div', 'agc-scroll-track');
-      groups[layer].forEach(function (hit, place) { track.appendChild(card(hit, place)); });
+      items.forEach(function (hit, place) { track.appendChild(card(hit, place)); });
       box.appendChild(track);
       root.appendChild(box);
     });
@@ -201,8 +227,13 @@
       if (mine !== ask) return;
       var body = out[1];
       var hits = (body && body.data && body.data.hits) || [];
-      if (!hits.length) { hide(); return; }
-      draw(hits, query);
+      var locals = matches(query).filter(function (one) {
+        return !hits.some(function (hit) {
+          return String(hit.game_id || '') === one.game_id && String(hit.layer || '') === 'game';
+        });
+      });
+      if (!hits.length && !locals.length) { hide(); return; }
+      draw(hits, locals, query);
       show();
     });
   }
