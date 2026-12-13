@@ -1944,15 +1944,17 @@
   }
 
   // The hub's cards are drawn after the search, so one listener on the page is
-  // what turns a click on any of them into the game's room.
+  // what turns a click on any of them into the game's room. The same list also
+  // holds coaching tips, and a tip is not a game, so it keeps its own click.
   function roomWatch() {
     document.addEventListener('click', function (ev) {
       if (!ev.target || !ev.target.closest) return;
-      var card = ev.target.closest('.game-card');
+      var card = ev.target.closest('.game-card, #cs-suggest button');
       if (!card || card.closest('#ag-room')) return;
-      var title = card.querySelector('.t-title') || card;
-      var name = String(title.textContent || '').trim();
+      var head = card.querySelector('strong') || card.querySelector('.t-title') || card;
+      var name = String(head.textContent || '').trim();
       if (!name) return;
+      if (roomGames.list.length && !roomGames.byName[name.toLowerCase()]) return;
       ev.preventDefault();
       ev.stopPropagation();
       roomLoad();
