@@ -137,18 +137,18 @@ test('the hub page and its scripts carry no Persian and no patched styles', asyn
   assert.doesNotThrow(() => new Function(script), 'the hub script compiles');
   assert.doesNotMatch(script, persian, 'the hub script speaks English only');
   assert.doesNotMatch(script, /cssText/, 'no style is written from the script');
-  assert.match(script, /function renderMenu/, 'the panel draws the menu API');
+  assert.doesNotMatch(script, /renderMenu|id = 'panel'/, 'the panel and its menu API are gone');
 
   const styles = await fsp.readFile(path.join(hub, 'hub.css'), 'utf8');
   assert.doesNotMatch(styles, persian, 'the layout speaks English only');
   assert.doesNotMatch(styles, /!important/, 'no rule is patched over another');
-  assert.match(styles, /\.panel \{/, 'the panel is laid out once');
+  assert.doesNotMatch(styles, /\.panel \{/, 'no rule is left for the panel');
 });
 
 test('two characters start the analysis and its cards under the search', async () => {
   const page = await fsp.readFile(path.join(hub, 'index.html'), 'utf8');
-  assert.match(page, /id="panel"/, 'the Quick Launch panel stays');
-  assert.match(page, /id="searchForm"/, 'and its search field');
+  assert.doesNotMatch(page, /id="panel"/, 'the Quick Launch panel is gone');
+  assert.match(page, /id="searchForm"/, 'the search field stays');
   assert.match(page, /css\/agc\.css/, 'the sheet has its own looks');
   assert.match(page, /js\/agc\.js/, 'and its own script');
 
