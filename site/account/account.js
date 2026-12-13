@@ -176,7 +176,7 @@
       '#ag-panel input:focus{border:0;outline:none;box-shadow:0 0 0 3px ' + C.gold + ',inset 4px 4px 0 #0b1118}',
       '#ag-panel input.bad{box-shadow:0 0 0 3px ' + C.arcade + ',inset 4px 4px 0 #0b1118}',
       '#ag-panel .err{font:700 8px/1.8 ' + PIX + ';letter-spacing:0}',
-      '#ag-panel .err.on{border:3px solid ' + C.black + ';background:' + C.arcadeDark + ';color:' + C.white}',
+      '#ag-panel .err.on{border:3px solid ' + C.black + ';background:' + C.arcadeDark + ';color:' + C.white + '}',
       '#ag-panel .actions{gap:8px;margin:0}',
       '#ag-panel .submit{padding:16px 6px;border:0;background:' + C.arcade + ';color:' + C.white + ';font:700 10px/1.5 ' + PIX + ';letter-spacing:0;text-shadow:2px 2px 0 ' + C.arcadeDark + ';box-shadow:inset 0 4px 0 ' + C.arcadeLight + ',inset 0 -4px 0 ' + C.arcadeDark + ',0 5px 0 ' + C.black + '}',
       '#ag-panel .submit small{font:700 7px/1.9 ' + PIX + ';letter-spacing:0}',
