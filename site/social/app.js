@@ -309,6 +309,10 @@
   function append(message) {
     var list = document.getElementById('messages');
     if (!list) return;
+    // The answer of a post and the room's own broadcast carry the same
+    // message: it is drawn once.
+    var id = String(message.message_id || '').replace(/[^A-Za-z0-9_-]/g, '');
+    if (id && list.querySelector('.msg[data-message="' + id + '"]')) return;
     var holder = list.querySelector('.empty');
     if (holder) holder.remove();
     list.appendChild(messageNode(message));
