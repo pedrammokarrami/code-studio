@@ -253,7 +253,11 @@
     }
 
     function draw() {
-      ctx.clearRect(0, 0, W, H);
+      // The sky is drawn here, so the band keeps it even where the card does not reach.
+      ctx.fillStyle = C.sky;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(0,0,0,.16)';
+      for (var band = 0; band < H; band += 4) ctx.fillRect(0, band, W, 2);
       // hills first, behind the ground
       for (var h = 0; h < hills.length; h += 1) {
         var hill = hills[h];
