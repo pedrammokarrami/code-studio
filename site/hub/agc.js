@@ -17,6 +17,7 @@
   var SOCIAL = '/api/v1/social/rooms';
   var ARENA = '/api/v1/arena/matches';
   var FEED_MS = 60000;
+  var AGAIN_MS = 20000;
 
   // A layer of the answer is a section: the four the user gave, and every other
   // layer of the answer is a guide, so the collection stays those four.
@@ -39,6 +40,8 @@
   var challenges = [];
   var feedAsk = null;
   var feedAt = 0;
+  var opened = '';
+  var refreshTimer = null;
   var timer = null;
   var ask = 0;
 
@@ -92,10 +95,23 @@
 
   function show() {
     look().classList.add('is-open');
+    if (!refreshTimer) refreshTimer = setInterval(refresh, AGAIN_MS);
+  }
+
+  /* While the collection is open its counts are asked for again, so the card
+     says how many are in the lounge now and not how many were a minute ago. */
+  function refresh() {
+    feedAt = 0;
+    if (opened) find(opened);
   }
 
   function hide() {
     ask += 1;
+    opened = '';
+    if (refreshTimer) {
+      clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
     if (sheet) sheet.classList.remove('is-open');
   }
 
@@ -153,6 +169,10 @@
     }
 
     var lounges = rooms.filter(function (room) {
+      // A lounge nobody is in and nothing was said in is noise, unless the
+      // query is its own name: then the player is looking for that lounge.
+      var idle = !number(room.occupants) && !number(room.message_count);
+      if (idle && !about(room.room_name, room.room_id)) return false;
       return related(room.game_id) || about(room.room_name, room.last_message);
     }).sort(function (a, b) {
       return number(b.occupants) - number(a.occupants) || number(b.message_count) - number(a.message_count);
@@ -330,6 +350,7 @@
       var extra = feedHits(query, ids);
       if (!hits.length && !locals.length && !extra.length) { hide(); return; }
       draw(hits, locals, extra, query);
+      opened = query;
       show();
     });
   }
