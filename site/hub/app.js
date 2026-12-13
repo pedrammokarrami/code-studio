@@ -1,8 +1,9 @@
 /*
  * AIGAMERIA — the command hub.
  *
- * The panel holds the menu the API answers, the dock holds the four tabs, and
- * js/agc.js holds everything the search does.
+ * The panel holds the menu the API answers, and the dock holds the four tabs.
+ * Nothing else is drawn: a search suggestion sheet is gone from the hub, so the
+ * search field only keeps its own words.
  */
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -114,6 +115,23 @@ document.addEventListener('click', (event) => {
   if (!event.target.closest('[data-tab="social"]')) return;
   location.href = '/social/';
 });
+
+/* The search field only keeps its own words: Enter must not reload the page and
+   the X only clears the text, because the hub no longer draws a result box. */
+const searchForm = $('#searchForm');
+const searchInput = $('#q');
+const searchClear = $('#clear');
+if (searchForm) {
+  searchForm.addEventListener('submit', (event) => event.preventDefault());
+}
+if (searchInput && searchClear) {
+  searchInput.addEventListener('input', () => { searchClear.hidden = !searchInput.value; });
+  searchClear.addEventListener('click', () => {
+    searchInput.value = '';
+    searchClear.hidden = true;
+    searchInput.focus();
+  });
+}
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => { renderMenu(); countLive(); });
