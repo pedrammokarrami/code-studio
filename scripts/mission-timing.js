@@ -46,16 +46,16 @@ for (let attempt = 0; attempt < 1200; attempt += 1) {
 }
 const elapsedSeconds = (Date.now() - orderAt) / 1000;
 
-const tasks = (mission.order || Object.keys(mission.tasks || {})).map((taskId) => {
-  const task = mission.tasks[taskId];
-  return {
+const tasks = (mission.order || Object.keys(mission.tasks || {}))
+  .map((taskId) => mission.tasks && mission.tasks[taskId])
+  .filter(Boolean)
+  .map((task) => ({
     id: task.id,
     status: task.status,
     attempts: task.attempts,
     tests: task.evidence?.testCounts || null,
     commit: task.evidence?.commit || null,
-  };
-});
+  }));
 const unfinished = tasks.filter((task) => task.status !== 'COMPLETED');
 
 console.log(`[timing] mission ${mission.status} in ${elapsedSeconds.toFixed(1)} s`);
