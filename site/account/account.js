@@ -1822,7 +1822,7 @@
   // ---- The game room: a card in the hub opens the game it is, with all of it. ----
   // The hub draws the cards and leaves them unclickable, so a click on one is
   // caught here and the game's own record opens over the page.
-  var roomSheet = null, roomKeys = null, roomGames = { list: [], byName: {} };
+  var roomSheet = null, roomKeys = null, roomGames = { list: [], byName: {}, byId: {} };
 
   function roomStyle() {
     if (document.getElementById('ag-room-style')) return;
@@ -1855,8 +1855,10 @@
         var list = (body && body.data && body.data.games) || [];
         roomGames.list = list;
         roomGames.byName = {};
+        roomGames.byId = {};
         list.forEach(function (game) {
           roomGames.byName[String(game.name || '').trim().toLowerCase()] = game;
+          roomGames.byId[String(game.game_id || '').trim().toLowerCase()] = game;
         });
       })
       .catch(function () { /* the room opens with the card's own text instead */ });
@@ -1872,14 +1874,15 @@
     document.body.style.overflow = '';
   }
 
-  function roomOpen(name) {
+  function roomOpen(name, gameId) {
     roomStyle();
     roomClose();
     var key = String(name || '').trim().toLowerCase();
-    var game = roomGames.byName[key];
+    var wanted = String(gameId || '').trim().toLowerCase();
+    var game = (wanted && roomGames.byId[wanted]) || roomGames.byName[key];
     if (!game) {
       roomLoad();
-      game = { name: name, game_id: '', realm: '', genre: '', platforms: [], rating_label: '', rating_value: 0, accent_color: '#00f2fe' };
+      game = { name: name, game_id: gameId || '', realm: '', genre: '', platforms: [], rating_label: '', rating_value: 0, accent_color: '#00f2fe' };
     }
     var accent = /^#[0-9a-f]{3,8}$/i.test(String(game.accent_color || '')) ? game.accent_color : '#00f2fe';
     var title = String(game.name || name || 'Game');

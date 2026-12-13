@@ -241,8 +241,11 @@
     if (hit.href) { location.href = hit.href; return; }
     var game = gameOf(hit);
     var name = (game && game.name) || hit.title || hit.game_id || '';
+    // The card's own game is passed on, so the coaching room opens that game and
+    // never another one the hub happens to hold.
+    var id = String((game && game.game_id) || hit.game_id || '');
     if (window.agRoom && typeof window.agRoom.open === 'function') {
-      window.agRoom.open(name);
+      window.agRoom.open(name, id);
       return;
     }
     var input = document.getElementById('q');
