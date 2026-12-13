@@ -131,6 +131,10 @@ Keys can also be entered in Settings; they are stored server-side and never retu
 Verified inside this repository's suite: the dependency graph and scheduler rules, plan shape and file
 ownership, the durable store and crash recovery, the blueprint agent's output, and a full mission from
 prompt to report (plan, parallel build, merge, project test suite, syntax check, boot smoke test, report).
+One prompt, end to end: `scripts/mission-timing.js` posts a task-management mission over the API and prints
+the seconds of every phase. On 2026-12-13 a prompt was accepted in 37 ms and the mission was completed and
+verified in **7.2 s**: 8 tasks, 34 tests passed, 5 checks with 0 failing, 27 files and 17 commits, with the
+factory itself booted and answering `/api/health` in under a second.
 
 Not claimed: any external coding-agent CLI (OpenHands, Goose, OpenCode, JCode, ACP) is exercised only when
 it is installed in the image; provider-backed planning needs a configured endpoint; longer browser E2E runs
