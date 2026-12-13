@@ -139,6 +139,16 @@
     var label = last.querySelector('span') || last;
     if (label.textContent !== 'GAME SUB') label.textContent = 'GAME SUB';
     last.setAttribute('data-renamed', 'game-sub');
+    // The hub's own click does nothing useful there, so the button opens the
+    // game subtitle panel instead, in the capture phase, before the hub's handler.
+    if (!last.getAttribute('data-game-sub')) {
+      last.setAttribute('data-game-sub', '1');
+      last.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openSub();
+      }, true);
+    }
   }
 
   function chip() {
@@ -640,6 +650,196 @@
     document.body.appendChild(sheet);
     var first = sheet.querySelector('input');
     if (first) first.focus();
+  }
+
+  // ---- GAME SUB: the live subtitle panel of the hub's bottom-right button. ----
+  var subSheet = null, subLive = false, subBusy = false;
+  var SUB_LIBRE = ['https://libretranslate.de', 'https://translate.argosopentech.com'];
+  var SUB_LINGVA = ['https://lingva.ml', 'https://lingva.lunar.icu'];
+
+  // The open-source engines are tried first, the free public service last; the
+  // line under the result always says which one answered.
+  function translateLine(text) {
+    var jobs = [];
+    var libre = { q: text, source: 'en', target: 'fa', format: 'text' };
+    SUB_LIBRE.forEach(function (base) {
+      jobs.push(fetch(base + '/translate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(libre) })
+        .then(function (r) { if (!r.ok) throw new Error('status'); return r.json(); })
+        .then(function (j) { if (!j.translatedText) throw new Error('empty'); return { text: j.translatedText, via: 'LibreTranslate · ' + base.replace(/^https?:\/\//, '') }; }));
+    });
+    SUB_LINGVA.forEach(function (base) {
+      jobs.push(fetch(base + '/api/v1/en/fa/' + encodeURIComponent(text))
+        .then(function (r) { if (!r.ok) throw new Error('status'); return r.json(); })
+        .then(function (j) { if (!j.translation) throw new Error('empty'); return { text: j.translation, via: 'Lingva · ' + base.replace(/^https?:\/\//, '') }; }));
+    });
+    jobs.push(fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=en|fa')
+      .then(function (r) { if (!r.ok) throw new Error('status'); return r.json(); })
+      .then(function (j) {
+        var t = j.responseData && j.responseData.translatedText;
+        if (!t) throw new Error('empty');
+        return { text: t, via: 'MyMemory · a free service, not open source' };
+      }));
+    return new Promise(function (resolve, reject) {
+      var failed = 0, done = false;
+      jobs.forEach(function (job) {
+        job.then(function (result) { if (!done) { done = true; resolve(result); } })
+          .catch(function () { failed += 1; if (!done && failed === jobs.length) reject(new Error('none')); });
+      });
+    });
+  }
+
+  function speak(text) {
+    if (!window.speechSynthesis || !text) return false;
+    var voice = null;
+    var voices = window.speechSynthesis.getVoices();
+    for (var i = 0; i < voices.length; i += 1) {
+      if (voices[i].lang && voices[i].lang.toLowerCase().indexOf('fa') === 0) { voice = voices[i]; break; }
+    }
+    if (!voice) return false;
+    var said = new SpeechSynthesisUtterance(text);
+    said.voice = voice;
+    said.lang = voice.lang;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(said);
+    return true;
+  }
+
+  function subStyle() {
+    if (document.getElementById('ag-sub-style')) return;
+    var s = document.createElement('style');
+    s.id = 'ag-sub-style';
+    s.textContent = [
+      '#ag-sub{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 14px;background:rgba(3,10,18,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-family:' + MONO + '}',
+      '#ag-sub .card2{width:100%;max-width:430px;padding:16px;border:3px solid ' + C.yellow + ';border-radius:18px;background:' + C.panel + ';color:' + C.white + ';box-shadow:0 18px 40px rgba(0,0,0,.55)}',
+      '#ag-sub h2{margin:0 0 4px;color:' + C.yellow + ';font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;letter-spacing:.12em;text-transform:uppercase}',
+      '#ag-sub .state{margin:0 0 12px;color:#9fb2cc;font-size:10px;line-height:1.5;letter-spacing:.1em;text-transform:uppercase}',
+      '#ag-sub .state b{color:' + C.yellow + '}',
+      '#ag-sub label{display:block;margin:0 0 6px;color:' + C.yellow + ';font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}',
+      '#ag-sub textarea{display:block;width:100%;box-sizing:border-box;min-height:66px;padding:10px;border:3px solid ' + C.black + ';border-radius:10px;background:' + C.black + ';color:' + C.white + ';font-family:inherit;font-size:13px;line-height:1.5;resize:vertical}',
+      '#ag-sub textarea:focus{outline:none;border-color:' + C.yellow + '}',
+      '#ag-sub .row{display:flex;gap:8px;margin:10px 0 0;flex-wrap:wrap}',
+      '#ag-sub .b{flex:1;min-width:88px;padding:11px 8px;border:3px solid ' + C.black + ';border-radius:10px;background:#1b2438;color:' + C.yellow + ';font-family:inherit;font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}',
+      '#ag-sub .b.go{background:' + C.yellow + ';color:' + C.black}',
+      '#ag-sub .b.live{background:' + C.red + ';color:' + C.white}',
+      '#ag-sub .b[disabled]{opacity:.55;cursor:default}',
+      '#ag-sub .out{min-height:22px;margin:12px 0 0;color:' + C.white + ';font-family:inherit;font-size:15px;line-height:1.9;text-align:right;direction:rtl}',
+      '#ag-sub .via{margin:4px 0 0;color:#9fb2cc;font-size:9px;line-height:1.5;letter-spacing:.06em}',
+      '#ag-sub .note{margin:6px 0 0;color:' + C.red + ';font-size:10px;line-height:1.5;letter-spacing:.06em}',
+      '#ag-sub .close{display:block;width:100%;margin:14px 0 0;padding:10px;border:3px solid ' + C.black + ';border-radius:10px;background:' + C.black + ';color:' + C.white + ';font-family:inherit;font-weight:700;font-size:10px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}',
+      '#ag-subtitle{position:fixed;left:10px;right:10px;bottom:74px;z-index:119;display:none;padding:12px 14px;border:3px solid ' + C.black + ';border-radius:14px;background:rgba(11,11,11,.86);color:' + C.white + ';font-family:' + MONO + ';font-size:16px;line-height:1.8;text-align:center;direction:rtl}',
+      '#ag-subtitle.on{display:block}',
+    ].join('\n').replace(/ inherit(?=[;}])/g, ' ' + MONO);
+    document.head.appendChild(s);
+  }
+
+  function closeSub() {
+    if (subSheet && subSheet.parentElement) subSheet.parentElement.removeChild(subSheet);
+    subSheet = null;
+    if (!subLive) {
+      var line = document.getElementById('ag-subtitle');
+      if (line) line.className = '';
+    }
+  }
+
+  function openSub() {
+    subStyle();
+    closeSub();
+    var sheet2 = el('div');
+    sheet2.id = 'ag-sub';
+    var card2 = el('div', 'card2');
+    card2.appendChild(el('h2', '', 'Game sub'));
+
+    var state = el('p', 'state');
+    state.innerHTML = 'English → Persian · subtitle overlay <b>' + (subLive ? 'live' : 'off') + '</b>';
+    card2.appendChild(state);
+
+    card2.appendChild(el('label', '', 'A game line in English'));
+    var input = el('textarea');
+    input.id = 'ag-sub-in';
+    input.placeholder = 'Reload before the wave hits.';
+    input.rows = 2;
+    card2.appendChild(input);
+
+    var row = el('div', 'row');
+    var run = el('button', 'b go', 'Translate');
+    run.id = 'ag-sub-run';
+    run.type = 'button';
+    var talk = el('button', 'b', 'Speak');
+    talk.type = 'button';
+    var live = el('button', 'b' + (subLive ? ' live' : ''), subLive ? 'Stop live' : 'Start live');
+    live.type = 'button';
+    row.appendChild(run);
+    row.appendChild(talk);
+    row.appendChild(live);
+    card2.appendChild(row);
+
+    var out = el('p', 'out');
+    out.id = 'ag-sub-out';
+    var via = el('p', 'via');
+    var note = el('p', 'note');
+    card2.appendChild(out);
+    card2.appendChild(via);
+    card2.appendChild(note);
+
+    var closeBtn = el('button', 'close', 'Close');
+    closeBtn.type = 'button';
+    closeBtn.onclick = closeSub;
+    card2.appendChild(closeBtn);
+
+    function showLine(text, source) {
+      out.textContent = text || '';
+      via.textContent = source || '';
+      var line = document.getElementById('ag-subtitle');
+      if (!line) {
+        line = el('div');
+        line.id = 'ag-subtitle';
+        document.body.appendChild(line);
+      }
+      line.textContent = text || '';
+      line.className = subLive && text ? 'on' : '';
+    }
+
+    run.onclick = function () {
+      var text = String(input.value || '').trim();
+      if (!text) { note.textContent = 'Type the line the game says first.'; return; }
+      if (subBusy) return;
+      subBusy = true;
+      run.disabled = true;
+      note.textContent = '';
+      via.textContent = 'Translating…';
+      translateLine(text)
+        .then(function (result) { showLine(result.text, result.via); })
+        .catch(function () { note.textContent = 'No translation service answered just now. Try again, or set your own server.'; via.textContent = ''; })
+        .then(function () { subBusy = false; run.disabled = false; });
+    };
+
+    talk.onclick = function () {
+      if (!out.textContent) { note.textContent = 'Translate a line first.'; return; }
+      if (!speak(out.textContent)) note.textContent = 'No Persian voice on this device, so nothing was read.';
+      else note.textContent = '';
+    };
+
+    live.onclick = function () {
+      subLive = !subLive;
+      live.textContent = subLive ? 'Stop live' : 'Start live';
+      live.className = 'b' + (subLive ? ' live' : '');
+      state.innerHTML = 'English → Persian · subtitle overlay <b>' + (subLive ? 'live' : 'off') + '</b>';
+      var line = document.getElementById('ag-subtitle');
+      if (line) {
+        line.textContent = out.textContent || '';
+        line.className = subLive && out.textContent ? 'on' : '';
+      }
+    };
+
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); run.onclick(); }
+    });
+
+    sheet2.appendChild(card2);
+    sheet2.onclick = function (ev) { if (ev.target === sheet2) closeSub(); };
+    document.body.appendChild(sheet2);
+    subSheet = sheet2;
+    input.focus();
   }
 
   function show(err, text) {

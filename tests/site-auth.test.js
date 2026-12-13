@@ -34,6 +34,17 @@ test('the card is the retro login and register screen', async () => {
   assert.match(source, /id = 'ag-score'/);
 });
 
+test('the bottom-right hub button opens the game subtitle panel', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /function renameHubButton/);
+  assert.match(source, /'GAME SUB'/);
+  assert.match(source, /function openSub/);
+  assert.match(source, /id = 'ag-sub'/);
+  assert.match(source, /function translateLine/);
+  assert.match(source, /langpair=en\|fa/);
+  assert.match(source, /id = 'ag-subtitle'/);
+});
+
 test('the background is a playable game with a tiny checked state', async () => {
   const source = await fsp.readFile(file, 'utf8');
   assert.match(source, /id = 'ag-game'/, 'the canvas is created');
