@@ -308,7 +308,9 @@
 
   function append(message) {
     var list = document.getElementById('messages');
-    if (!list) return;
+    if (!list || !message) return;
+    // A frame without a word is not a message: nothing is drawn for it.
+    if (!String(message.content || '').trim()) return;
     // The answer of a post and the room's own broadcast carry the same
     // message: it is drawn once.
     var id = String(message.message_id || '').replace(/[^A-Za-z0-9_-]/g, '');
@@ -345,7 +347,10 @@
         if (data.occupants) hint.textContent = count(data.occupants) + ' in the lounge';
         return;
       }
-      if (data.type === 'message') { append(data); return; }
+      if (data.type === 'message') {
+        append(data.message && typeof data.message === 'object' ? data.message : data);
+        return;
+      }
       if (data.type === 'typing') {
         if (String(data.user_id) === String(state.me.user_id)) return;
         hint.textContent = data.is_typing ? String(data.display_name || '') + ' is typing' : '';
