@@ -75,3 +75,16 @@ test('the hub has one account button and the card is the arcade screen', async (
   assert.match(source, /body\.ag-open>#ag-wrap/, 'the level and the card are the whole page');
   assert.match(source, /RETRO AUTH INC/, 'the footer is the reference one');
 });
+
+test('the level keeps the record in metres, wears the plumber and sounds arcade', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /function play\(/, 'the sounds are built here, not loaded');
+  assert.match(source, /name === 'jump'/, 'the jump has its own sound');
+  assert.match(source, /name === 'coin'/, 'a coin has its two notes');
+  assert.match(source, /name === 'hurt'/, 'the fall has its own sound');
+  assert.doesNotMatch(source, /beep\(/, 'no plain beep is left');
+  assert.match(source, /id = 'ag-record'/, 'the one number at the top is the record');
+  assert.match(source, /aigameria\.record/, 'the record stays on the device');
+  assert.match(source, /function favicon/, "the tab wears the plumber");
+  assert.match(source, /function plumber/, 'the hero is drawn in pixels');
+});

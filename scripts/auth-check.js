@@ -182,6 +182,24 @@ try {
   await page.evaluate(() => window.agGame.release('right'));
   const moved = await page.evaluate(() => window.agGame.read());
   record('game: the hero runs to the right', moved.x > before.x + 40, `x ${before.x} then ${moved.x}`);
+  // The top of the page carries one number only: the player's record, in metres.
+  const recordTop = await page.evaluate(() => {
+    const node = document.getElementById('ag-record');
+    const bar = document.getElementById('ag-hud');
+    return {
+      text: node ? node.textContent : '',
+      items: bar ? bar.children.length : 0,
+      kept: localStorage.getItem('aigameria.record'),
+      icon: document.querySelector('link#ag-icon[rel="icon"]') ? 'plumber' : 'none',
+    };
+  });
+  record(
+    'record: the top shows the player record in metres',
+    /^RECORD \d{3} m$/.test(recordTop.text) && Number(recordTop.kept) > 0,
+    `${recordTop.text}, kept ${recordTop.kept}`,
+  );
+  record('record: that number is the only thing in the top bar', recordTop.items === 1, `${recordTop.items} item(s)`);
+  record('icon: the tab wears the plumber', recordTop.icon === 'plumber', recordTop.icon);
   await page.evaluate(() => window.agGame.press('jump'));
   await page.waitForTimeout(150);
   const aired = await page.evaluate(() => window.agGame.read());

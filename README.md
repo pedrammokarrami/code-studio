@@ -76,16 +76,20 @@ The Code Studio blueprint, with the status of every requirement, is in
 - The hub's sign in and register are the arcade screen in `site/account/account.js`, after the reference the
   user sent: one account button only, the hub's own avatar at the top right (the card binds it instead of drawing
   a second control over it), and the whole screen a playable `World 1-1` level under a CRT layer of scan lines
-  and vignette, with the HUD (`♪ SFX`, `AI RUN`, `WORLD 1-1`, `DIST`), the pixel `PRESS START 2P` type, the
+  and vignette, with one number at the top, the player's own record in metres (`RECORD 012 m`, kept on the
+  device under `aigameria.record` and raised as the hero gets further), the pixel `PRESS START 2P` type, the
   yellow `PLAYER AUTHENTICATION` title, the `COINS` and `SCORE` line, the `LOGIN` and `REGISTER` tabs with the
   star, a brick panel with `PLAYER NAME`, `EMAIL`, `PASSWORD`, the red `START GAME (LOGIN)` (or `CREATE PLAYER`)
   button and the pulsing yellow `?` help, `OR`, `CONTINUE WITH GOOGLE`, `CONTINUE AS GUEST`, and the
   `PRESS START TO CONNECT` / `© 1985-2026 RETRO AUTH INC.` footer, on the same
   `POST /api/v1/users/register-or-session`, `GET /api/v1/users/session?token=`, `aigameria.token` in
   localStorage and guest lock on social and arena.
-  The level is the page behind the card: a white pixel hero on orange brick ground with green hills, green
-  pipes, coins to collect and gaps to fall into, moved by the arrow keys, a tap on the background, or the three
-  buttons (`◀`, `▶`, `JUMP ▲`), with coins, score, distance and lives in the HUD.
+  The level is the page behind the card: the plumber, drawn as fourteen by sixteen pixels (red cap and shirt,
+  blue overalls, boots) and built into the same pixels for the tab's icon, on orange brick ground with green
+  hills, green pipes, coins to collect and gaps to fall into, moved by the arrow keys, a tap on the background,
+  or the three buttons (`◀`, `▶`, `JUMP ▲`), with coins, score, lives and the record in the HUD.
+  The sounds are the arcade ones, made from square waves here and never loaded as files: a rise for the jump,
+  the two notes of a coin, a fall when the hero dies, the four notes of a one-up, and the start jingle.
   `scripts/auth-check.js` plays it in Chromium (it runs right and jumps) and CI runs it.
   `T-site-auth` fetches that file from this repository's own branch, keeps a copy of the old one in
   `/root/code-studio-backups`, checks the served script (it must carry the game) and points the hub at

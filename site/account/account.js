@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var K = 'aigameria.token', U = 'aigameria.user', API = '/api/v1/users/';
-  var token = '', user = null, sheet = null, mode = 'in';
+  var token = '', user = null, sheet = null, mode = 'in', opened = false;
   var C = {
     sky: '#5c94fc', skyDark: '#2f6fb8', yellow: '#ffd400', yellowDark: '#b8860b',
     black: '#0b0b0b', white: '#f7f7f7', orange: '#e2570e', red: '#d21f1f',
@@ -10,9 +10,9 @@
     panel: '#101a30', panelLine: '#1d2a45', steel: '#c9ced8',
     gold: '#fbd000', goldDark: '#b8860b', brick: '#203040', night: '#16222f',
     arcade: '#e52521', arcadeDark: '#8f0d0a', arcadeLight: '#ff7b78', coin: '#e45c10',
-    dim: '#8d96a3',
+    dim: '#8d96a3', skin: '#ffb27a', shoe: '#6b3a12', overalls: '#2b4bd0',
   };
-  var sfx = true;
+  var RECORD_KEY = 'aigameria.record';
   var MONO = 'ui-monospace,"Courier New",monospace';
 
   function load() {
@@ -39,22 +39,135 @@
   function signedIn() { return !!(user && user.username); }
   function pad(n, size) { var s = String(n); while (s.length < size) s = '0' + s; return s; }
 
-  function beep(freq, length) {
-    if (!sfx) return;
+  // The record is the furthest the player has ever got in the level, in metres,
+  // and it stays on the device so the next visit starts from it.
+  function best() {
+    try { return Math.max(0, Math.round(Number(localStorage.getItem(RECORD_KEY) || 0) || 0)); } catch (e) { return 0; }
+  }
+
+  function keep(metres) {
+    try { localStorage.setItem(RECORD_KEY, String(metres)); } catch (e) { /* a browser with storage off still plays */ }
+  }
+
+  // ---- The plumber: sixteen rows of fourteen pixels, the hero of the level. ----
+  // r cap and shirt, s skin, b hair and boots, l overalls, k eyes. The same grid
+  // is drawn in the game and built into the icon the tab wears.
+  var PLUMBER = [
+    '....rrrrrr....',
+    '...rrrrrrrr...',
+    '...bbbsskk....',
+    '..bsbsssskk...',
+    '..bsbbsssssk..',
+    '..bbsssssss...',
+    '....ssssss....',
+    '...rrrrrrr....',
+    '..rrlrrrrlr...',
+    '.rrrllrrllrr..',
+    '.ssrllllllrss.',
+    '.ss.llllll.ss',
+    '....llllll....',
+    '....ll..ll....',
+    '...bbb..bbb...',
+    '..bbbb..bbbb..',
+  ];
+
+  function tint(ch) {
+    if (ch === 'r') return C.arcade;
+    if (ch === 's') return C.skin;
+    if (ch === 'b') return C.shoe;
+    if (ch === 'l') return C.overalls;
+    return C.black;
+  }
+
+  function plumber(paint, x, y, w, h) {
+    var cols = PLUMBER[0].length;
+    var px = w / cols, py = h / PLUMBER.length;
+    for (var row = 0; row < PLUMBER.length; row += 1) {
+      var line = PLUMBER[row];
+      for (var col = 0; col < cols; col += 1) {
+        var ch = line.charAt(col);
+        if (ch === '.') continue;
+        paint.fillStyle = tint(ch);
+        paint.fillRect(Math.round(x + col * px), Math.round(y + row * py), Math.ceil(px), Math.ceil(py));
+      }
+    }
+  }
+
+  // The tab wears the same plumber: an icon made of the same pixels.
+  function favicon() {
+    if (document.getElementById('ag-icon')) return;
+    var rects = '';
+    for (var row = 0; row < PLUMBER.length; row += 1) {
+      for (var col = 0; col < PLUMBER[row].length; col += 1) {
+        var ch = PLUMBER[row].charAt(col);
+        if (ch === '.') continue;
+        rects += '<rect x="' + col + '" y="' + row + '" width="1" height="1" fill="' + tint(ch) + '"/>';
+      }
+    }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 16" shape-rendering="crispEdges">' +
+      '<rect width="14" height="16" fill="' + C.sky + '"/>' + rects + '</svg>';
+    var link = document.createElement('link');
+    link.id = 'ag-icon';
+    link.rel = 'icon';
+    link.type = 'image/svg+xml';
+    link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+    document.head.appendChild(link);
+  }
+
+  // ---- The sounds: the arcade ones, built from square waves. ----
+  // The jump rises, the coin is two notes, the fall goes down: the same sounds a
+  // player expects from the level, made here instead of loaded from a file.
+  var sound = null;
+
+  function note(freq, start, length, end, level) {
+    if (!sound) return;
+    var t0 = sound.currentTime + start;
+    var osc = sound.createOscillator();
+    var gain = sound.createGain();
+    var amp = level || 0.14;
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (end) osc.frequency.linearRampToValueAtTime(end, t0 + length);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(amp, t0 + 0.01);
+    gain.gain.setValueAtTime(amp, t0 + Math.max(0.01, length - 0.04));
+    gain.gain.linearRampToValueAtTime(0.0001, t0 + length);
+    osc.connect(gain);
+    gain.connect(sound.destination);
+    osc.start(t0);
+    osc.stop(t0 + length + 0.02);
+  }
+
+  function play(name) {
     try {
       var Audio = window.AudioContext || window.webkitAudioContext;
       if (!Audio) return;
-      var ctx = window.__agAudio || (window.__agAudio = new Audio());
-      if (ctx.state === 'suspended') ctx.resume();
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.06, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + length);
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.start(); osc.stop(ctx.currentTime + length);
-    } catch (e) { /* a browser that blocks audio still plays the game */ }
+      if (!sound) sound = new Audio();
+      if (sound.state === 'suspended') sound.resume();
+    } catch (e) { return; }
+    if (name === 'jump') {
+      note(320, 0, 0.18, 720);
+    } else if (name === 'coin') {
+      note(988, 0, 0.07);
+      note(1319, 0.07, 0.32);
+    } else if (name === 'hurt') {
+      note(660, 0, 0.09);
+      note(554, 0.10, 0.09);
+      note(440, 0.20, 0.12);
+      note(330, 0.33, 0.42, 150);
+    } else if (name === 'oneup') {
+      note(659, 0, 0.09);
+      note(784, 0.10, 0.09);
+      note(1047, 0.20, 0.09);
+      note(1319, 0.30, 0.22);
+    } else if (name === 'start') {
+      note(659, 0, 0.11);
+      note(659, 0.13, 0.11);
+      note(659, 0.26, 0.11);
+      note(523, 0.39, 0.11);
+      note(659, 0.52, 0.11);
+      note(784, 0.65, 0.34);
+    }
   }
 
   function css() {
@@ -70,8 +183,7 @@
       '#ag-wrap::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.3) 100%)}',
       '#ag-hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font:700 10px/1 ui-monospace,"Courier New",monospace;letter-spacing:.1em;color:' + C.yellow + '}',
       '#ag-hud>div{display:flex;gap:6px}',
-      '#ag-hud b,#ag-sfx{border:2px solid ' + C.black + ';background:' + C.black + ';color:' + C.yellow + ';padding:7px 7px;font:700 10px/1 inherit;letter-spacing:.08em;box-shadow:0 3px 0 rgba(0,0,0,.45)}',
-      '#ag-sfx{cursor:pointer}',
+      '#ag-hud b,#ag-record{border:2px solid ' + C.black + ';background:' + C.black + ';color:' + C.yellow + ';padding:7px 7px;font:700 10px/1 inherit;letter-spacing:.08em;box-shadow:0 3px 0 rgba(0,0,0,.45)}',
       '#ag-card{width:100%;max-width:430px;margin:0 auto;text-align:center}',
       '#ag-card .title{margin:0;color:' + C.yellow + ';font:700 21px/1.25 inherit;letter-spacing:.1em;text-transform:uppercase;text-shadow:3px 3px 0 ' + C.black + ';word-break:break-word}',
       '#ag-card .status{display:flex;justify-content:center;align-items:center;gap:12px;margin:8px 0 12px;color:' + C.yellow + ';font:700 11px/1 inherit;letter-spacing:.1em;text-shadow:2px 2px 0 ' + C.black + '}',
@@ -157,8 +269,8 @@
       '#ag-scene{inset:0;height:auto}',
       // The card's own footer carries the arcade lines, so the band's pill is gone.
       '#ag-scene .hint,#ag-scene .foot{display:none}',
-      '#ag-hud{font:700 8px/1.4 ' + PIX + ';letter-spacing:0;text-shadow:2px 2px 0 ' + C.black + '}',
-      '#ag-hud b,#ag-sfx{border:3px solid ' + C.black + ';background:rgba(0,0,0,.8);color:' + C.gold + ';padding:8px 7px;font:700 8px/1 ' + PIX + ';letter-spacing:0;box-shadow:0 3px 0 ' + C.black + '}',
+      '#ag-hud{top:12px;left:0;right:0;justify-content:center;font:700 8px/1.4 ' + PIX + ';letter-spacing:0}',
+      '#ag-hud b,#ag-record{border:3px solid ' + C.black + ';background:rgba(0,0,0,.78);color:' + C.gold + ';padding:10px 14px;font:700 10px/1 ' + PIX + ';letter-spacing:0;box-shadow:0 4px 0 ' + C.black + ';text-shadow:2px 2px 0 ' + C.black + '}',
       '#ag-card{max-width:420px}',
       '#ag-card .title{color:' + C.gold + ';font:700 13px/1.6 ' + PIX + ';letter-spacing:0;text-shadow:-3px 0 ' + C.black + ',0 -3px ' + C.black + ',3px 0 ' + C.black + ',0 3px ' + C.black + ',4px 4px 0 #b81d13,0 0 16px rgba(0,0,0,.65)}',
       '#ag-card .status{justify-content:space-between;margin:8px 2px 12px;color:' + C.gold + ';font:700 8px/1 ' + PIX + ';letter-spacing:0;text-shadow:2px 2px 0 ' + C.black + '}',
@@ -311,6 +423,7 @@
     var coins = [], pipes = [], hills = [];
     var hero = { x: 150, y: 0, vy: 0, w: 28, h: 32, face: 1, walk: 0 };
     var camera = 0, score = 0, coinCount = 0, lives = 3;
+    var recordMetres = best();
     var keys = { left: false, right: false };
     var jumpPressed = false, onGround = true, hurtFor = 0, last = 0, loop = null;
 
@@ -345,14 +458,22 @@
 
     function read() {
       var pct = Math.min(100, Math.round((hero.x / (width - W)) * 100));
-      return { x: Math.round(hero.x), y: Math.round(hero.y), coins: coinCount, score: score, lives: lives, dist: pct };
+      // The hero starts fifteen metres in, so the first step is metre zero.
+      var metres = Math.max(0, Math.round(hero.x / 10) - 15);
+      return { x: Math.round(hero.x), y: Math.round(hero.y), coins: coinCount, score: score, lives: lives, metres: metres, dist: pct };
     }
 
     function update() {
-      var dist = document.getElementById('ag-dist');
+      var record = document.getElementById('ag-record');
       var foot = document.getElementById('ag-level');
       var state = read();
-      if (dist) dist.textContent = 'DIST ' + state.dist + '%';
+      // The one number on the page is the player's record, in metres, and it is
+      // kept as soon as the hero gets further than ever before.
+      if (state.metres > recordMetres) {
+        recordMetres = state.metres;
+        keep(recordMetres);
+      }
+      if (record) record.textContent = 'RECORD ' + pad(recordMetres, 3) + ' m';
       if (foot) foot.textContent = 'LEVEL 1 · LIVES ×' + lives + ' · COINS ×' + pad(coinCount, 2);
       var coinsEl = document.getElementById('ag-coins');
       var scoreEl = document.getElementById('ag-score');
@@ -367,7 +488,7 @@
       hero.vy = 0;
       hurtFor = 0.9;
       if (lives < 1) { lives = 3; coinCount = 0; score = 0; hero.x = 150; }
-      beep(140, 0.18);
+      play('hurt');
     }
 
     function step(dt) {
@@ -392,7 +513,7 @@
       if (jumpPressed && onGround) {
         hero.vy = -540;
         onGround = false;
-        beep(660, 0.09);
+        play('jump');
       }
       jumpPressed = false;
       if (hero.y > H + 120) hurt();
@@ -404,7 +525,7 @@
           coin.taken = true;
           coinCount += 1;
           score += 100;
-          beep(980, 0.08);
+          play('coin');
         }
       }
       camera = Math.max(0, Math.min(width - W, hero.x - W * 0.6));
@@ -476,21 +597,9 @@
         ctx.fillStyle = C.sky;
         ctx.fillRect(Math.round(gap[0] - camera), groundY - 3, gap[1] - gap[0], H - groundY + 3);
       }
-      // the hero
+      // the hero: the plumber, drawn in pixels
       if (!(hurtFor > 0 && Math.floor(hurtFor * 12) % 2 === 0)) {
-        var x = Math.round(hero.x - camera);
-        var y = Math.round(hero.y);
-        ctx.fillStyle = C.black;
-        ctx.fillRect(x - 2, y - 2, hero.w + 4, hero.h + 4);
-        ctx.fillStyle = C.white;
-        ctx.fillRect(x, y, hero.w, hero.h);
-        ctx.fillStyle = C.red;
-        ctx.fillRect(x, y, hero.w, 6);
-        ctx.fillStyle = C.black;
-        ctx.fillRect(x + (hero.face > 0 ? 14 : 5), y + 9, 4, 4);
-        var stride = Math.floor(hero.walk) % 2 === 0 ? 0 : 4;
-        ctx.fillRect(x + 3, y + hero.h - 5, 7, 3 + stride);
-        ctx.fillRect(x + hero.w - 10, y + hero.h - 5, 7, 7 - stride);
+        plumber(ctx, Math.round(hero.x - camera), Math.round(hero.y), hero.w, hero.h);
       }
       ctx.fillStyle = 'rgba(0,0,0,.25)';
       ctx.fillRect(0, H - 3, W, 2);
@@ -579,26 +688,13 @@
     stopGame();
   }
 
+  // The one number on the page is the player's own record, and it is in metres.
   function hud(container) {
     var bar = el('div');
     bar.id = 'ag-hud';
-    var left = el('div');
-    var audio = el('button', '', '♪ SFX:ON');
-    audio.id = 'ag-sfx';
-    audio.type = 'button';
-    audio.onclick = function () {
-      sfx = !sfx;
-      audio.textContent = sfx ? '♪ SFX:ON' : '♪ SFX:OFF';
-    };
-    left.appendChild(audio);
-    left.appendChild(el('b', '', 'AI RUN'));
-    left.appendChild(el('b', '', 'WORLD 1-1'));
-    var right = el('div');
-    var dist = el('b', '', 'DIST 0%');
-    dist.id = 'ag-dist';
-    right.appendChild(dist);
-    bar.appendChild(left);
-    bar.appendChild(right);
+    var record = el('b', '', 'RECORD ' + pad(best(), 3) + ' m');
+    record.id = 'ag-record';
+    bar.appendChild(record);
     container.appendChild(bar);
   }
 
@@ -628,6 +724,8 @@
     var crt = el('div');
     crt.id = 'ag-crt';
     document.body.appendChild(crt);
+    // The level's own start jingle, once, the first time the card is opened.
+    if (!opened) { opened = true; play('start'); }
     sheet = el('div');
     sheet.id = 'ag-wrap';
     hud(sheet);
@@ -1237,6 +1335,7 @@
   function start() {
     css();
     load();
+    favicon();
     document.addEventListener('click', gate, true);
     document.addEventListener('click', profileClick, true);
     chip();
