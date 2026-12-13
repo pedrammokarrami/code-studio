@@ -54,7 +54,7 @@
       '#ag-card{position:relative;width:100%;max-width:430px;text-align:center;animation:ag-in .18s steps(3) both}',
       '@keyframes ag-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
       '#ag-card .brand{display:inline-block;margin:0 0 18px;padding:6px 10px;border:3px solid ' + C.black + ';background:' + C.black + ';color:' + C.yellow + ';text-decoration:none;font:700 16px/1 inherit;letter-spacing:.22em;text-transform:uppercase;text-shadow:2px 2px 0 ' + C.blueDark + '}',
-      '#ag-card .label{display:block;margin:0 0 10px;color:' + C.yellow + ';font:700 18px/1.2 inherit;letter-spacing:.16em;text-transform:uppercase;text-shadow:3px 3px 0 ' + C.black + ',6px 6px 0 rgba(0,0,0,.35);word-break:break-word}',
+      '#ag-card .label{display:block;margin:0 0 12px;color:' + C.yellow + ';font:700 18px/1.2 inherit;letter-spacing:.16em;text-transform:uppercase;text-shadow:2px 2px 0 ' + C.black + ';word-break:break-word}',
       // The panel: black frame, yellow body, orange pillars, black screen for the form.
       '#ag-panel{margin:0 auto;border:4px solid ' + C.black + ';background:' + C.yellow + ';box-shadow:0 10px 0 rgba(0,0,0,.35)}',
       '#ag-panel .bar{height:16px;background:' + C.black + '}',
