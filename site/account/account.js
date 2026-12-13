@@ -1818,8 +1818,8 @@
     var s = document.createElement('style');
     s.id = 'ag-room-style';
     s.textContent = [
-      '#ag-room{position:fixed;inset:0;z-index:130;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(4,7,14,.66);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}',
-      '#ag-room .roomsheet{position:relative;display:flex;max-height:88vh;width:100%;flex-direction:column;overflow:hidden;border-radius:26px 26px 0 0;border:1px solid rgba(255,255,255,.14);border-bottom:0;background:linear-gradient(170deg,rgba(18,26,44,.96) 0%,rgba(9,13,24,.98) 100%);color:#f4f7ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 -18px 60px rgba(0,0,0,.6);animation:agRise .22s ease-out}',
+      '#ag-room{position:fixed;inset:0;z-index:130;display:flex;align-items:stretch;justify-content:center;padding:0;background:rgba(4,7,14,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}',
+      '#ag-room .roomsheet{position:relative;display:flex;height:100%;width:100%;flex-direction:column;overflow:hidden;border:0;background:linear-gradient(170deg,rgba(18,26,44,.96) 0%,rgba(9,13,24,.98) 100%);color:#f4f7ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;animation:agRise .22s ease-out}',
       '@keyframes agRise{from{transform:translateY(18px);opacity:.4}to{transform:translateY(0);opacity:1}}',
       '@media (prefers-reduced-motion:reduce){#ag-room .roomsheet{animation:none}}',
       '#ag-room .roombar{height:5px;flex:none;background:var(--accent,#00f2fe)}',
@@ -1828,24 +1828,8 @@
       '#ag-room .roomid{margin:4px 0 0;font:600 11px/1.4 ui-monospace,SFMono-Regular,monospace;color:#7d8aa4;letter-spacing:.06em;text-transform:uppercase}',
       '#ag-room .roomclose{margin-left:auto;flex:none;height:38px;width:38px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#dbe4f4;font:700 16px/1 system-ui,sans-serif;cursor:pointer}',
       '#ag-room .roomclose:hover{background:rgba(255,255,255,.12)}',
-      '#ag-room .roombody{overflow:auto;padding:0 18px 18px;-webkit-overflow-scrolling:touch}',
-      '#ag-room .roomrating{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04)}',
-      '#ag-room .roomrating .label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8f9cb4}',
-      '#ag-room .roomrating .value{margin-left:auto;font-size:22px;font-weight:800;color:var(--accent,#00f2fe)}',
-      '#ag-room .roomrating .scale{margin-left:6px;font-size:12px;color:#6f7c94}',
-      '#ag-room .roomsteps{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:10px}',
-      '#ag-room .roomsteps i{height:6px;border-radius:3px;background:rgba(255,255,255,.1)}',
-      '#ag-room .roomsteps i.on{background:var(--accent,#00f2fe)}',
-      '#ag-room .roomgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}',
-      '#ag-room .roomcell{padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}',
-      '#ag-room .roomcell .label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8f9cb4}',
-      '#ag-room .roomcell .value{margin-top:6px;font-size:16px;font-weight:700;color:#f4f7ff}',
-      '#ag-room .roomchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}',
-      '#ag-room .roomchip{padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font-size:12px;font-weight:600;color:#dbe4f4}',
-      '#ag-room .roomnote{margin:14px 0 0;font-size:12px;line-height:1.5;color:#7d8aa4}',
-      '#ag-room .roomfoot{display:flex;gap:10px;padding:12px 18px calc(16px + env(safe-area-inset-bottom))}',
-      '#ag-room .roomdone{flex:1;min-height:48px;border:0;border-radius:14px;background:var(--accent,#00f2fe);color:#05101c;font:800 15px/1 system-ui,sans-serif;cursor:pointer}',
-      '@media (min-width:720px){#ag-room{align-items:center;padding:24px}#ag-room .roomsheet{max-width:560px;max-height:82vh;border-radius:26px;border-bottom:1px solid rgba(255,255,255,.14);box-shadow:0 24px 70px rgba(0,0,0,.65)}#ag-room .roomgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}',
+      '#ag-room .roomframe{display:block;flex:1;min-height:0;width:100%;border:0;background:#04070b}',
+      '@media (min-width:720px){#ag-room{padding:18px}#ag-room .roomsheet{border-radius:20px;border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 70px rgba(0,0,0,.65)}}',
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -1887,18 +1871,19 @@
       game = { name: name, game_id: '', realm: '', genre: '', platforms: [], rating_label: '', rating_value: 0, accent_color: '#00f2fe' };
     }
     var accent = /^#[0-9a-f]{3,8}$/i.test(String(game.accent_color || '')) ? game.accent_color : '#00f2fe';
+    var title = String(game.name || name || 'Game');
     var sheet2 = el('div');
     sheet2.id = 'ag-room';
     sheet2.setAttribute('role', 'dialog');
     sheet2.setAttribute('aria-modal', 'true');
-    sheet2.setAttribute('aria-label', String(game.name || name) + ' room');
+    sheet2.setAttribute('aria-label', title + ' room');
     sheet2.style.setProperty('--accent', accent);
     var panel = el('div', 'roomsheet');
     panel.appendChild(el('div', 'roombar'));
 
     var head = el('div', 'roomhead');
     var titles = el('div');
-    titles.appendChild(el('h2', 'roomtitle', String(game.name || name || 'Game')));
+    titles.appendChild(el('h2', 'roomtitle', title));
     if (game.game_id) titles.appendChild(el('p', 'roomid', String(game.game_id)));
     head.appendChild(titles);
     var closeBtn = el('button', 'roomclose', '\u2715');
@@ -1908,47 +1893,16 @@
     head.appendChild(closeBtn);
     panel.appendChild(head);
 
-    var body = el('div', 'roombody');
-
-    var rating = el('div', 'roomrating');
-    rating.appendChild(el('span', 'label', String(game.rating_label || 'Rating')));
-    rating.appendChild(el('span', 'value', String(game.rating_value != null ? game.rating_value : '-')));
-    rating.appendChild(el('span', 'scale', '/ 10'));
-    body.appendChild(rating);
-    var steps = el('div', 'roomsteps');
-    for (var step = 1; step <= 10; step += 1) {
-      var mark = el('i', step <= Number(game.rating_value || 0) ? 'on' : '');
-      steps.appendChild(mark);
-    }
-    body.appendChild(steps);
-
-    var grid = el('div', 'roomgrid');
-    function cell(label, value, chips) {
-      var box = el('div', 'roomcell');
-      box.appendChild(el('span', 'label', label));
-      if (chips) {
-        var row = el('div', 'roomchips');
-        chips.forEach(function (text) { row.appendChild(el('span', 'roomchip', text)); });
-        box.appendChild(row);
-      } else {
-        box.appendChild(el('div', 'value', value));
-      }
-      return box;
-    }
-    grid.appendChild(cell('Genre', String(game.genre || '-').replace(/_/g, ' ')));
-    grid.appendChild(cell('Realm', String(game.realm || '-')));
-    var platforms = (game.platforms || []).map(function (one) { return String(one).toUpperCase(); });
-    grid.appendChild(cell('Platforms', platforms.join(' '), platforms.length ? platforms : ['-']));
-    body.appendChild(grid);
-
-    panel.appendChild(body);
-
-    var foot = el('div', 'roomfoot');
-    var done = el('button', 'roomdone', 'Done');
-    done.type = 'button';
-    done.onclick = roomClose;
-    foot.appendChild(done);
-    panel.appendChild(foot);
+    // The game is shown in the coaching room the room repository builds: the
+    // room is one whole application of its own, so it is loaded here as it is
+    // and keeps every panel, station and style it has.
+    var frame = el('iframe', 'roomframe');
+    frame.setAttribute('title', title + ' coaching room');
+    frame.setAttribute('allow', 'autoplay; fullscreen; microphone; camera; clipboard-write; xr-spatial-tracking');
+    frame.src = '/coach/?game=' + encodeURIComponent(String(game.game_id || '')) +
+      '&name=' + encodeURIComponent(title) +
+      '&accent=' + encodeURIComponent(accent);
+    panel.appendChild(frame);
 
     sheet2.appendChild(panel);
     sheet2.onclick = function (ev) { if (ev.target === sheet2) roomClose(); };

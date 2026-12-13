@@ -107,14 +107,14 @@ test('the signed-in page is the crash profile shell of its repository', async ()
   assert.doesNotMatch(source, /cp-mobile-tabs|cp-nav/, 'the top tab bar is gone');
 });
 
-test('a game card in the hub opens the game room with all of it', async () => {
+test('a game card in the hub opens the game in the coaching room', async () => {
   const source = await fsp.readFile(file, 'utf8');
   assert.match(source, /function roomOpen/);
   assert.match(source, /id = 'ag-room'/, 'the room is a sheet over the page');
   assert.match(source, /closest\('\.game-card, #cs-suggest button'\)/, "the hub's own cards are the door");
   assert.match(source, /api\/v1\/games/, 'the record comes from the games list');
-  assert.match(source, /rating_value/, 'the rating is shown');
-  assert.match(source, /platforms/, 'the platforms are shown');
+  assert.match(source, /el\('iframe', 'roomframe'\)/, 'the game is the coaching room itself');
+  assert.match(source, /'\/coach\/\?game='/, 'it opens the room app with the game');
   assert.match(source, /Escape/, 'Escape closes the room');
 });
 
