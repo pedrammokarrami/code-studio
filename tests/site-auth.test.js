@@ -137,7 +137,7 @@ test('the hub page and its scripts carry no Persian and no patched styles', asyn
   assert.doesNotThrow(() => new Function(script), 'the hub script compiles');
   assert.doesNotMatch(script, persian, 'the hub script speaks English only');
   assert.doesNotMatch(script, /cssText/, 'no style is written from the script');
-  assert.doesNotMatch(script, /renderMenu|panelBody/, 'no panel asks the API for a menu');
+  assert.match(script, /function renderMenu/, 'the panel draws the menu API');
 
   const styles = await fsp.readFile(path.join(hub, 'hub.css'), 'utf8');
   assert.doesNotMatch(styles, persian, 'the layout speaks English only');
@@ -145,16 +145,18 @@ test('the hub page and its scripts carry no Persian and no patched styles', asyn
   assert.match(styles, /\.panel \{/, 'the panel is laid out once');
 });
 
-test('the hub stands on its header, its four tabs and nothing over them', async () => {
+test('the hub search opens one game room and draws no box', async () => {
   const page = await fsp.readFile(path.join(hub, 'index.html'), 'utf8');
   assert.doesNotMatch(page, /agc/, 'the page loads no collection of its own');
-  assert.doesNotMatch(page, /id="panel"|id="searchForm"/, 'no panel and no search stand over the dock');
+  assert.match(page, /id="panel"/, 'the Quick Launch panel stays');
+  assert.match(page, /id="searchForm"/, 'and its search field');
 
   const source = await fsp.readFile(path.join(hub, 'app.js'), 'utf8');
   assert.doesNotThrow(() => new Function(source), 'the hub script compiles');
   assert.doesNotMatch(source, persian, 'the hub script speaks English only');
-  assert.doesNotMatch(source, /api\/v1\/menu/, 'nothing is fetched for a panel');
-  assert.match(source, /\[data-tab="coach"\]/, 'the COACH tab opens its app');
+  assert.match(source, /function openGame/, 'the search opens a game, never a box');
+  assert.match(source, /api\/v1\/games/, 'it asks the game list');
+  assert.match(source, /'\/coach\/\?game='/, 'and that game room is where it goes');
 
   for (const gone of ['agc.js', 'agc.css']) {
     await assert.rejects(

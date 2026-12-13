@@ -22,12 +22,31 @@
 <header class="hdr">
   <a class="brand" href="./" aria-label="AIGAMERIA home"><span class="wordmark">AIGAMERIA</span></a>
 
+  <div class="search-wrap">
+    <form class="search glass" role="search" id="searchForm" autocomplete="off">
+      <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="q" type="search" name="q" aria-label="Search games" enterkeyhint="search" autocapitalize="off" spellcheck="false">
+      <button class="clear" type="button" id="clear" aria-label="Clear search" hidden><svg class="ic ic--sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </form>
+  </div>
+
   <button class="avatar" type="button" aria-label="Your profile"><span class="av-face">?</span><span class="status" aria-hidden="true"></span></button>
 
   <div class="env-tag glass glass--thin" id="envTag" hidden><i></i><span id="envName"></span></div>
 </header>
 
 <main class="dock">
+  <section class="panel glass glass--thick" id="panel" aria-live="polite" aria-labelledby="panelTitle">
+    <div class="panel-head">
+      <div class="ph-text">
+        <h2 id="panelTitle" class="t-title">AIGAMERIA</h2>
+        <p id="panelNote" class="t-small"></p>
+      </div>
+      <button class="fold btn btn--icon btn--sm" id="fold" type="button" aria-expanded="true" aria-controls="panelBody" aria-label="Collapse panel"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </section>
+
   <nav class="nav" aria-label="Hub sections">
     <button class="node glass" data-tab="social" type="button"><svg class="ic" aria-hidden="true"><use href="#i-social"/></svg><span class="t-node">Social</span></button>
     <button class="node glass" data-tab="coach" type="button"><svg class="ic" aria-hidden="true"><use href="#i-coach"/></svg><span class="t-node">Coach</span></button>
