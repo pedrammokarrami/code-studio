@@ -38,7 +38,14 @@ jobs:
 
       - name: Install the ssh client
         run: |
-          sudo apt-get update -qq
+          # sshpass is already in the runner image most days; a mirror that
+          # answers 403 must not fail the deploy on its own.
+          if command -v sshpass >/dev/null; then
+            echo 'sshpass is already installed'
+            exit 0
+          fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
           sudo apt-get install -y -qq sshpass
 
       - name: Keep the hub that is there now
