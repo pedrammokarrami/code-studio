@@ -139,6 +139,10 @@
     var label = last.querySelector('span') || last;
     if (label.textContent !== 'GAME SUB') label.textContent = 'GAME SUB';
     last.setAttribute('data-renamed', 'game-sub');
+    // The hub's own bar truncates the longer name, so the label is tightened.
+    last.style.letterSpacing = '0';
+    last.style.fontSize = '0.82em';
+    last.style.whiteSpace = 'nowrap';
     // Game sub is open to everyone, so the guest lock never marks it.
     if (last.hasAttribute('data-locked')) last.removeAttribute('data-locked');
     // The hub's own click does nothing useful there, so the button opens the
