@@ -10,6 +10,7 @@
     panel: '#101a30', panelLine: '#1d2a45', steel: '#c9ced8',
   };
   var sfx = true;
+  var MONO = 'ui-monospace,"Courier New",monospace';
 
   function load() {
     try {
@@ -111,7 +112,9 @@
       '#ag-left:active,#ag-right:active,#ag-jump:active{transform:translateY(3px);box-shadow:0 1px 0 ' + C.black + '}',
       '[data-locked="1"]::after{content:" [LOCKED]";font-size:11px;font-weight:700}',
       '@media (max-width:380px){#ag-card .title{font-size:18px}}',
-    ].join('\n');
+    // A font shorthand cannot say `inherit` for the family: the browser drops the
+    // whole size with it. The family is written out, so every size takes effect.
+    ].join('\n').replace(/ inherit(?=[;}])/g, ' ' + MONO);
     document.head.appendChild(s);
   }
 
@@ -155,7 +158,7 @@
     var width = 4200;
     var gaps = [[980, 1080], [2150, 2270], [3300, 3400]];
     var coins = [], pipes = [], hills = [];
-    var hero = { x: 40, y: 0, vy: 0, w: 24, h: 28, face: 1, walk: 0 };
+    var hero = { x: 40, y: 0, vy: 0, w: 28, h: 32, face: 1, walk: 0 };
     var camera = 0, score = 0, coinCount = 0, lives = 3;
     var keys = { left: false, right: false };
     var jumpPressed = false, onGround = true, hurtFor = 0, last = 0, loop = null;
@@ -165,7 +168,7 @@
       for (var x = 220; x < width - 300; x += 190) {
         var index = Math.round(x / 190);
         coins.push({ x: x, y: groundY - 96, taken: false });
-        if (index % 4 === 2) pipes.push({ x: x + 90, w: 46, h: 74 });
+        if (index % 4 === 2) pipes.push({ x: x + 90, w: 50, h: 88 });
         if (index % 3 === 0) hills.push({ x: x + 30, r: 64 });
       }
     }
