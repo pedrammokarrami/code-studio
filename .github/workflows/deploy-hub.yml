@@ -86,7 +86,7 @@ jobs:
             -H 'content-type: application/json' \
             -d '{"title":"Deploy check open challenge","discipline":"fc27","mode":"solo","initialPoolStake":100}')
           echo "--- create answer: $created"
-          id=$(printf '%s' "$created" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
+          id=$(printf '%s' "$created" | sed -n 's/.*"match":{"id":"\([^"]*\)".*/\1/p')
           test -n "$id" || { echo 'the live arena did not answer with a match id' >&2; exit 1; }
 
           list=$(curl -fsS "https://aigameria.com/api/v1/competitions?deploy=$bust")

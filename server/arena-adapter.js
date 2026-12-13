@@ -235,7 +235,7 @@ function matchOf(record, titles, seen) {
   const gameId = String(record.game_id || '').toLowerCase();
   const discipline = DISCIPLINES[gameId] || 'fc27';
   const squad = Array.isArray(record.squad) ? record.squad : [];
-  const sideA = competitor(squad[0] || { user_id: record.creator_id }, 'Open slot');
+  const sideA = competitor(squad[0] || (record.creator_id ? { user_id: record.creator_id } : null), 'Open slot');
   const sideB = competitor(squad[1], 'Open slot');
   const status = STATUSES[String(record.status || '').toLowerCase()] || 'UPCOMING';
   const squadSize = Number(record.squad_size || squad.length || 0);
