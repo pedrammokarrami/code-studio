@@ -127,3 +127,42 @@ jobs:
           curl -fsS "https://aigameria.com/sw.js?deploy=$bust" | grep -q 'aigameria-v9' \
             || { echo 'the service worker keeps its old cache name' >&2; exit 1; }
           echo 'the live hub has no Quick Launch panel'
+
+      - name: Build the arena bundle
+        run: |
+          set -euo pipefail
+          # The arena's source is its own repository; the runner builds it the way
+          # the site serves it (`/arena/`), so the files are the built ones.
+          git clone --depth 1 https://github.com/pedrammokarrami/Aigameria-matches-.git arena-src
+          cd arena-src
+          npm install --no-audit --no-fund --ignore-scripts
+          VITE_API_BASE_URL=https://aigameria.com npx vite build --base=/arena/
+          tar czf arena.tgz -C dist .
+          echo '--- the built arena bundle'
+          ls dist
+
+      - name: Copy the arena to the server
+        run: |
+          set -euo pipefail
+          base64 -w0 arena-src/arena.tgz | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
+             mkdir -p /root/code-studio-backups &&
+             cp -a /var/www/aigameria-hub/arena /root/code-studio-backups/arena-\$stamp &&
+             base64 -d > /tmp/arena.tgz &&
+             rm -rf /var/www/aigameria-hub/arena &&
+             mkdir -p /var/www/aigameria-hub/arena &&
+             tar xzf /tmp/arena.tgz -C /var/www/aigameria-hub/arena &&
+             echo 'the arena that was there is kept in /root/code-studio-backups/arena-'\$stamp &&
+             ls /var/www/aigameria-hub/arena"
+
+      - name: Read the live arena bundle back
+        run: |
+          set -euo pipefail
+          bust=$(date +%s)
+          curl -fsS "https://aigameria.com/arena/?deploy=$bust" > live-arena.html
+          asset=$(grep -o '/arena/assets/[A-Za-z0-9._-]*\.js' live-arena.html | head -1)
+          test -n "$asset" || { echo 'the live arena points at no bundle' >&2; exit 1; }
+          curl -fsS "https://aigameria.com${asset}?deploy=$bust" > live-arena.js
+          grep -q 'arena-write-notice' live-arena.js \
+            || { echo 'the live arena is still the old bundle' >&2; exit 1; }
+          echo "the live arena is the new bundle: $asset"
