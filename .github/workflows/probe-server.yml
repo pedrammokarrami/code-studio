@@ -1,0 +1,54 @@
+name: Probe the server
+
+# A read-only look at the Linux server: what runs there, on which ports, and
+# which tools the AI answer can use. Nothing is written, restarted or installed.
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/probe-server.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then
+            echo 'sshpass is already installed'
+            exit 0
+          fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Read what the server runs
+        run: |
+          set -euo pipefail
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          echo '--- memory and disk'
+          remote 'free -m; df -h / | tail -1'
+          echo '--- docker'
+          remote 'command -v docker || echo "no docker"; command -v docker >/dev/null && docker version --format "{{.Server.Version}}" || true; command -v "docker compose" >/dev/null || true; docker compose version 2>/dev/null || echo "no compose plugin"'
+          echo '--- python'
+          remote 'python3 --version; command -v pip3 || echo "no pip3"; command -v node || echo "no node"'
+          echo '--- listening ports'
+          remote 'ss -lntp 2>/dev/null | head -40'
+          echo '--- our services'
+          remote 'systemctl list-units --type=service --state=running --no-pager | head -30'
+          echo '--- the AI folders'
+          remote 'ls -d /opt/aigameria* /opt/*ai* 2>/dev/null'
+          echo '--- the gateway env (values hidden, names only)'
+          remote 'for f in /opt/aigameria/aigameria-free-ai-gateway/.env /opt/aigameria/arena-adapter/.env; do echo "== $f"; test -f "$f" && sed -E "s/=.*/=<set>/" "$f" | head -30 || echo "none"; done'
+          echo '--- the gateway routes'
+          remote 'grep -rhoE "app\.(get|post)\(\x27[^\x27]+\x27" /opt/aigameria/aigameria-free-ai-gateway/src 2>/dev/null | sort -u | head -40'
+          echo '--- what answers a question now'
+          remote 'curl -s -X POST http://127.0.0.1:8095/api/chat -H "content-type: application/json" -d "{\"model\":\"aigameria-local-agent\",\"message\":\"valorant aim tips\"}" | head -c 400'
