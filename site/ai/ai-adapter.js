@@ -4,9 +4,12 @@
  * `src/chat/aigameria-adapter.js` in the AI core calls exactly one object:
  * `window.AigameriaAPI.send({ text })`. This script is that object: it asks the
  * gaming coach that researches the live web on the server (`/aigameria-ask/`,
- * the coach backend on port 8080) and hands the answer back as words. When that
- * coach is away, the free gateway's own coach answers instead. Nothing is
- * invented here — when neither answers, the page is told so.
+ * the coach backend on port 8080) and hands the answer back in the language the
+ * question was asked in. The question is put into English first, so the coach
+ * finds the right game (a Persian "والورانت" is searched as "Valorant"), and the
+ * answer is put back afterwards. When that coach is away, the free gateway's own
+ * coach answers instead. Nothing is invented here — when neither answers, the
+ * page is told so.
  */
 (function () {
   'use strict';
@@ -14,8 +17,11 @@
   var ASK = '/aigameria-ask/api/v1/ask';
   var CHAT = '/aigameria-ai/api/chat';
   var AGENT = 'aigameria-local-agent';
+  var TRANSLATE = 'https://translate.googleapis.com/translate_a/single?client=gtx&dt=t';
   var ASK_TIMEOUT_MS = 90000;
   var CHAT_TIMEOUT_MS = 30000;
+  var TRANSLATE_TIMEOUT_MS = 12000;
+  var CHUNK = 900;
   var LIMIT = 2400;
 
   function post(path, body, timeout) {
@@ -50,6 +56,79 @@
       .finally(function () {
         clearTimeout(timer);
       });
+  }
+
+  /** The language the question is written in, as a translator names it. */
+  function scriptOf(text) {
+    if (/[\u0600-\u06FF]/.test(text)) {
+      return /[\u067E\u0686\u0698\u06AF\u06CC\u06A9]/.test(text) ? 'fa' : 'ar';
+    }
+    if (/[\u0400-\u04FF]/.test(text)) return 'ru';
+    if (/[\u4E00-\u9FFF]/.test(text)) return 'zh-CN';
+    if (/[\u3040-\u30FF]/.test(text)) return 'ja';
+    if (/[\uAC00-\uD7AF]/.test(text)) return 'ko';
+    if (/[\u0E00-\u0E7F]/.test(text)) return 'th';
+    if (/[\u0590-\u05FF]/.test(text)) return 'iw';
+    if (/[\u0900-\u097F]/.test(text)) return 'hi';
+    if (/[\u0370-\u03FF]/.test(text)) return 'el';
+    if (/[\u0621-\u064A]/.test(text)) return 'ar';
+    return 'en';
+  }
+
+  /** One translation: the keyless Google endpoint, no key and no account. */
+  function translate(text, from, to) {
+    var url =
+      TRANSLATE +
+      '&sl=' + encodeURIComponent(from) +
+      '&tl=' + encodeURIComponent(to) +
+      '&q=' + encodeURIComponent(text);
+    var controller = new AbortController();
+    var timer = setTimeout(function () {
+      controller.abort();
+    }, TRANSLATE_TIMEOUT_MS);
+    return fetch(url, { signal: controller.signal })
+      .then(function (answer) {
+        if (!answer.ok) throw new Error('the translator answered ' + answer.status);
+        return answer.json();
+      })
+      .then(function (body) {
+        var parts = (body && body[0]) || [];
+        return parts
+          .map(function (part) {
+            return (part && part[0]) || '';
+          })
+          .join('')
+          .trim();
+      })
+      .finally(function () {
+        clearTimeout(timer);
+      });
+  }
+
+  /** A whole answer, line by line, so one long answer is still translated. */
+  function translateAll(text, from, to) {
+    var lines = String(text).split('\n');
+    var chunks = [];
+    var current = '';
+    lines.forEach(function (line) {
+      if (current && current.length + line.length + 1 > CHUNK) {
+        chunks.push(current);
+        current = line;
+        return;
+      }
+      current = current ? current + '\n' + line : line;
+    });
+    if (current) chunks.push(current);
+    return chunks.reduce(function (chain, chunk) {
+      return chain.then(function (done) {
+        if (!chunk.trim()) return done.concat(chunk);
+        return translate(chunk, from, to).then(function (word) {
+          return done.concat(word);
+        });
+      });
+    }, Promise.resolve([])).then(function (words) {
+      return words.join('\n').trim();
+    });
   }
 
   /** The live coach: it searches the web, reads the pages and cites them. */
@@ -107,6 +186,7 @@
       .replace(/^#{1,6}\s*/gm, '')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
       .replace(/`([^`]+)`/g, '$1')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
       .replace(/^\s*[-*]\s+/gm, '· ')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
@@ -120,17 +200,37 @@
     async send(payload) {
       var question = String((payload && payload.text) || '').trim();
       if (!question) return { text: 'Ask about a game and the coach answers.' };
+
+      // The coach searches in English, so the game is named the way it is
+      // written on the web; the answer comes back in the asked language.
+      var language = scriptOf(question);
+      var asked = question;
+      if (language !== 'en') {
+        try {
+          asked = (await translate(question, 'auto', 'en')) || question;
+        } catch (error) {
+          asked = question;
+        }
+      }
+
       var text = '';
       try {
-        text = await askLive(question);
+        text = await askLive(asked);
       } catch (error) {
         text = '';
       }
       if (!plain(text)) {
-        text = await askLocal(question);
+        text = await askLocal(asked);
       }
       var answer = plain(text);
       if (!answer) throw new Error('The coach answered without a word.');
+      if (language !== 'en') {
+        try {
+          answer = plain(await translateAll(answer, 'en', language)) || answer;
+        } catch (error) {
+          answer = answer;
+        }
+      }
       return { text: answer };
     },
   };
