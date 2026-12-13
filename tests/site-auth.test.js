@@ -117,3 +117,10 @@ test('a game card in the hub opens the game room with all of it', async () => {
   assert.match(source, /platforms/, 'the platforms are shown');
   assert.match(source, /Escape/, 'Escape closes the room');
 });
+
+test('the hub SOCIAL button opens the Social app itself', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /function socialClick/);
+  assert.match(source, /\[data-tab="social"\]/, "the hub's own SOCIAL button is the door");
+  assert.match(source, /location\.href = '\/social\/'/, 'it goes to the app, not the chat page');
+});

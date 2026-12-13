@@ -398,6 +398,23 @@
     open(signedIn() ? 'out' : 'in');
   }
 
+  // The hub's SOCIAL button (and its Social Club tile) opened the small chat page
+  // at /social/chat/, while the Social app itself is /social/. A signed-in player
+  // goes to the app; a guest still meets the sign in first, through gate().
+  function socialClick(ev) {
+    if (!ev.target || !ev.target.closest) return;
+    if (!signedIn()) return;
+    var hit = ev.target.closest('[data-tab="social"], [href="/social/chat/"]');
+    if (!hit) {
+      var tile = ev.target.closest('#panelBody button');
+      if (tile && /social club/i.test(String(tile.textContent || ''))) hit = tile;
+    }
+    if (!hit || hit.closest('#ag-wrap, #ag-card')) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    window.location.href = '/social/';
+  }
+
   // ---- The scene: a small platformer on a canvas band under the card. ----
   var gameApi = null;
 
@@ -1999,6 +2016,7 @@
     roomLoad();
     window.agRoom = { open: roomOpen, close: roomClose, games: roomGames };
     document.addEventListener('click', gate, true);
+    document.addEventListener('click', socialClick, true);
     document.addEventListener('click', profileClick, true);
     chip();
     renameHubButton();

@@ -60,7 +60,8 @@ a{color:#111827;text-decoration:none;font-weight:600}
 main{padding:32px 22px}</style></head>
 <body>
 <header><a href="/">Aigameria</a><a href="/arena/">Arena</a><a href="/social/">Social</a>
-<button class="avatar" aria-label="Your profile, offline">KR</button></header>
+<button class="avatar" aria-label="Your profile, offline">KR</button>
+<button data-tab="social" type="button">SOCIAL</button></header>
 <main><h1>The hub</h1><p>Sign in to open the arena and social.</p>
 <div class="games-grid"><div class="game-card glass"><div class="t-title">Age of Empires IV</div><div class="t-data">strategy</div></div></div>
 </main>
@@ -77,6 +78,10 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/js/account.js') {
     res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
     return res.end(script);
+  }
+  if (url.pathname === '/social/') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    return res.end('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Social</title></head><body><h1>The Social app</h1></body></html>');
   }
   if (url.pathname === '/api/v1/games' && req.method === 'GET') {
     return reply(res, 200, {
@@ -272,6 +277,12 @@ try {
   const saved = await storage();
   record('register: the token and profile are kept', saved.token === 'tok_player1examplecom' && /player1/i.test(saved.user || ''), `token ${saved.token}`);
   record('register: the arena unlocks', (await locked('/arena/')) === '0', `/arena/ data-locked=${await locked('/arena/')}`);
+
+  // 3b. The hub's SOCIAL button opens the Social app itself, at /social/.
+  await page.locator('header button[data-tab="social"]').click();
+  await page.waitForURL('**/social/', { timeout: 15_000 }).catch(() => {});
+  record('social: the hub button opens the Social app', page.url().endsWith('/social/'), `landed on ${page.url()}`);
+  await page.goto(`${baseUrl}/`, { waitUntil: 'load' });
   const signedInShot = await shot('auth-signed-in');
 
   // 4. A reload restores the session from the token, not from memory.
