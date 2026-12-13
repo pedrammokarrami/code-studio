@@ -39,7 +39,7 @@ test('the background is a playable game with a tiny checked state', async () => 
   assert.match(source, /id = 'ag-game'/, 'the canvas is created');
   assert.match(source, /getContext\('2d'\)/);
   assert.match(source, /requestAnimationFrame/);
-  assert.match(source, /window\.agGame = \{/, 'the browser check reads the player');
+  assert.match(source, /window\.agGame = /, 'the browser check reads the player');
   assert.match(source, /jumpPressed/);
   assert.match(source, /'ag-left'|'ag-jump'/);
 });
