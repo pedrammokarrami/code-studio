@@ -34,6 +34,16 @@ test('the card is the retro login and register screen', async () => {
   assert.match(source, /id = 'ag-score'/);
 });
 
+test('the panel hears the game from the microphone or a relay', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /function startListen/);
+  assert.match(source, /webkitSpeechRecognition/);
+  assert.match(source, /function startRelay/);
+  assert.match(source, /new MediaRecorder/);
+  assert.match(source, /aigameria\.subrelay/);
+  assert.match(source, /function showSubLine/);
+});
+
 test('the bottom-right hub button opens the game subtitle panel', async () => {
   const source = await fsp.readFile(file, 'utf8');
   assert.match(source, /function renameHubButton/);

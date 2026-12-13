@@ -728,15 +728,128 @@
       '#ag-sub .via{margin:4px 0 0;color:#9fb2cc;font-size:9px;line-height:1.5;letter-spacing:.06em}',
       '#ag-sub .note{margin:6px 0 0;color:' + C.red + ';font-size:10px;line-height:1.5;letter-spacing:.06em}',
       '#ag-sub .close{display:block;width:100%;margin:14px 0 0;padding:10px;border:3px solid ' + C.black + ';border-radius:10px;background:' + C.black + ';color:' + C.white + ';font-family:inherit;font-weight:700;font-size:10px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}',
+      '#ag-sub .row2{display:flex;gap:8px;margin:10px 0 0;flex-wrap:wrap}',
+      '#ag-sub .hear{margin:8px 0 0;min-height:14px;color:#9fb2cc;font-size:9px;line-height:1.5;letter-spacing:.06em}',
+      '#ag-sub .relay{display:flex;gap:8px;margin:10px 0 0}',
+      '#ag-sub .relay input{flex:1;min-width:0;padding:10px;border:3px solid ' + C.black + ';border-radius:10px;background:' + C.black + ';color:' + C.white + ';font-family:inherit;font-size:11px}',
+      '#ag-sub .relay input:focus{outline:none;border-color:' + C.yellow + '}',
       '#ag-subtitle{position:fixed;left:10px;right:10px;bottom:74px;z-index:119;display:none;padding:12px 14px;border:3px solid ' + C.black + ';border-radius:14px;background:rgba(11,11,11,.86);color:' + C.white + ';font-family:' + MONO + ';font-size:16px;line-height:1.8;text-align:center;direction:rtl}',
       '#ag-subtitle.on{display:block}',
     ].join('\n').replace(/ inherit(?=[;}])/g, ' ' + MONO);
     document.head.appendChild(s);
   }
 
+  // ---- Hearing the game: the phone's microphone, or a relay on the network. ----
+  var hear = null, micStream = null, recorder = null, relayTimer = null;
+  var RELAY_KEY = 'aigameria.subrelay';
+
+  function relayUrl() {
+    try { return localStorage.getItem(RELAY_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function saveRelay(value) {
+    try { localStorage.setItem(RELAY_KEY, value); } catch (e) { /* storage off: this visit only */ }
+  }
+
+  function showSubLine(text, via) {
+    var out = document.getElementById('ag-sub-out');
+    var viaEl = document.querySelector('#ag-sub .via');
+    if (out) out.textContent = text || '';
+    if (viaEl) viaEl.textContent = via || '';
+    var line = document.getElementById('ag-subtitle');
+    if (!line) {
+      line = el('div');
+      line.id = 'ag-subtitle';
+      document.body.appendChild(line);
+    }
+    line.textContent = text || '';
+    line.className = subLive && text ? 'on' : '';
+  }
+
+  // The browser's own speech recognition hears the room: continuous, final lines only.
+  function startListen(onState, onNote, onHeard) {
+    var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      onNote('This browser has no speech recognition. Use your own relay instead.');
+      return false;
+    }
+    hear = new Recognition();
+    hear.lang = 'en-US';
+    hear.continuous = true;
+    hear.interimResults = false;
+    hear.onstart = function () { onState('Mic: listening'); };
+    hear.onerror = function (ev) { onNote('Microphone: ' + String((ev && ev.error) || 'an error') + '.'); };
+    hear.onend = function () {
+      if (!hear) return;
+      try { hear.start(); } catch (e) { onState('Mic: paused'); }
+    };
+    hear.onresult = function (ev) {
+      for (var i = ev.resultIndex; i < ev.results.length; i += 1) {
+        if (!ev.results[i].isFinal) continue;
+        var said = String(ev.results[i][0].transcript || '').trim();
+        if (said) onHeard(said);
+      }
+    };
+    try { hear.start(); } catch (e) { hear = null; onNote('The microphone did not start.'); return false; }
+    return true;
+  }
+
+  function stopListen() {
+    if (!hear) return;
+    var current = hear;
+    hear = null;
+    try { current.stop(); } catch (e) { /* already stopped */ }
+  }
+
+  // A relay on your own network receives five-second audio chunks and answers
+  // with the English line and its Persian subtitle; nothing is invented here.
+  function startRelay(url, onState, onNote, onHeard) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      onNote('This browser cannot record audio for a relay.');
+      return false;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      micStream = stream;
+      var chunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+      relayTimer = setInterval(function () {
+        if (!recorder || recorder.state !== 'recording' || !chunks.length) return;
+        var blob = new Blob(chunks, { type: 'audio/webm' });
+        chunks = [];
+        onState('Relay: sending a line…');
+        fetch(url, { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: blob })
+          .then(function (r) { if (!r.ok) throw new Error('status'); return r.json(); })
+          .then(function (j) {
+            var persian = j.persian || j.text || '';
+            if (!persian) throw new Error('empty');
+            onHeard(j.english || '', persian, 'your relay · ' + url.replace(/^https?:\/\//, ''));
+            onState('Relay: listening');
+          })
+          .catch(function () { onState('Relay: no answer from ' + url); });
+      }, 5000);
+      recorder.start();
+      onState('Relay: listening');
+    }).catch(function () {
+      onNote('The microphone was refused, so the relay cannot hear the game.');
+    });
+    return true;
+  }
+
+  function stopRelay() {
+    if (relayTimer) { clearInterval(relayTimer); relayTimer = null; }
+    if (recorder) { try { recorder.stop(); } catch (e) { /* already stopped */ } recorder = null; }
+    if (micStream) {
+      micStream.getTracks().forEach(function (track) { track.stop(); });
+      micStream = null;
+    }
+  }
+
   function closeSub() {
     if (subSheet && subSheet.parentElement) subSheet.parentElement.removeChild(subSheet);
     subSheet = null;
+    stopListen();
+    stopRelay();
     if (!subLive) {
       var line = document.getElementById('ag-subtitle');
       if (line) line.className = '';
@@ -775,6 +888,28 @@
     row.appendChild(live);
     card2.appendChild(row);
 
+    // Hearing the game: the phone's microphone, or a relay on your own network.
+    var row2 = el('div', 'row2');
+    var listen = el('button', 'b', 'Listen (mic)');
+    listen.type = 'button';
+    var relay = el('button', 'b', 'Relay');
+    relay.type = 'button';
+    row2.appendChild(listen);
+    row2.appendChild(relay);
+    card2.appendChild(row2);
+
+    var hearLine = el('p', 'hear', 'Hearing: off');
+    card2.appendChild(hearLine);
+
+    var relayRow = el('div', 'relay');
+    var relayInput = el('input');
+    relayInput.type = 'url';
+    relayInput.placeholder = 'https://your-relay.local/translate';
+    relayInput.value = relayUrl();
+    relayInput.autocomplete = 'off';
+    relayRow.appendChild(relayInput);
+    card2.appendChild(relayRow);
+
     var out = el('p', 'out');
     out.id = 'ag-sub-out';
     var via = el('p', 'via');
@@ -789,16 +924,7 @@
     card2.appendChild(closeBtn);
 
     function showLine(text, source) {
-      out.textContent = text || '';
-      via.textContent = source || '';
-      var line = document.getElementById('ag-subtitle');
-      if (!line) {
-        line = el('div');
-        line.id = 'ag-subtitle';
-        document.body.appendChild(line);
-      }
-      line.textContent = text || '';
-      line.className = subLive && text ? 'on' : '';
+      showSubLine(text, source);
     }
 
     run.onclick = function () {
@@ -831,6 +957,62 @@
         line.textContent = out.textContent || '';
         line.className = subLive && out.textContent ? 'on' : '';
       }
+    };
+
+    function heard(said) {
+      input.value = said;
+      showSubLine('', 'Translating…');
+      translateLine(said)
+        .then(function (result) {
+          showSubLine(result.text, result.via);
+          if (subLive) speak(result.text);
+        })
+        .catch(function () { note.textContent = 'The line was heard, but no translation service answered.'; });
+    }
+
+    function heardRelay(english, persian, source) {
+      if (english) input.value = english;
+      showSubLine(persian, source);
+      if (subLive) speak(persian);
+    }
+
+    listen.onclick = function () {
+      if (hear) {
+        stopListen();
+        listen.className = 'b';
+        hearLine.textContent = 'Mic: off';
+        return;
+      }
+      note.textContent = '';
+      var started = startListen(
+        function (text) { hearLine.textContent = text; },
+        function (text) { note.textContent = text; },
+        heard
+      );
+      if (started) listen.className = 'b live';
+    };
+
+    relay.onclick = function () {
+      if (relayTimer || recorder) {
+        stopRelay();
+        relay.className = 'b';
+        hearLine.textContent = 'Relay: off';
+        return;
+      }
+      var url = String(relayInput.value || '').trim();
+      if (!url) {
+        note.textContent = 'Set your relay address first: it receives audio and answers with the Persian line.';
+        return;
+      }
+      saveRelay(url);
+      note.textContent = '';
+      var started = startRelay(
+        url,
+        function (text) { hearLine.textContent = text; },
+        function (text) { note.textContent = text; },
+        heardRelay
+      );
+      if (started) relay.className = 'b live';
     };
 
     input.addEventListener('keydown', function (ev) {
