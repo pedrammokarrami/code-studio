@@ -88,3 +88,16 @@ test('the level keeps the record in metres, wears the plumber and sounds arcade'
   assert.match(source, /function favicon/, "the tab wears the plumber");
   assert.match(source, /function plumber/, 'the hero is drawn in pixels');
 });
+
+test('the signed-in page is the crash profile shell of its repository', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /Aigameria-crash-profile/);
+  assert.match(source, /31688517b8b464992d02ca31bc84f1e522ae7bd0/, 'the clone is pinned to the latest commit');
+  assert.match(source, /function profileInto/);
+  assert.match(source, /id = 'ag-profile'/);
+  assert.match(source, /id = 'center-square-slot'/, 'the 1:1 centre slot is there');
+  assert.match(source, /'Island Menu'/);
+  assert.match(source, /'Crash Profile'/);
+  assert.match(source, /function crateBlip/, 'the crate blips are the repository ones');
+  assert.match(source, /Titan\+One/, 'the repository fonts are loaded');
+});

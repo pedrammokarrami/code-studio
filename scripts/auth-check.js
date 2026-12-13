@@ -231,9 +231,29 @@ try {
   await waitForChip('your profile: @player1');
   record('reload: the session is restored from the token', (await chipText()) === 'YOUR PROFILE: @PLAYER1', await chipText());
 
-  // 5. Signing out clears both stored values and locks the arena again.
+  // 5. The signed-in screen is the crash profile page, and its sign out works.
   await account().click();
-  await page.waitForSelector('#ag-card');
+  await page.waitForSelector('#ag-profile');
+  const profile = await page.evaluate(() => ({
+    tabs: document.querySelectorAll('.cp-nav .cp-tab').length,
+    items: document.querySelectorAll('#ag-profile .cp-item').length,
+    slot: !!document.getElementById('center-square-slot'),
+    sound: /Sound On/i.test(document.querySelector('#ag-profile .cp-actions')?.textContent || ''),
+    game: !!document.getElementById('ag-game'),
+  }));
+  record(
+    'profile: the signed-in screen is the crash profile page',
+    profile.tabs === 4 && profile.items === 5 && profile.slot && profile.sound,
+    `${profile.tabs} tabs, ${profile.items} items, slot ${profile.slot}, sound ${profile.sound}`,
+  );
+  record('profile: the game band stays off that page', !profile.game, `game canvas ${profile.game}`);
+  await page.locator('#ag-profile .cp-item').nth(2).click();
+  record(
+    'profile: a menu item becomes the active target',
+    /Searches/.test(await page.locator('#ag-profile .cp-readout-value').innerText()),
+    await page.locator('#ag-profile .cp-readout-value').innerText(),
+  );
+  const profileShot = await shot('auth-profile');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await waitForChip('sign in to aigameria');
   const cleared = await storage();
@@ -267,7 +287,7 @@ try {
   await account().click();
   await page.waitForSelector('#ag-card');
   await shot('auth-sign-in-again');
-  globalThis.shots = { signInShot, registerShot, signedInShot, wrongShot };
+  globalThis.shots = { signInShot, registerShot, signedInShot, profileShot, wrongShot };
 } catch (error) {
   record('auth run completed', false, error.message);
 } finally {

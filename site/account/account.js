@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var K = 'aigameria.token', U = 'aigameria.user', API = '/api/v1/users/';
-  var token = '', user = null, sheet = null, mode = 'in', opened = false;
+  var token = '', user = null, sheet = null, mode = 'in', opened = false, profileKeys = null;
   var C = {
     sky: '#5c94fc', skyDark: '#2f6fb8', yellow: '#ffd400', yellowDark: '#b8860b',
     black: '#0b0b0b', white: '#f7f7f7', orange: '#e2570e', red: '#d21f1f',
@@ -682,6 +682,7 @@
   function close() {
     if (sheet && sheet.parentElement) sheet.parentElement.removeChild(sheet);
     sheet = null;
+    if (profileKeys) { window.removeEventListener('keydown', profileKeys); profileKeys = null; }
     var crt = document.getElementById('ag-crt');
     if (crt && crt.parentElement) crt.parentElement.removeChild(crt);
     document.body.classList.remove('ag-open');
@@ -707,6 +708,466 @@
     return wrap;
   }
 
+  // ---- The profile page: the Crash Profile shell of its own repository. ----
+  // Cloned from pedrammokarrami/Aigameria-crash-profile at its latest commit
+  // (3168851): the same header, island menu, 1:1 centre slot and controls dock,
+  // with the same colours, gradients, shadows, labels and crate blips.
+  var PROFILE = 'https://cdn.jsdelivr.net/gh/pedrammokarrami/Aigameria-crash-profile@31688517b8b464992d02ca31bc84f1e522ae7bd0';
+  var TOP_TABS = [
+    { id: 'profile', label: 'Profile' },
+    { id: 'island', label: 'Island' },
+    { id: 'crates', label: 'Crates' },
+    { id: 'options', label: 'Options' },
+  ];
+  var SIDE_ITEMS = [
+    { id: 'character', label: 'Character', slot: 'SLOT-01' },
+    { id: 'traits', label: 'Traits', slot: 'SLOT-02' },
+    { id: 'searches', label: 'Searches', slot: 'SLOT-03' },
+    { id: 'inventory', label: 'Crates', slot: 'SLOT-04' },
+    { id: 'save-slot', label: 'Save Slot', slot: 'SLOT-05' },
+  ];
+
+  var ICONS = {
+    RotateCcw: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    ChevronRight: '<path d="m9 18 6-6-6-6"/>',
+    Play: '<path d="M6 3l14 9-14 9V3z"/>',
+    SkipForward: '<path d="M21 4v16"/><path d="m3 4 12 8-12 8z"/>',
+    Volume2: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+    VolumeX: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
+    ArrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+    ArrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  };
+
+  function icon(name, size) {
+    return '<svg viewBox="0 0 24 24" width="' + (size || 16) + '" height="' + (size || 16) +
+      '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      ICONS[name] + '</svg>';
+  }
+
+  // The crate blips of the repository: a square wave for a move, a triangle for a
+  // selection, and the same short ramps it plays, nothing else.
+  var crateAudio = null;
+
+  function crateBlip(enabled, pitch) {
+    if (!enabled) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!crateAudio) crateAudio = new Ctx();
+      if (crateAudio.state === 'suspended') crateAudio.resume();
+      var ctx = crateAudio;
+      var now = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = pitch === 'select' ? 'triangle' : 'square';
+      if (pitch === 'nav') {
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.055);
+      } else if (pitch === 'select') {
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.09);
+      } else {
+        osc.frequency.setValueAtTime(480, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.08);
+      }
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } catch (e) { /* a browser that blocks audio still moves the menu */ }
+  }
+
+  function profileStyle() {
+    if (document.getElementById('ag-profile-style')) return;
+    var s = document.createElement('style');
+    s.id = 'ag-profile-style';
+    s.textContent = [
+      '#ag-wrap.ag-profile{bottom:0;padding:0;display:block;overflow:auto;background:#071324}',
+      '.cp{position:relative;min-height:100vh;display:flex;flex-direction:column;background:#071324;color:#fff8ea;font-family:"Fredoka",ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}',
+      '.cp-backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}',
+      '.cp-backdrop img{width:100%;height:100%;object-fit:cover;opacity:.55}',
+      '.cp-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,19,36,.75) 0%,rgba(7,19,36,.6) 50%,rgba(5,14,28,.9) 100%)}',
+      '.cp-title-shadow{text-shadow:0 3px 0 #2d1203,-1.5px -1.5px 0 #2d1203,1.5px -1.5px 0 #2d1203,-1.5px 1.5px 0 #2d1203,1.5px 1.5px 0 #2d1203,0 6px 14px rgba(0,0,0,.55)}',
+      '.cp-label-shadow{text-shadow:0 2px 0 #240f04,-1px -1px 0 #240f04,1px -1px 0 #240f04,-1px 1px 0 #240f04,1px 1px 0 #240f04}',
+      '.cp-display{font-family:"Titan One","Fredoka",ui-sans-serif,system-ui,sans-serif;font-weight:400}',
+      '.cp-mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:600}',
+      '.cp-wood{background:linear-gradient(180deg,#5e3114 0%,#42200b 52%,#2e1506 100%);border:2px solid #c97a2b;box-shadow:inset 0 2px 0 rgba(255,222,138,.32),inset 0 -4px 0 rgba(26,10,2,.78),0 12px 28px -8px rgba(0,0,0,.78)}',
+      '.cp-ocean{background:linear-gradient(180deg,rgba(11,33,64,.92) 0%,rgba(7,20,40,.96) 100%);border:2px solid rgba(255,184,28,.48);box-shadow:inset 0 1px 0 rgba(125,211,252,.2),0 16px 36px -12px rgba(0,0,0,.8)}',
+      '.cp-btn-orange{background:linear-gradient(180deg,#ff9d1c 0%,#ff6b00 55%,#d94800 100%);border:2px solid #ffd452;box-shadow:inset 0 2px 0 rgba(255,248,210,.48),inset 0 -3px 0 rgba(110,32,0,.72),0 6px 0 #421802,0 10px 20px rgba(0,0,0,.45);color:#fffdf5}',
+      '.cp-btn-orange:hover{background:linear-gradient(180deg,#ffb038 0%,#ff7a14 55%,#e65100 100%)}',
+      '.cp-btn-orange:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,248,210,.35),0 3px 0 #421802,0 4px 10px rgba(0,0,0,.45)}',
+      '.cp-btn-wood{background:linear-gradient(180deg,#733d19 0%,#52280e 58%,#3a1a07 100%);border:2px solid #b8732a;box-shadow:inset 0 2px 0 rgba(255,216,138,.25),inset 0 -3px 0 rgba(24,9,2,.75),0 5px 0 #230d02,0 8px 16px rgba(0,0,0,.45);color:#ffe8ba}',
+      '.cp-btn-wood:hover{background:linear-gradient(180deg,#864920 0%,#633213 58%,#47210a 100%);border-color:#ffbe3b;color:#fff}',
+      '.cp-btn-wood:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,216,138,.2),0 2px 0 #230d02}',
+      '.cp-nudge{animation:cpNudge 1.1s ease-in-out infinite}',
+      '@keyframes cpNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}',
+      '@media (prefers-reduced-motion:reduce){.cp-nudge{animation:none}}',
+      '.cp-header{position:sticky;top:0;z-index:40;border-bottom:2px solid rgba(201,122,43,.7);background:rgba(8,23,43,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}',
+      '.cp-header-in{margin:0 auto;display:flex;max-width:1440px;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px}',
+      '.cp-wordmark{font-size:20px;letter-spacing:.025em;color:#ffb81c;white-space:nowrap;text-decoration:none}',
+      '.cp-nav{display:none;align-items:center;gap:24px}',
+      '.cp-tab{position:relative;min-height:40px;padding:6px 8px;border:0;background:none;font-size:16px;letter-spacing:.025em;color:rgba(255,243,214,.85);white-space:nowrap;cursor:pointer}',
+      '.cp-tab:hover{color:#ff9d1c}',
+      '.cp-tab[aria-current]{color:#ffd452;transform:scale(1.04)}',
+      '.cp-tab i{position:absolute;left:4px;right:4px;bottom:0;height:4px;border-radius:999px;background:#ff6b00;opacity:0;transition:opacity .15s}',
+      '.cp-tab[aria-current] i{opacity:1}',
+      '.cp-reset{display:inline-flex;min-height:40px;align-items:center;gap:8px;border-radius:12px;padding:6px 16px;font-size:14px;letter-spacing:.025em;white-space:nowrap;cursor:pointer;font-family:inherit}',
+      '.cp-main{position:relative;z-index:10;margin:0 auto;display:flex;width:100%;max-width:1440px;flex:1;flex-direction:column;justify-content:center;padding:20px 16px}',
+      '.cp-mobile-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-radius:12px;padding:6px;margin-bottom:20px}',
+      '.cp-mobile-tabs button{min-height:42px;border:0;background:none;border-radius:8px;padding:0 8px;font-size:12px;letter-spacing:.025em;color:#ffe8ba;cursor:pointer;font-family:"Titan One","Fredoka",sans-serif}',
+      '.cp-mobile-tabs button:hover{color:#fff}',
+      '.cp-mobile-tabs button[aria-current]{color:#fffdf5}',
+      '.cp-grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:24px}',
+      '.cp-left{order:2}.cp-center{order:1}.cp-right{order:3}',
+      '.cp-panel{border-radius:16px;padding:16px}',
+      '.cp-panel-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(201,122,43,.45);padding-bottom:10px;margin-bottom:12px}',
+      '.cp-panel-head h2{margin:0;font-size:18px;letter-spacing:.025em;color:#ffd452;font-family:"Titan One","Fredoka",sans-serif;font-weight:400}',
+      '.cp-count{font-size:11px;color:rgba(255,230,167,.8)}',
+      '.cp-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
+      '.cp-item{display:flex;min-height:48px;width:100%;align-items:center;justify-content:space-between;gap:8px;border-radius:12px;padding:10px 14px;text-align:left;cursor:pointer;font-family:inherit}',
+      '.cp-item[aria-pressed="true"]{transform:scale(1.02);color:#fffdf5}',
+      '.cp-item .cp-item-main{display:flex;align-items:center;gap:8px;min-width:0}',
+      '.cp-item .cp-item-label{font-family:"Titan One","Fredoka",sans-serif;font-size:16px;letter-spacing:.025em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.cp-item .cp-item-tag{font-size:11px;color:rgba(255,243,214,.75);flex:none;display:none}',
+      '.cp-item[aria-pressed="true"] .cp-chevron{color:#fff8d6}',
+      '.cp-chevron{flex:none;color:#d98c3f}',
+      '.cp-item:hover .cp-chevron{color:#ffd452}',
+      '.cp-slot-wrap{display:flex;width:100%;align-items:center;justify-content:center}',
+      '.cp-slot{position:relative;aspect-ratio:1/1;width:100%;max-width:320px;border-radius:16px;padding:10px;border:2px solid #ffd452;background:linear-gradient(180deg,#d6852f 0%,#8b4718 52%,#522408 100%);box-shadow:0 18px 48px -10px rgba(0,0,0,.85),inset 0 2px 0 rgba(255,244,196,.45);transition:transform .15s}',
+      '.cp-slot.cp-flash{transform:scale(1.015)}',
+      '.cp-brace{position:absolute;height:12px;width:12px;border-radius:2px;border:2px solid #3b1804;background:#ffb81c;pointer-events:none}',
+      '.cp-inner{position:relative;display:flex;height:100%;width:100%;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;border:2px solid #2a1204;background:#061325;box-shadow:inset 0 0 32px rgba(0,0,0,.75)}',
+      '.cp-guide{position:absolute;inset:16px;border-radius:8px;border:1px dashed rgba(56,189,248,.3);pointer-events:none}',
+      '.cp-markers{position:absolute;top:16px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:rgba(125,211,252,.8)}',
+      '.cp-stage{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;padding:0 24px;text-align:center}',
+      '.cp-question{display:flex;height:56px;width:56px;align-items:center;justify-content:center;border-radius:12px;border:2px solid rgba(255,184,28,.55);background:#0c2342;margin-bottom:12px;font-family:"Titan One","Fredoka",sans-serif;font-size:24px;color:#ffd452}',
+      '.cp-stage h3{margin:0;font-size:20px;letter-spacing:.025em;color:#fff8ea;font-family:"Titan One","Fredoka",sans-serif;font-weight:400}',
+      '.cp-stage .cp-target{margin:6px 0 0;font-size:14px;font-weight:500;color:#7dd3fc}',
+      '.cp-stage .cp-reserved{margin:12px 0 0;font-size:11px;color:#94a3b8}',
+      '.cp-dock{border-radius:16px;padding:16px}',
+      '.cp-dock-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,184,28,.25);padding-bottom:10px;margin-bottom:16px}',
+      '.cp-dock-head .cp-dock-title{font-size:18px;letter-spacing:.025em;color:#ffd452;font-family:"Titan One","Fredoka",sans-serif}',
+      '.cp-dock-head .cp-slot-code{font-size:12px;color:#7dd3fc}',
+      '.cp-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}',
+      '.cp-action{display:flex;min-height:48px;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:10px 16px;font-size:16px;letter-spacing:.025em;cursor:pointer;font-family:"Titan One","Fredoka",sans-serif}',
+      '.cp-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}',
+      '.cp-step{display:flex;min-height:48px;align-items:center;justify-content:center;border-radius:12px;cursor:pointer}',
+      '.cp-readout{margin-top:16px;border-radius:12px;border:1px solid rgba(201,122,43,.4);background:rgba(6,18,34,.85);padding:10px 14px;text-align:center}',
+      '.cp-readout p{margin:0}',
+      '.cp-readout .cp-readout-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8}',
+      '.cp-readout .cp-readout-value{margin-top:2px;font-size:14px;letter-spacing:.025em;color:#ffd452;font-family:"Titan One","Fredoka",sans-serif}',
+      '.cp-foot{position:relative;z-index:10;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:0 16px 28px}',
+      '.cp-foot button{min-height:44px;border-radius:12px;padding:8px 18px;font-size:14px;letter-spacing:.025em;cursor:pointer;font-family:"Titan One","Fredoka",sans-serif}',
+      '@media (min-width:640px){.cp-header-in{padding:12px 24px}.cp-main{padding:20px 24px}.cp-wordmark{font-size:24px}.cp-items{grid-template-columns:repeat(3,minmax(0,1fr))}.cp-slot{max-width:390px}.cp-slot{padding:12px}.cp-stage h3{font-size:24px}.cp-panel,.cp-dock{padding:20px}}',
+      '@media (min-width:768px){.cp-nav{display:flex}.cp-mobile-tabs{display:none}}',
+      '@media (min-width:1024px){.cp-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:32px}.cp-main{padding:32px 24px}.cp-left{order:1;grid-column:span 3}.cp-center{order:2;grid-column:span 6}.cp-right{order:3;grid-column:span 3}.cp-items{grid-template-columns:minmax(0,1fr)}.cp-actions{grid-template-columns:minmax(0,1fr)}.cp-slot{max-width:440px}}',
+      '@media (min-width:1280px){.cp-item .cp-item-tag{display:inline}}',
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+
+  function crashFonts() {
+    if (document.getElementById('ag-crash-fonts')) return;
+    var link = document.createElement('link');
+    link.id = 'ag-crash-fonts';
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600&family=Titan+One&display=swap';
+    document.head.appendChild(link);
+  }
+
+  // The page itself: header, island menu, the 1:1 centre slot and the controls
+  // dock, with the repository's own state (tab, menu item, sound, flash).
+  function profileInto(sheet) {
+    profileStyle();
+    crashFonts();
+    var state = { tab: 'profile', item: 'character', sound: true, flash: false };
+    var page = el('div', 'cp');
+    page.id = 'ag-profile';
+
+    var backdrop = el('div', 'cp-backdrop');
+    backdrop.setAttribute('aria-hidden', 'true');
+    var shot = el('img');
+    shot.src = PROFILE + '/src/assets/images/crash1_island_backdrop_1796253501582.jpg';
+    shot.alt = '';
+    shot.referrerPolicy = 'no-referrer';
+    shot.onerror = function () { if (shot.parentElement) shot.parentElement.removeChild(shot); };
+    backdrop.appendChild(shot);
+    backdrop.appendChild(el('div', 'cp-scrim'));
+    page.appendChild(backdrop);
+
+    function summary() {
+      var top = TOP_TABS.filter(function (t) { return t.id === state.tab; })[0] || TOP_TABS[0];
+      var side = SIDE_ITEMS.filter(function (s) { return s.id === state.item; })[0] || SIDE_ITEMS[0];
+      return { slot: side.slot, label: top.label + ' · ' + side.label };
+    }
+
+    function select() {
+      state.flash = true;
+      crateBlip(state.sound, 'select');
+      paint();
+      setTimeout(function () { state.flash = false; paint(); }, 180);
+    }
+
+    // ---- The header: wordmark, the four top tabs and Reset. ----
+    var header = el('header', 'cp-header');
+    var headIn = el('div', 'cp-header-in');
+    var wordmark = el('a', 'cp-wordmark cp-display cp-title-shadow', 'Crash Profile');
+    wordmark.href = '#top';
+    wordmark.onclick = function (ev) {
+      ev.preventDefault();
+      state.tab = 'profile';
+      crateBlip(state.sound, 'nav');
+      paint();
+    };
+    headIn.appendChild(wordmark);
+
+    var nav = el('nav', 'cp-nav');
+    nav.setAttribute('aria-label', 'Primary game menu');
+    var topButtons = TOP_TABS.map(function (item) {
+      var b = el('button', 'cp-tab cp-display cp-label-shadow', item.label);
+      b.type = 'button';
+      b.appendChild(el('i'));
+      b.onclick = function () {
+        state.tab = item.id;
+        crateBlip(state.sound, 'nav');
+        paint();
+      };
+      nav.appendChild(b);
+      return { id: item.id, node: b };
+    });
+    headIn.appendChild(nav);
+
+    var resetWrap = el('div');
+    var reset = el('button', 'cp-reset cp-btn-orange cp-display cp-label-shadow');
+    reset.type = 'button';
+    reset.innerHTML = icon('RotateCcw', 16) + '<span>Reset</span>';
+    reset.onclick = function () {
+      state.tab = 'profile';
+      state.item = 'character';
+      crateBlip(state.sound, 'reset');
+      paint();
+    };
+    resetWrap.appendChild(reset);
+    headIn.appendChild(resetWrap);
+    header.appendChild(headIn);
+    page.appendChild(header);
+
+    // ---- The page: the mobile tab row, then the three zones. ----
+    var main = el('main', 'cp-main');
+    var mobile = el('nav', 'cp-mobile-tabs cp-wood');
+    mobile.setAttribute('aria-label', 'Mobile game menu tabs');
+    var mobileButtons = TOP_TABS.map(function (item) {
+      var b = el('button', 'cp-display cp-label-shadow', item.label);
+      b.type = 'button';
+      b.onclick = function () {
+        state.tab = item.id;
+        crateBlip(state.sound, 'nav');
+        paint();
+      };
+      mobile.appendChild(b);
+      return { id: item.id, node: b };
+    });
+    main.appendChild(mobile);
+
+    var grid = el('div', 'cp-grid');
+
+    var left = el('div', 'cp-left');
+    var list = el('section', 'cp-panel cp-wood');
+    list.setAttribute('aria-label', 'Island menu items');
+    var listHead = el('div', 'cp-panel-head');
+    listHead.appendChild(el('h2', 'cp-label-shadow', 'Island Menu'));
+    var count = el('span', 'cp-count cp-mono', '1/5');
+    listHead.appendChild(count);
+    list.appendChild(listHead);
+    var items = el('div', 'cp-items');
+    var itemButtons = SIDE_ITEMS.map(function (item) {
+      var b = el('button', 'cp-item cp-label-shadow');
+      b.type = 'button';
+      var line = el('span', 'cp-item-main');
+      var chevron = el('span', 'cp-chevron');
+      chevron.innerHTML = icon('ChevronRight', 20);
+      line.appendChild(chevron);
+      line.appendChild(el('span', 'cp-item-label', item.label));
+      b.appendChild(line);
+      b.appendChild(el('span', 'cp-item-tag cp-mono', item.slot));
+      b.onclick = function () {
+        state.item = item.id;
+        crateBlip(state.sound, 'nav');
+        paint();
+      };
+      items.appendChild(b);
+      return { id: item.id, node: b, chevron: chevron };
+    });
+    list.appendChild(items);
+    left.appendChild(list);
+    grid.appendChild(left);
+
+    var center = el('div', 'cp-center');
+    var slotWrap = el('div', 'cp-slot-wrap');
+    var slot = el('div', 'cp-slot');
+    slot.id = 'center-square-slot';
+    slot.setAttribute('data-slot-code', 'SLOT-01');
+    [
+      { top: '6px', left: '6px' }, { top: '6px', right: '6px' },
+      { bottom: '6px', left: '6px' }, { bottom: '6px', right: '6px' },
+    ].forEach(function (at) {
+      var brace = el('span', 'cp-brace');
+      brace.setAttribute('aria-hidden', 'true');
+      Object.keys(at).forEach(function (side) { brace.style[side] = at[side]; });
+      slot.appendChild(brace);
+    });
+    var inner = el('div', 'cp-inner');
+    var guide = el('div', 'cp-guide');
+    guide.setAttribute('aria-hidden', 'true');
+    inner.appendChild(guide);
+    var markers = el('div', 'cp-markers cp-mono');
+    var slotCode = el('span', '', 'SLOT-01');
+    markers.appendChild(slotCode);
+    markers.appendChild(el('span', '', '1 : 1 SQUARE'));
+    inner.appendChild(markers);
+    var stage = el('div', 'cp-stage');
+    stage.appendChild(el('div', 'cp-question cp-label-shadow', '?'));
+    stage.appendChild(el('h3', 'cp-label-shadow', 'Center Stage'));
+    var target = el('p', 'cp-target');
+    stage.appendChild(target);
+    stage.appendChild(el('p', 'cp-reserved cp-mono', 'Reserved 1:1 Slot'));
+    inner.appendChild(stage);
+    slot.appendChild(inner);
+    slotWrap.appendChild(slot);
+    center.appendChild(slotWrap);
+    grid.appendChild(center);
+
+    var right = el('div', 'cp-right');
+    var dock = el('aside', 'cp-dock cp-ocean');
+    dock.setAttribute('aria-label', 'Menu controls');
+    var dockHead = el('div', 'cp-dock-head');
+    dockHead.appendChild(el('span', 'cp-dock-title cp-label-shadow', 'Controls'));
+    var dockCode = el('span', 'cp-slot-code cp-mono', 'SLOT-01');
+    dockHead.appendChild(dockCode);
+    dock.appendChild(dockHead);
+
+    var actions = el('div', 'cp-actions');
+    var play = el('button', 'cp-action cp-btn-orange cp-label-shadow');
+    play.type = 'button';
+    play.innerHTML = icon('Play', 16) + '<span>Select</span>';
+    play.onclick = select;
+    actions.appendChild(play);
+
+    var next = el('button', 'cp-action cp-btn-wood cp-label-shadow');
+    next.type = 'button';
+    next.innerHTML = icon('SkipForward', 16) + '<span>Next Mode</span>';
+    next.onclick = function () {
+      var ids = TOP_TABS.map(function (t) { return t.id; });
+      var at = ids.indexOf(state.tab);
+      state.tab = ids[(at + 1) % ids.length];
+      crateBlip(state.sound, 'nav');
+      paint();
+    };
+    actions.appendChild(next);
+
+    var soundBtn = el('button', 'cp-action cp-btn-wood cp-label-shadow');
+    soundBtn.type = 'button';
+    soundBtn.onclick = function () {
+      state.sound = !state.sound;
+      if (state.sound) crateBlip(true, 'select');
+      paint();
+    };
+    actions.appendChild(soundBtn);
+    dock.appendChild(actions);
+
+    var steps = el('div', 'cp-steps');
+    var up = el('button', 'cp-step cp-btn-wood');
+    up.type = 'button';
+    up.setAttribute('aria-label', 'Previous menu item');
+    up.innerHTML = icon('ArrowUp', 20);
+    up.onclick = function () { step(-1); };
+    var down = el('button', 'cp-step cp-btn-wood');
+    down.type = 'button';
+    down.setAttribute('aria-label', 'Next menu item');
+    down.innerHTML = icon('ArrowDown', 20);
+    down.onclick = function () { step(1); };
+    steps.appendChild(up);
+    steps.appendChild(down);
+    dock.appendChild(steps);
+
+    var readout = el('div', 'cp-readout');
+    readout.appendChild(el('p', 'cp-readout-label cp-mono', 'Active Target'));
+    var readoutValue = el('p', 'cp-readout-value cp-label-shadow', 'Profile · Character');
+    readout.appendChild(readoutValue);
+    dock.appendChild(readout);
+
+    right.appendChild(dock);
+    grid.appendChild(right);
+    main.appendChild(grid);
+    page.appendChild(main);
+
+    // The account's own two actions, in the crate style, under the page.
+    var foot = el('div', 'cp-foot');
+    var outBtn = el('button', 'cp-btn-wood cp-label-shadow', 'Sign out');
+    outBtn.type = 'button';
+    outBtn.onclick = function () { save(null); close(); chip(); };
+    var back = el('button', 'cp-btn-orange cp-label-shadow', 'Back to the game');
+    back.type = 'button';
+    back.onclick = close;
+    foot.appendChild(outBtn);
+    foot.appendChild(back);
+    page.appendChild(foot);
+
+    function step(delta) {
+      var ids = SIDE_ITEMS.map(function (s) { return s.id; });
+      var at = ids.indexOf(state.item);
+      if (at === -1) at = 0;
+      state.item = ids[(at + delta + ids.length) % ids.length];
+      crateBlip(state.sound, 'nav');
+      paint();
+    }
+
+    function paint() {
+      var info = summary();
+      var active = 0;
+      topButtons.forEach(function (entry) {
+        if (entry.id === state.tab) entry.node.setAttribute('aria-current', 'page');
+        else entry.node.removeAttribute('aria-current');
+      });
+      mobileButtons.forEach(function (entry) {
+        entry.node.className = 'cp-display cp-label-shadow' + (entry.id === state.tab ? ' cp-btn-orange' : '');
+        if (entry.id === state.tab) entry.node.setAttribute('aria-current', 'page');
+        else entry.node.removeAttribute('aria-current');
+      });
+      itemButtons.forEach(function (entry, index) {
+        var on = entry.id === state.item;
+        if (on) active = index;
+        entry.node.setAttribute('aria-pressed', on ? 'true' : 'false');
+        entry.node.className = 'cp-item cp-label-shadow ' + (on ? 'cp-btn-orange' : 'cp-btn-wood');
+        entry.chevron.className = 'cp-chevron' + (on ? ' cp-nudge' : '');
+      });
+      count.textContent = (active + 1) + '/' + SIDE_ITEMS.length;
+      slotCode.textContent = info.slot;
+      slot.setAttribute('data-slot-code', info.slot);
+      slot.className = state.flash ? 'cp-slot cp-flash' : 'cp-slot';
+      target.textContent = info.label;
+      dockCode.textContent = info.slot;
+      readoutValue.textContent = info.label;
+      soundBtn.innerHTML = icon(state.sound ? 'Volume2' : 'VolumeX', 16) +
+        '<span>' + (state.sound ? 'Sound On' : 'Sound Off') + '</span>';
+      soundBtn.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+    }
+
+    // The console keys of the repository: the arrows step, Enter selects.
+    function keys(ev) {
+      if (ev.key === 'ArrowUp') { ev.preventDefault(); step(-1); }
+      else if (ev.key === 'ArrowDown') { ev.preventDefault(); step(1); }
+      else if (ev.key === 'Enter' && document.activeElement === document.body) { ev.preventDefault(); select(); }
+    }
+    profileKeys = keys;
+    window.addEventListener('keydown', keys);
+
+    paint();
+    sheet.appendChild(page);
+  }
+
   // The two lines under the card, as the arcade screen of the reference has them.
   function signature() {
     var foot = el('p', 'foot');
@@ -728,6 +1189,17 @@
     if (!opened) { opened = true; play('start'); }
     sheet = el('div');
     sheet.id = 'ag-wrap';
+
+    // A signed-in player gets the profile page of the Crash Profile repository:
+    // it is the whole screen, so the level, its record and the CRT stay away.
+    if (mode === 'out') {
+      sheet.className = 'ag-profile';
+      if (crt.parentElement) crt.parentElement.removeChild(crt);
+      profileInto(sheet);
+      document.body.appendChild(sheet);
+      return;
+    }
+
     hud(sheet);
     game();
 
@@ -745,31 +1217,6 @@
     status.appendChild(coins);
     status.appendChild(score);
     card.appendChild(status);
-
-    if (mode === 'out') {
-      card.appendChild(el('div', 'status', 'Player 1 ready: @' + String(user.username).split('@')[0]));
-      var outPanel = el('div');
-      outPanel.id = 'ag-panel';
-      var outBtn = el('button', 'submit', 'Sign out');
-      outBtn.type = 'button';
-      outBtn.onclick = function () { save(null); close(); chip(); };
-      outPanel.appendChild(outBtn);
-      card.appendChild(outPanel);
-      var outGuest = el('button', 'guest', 'Back to the game');
-      outGuest.type = 'button';
-      outGuest.onclick = close;
-      card.appendChild(outGuest);
-      card.appendChild(signature());
-      sheet.appendChild(card);
-      // The background is the level, so a tap on it jumps instead of closing the card.
-      sheet.addEventListener('pointerdown', function (ev) {
-        if (ev.target !== sheet) return;
-        ev.preventDefault();
-        if (gameApi && gameApi.press) gameApi.press('jump');
-      });
-      document.body.appendChild(sheet);
-      return;
-    }
 
     var tabs = el('div', 'tabs');
     var loginTab = el('button', mode === 'in' ? 'on' : '', 'Login');
