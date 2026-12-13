@@ -139,6 +139,8 @@
     var label = last.querySelector('span') || last;
     if (label.textContent !== 'GAME SUB') label.textContent = 'GAME SUB';
     last.setAttribute('data-renamed', 'game-sub');
+    // Game sub is open to everyone, so the guest lock never marks it.
+    if (last.hasAttribute('data-locked')) last.removeAttribute('data-locked');
     // The hub's own click does nothing useful there, so the button opens the
     // game subtitle panel instead, in the capture phase, before the hub's handler.
     if (!last.getAttribute('data-game-sub')) {
@@ -709,7 +711,7 @@
     var s = document.createElement('style');
     s.id = 'ag-sub-style';
     s.textContent = [
-      '#ag-sub{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 14px;background:rgba(3,10,18,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-family:' + MONO + '}',
+      '#ag-sub{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:18px 14px;background:rgba(3,10,18,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-family:' + MONO + '}',
       '#ag-sub .card2{width:100%;max-width:430px;padding:16px;border:3px solid ' + C.yellow + ';border-radius:18px;background:' + C.panel + ';color:' + C.white + ';box-shadow:0 18px 40px rgba(0,0,0,.55)}',
       '#ag-sub h2{margin:0 0 4px;color:' + C.yellow + ';font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;letter-spacing:.12em;text-transform:uppercase}',
       '#ag-sub .state{margin:0 0 12px;color:#9fb2cc;font-size:10px;line-height:1.5;letter-spacing:.1em;text-transform:uppercase}',
