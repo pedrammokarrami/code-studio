@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { loadConfig } from '../server/config.js';
+import { validateSource } from '../server/remote/repair.js';
 import { sshArgs, validateServer } from '../server/remote/ssh.js';
 import { remoteSession } from '../server/scheduler.js';
 import { Store } from '../server/store.js';
@@ -65,6 +66,15 @@ test('a password is enough, and it is never passed on the command line', () => {
 
   const keyArgs = sshArgs({ host: 'h', user: 'u', port: 22, keyPath: '/k' });
   assert.ok(keyArgs.includes('BatchMode=yes'));
+});
+
+test('a deploy sends a file from this image, never from a CDN', () => {
+  assert.equal(validateSource('site/account/account.js').ok, true);
+  assert.equal(validateSource('public/app.js').ok, true);
+  assert.equal(validateSource('/etc/passwd').ok, false);
+  assert.equal(validateSource('site/../server/index.js').ok, false);
+  assert.equal(validateSource('server/index.js').ok, false);
+  assert.equal(validateSource('').ok, false);
 });
 
 test('the private key is write-only in the settings', async (t) => {

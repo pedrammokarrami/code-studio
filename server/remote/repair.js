@@ -1,3 +1,4 @@
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { runCommand } from '../util.js';
 import { runRemote } from './ssh.js';
@@ -121,4 +122,39 @@ export async function readRemoteFile(server, file) {
   if (failure) return failure;
   if (/^MISSING$/m.test(result.output)) return { ok: false, kind: 'missing', file, reason: `${file} does not exist on the server` };
   return { ok: true, kind: 'read', file, contents: result.output };
+}
+
+// What this container may send: its own repository files, never anything else.
+const SEND_ROOTS = ['site/', 'public/', 'tools/', 'docs/'];
+
+export function validateSource(from) {
+  const problems = [];
+  if (typeof from !== 'string' || !from.trim()) {
+    problems.push('the repository file to send is required');
+  } else {
+    if (from.startsWith('/') || from.includes('..')) problems.push('the source must be a path inside this repository');
+    if (!SEND_ROOTS.some((root) => from.startsWith(root))) {
+      problems.push(`the source must be inside ${SEND_ROOTS.join(', ')}`);
+    }
+  }
+  return { ok: problems.length === 0, problems };
+}
+
+/**
+ * Push a file from this container's own checkout to the server.
+ *
+ * The image is built from this repository, so its file is the current one: a
+ * deploy never depends on a CDN cache or on a branch that moved.
+ */
+export async function sendFile(server, { file, from, check = 'none' } = {}) {
+  const source = validateSource(from);
+  if (!source.ok) return { ok: false, kind: 'invalid', reason: source.problems.join('; ') };
+  let content;
+  try {
+    content = await fsp.readFile(path.resolve(process.cwd(), from), 'utf8');
+  } catch (error) {
+    return { ok: false, kind: 'missing', reason: `${from} is not in this container: ${error.code || error.message}` };
+  }
+  const result = await applyPatch(server, { file, content, check });
+  return { ...result, from, sourceBytes: content.length };
 }

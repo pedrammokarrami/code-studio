@@ -12,7 +12,7 @@ import { auditRepo, auditSummary } from './assembly/audit.js';
 import { startTelegram, taskLine } from './telegram.js';
 import { TOOLS, runTool, toolCatalogue } from './tools.js';
 import { runRemote, testConnection } from './remote/ssh.js';
-import { applyPatch, readRemoteFile } from './remote/repair.js';
+import { applyPatch, readRemoteFile, sendFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
 import { handleIntent, parseIntent } from './chat/router.js';
 import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, which } from './util.js';
@@ -228,6 +228,16 @@ async function handleApi(req, res, url) {
     const result = await applyPatch(await remoteServer(), {
       file: body.file,
       content: body.content,
+      check: body.check || 'none',
+    });
+    return send(res, result.kind === 'invalid' ? 400 : 200, result);
+  }
+
+  if (method === 'POST' && pathname === '/api/remote/send') {
+    const body = await readBody(req);
+    const result = await sendFile(await remoteServer(), {
+      file: body.file,
+      from: body.from,
       check: body.check || 'none',
     });
     return send(res, result.kind === 'invalid' ? 400 : 200, result);
