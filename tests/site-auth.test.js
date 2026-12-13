@@ -137,7 +137,7 @@ test('the hub page and its scripts carry no Persian and no patched styles', asyn
   assert.doesNotThrow(() => new Function(script), 'the hub script compiles');
   assert.doesNotMatch(script, persian, 'the hub script speaks English only');
   assert.doesNotMatch(script, /cssText/, 'no style is written from the script');
-  assert.match(script, /function renderMenu/, 'the panel draws the menu API');
+  assert.doesNotMatch(script, /renderMenu|panelBody/, 'no panel asks the API for a menu');
 
   const styles = await fsp.readFile(path.join(hub, 'hub.css'), 'utf8');
   assert.doesNotMatch(styles, persian, 'the layout speaks English only');
@@ -145,15 +145,16 @@ test('the hub page and its scripts carry no Persian and no patched styles', asyn
   assert.match(styles, /\.panel \{/, 'the panel is laid out once');
 });
 
-test('the hub carries no suggestion sheet over its Quick Launch menu', async () => {
+test('the hub stands on its header, its four tabs and nothing over them', async () => {
   const page = await fsp.readFile(path.join(hub, 'index.html'), 'utf8');
   assert.doesNotMatch(page, /agc/, 'the page loads no collection of its own');
+  assert.doesNotMatch(page, /id="panel"|id="searchForm"/, 'no panel and no search stand over the dock');
 
   const source = await fsp.readFile(path.join(hub, 'app.js'), 'utf8');
   assert.doesNotThrow(() => new Function(source), 'the hub script compiles');
   assert.doesNotMatch(source, persian, 'the hub script speaks English only');
-  assert.match(source, /function renderMenu/, 'the Quick Launch menu keeps its API');
-  assert.match(source, /searchForm\.addEventListener\('submit'/, 'Enter does not reload the page');
+  assert.doesNotMatch(source, /api\/v1\/menu/, 'nothing is fetched for a panel');
+  assert.match(source, /\[data-tab="coach"\]/, 'the COACH tab opens its app');
 
   for (const gone of ['agc.js', 'agc.css']) {
     await assert.rejects(
