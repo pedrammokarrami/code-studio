@@ -233,7 +233,9 @@
 
   function badge(hit, game) {
     if (game) {
-      var parts = [words(game.realm), words(game.genre)].filter(Boolean);
+      var parts = [words(game.realm), words(game.genre)].filter(function (one, at, all) {
+        return one && all.indexOf(one) === at;
+      });
       if (parts.length) return parts.join(' \u00b7 ');
     }
     return words(hit.layer);
