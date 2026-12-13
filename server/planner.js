@@ -379,10 +379,13 @@ export function buildSitePlan({ prompt, lessons = [] }) {
           expect: '1',
         },
         {
+          // The version is the file's own hash, so a new file is never served
+          // from a cache and the same file is never bumped twice.
           id: 'tag',
           run:
-            "sed -i -E 's|account\\.js\\?v=[0-9]+|account.js?v=6|' /var/www/aigameria-hub/index.html && " +
-            "grep -c 'account.js?v=6' /var/www/aigameria-hub/index.html",
+            "v=$(md5sum /var/www/aigameria-hub/js/account.js | cut -c1-8) && " +
+            "sed -i -E \"s|account\\\\.js\\\\?v=[^\\\"']*|account.js?v=$v|\" /var/www/aigameria-hub/index.html && " +
+            'grep -c "account.js?v=$v" /var/www/aigameria-hub/index.html',
           expect: '1',
         },
         {
