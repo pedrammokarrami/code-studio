@@ -168,3 +168,27 @@ test('two characters open the suggestions collection in its four looks', async (
   assert.match(looks, /\.agc-type-arena \.agc-card/);
   assert.match(looks, /@keyframes agcArenaPulse/);
 });
+
+test('the social app holds no data of its own: it reads the API', async () => {
+  const app = path.join(here, '..', 'site', 'social');
+  const page = await fsp.readFile(path.join(app, 'index.html'), 'utf8');
+  const script = await fsp.readFile(path.join(app, 'app.js'), 'utf8');
+  const styles = await fsp.readFile(path.join(app, 'app.css'), 'utf8');
+
+  assert.doesNotThrow(() => new Function(script), 'the social script compiles');
+  assert.doesNotMatch(script, persian, 'the social script speaks English only');
+  assert.doesNotMatch(page, persian);
+  assert.doesNotMatch(styles, persian);
+
+  assert.match(script, /\/api\/v1\/social\/rooms/, 'the lounges and their history are the API');
+  assert.match(script, /\/messages', \{/, 'a message is posted to the room');
+  assert.match(script, /\/ws\/social\//, 'the room speaks over its socket');
+  assert.match(script, /\/api\/v1\/clubs/, 'the clubs are the API');
+  assert.match(script, /\/api\/v1\/arena\/matches/, 'the arena is the API');
+  assert.match(script, /\/api\/v1\/storefront\/items/, 'the store is the API');
+  assert.match(script, /\/api\/v1\/users\/session\?token=/, 'the reader is the hub session');
+  assert.match(script, /aigameria\.token/, 'and the token is the hub own');
+
+  assert.doesNotMatch(script, /Nova_Strike|AIGAMERIA_OP/, 'no invented player is left');
+  assert.doesNotMatch(script, /INITIAL_POSTS|sampleApiData|seed/i, 'no sample data is left');
+});
