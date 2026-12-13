@@ -49,10 +49,16 @@ say ""
 
 say "== arena build =="
 cd /opt/aigameria/arena-repo
-# The server build leaves the browser-only model package external; the app is the
-# same otherwise. It is written here from this repository's own copy.
-curl -fsSL -o vite.config.server.ts "$REPO/scripts/arena.vite.config.ts"
-VITE_API_BASE_URL=https://aigameria.com npx vite build --config vite.config.server.ts --base=/arena/ >/tmp/arena-build.log 2>&1 || {
+# The arena's only dependency that is not already installed on the server is the
+# browser vision model package; its install scripts are skipped because the model
+# itself is fetched in the browser at runtime.
+if [ ! -f node_modules/@huggingface/transformers/package.json ]; then
+  npm install --no-audit --no-fund --ignore-scripts "@huggingface/transformers@^4.3.2" >/tmp/arena-install.log 2>&1 || {
+    tail -20 /tmp/arena-install.log
+    exit 1
+  }
+fi
+VITE_API_BASE_URL=https://aigameria.com npx vite build --base=/arena/ >/tmp/arena-build.log 2>&1 || {
   tail -25 /tmp/arena-build.log
   exit 1
 }
