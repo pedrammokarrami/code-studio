@@ -986,7 +986,15 @@
       note.textContent = '';
       var started = startListen(
         function (text) { hearLine.textContent = text; },
-        function (text) { note.textContent = text; },
+        function (text) {
+          note.textContent = text;
+          // A refused or broken microphone leaves the button off, not glowing.
+          if (/^Microphone/.test(text)) {
+            stopListen();
+            listen.className = 'b';
+            hearLine.textContent = 'Mic: off';
+          }
+        },
         heard
       );
       if (started) listen.className = 'b live';
