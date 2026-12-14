@@ -11,6 +11,7 @@ on:
       - 'site/hub/**'
       - 'site/ai/**'
       - 'site/coach/**'
+      - 'site/social/**'
       - 'server/arena-adapter.js'
       - '.github/workflows/deploy-hub.yml'
   workflow_dispatch:
@@ -72,6 +73,12 @@ jobs:
           send site/hub/agc.js "$TARGET/js/agc.js"
           send site/hub/hub.css "$TARGET/css/hub.css"
           send site/hub/sw.js "$TARGET/sw.js"
+          # The two films a search plays behind the page: copied as they are,
+          # because the page reads them from its own folder only.
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "mkdir -p $TARGET/media"
+          sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P "$PORT" \
+            site/hub/media/sport-bg.mp4 site/hub/media/story-bg.mp4 "$SSH_USER@$HOST:$TARGET/media/"
           # The room the AI core slides in is on the hub too: a card under the
           # search keeps the sheet open and the room comes in from the right.
           send site/ai/coach-room.js "$TARGET/js/coach-room.js"
@@ -161,6 +168,14 @@ jobs:
           fi
           ssh_run "cat $remote/sw.js" | grep -q 'aigameria-v9' \
             || { echo 'the service worker keeps its old cache name' >&2; exit 1; }
+          # The film a search plays: the page names it, and both clips are
+          # really on the server rather than only in this repository.
+          grep -q 'id="film"' live.html \
+            || { echo 'the search has no film behind the page' >&2; exit 1; }
+          ssh_run "cat $remote/js/agc.js" | grep -q '/media/sport-bg.mp4' \
+            || { echo 'the search plays no film' >&2; exit 1; }
+          ssh_run "cd $remote && test -s media/sport-bg.mp4 && test -s media/story-bg.mp4 && du -b media/*.mp4" \
+            || { echo 'a film the search plays is not on the server' >&2; exit 1; }
           echo '--- and the edge serves it'
           bust=$(date +%s)
           code=$(curl -s --http1.1 -o /dev/null -w '%{http_code}' "https://aigameria.com/?deploy=$bust" || true)
@@ -272,14 +287,27 @@ jobs:
                    grep -n 'coach-room' /var/www/aigameria-hub/ai/index.html;
                    grep -c 'showGame' /var/www/aigameria-hub/ai/src/ai/logo-cycle.js"
 
+      - name: Build the coach room from its repository
+        run: |
+          set -euo pipefail
+          # The room is not a page written here: it is the repository the user
+          # named, at its latest commit, built the way the site serves it
+          # (`/coach/`), so the room is that project and nothing else.
+          git clone --depth 1 https://github.com/elikhademi68-sketch/Aipetros-Game-Coaching-Room.git coach-src
+          git -C coach-src log -1 --format='coach room commit %H · %ad'
+          cd coach-src
+          npm install --no-audit --no-fund --ignore-scripts
+          npx vite build --base=/coach/
+          tar czf ../coach.tgz -C dist .
+          echo '--- the built coach room'
+          ls dist
+
       - name: Publish the coach room
         run: |
           set -euo pipefail
           ssh_run() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          # The room is one page, opened by a card and by the AI core itself.
-          tar czf coach.tgz -C site/coach .
           base64 -w0 coach.tgz | ssh_run \
             "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
              mkdir -p /root/code-studio-backups &&
@@ -289,10 +317,9 @@ jobs:
              mkdir -p /var/www/aigameria-hub/coach &&
              tar xzf /tmp/coach.tgz -C /var/www/aigameria-hub/coach &&
              ls /var/www/aigameria-hub/coach"
-          ssh_run "grep -q 'اتاق مربی' /var/www/aigameria-hub/coach/index.html &&
-                   grep -q 'coach-room-ready' /var/www/aigameria-hub/coach/coach.js &&
-                   ls -l /var/www/aigameria-hub/coach"
-          echo 'the coach room is live'
+          ssh_run "grep -q '/coach/assets/' /var/www/aigameria-hub/coach/index.html &&
+                   ls -l /var/www/aigameria-hub/coach/index.html"
+          echo 'the coach room is the repository, live'
 
       - name: Give the hub the same room
         run: |
@@ -318,6 +345,40 @@ jobs:
                    grep -q 'coach-drawer' /var/www/aigameria-hub/css/coach-room.css &&
                    ls -l /var/www/aigameria-hub/js/coach-room.js /var/www/aigameria-hub/css/coach-room.css"
           echo 'the hub opens the coach room from a card'
+
+      - name: Publish the social app
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          send() {
+            base64 -w0 "$1" | ssh_run "base64 -d > $2"
+          }
+          # The social app is the site's own lounges, clubs, arena and store: the
+          # three files are copied as they are, and each is named by its md5 in the
+          # page, so a browser that kept the old look never shows it again.
+          ssh_run "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
+                   mkdir -p /root/code-studio-backups &&
+                   cp -a $TARGET/social /root/code-studio-backups/social-\$stamp 2>/dev/null || true;
+                   mkdir -p $TARGET/social"
+          send site/social/index.html "$TARGET/social/index.html"
+          send site/social/app.css "$TARGET/social/app.css"
+          send site/social/app.js "$TARGET/social/app.js"
+          style=$(md5sum site/social/app.css | cut -c1-8)
+          script=$(md5sum site/social/app.js | cut -c1-8)
+          ssh_run "sed -i -E 's|app\\.css(\\?v=[A-Za-z0-9]+)?\"|app.css?v=$style\"|g;
+                             s|app\\.js(\\?v=[A-Za-z0-9]+)?\"|app.js?v=$script\"|g' $TARGET/social/index.html &&
+                   grep -n 'app\\.css\\|app\\.js' $TARGET/social/index.html"
+          echo '--- the social app that is served now'
+          bust=$(date +%s)
+          curl -fsS "https://aigameria.com/social/?deploy=$bust" > live-social.html
+          grep -q 'id="tabs"' live-social.html || { echo 'the social app is not served' >&2; exit 1; }
+          curl -fsS "https://aigameria.com/social/app.css?deploy=$bust" | grep -q '\.monogram' \
+            || { echo 'the social look is not served' >&2; exit 1; }
+          curl -fsS "https://aigameria.com/social/app.js?deploy=$bust" | grep -q 'cardTop' \
+            || { echo 'the social app is still the old script' >&2; exit 1; }
+          echo 'the social app is live with the site look'
 
       - name: Give the coach a context it can answer in
         run: |
