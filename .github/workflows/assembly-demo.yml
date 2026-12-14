@@ -59,6 +59,16 @@ jobs:
           exit $status
 
       # The number the user asked for: one order in, one checked result out.
+      - name: The site audit's own rules
+        run: |
+          set +e
+          node --test server/blueprints/site-audit/files/audit.test.js > site-audit-tests.log 2>&1
+          status=$?
+          echo "--- the site audit"
+          grep -E '^(ok|not ok|# (tests|pass|fail))' site-audit-tests.log || true
+          cat site-audit-tests.log | tail -40
+          exit $status
+
       - name: Time a full mission from order to checked result
         run: |
           started=$(date +%s)

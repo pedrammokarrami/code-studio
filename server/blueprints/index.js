@@ -1,6 +1,7 @@
 import taskflow from './taskflow/index.js';
+import siteAudit from './site-audit/index.js';
 
-export const blueprints = [taskflow];
+export const blueprints = [taskflow, siteAudit];
 
 export function normalize(text = '') {
   return String(text)
