@@ -71,6 +71,12 @@ jobs:
           send site/hub/app.js "$TARGET/js/app.js"
           send site/hub/hub.css "$TARGET/css/hub.css"
           send site/hub/sw.js "$TARGET/sw.js"
+          # The search sheet's own script is named by its version, so a changed
+          # sheet is never served from a browser's cache under the old one.
+          agc=$(md5sum site/hub/agc.js | cut -c1-8)
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "sed -i -E 's|/js/agc\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/agc.js?v=$agc\"|g' $TARGET/index.html &&
+             grep -n 'agc.js' $TARGET/index.html"
 
       - name: Write the arena adapter and restart it
         run: |
