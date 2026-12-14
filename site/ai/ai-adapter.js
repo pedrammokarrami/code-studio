@@ -21,7 +21,7 @@
   var ASK_TIMEOUT_MS = 90000;
   var CHAT_TIMEOUT_MS = 30000;
   var TRANSLATE_TIMEOUT_MS = 12000;
-  var CHUNK = 900;
+  var CHUNK = 700;
   var LIMIT = 2400;
 
   function post(path, body, timeout) {
@@ -75,34 +75,51 @@
     return 'en';
   }
 
-  /** One translation: the keyless Google endpoint, no key and no account. */
+  /** One translation: the keyless Google endpoint, no key and no account.
+   *
+   * It answers fast but drops a request now and then, so one failure is tried
+   * again before the answer is left as the coach wrote it.
+   */
   function translate(text, from, to) {
     var url =
       TRANSLATE +
       '&sl=' + encodeURIComponent(from) +
       '&tl=' + encodeURIComponent(to) +
       '&q=' + encodeURIComponent(text);
-    var controller = new AbortController();
-    var timer = setTimeout(function () {
-      controller.abort();
-    }, TRANSLATE_TIMEOUT_MS);
-    return fetch(url, { signal: controller.signal })
-      .then(function (answer) {
-        if (!answer.ok) throw new Error('the translator answered ' + answer.status);
-        return answer.json();
-      })
-      .then(function (body) {
-        var parts = (body && body[0]) || [];
-        return parts
-          .map(function (part) {
-            return (part && part[0]) || '';
-          })
-          .join('')
-          .trim();
-      })
-      .finally(function () {
-        clearTimeout(timer);
-      });
+    function once(attempt) {
+      var controller = new AbortController();
+      var timer = setTimeout(function () {
+        controller.abort();
+      }, TRANSLATE_TIMEOUT_MS);
+      return fetch(url, { signal: controller.signal })
+        .then(function (answer) {
+          if (!answer.ok) throw new Error('the translator answered ' + answer.status);
+          return answer.json();
+        })
+        .then(function (body) {
+          var parts = (body && body[0]) || [];
+          var done = parts
+            .map(function (part) {
+              return (part && part[0]) || '';
+            })
+            .join('')
+            .trim();
+          if (!done) throw new Error('the translator answered nothing');
+          return done;
+        })
+        .catch(function (error) {
+          if (attempt >= 2) throw error;
+          return new Promise(function (resolve) {
+            setTimeout(resolve, attempt === 0 ? 600 : 1600);
+          }).then(function () {
+            return once(attempt + 1);
+          });
+        })
+        .finally(function () {
+          clearTimeout(timer);
+        });
+    }
+    return once(0);
   }
 
   /** A whole answer, line by line, so one long answer is still translated. */
@@ -122,9 +139,15 @@
     return chunks.reduce(function (chain, chunk) {
       return chain.then(function (done) {
         if (!chunk.trim()) return done.concat(chunk);
-        return translate(chunk, from, to).then(function (word) {
-          return done.concat(word);
-        });
+        return translate(chunk, from, to)
+          .then(function (word) {
+            return done.concat(word);
+          })
+          .catch(function () {
+            // One refused piece stays as the coach wrote it, so the rest of the
+            // answer still arrives in the language that was asked.
+            return done.concat(chunk);
+          });
       });
     }, Promise.resolve([])).then(function (words) {
       return words.join('\n').trim();
