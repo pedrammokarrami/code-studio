@@ -61,7 +61,10 @@
   function languageOf(value) {
     var text = String(value || '');
     if (/[\u0600-\u06FF]/.test(text)) {
-      return /[\u067E\u0686\u0698\u06AF\u06CC\u06A9]/.test(text) ? 'fa' : 'ar';
+      // Persian and Arabic share the letters; only an Arabic-only letter (ة ى ك ي)
+      // makes it Arabic, and a Persian-only letter (پ چ ژ گ) makes it Persian.
+      if (/[\u0629\u0649\u0643\u064A]/.test(text)) return 'ar';
+      return 'fa';
     }
     if (/[\u0400-\u04FF]/.test(text)) return 'ru';
     if (/[\u4E00-\u9FFF]/.test(text)) return 'zh-CN';
@@ -71,7 +74,6 @@
     if (/[\u0590-\u05FF]/.test(text)) return 'iw';
     if (/[\u0900-\u097F]/.test(text)) return 'hi';
     if (/[\u0370-\u03FF]/.test(text)) return 'el';
-    if (/[\u0621-\u064A]/.test(text)) return 'ar';
     return 'en';
   }
 
