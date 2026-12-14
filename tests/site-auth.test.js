@@ -91,22 +91,25 @@ test('the level keeps the record in metres, wears the plumber and sounds arcade'
   assert.match(source, /function plumber/, 'the hero is drawn in pixels');
 });
 
-test('the signed-in page is the crash profile shell of its repository', async () => {
+test('the signed-in page is the account settings, modern', async () => {
   const source = await fsp.readFile(file, 'utf8');
-  assert.match(source, /Aigameria-crash-profile/);
-  assert.match(source, /31688517b8b464992d02ca31bc84f1e522ae7bd0/, 'the clone is pinned to the latest commit');
   assert.match(source, /function profileInto/);
   assert.match(source, /id = 'ag-profile'/);
-  assert.match(source, /id = 'center-square-slot'/, 'the 1:1 centre slot is there');
-  assert.match(source, /'Island Menu'/);
-  assert.match(source, /'Crash Profile'/);
-  assert.match(source, /function crateBlip/, 'the crate blips are the repository ones');
-  assert.match(source, /Titan\+One/, 'the repository fonts are loaded');
-  assert.match(source, /'Exit Account'/, 'the way out is Exit Account');
+  assert.match(source, /heading\('Account'\)/, 'the email account comes first');
+  assert.match(source, /'Email address'/, 'with the address that signs in');
+  assert.match(source, /heading\('Linked game accounts'/, 'then the game accounts linked to it');
+  assert.match(source, /Call of Duty: Warzone/);
+  assert.match(source, /Counter-Strike 2/);
+  assert.match(source, /heading\('Security'\)/, 'the security comes under them');
+  assert.match(source, /'Change password'/, 'with the password change');
+  assert.match(source, /'Two-step verification'/, 'and the two-step verification');
+  assert.match(source, /heading\('App settings'/, 'then the settings every app has');
+  assert.match(source, /'Reduce motion'/);
   assert.match(source, /function avatarPick/, 'the player picks their own picture');
   assert.match(source, /aigameria\.avatar/, 'the picture stays on the device');
-  assert.match(source, /'cp-name /, 'the player name is in the header');
-  assert.doesNotMatch(source, /cp-mobile-tabs|cp-nav/, 'the top tab bar is gone');
+  assert.doesNotMatch(source, /Island Menu|Center Stage|center-square-slot/, 'the extra boxes are gone');
+  assert.doesNotMatch(source, /Aigameria-crash-profile|'Crash Profile'/, 'the cloned shell is gone');
+  assert.doesNotMatch(source, /crateBlip|Titan\+One/, 'and its crate blips and fonts');
 });
 
 test('a game card in the hub opens the game in the coaching room', async () => {

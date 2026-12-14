@@ -22,8 +22,8 @@ commit a token, password or private key.
    menu items, with a loading state, keyboard focus, and a distinct "no results" versus "backend error" state.
 3. **Training cards:** if the result is a training card, its repository reference and API data are shown from
    `https://github.com/elahekhademi75/Aigameria.git`. No hardcoded copy.
-4. **Signed in:** the site and all app screens use the front end of
-   `https://github.com/pedrammokarrami/Aigameria-crash-profile`.
+4. **Signed in:** the account's own settings page, modern: the email account and the game accounts linked to
+   it at the top, the password change, the two-step verification and the settings every app has at the bottom.
 5. **AIGAMERIA section:** shows exactly the front end of
    `https://github.com/elikhademi68-sketch/universal-game-translator`.
 6. **All copy is English and complete.** No "Your tactical read is ready", no `جستجو کنید...`, no `design.html`,
@@ -54,7 +54,7 @@ commit a token, password or private key.
 | 2 | Guest gating for SOCIAL and ARENA + header sign-in | screenshot of the locked state and the sign-in entry |
 | 3 | Search suggestions at 2 characters (10 items) | request/response recorded, list rendered, loading and error states |
 | 4 | Training card from the training repository | the card's data and repository link visible |
-| 5 | Signed-in front end from `Aigameria-crash-profile` | the signed-in screen renders |
+| 5 | The signed-in account settings page | the account and its game accounts at the top, the security and the app settings under them |
 | 6 | AIGAMERIA section from `universal-game-translator` | the translator screen renders and works |
 | 7 | English copy, no placeholders, no mock pages | grep finds none; pages removed return 404 |
 | 8 | Responsive pass at 360/390/430 px | measurements and screenshots for each width |

@@ -736,28 +736,24 @@
     return wrap;
   }
 
-  // ---- The profile page: the Crash Profile shell of its own repository. ----
-  // Cloned from pedrammokarrami/Aigameria-crash-profile at its latest commit
-  // (3168851): the same header, island menu, 1:1 centre slot and controls dock,
-  // with the same colours, gradients, shadows, labels and crate blips.
-  var PROFILE = 'https://cdn.jsdelivr.net/gh/pedrammokarrami/Aigameria-crash-profile@31688517b8b464992d02ca31bc84f1e522ae7bd0';
-  var SIDE_ITEMS = [
-    { id: 'character', label: 'Character', slot: 'SLOT-01' },
-    { id: 'traits', label: 'Traits', slot: 'SLOT-02' },
-    { id: 'searches', label: 'Searches', slot: 'SLOT-03' },
-    { id: 'inventory', label: 'Crates', slot: 'SLOT-04' },
-    { id: 'save-slot', label: 'Save Slot', slot: 'SLOT-05' },
+  // ---- The profile page: the account's own settings, modern. ----
+  // Two parts only. At the top the account the email signs in and the game
+  // accounts linked to it; at the bottom the security of the account (its
+  // password and its two-step verification) and the settings every app has. The
+  // island menu, the 1:1 centre slot and the controls dock are gone, and every
+  // box that carried them with them.
+  var GAME_ACCOUNTS = [
+    { id: 'warzone', name: 'Call of Duty: Warzone', by: 'Activision' },
+    { id: 'fc27', name: 'EA SPORTS FC', by: 'EA' },
+    { id: 'cs2', name: 'Counter-Strike 2', by: 'Steam' },
+    { id: 'dota2', name: 'Dota 2', by: 'Steam' },
+    { id: 'nba2k', name: 'NBA 2K', by: '2K Sports' },
   ];
+  var LINK_KEY = 'aigameria.links', PREF_KEY = 'aigameria.settings';
 
   var ICONS = {
-    RotateCcw: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    Close: '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>',
     ChevronRight: '<path d="m9 18 6-6-6-6"/>',
-    Play: '<path d="M6 3l14 9-14 9V3z"/>',
-    SkipForward: '<path d="M21 4v16"/><path d="m3 4 12 8-12 8z"/>',
-    Volume2: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
-    VolumeX: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
-    ArrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
-    ArrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
   };
 
   function icon(name, size) {
@@ -766,39 +762,35 @@
       ICONS[name] + '</svg>';
   }
 
-  // The crate blips of the repository: a square wave for a move, a triangle for a
-  // selection, and the same short ramps it plays, nothing else.
-  var crateAudio = null;
-
-  function crateBlip(enabled, pitch) {
-    if (!enabled) return;
+  // ---- The page's own settings: kept on the device they were chosen on. ----
+  // The password and the two-step verification are the account's and go to the
+  // users API; these are the page's and stay in the browser.
+  function readJson(key) {
     try {
-      var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!crateAudio) crateAudio = new Ctx();
-      if (crateAudio.state === 'suspended') crateAudio.resume();
-      var ctx = crateAudio;
-      var now = ctx.currentTime;
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.type = pitch === 'select' ? 'triangle' : 'square';
-      if (pitch === 'nav') {
-        osc.frequency.setValueAtTime(340, now);
-        osc.frequency.exponentialRampToValueAtTime(520, now + 0.055);
-      } else if (pitch === 'select') {
-        osc.frequency.setValueAtTime(440, now);
-        osc.frequency.exponentialRampToValueAtTime(760, now + 0.09);
-      } else {
-        osc.frequency.setValueAtTime(480, now);
-        osc.frequency.exponentialRampToValueAtTime(240, now + 0.08);
-      }
-      gain.gain.setValueAtTime(0.05, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.1);
-    } catch (e) { /* a browser that blocks audio still moves the menu */ }
+      var saved = JSON.parse(localStorage.getItem(key) || '{}');
+      return saved && typeof saved === 'object' ? saved : {};
+    } catch (e) { return {}; }
+  }
+
+  function writeJson(key, data) {
+    try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) { /* storage off still shows the page */ }
+  }
+
+  // The settings every app has: the look, the sound and the motion.
+  function readPrefs() {
+    var saved = readJson(PREF_KEY);
+    return {
+      look: saved.look === 'light' || saved.look === 'auto' ? saved.look : 'dark',
+      sound: saved.sound !== false,
+      motion: saved.motion !== false,
+    };
+  }
+
+  // The game accounts are the player's own: two players on one device each keep
+  // their own list.
+  function linksKey() {
+    var login = String((user && user.username) || '').toLowerCase();
+    return LINK_KEY + (login ? '.' + login : '');
   }
 
   // The picture the player picks for themselves: kept on the device as a small
@@ -857,163 +849,273 @@
     var s = document.createElement('style');
     s.id = 'ag-profile-style';
     s.textContent = [
-      '#ag-wrap.ag-profile{bottom:0;padding:0;display:block;overflow:auto;background:#071324}',
-      '.cp{position:relative;min-height:100vh;display:flex;flex-direction:column;background:#071324;color:#fff8ea;font-family:"Fredoka",ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}',
-      '.cp-backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}',
-      '.cp-backdrop img{width:100%;height:100%;object-fit:cover;opacity:.55}',
-      '.cp-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,19,36,.75) 0%,rgba(7,19,36,.6) 50%,rgba(5,14,28,.9) 100%)}',
-      '.cp-title-shadow{text-shadow:0 3px 0 #2d1203,-1.5px -1.5px 0 #2d1203,1.5px -1.5px 0 #2d1203,-1.5px 1.5px 0 #2d1203,1.5px 1.5px 0 #2d1203,0 6px 14px rgba(0,0,0,.55)}',
-      '.cp-label-shadow{text-shadow:0 2px 0 #240f04,-1px -1px 0 #240f04,1px -1px 0 #240f04,-1px 1px 0 #240f04,1px 1px 0 #240f04}',
-      '.cp-display{font-family:"Titan One","Fredoka",ui-sans-serif,system-ui,sans-serif;font-weight:400}',
-      '.cp-mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:600}',
-      '.cp-wood{background:linear-gradient(180deg,#5e3114 0%,#42200b 52%,#2e1506 100%);border:2px solid #c97a2b;box-shadow:inset 0 2px 0 rgba(255,222,138,.32),inset 0 -4px 0 rgba(26,10,2,.78),0 12px 28px -8px rgba(0,0,0,.78)}',
-      '.cp-ocean{background:linear-gradient(180deg,rgba(11,33,64,.92) 0%,rgba(7,20,40,.96) 100%);border:2px solid rgba(255,184,28,.48);box-shadow:inset 0 1px 0 rgba(125,211,252,.2),0 16px 36px -12px rgba(0,0,0,.8)}',
-      '.cp-btn-orange{background:linear-gradient(180deg,#ff9d1c 0%,#ff6b00 55%,#d94800 100%);border:2px solid #ffd452;box-shadow:inset 0 2px 0 rgba(255,248,210,.48),inset 0 -3px 0 rgba(110,32,0,.72),0 6px 0 #421802,0 10px 20px rgba(0,0,0,.45);color:#fffdf5}',
-      '.cp-btn-orange:hover{background:linear-gradient(180deg,#ffb038 0%,#ff7a14 55%,#e65100 100%)}',
-      '.cp-btn-orange:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,248,210,.35),0 3px 0 #421802,0 4px 10px rgba(0,0,0,.45)}',
-      '.cp-btn-wood{background:linear-gradient(180deg,#733d19 0%,#52280e 58%,#3a1a07 100%);border:2px solid #b8732a;box-shadow:inset 0 2px 0 rgba(255,216,138,.25),inset 0 -3px 0 rgba(24,9,2,.75),0 5px 0 #230d02,0 8px 16px rgba(0,0,0,.45);color:#ffe8ba}',
-      '.cp-btn-wood:hover{background:linear-gradient(180deg,#864920 0%,#633213 58%,#47210a 100%);border-color:#ffbe3b;color:#fff}',
-      '.cp-btn-wood:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,216,138,.2),0 2px 0 #230d02}',
-      '.cp-nudge{animation:cpNudge 1.1s ease-in-out infinite}',
-      '@keyframes cpNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}',
-      '@media (prefers-reduced-motion:reduce){.cp-nudge{animation:none}}',
-      '.cp-header{position:sticky;top:0;z-index:40;border-bottom:2px solid rgba(201,122,43,.7);background:rgba(8,23,43,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}',
-      '.cp-header-in{margin:0 auto;display:flex;max-width:1440px;align-items:center;gap:12px;padding:12px 16px}',
-      '.cp-wordmark{display:none;font-size:20px;letter-spacing:.025em;color:#ffb81c;white-space:nowrap;text-decoration:none;flex:none}',
-      '.cp-player{display:flex;align-items:center;gap:10px;min-width:0;flex:1}',
-      '.cp-avatar{display:flex;height:44px;width:44px;flex:none;align-items:center;justify-content:center;overflow:hidden;border-radius:999px;border:2px solid #ffd452;padding:0;background:#0c2342;color:#ffd452;font-family:"Titan One","Fredoka",sans-serif;font-size:18px;cursor:pointer;box-shadow:0 4px 0 #3b1804,inset 0 0 12px rgba(0,0,0,.6)}',
-      '.cp-avatar:hover{border-color:#fff3a8}',
-      '.cp-avatar.cp-has{border-color:#ffb81c;background:#061325}',
-      '.cp-avatar img{display:block;width:100%;height:100%;object-fit:cover}',
-      '.cp-who{display:flex;flex-direction:column;min-width:0}',
-      '.cp-name{max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;letter-spacing:.025em;color:#fff8ea}',
-      '.cp-handle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#7dd3fc}',
-      '.cp-exit{display:inline-flex;min-height:40px;flex:none;align-items:center;border-radius:12px;padding:6px 14px;font-size:14px;letter-spacing:.025em;white-space:nowrap;cursor:pointer;font-family:inherit}',
-      '.cp-file{display:none}',
-      '.cp-main{position:relative;z-index:10;margin:0 auto;display:flex;width:100%;max-width:1440px;flex:1;flex-direction:column;justify-content:center;padding:20px 16px}',
-      '.cp-grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:24px}',
-      '.cp-left{order:2}.cp-center{order:1}.cp-right{order:3}',
-      '.cp-panel{border-radius:16px;padding:16px}',
-      '.cp-panel-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(201,122,43,.45);padding-bottom:10px;margin-bottom:12px}',
-      '.cp-panel-head h2{margin:0;font-size:18px;letter-spacing:.025em;color:#ffd452;font-family:"Titan One","Fredoka",sans-serif;font-weight:400}',
-      '.cp-count{font-size:11px;color:rgba(255,230,167,.8)}',
-      '.cp-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
-      '.cp-item{display:flex;min-height:48px;width:100%;align-items:center;justify-content:space-between;gap:8px;border-radius:12px;padding:10px 14px;text-align:left;cursor:pointer;font-family:inherit}',
-      '.cp-item[aria-pressed="true"]{transform:scale(1.02);color:#fffdf5}',
-      '.cp-item .cp-item-main{display:flex;align-items:center;gap:8px;min-width:0}',
-      '.cp-item .cp-item-label{font-family:"Titan One","Fredoka",sans-serif;font-size:16px;letter-spacing:.025em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.cp-item .cp-item-tag{font-size:11px;color:rgba(255,243,214,.75);flex:none;display:none}',
-      '.cp-item[aria-pressed="true"] .cp-chevron{color:#fff8d6}',
-      '.cp-chevron{flex:none;color:#d98c3f}',
-      '.cp-item:hover .cp-chevron{color:#ffd452}',
-      '.cp-slot-wrap{display:flex;width:100%;align-items:center;justify-content:center}',
-      '.cp-slot{position:relative;aspect-ratio:1/1;width:100%;max-width:320px;border-radius:16px;padding:10px;border:2px solid #ffd452;background:linear-gradient(180deg,#d6852f 0%,#8b4718 52%,#522408 100%);box-shadow:0 18px 48px -10px rgba(0,0,0,.85),inset 0 2px 0 rgba(255,244,196,.45);transition:transform .15s}',
-      '.cp-slot.cp-flash{transform:scale(1.015)}',
-      '.cp-brace{position:absolute;height:12px;width:12px;border-radius:2px;border:2px solid #3b1804;background:#ffb81c;pointer-events:none}',
-      '.cp-inner{position:relative;display:flex;height:100%;width:100%;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;border:2px solid #2a1204;background:#061325;box-shadow:inset 0 0 32px rgba(0,0,0,.75)}',
-      '.cp-guide{position:absolute;inset:16px;border-radius:8px;border:1px dashed rgba(56,189,248,.3);pointer-events:none}',
-      '.cp-markers{position:absolute;top:16px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:rgba(125,211,252,.8)}',
-      '.cp-stage{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;padding:0 24px;text-align:center}',
-      '.cp-question{display:flex;height:56px;width:56px;align-items:center;justify-content:center;border-radius:12px;border:2px solid rgba(255,184,28,.55);background:#0c2342;margin-bottom:12px;font-family:"Titan One","Fredoka",sans-serif;font-size:24px;color:#ffd452}',
-      '.cp-stage h3{margin:0;font-size:20px;letter-spacing:.025em;color:#fff8ea;font-family:"Titan One","Fredoka",sans-serif;font-weight:400}',
-      '.cp-stage .cp-target{margin:6px 0 0;font-size:14px;font-weight:500;color:#7dd3fc}',
-      '.cp-stage .cp-reserved{margin:12px 0 0;font-size:11px;color:#94a3b8}',
-      '.cp-dock{border-radius:16px;padding:16px}',
-      '.cp-dock-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,184,28,.25);padding-bottom:10px;margin-bottom:16px}',
-      '.cp-dock-head .cp-dock-title{font-size:18px;letter-spacing:.025em;color:#ffd452;font-family:"Titan One","Fredoka",sans-serif}',
-      '.cp-dock-head .cp-slot-code{font-size:12px;color:#7dd3fc}',
-      '.cp-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}',
-      '.cp-action{display:flex;min-height:48px;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:10px 16px;font-size:16px;letter-spacing:.025em;cursor:pointer;font-family:"Titan One","Fredoka",sans-serif}',
-      '.cp-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}',
-      '.cp-step{display:flex;min-height:48px;align-items:center;justify-content:center;border-radius:12px;cursor:pointer}',
-      '.cp-readout{margin-top:16px;border-radius:12px;border:1px solid rgba(201,122,43,.4);background:rgba(6,18,34,.85);padding:10px 14px;text-align:center}',
-      '.cp-readout p{margin:0}',
-      '.cp-readout .cp-readout-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8}',
-      '.cp-readout .cp-readout-value{margin-top:2px;font-size:14px;letter-spacing:.025em;color:#ffd452;font-family:"Titan One","Fredoka",sans-serif}',
-      '.cp-foot{position:relative;z-index:10;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:0 16px 28px}',
-      '.cp-foot button{min-height:44px;border-radius:12px;padding:8px 18px;font-size:14px;letter-spacing:.025em;cursor:pointer;font-family:"Titan One","Fredoka",sans-serif}',
-      '@media (min-width:640px){.cp-header-in{padding:12px 24px}.cp-main{padding:20px 24px}.cp-wordmark{font-size:24px}.cp-items{grid-template-columns:repeat(3,minmax(0,1fr))}.cp-slot{max-width:390px}.cp-slot{padding:12px}.cp-stage h3{font-size:24px}.cp-panel,.cp-dock{padding:20px}}',
-      '@media (min-width:480px){.cp-wordmark{display:block}}',
-      '@media (min-width:1024px){.cp-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:32px}.cp-main{padding:32px 24px}.cp-left{order:1;grid-column:span 3}.cp-center{order:2;grid-column:span 6}.cp-right{order:3;grid-column:span 3}.cp-items{grid-template-columns:minmax(0,1fr)}.cp-actions{grid-template-columns:minmax(0,1fr)}.cp-slot{max-width:440px}}',
-      '@media (min-width:1280px){.cp-item .cp-item-tag{display:inline}}',
+      // The page is the whole screen and scrolls on its own; the hub stays behind.
+      '#ag-wrap.ag-profile{bottom:0;padding:0;display:block;overflow:auto;background:#050b16}',
+      '.ps{--bg:#050b16;--card:#0d1626;--raise:#131f33;--line:#1c2a44;--text:#eaf1fb;--dim:#8d9cb6;--accent:#ffb81c;--ok:#39d98a;--bad:#ff6f6f;position:relative;min-height:100vh;padding-bottom:64px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}',
+      '.ps.look-light{--bg:#f1f4f9;--card:#fff;--raise:#eceff5;--line:#e0e6ef;--text:#0f1a2b;--dim:#5f6d85;--accent:#b26a00;--ok:#0f9d58;--bad:#c73b3b}',
+      '.ps.still *{transition:none!important;animation:none!important}',
+      '.ps-bar{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:var(--bg)}',
+      '.ps-bar-in,.ps-main{width:100%;max-width:720px;margin:0 auto}',
+      '.ps-bar-in{display:flex;align-items:center;gap:12px;padding:10px 16px}',
+      '.ps-shut{display:flex;height:40px;width:40px;flex:none;align-items:center;justify-content:center;border:0;border-radius:12px;background:var(--raise);color:var(--text);cursor:pointer}',
+      '.ps-shut:hover{opacity:.85}',
+      '.ps-title{margin:0;flex:1;font-size:19px;font-weight:700;letter-spacing:-.01em}',
+      '.ps-flag{flex:none;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ok);background:rgba(57,217,138,.14)}',
+      '.ps.look-light .ps-flag{background:rgba(15,157,88,.12)}',
+      '.ps-main{padding:16px 16px 8px}',
+      '.ps-card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}',
+      '.ps-id{display:flex;align-items:center;gap:14px;padding:16px}',
+      '.ps-face{display:flex;height:64px;width:64px;flex:none;align-items:center;justify-content:center;overflow:hidden;border:0;border-radius:50%;background:var(--raise);color:var(--text);font-size:24px;font-weight:700;cursor:pointer}',
+      '.ps-face img{display:block;height:100%;width:100%;object-fit:cover}',
+      '.ps-who{min-width:0;flex:1}',
+      '.ps-name{margin:0;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.ps-mail{margin:2px 0 0;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.ps-file{display:none}',
+      '.ps-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 8px;padding:0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}',
+      '.ps-head b{font-weight:600;font-size:12px;letter-spacing:0;text-transform:none}',
+      '.ps-row{display:flex;width:100%;align-items:center;gap:12px;min-height:58px;border:0;border-top:1px solid var(--line);padding:12px 16px;background:none;color:inherit;font:inherit;text-align:left}',
+      '.ps-row:first-child{border-top:0}',
+      'button.ps-row{cursor:pointer}',
+      'button.ps-row:hover{background:var(--raise)}',
+      '.ps-label{flex:1;min-width:0;font-size:15px;font-weight:600}',
+      '.ps-sub{display:block;margin-top:3px;font-size:12px;font-weight:400;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.ps-value{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--dim)}',
+      '.ps-value.ps-linked{color:var(--ok)}',
+      '.ps-danger .ps-label,.ps-danger .ps-go{color:var(--bad)}',
+      '.ps-go{display:flex;flex:none;align-items:center;color:var(--dim);transition:transform .18s}',
+      '.ps-go.ps-open{transform:rotate(90deg)}',
+      '.ps-panel{border-top:1px solid var(--line);padding:14px 16px 16px;display:grid;gap:12px}',
+      '.ps-panel[hidden]{display:none}',
+      '.ps-field{display:grid;gap:6px}',
+      '.ps-field span{font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--dim)}',
+      '.ps-input{min-height:48px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;color:var(--text);font:inherit;font-size:15px}',
+      '.ps.look-light .ps-input{background:var(--raise)}',
+      '.ps-input:focus{outline:2px solid var(--accent);outline-offset:1px}',
+      '.ps-btn{min-height:48px;border:0;border-radius:12px;background:var(--accent);padding:0 16px;color:#111;font:inherit;font-size:15px;font-weight:700;cursor:pointer}',
+      '.ps-btn:disabled{opacity:.55;cursor:default}',
+      '.ps-btn.ps-ghost{background:none;border:1px solid var(--line);color:var(--text)}',
+      '.ps-pair{display:flex;gap:10px}',
+      '.ps-pair>button{flex:1}',
+      '.ps-msg{margin:0;font-size:13px;line-height:1.45;color:var(--dim)}',
+      '.ps-msg:empty{display:none}',
+      '.ps-msg.ps-ok{color:var(--ok)}',
+      '.ps-msg.ps-bad{color:var(--bad)}',
+      '.ps-switch{position:relative;display:flex;height:32px;width:52px;flex:none;align-items:center;border:0;border-radius:999px;background:var(--line);padding:0;cursor:pointer;transition:background .18s}',
+      '.ps-switch::after{content:"";position:absolute;left:3px;height:26px;width:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .18s}',
+      '.ps-switch[aria-checked="true"]{background:var(--accent)}',
+      '.ps-switch[aria-checked="true"]::after{transform:translateX(20px)}',
+      '.ps-row.ps-wrap{flex-wrap:wrap}',
+      '.ps-seg{display:flex;flex:1 1 100%;gap:4px;margin-top:10px;border-radius:12px;background:var(--bg);padding:4px}',
+      '.ps.look-light .ps-seg{background:var(--raise)}',
+      '.ps-seg button{flex:1;min-height:34px;border:0;border-radius:9px;background:none;padding:0 12px;color:var(--dim);font:inherit;font-size:13px;font-weight:600;cursor:pointer}',
+      '.ps-seg button[aria-pressed="true"]{background:var(--raise);color:var(--text)}',
+      '.ps.look-light .ps-seg button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 3px rgba(15,26,43,.16)}',
+      '.ps-line{margin:0;padding:10px 4px 0;font-size:12px;line-height:1.5;color:var(--dim)}',
+      '.ps-foot{padding:26px 0 0}',
+      '.ps-foot .ps-btn{width:100%}',
+      '@media (prefers-reduced-motion:reduce){.ps *{transition:none!important;animation:none!important}}',
     ].join('\n');
     document.head.appendChild(s);
   }
 
-  function crashFonts() {
-    if (document.getElementById('ag-crash-fonts')) return;
-    var link = document.createElement('link');
-    link.id = 'ag-crash-fonts';
-    link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600&family=Titan+One&display=swap';
-    document.head.appendChild(link);
+  // The account's own changes go to the users API with the session token, since
+  // the API keeps no cookie. A server without the route says so in the page
+  // rather than the page pretending the change was made.
+  function accountCall(path, body) {
+    return fetch(API + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        return { ok: r.ok, status: r.status, body: j };
+      });
+    }).catch(function () { return { ok: false, status: 0, body: {} }; });
   }
 
-  // The page itself: header, island menu, the 1:1 centre slot and the controls
-  // dock, with the repository's own state (tab, menu item, sound, flash).
+  function failureText(res, fallback) {
+    var body = res.body || {};
+    var said = body.message || body.detail || (body.error && (body.error.message || body.error)) || '';
+    if (typeof said !== 'string') said = '';
+    if (said) return said;
+    return res.status === 0 ? 'No connection to the server.' : fallback;
+  }
+
+  // The page itself: the account at the top (the email that signs in and the game
+  // accounts linked to it), the security and the app's own settings under it, and
+  // one way back to the game.
   function profileInto(sheet) {
     profileStyle();
-    crashFonts();
-    var state = { item: 'character', sound: true, flash: false, avatar: avatarSaved() };
-    var page = el('div', 'cp');
+    var state = { avatar: avatarSaved(), prefs: readPrefs(), links: readJson(linksKey()), two: false };
+    var page = el('div', 'ps');
     page.id = 'ag-profile';
 
-    var backdrop = el('div', 'cp-backdrop');
-    backdrop.setAttribute('aria-hidden', 'true');
-    var shot = el('img');
-    shot.src = PROFILE + '/src/assets/images/crash1_island_backdrop_1796253501582.jpg';
-    shot.alt = '';
-    shot.referrerPolicy = 'no-referrer';
-    shot.onerror = function () { if (shot.parentElement) shot.parentElement.removeChild(shot); };
-    backdrop.appendChild(shot);
-    backdrop.appendChild(el('div', 'cp-scrim'));
-    page.appendChild(backdrop);
-
-    function summary() {
-      var side = SIDE_ITEMS.filter(function (s) { return s.id === state.item; })[0] || SIDE_ITEMS[0];
-      return { slot: side.slot, label: side.label };
+    // The look is the page's own: the dark one, the light one, or the device's.
+    function paintLook() {
+      var light = state.prefs.look === 'light';
+      if (state.prefs.look === 'auto' && window.matchMedia) {
+        light = !window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+      page.className = 'ps' + (light ? ' look-light' : '') + (state.prefs.motion ? '' : ' still');
     }
 
-    function select() {
-      state.flash = true;
-      crateBlip(state.sound, 'select');
-      paint();
-      setTimeout(function () { state.flash = false; paint(); }, 180);
+    function keepPrefs() {
+      writeJson(PREF_KEY, state.prefs);
+      paintLook();
     }
 
-    // ---- The header: the wordmark, the player and the way out. ----
-    var header = el('header', 'cp-header');
-    var headIn = el('div', 'cp-header-in');
-    var wordmark = el('a', 'cp-wordmark cp-display cp-title-shadow', 'Crash Profile');
-    wordmark.href = '#top';
-    wordmark.onclick = function (ev) { ev.preventDefault(); };
-    headIn.appendChild(wordmark);
+    // The tick a switch makes, built here rather than loaded as a file, and
+    // silent while the sound setting is off.
+    var ticker = null;
 
-    // Who is playing: their own picture, their name, and the way out.
-    var player = el('div', 'cp-player');
-    var avatar = el('button', 'cp-avatar');
-    avatar.type = 'button';
-    avatar.setAttribute('aria-label', 'Choose your avatar picture');
-    avatar.onclick = function () { picker.click(); };
-    var who = el('div', 'cp-who');
-    var name = el('span', 'cp-name cp-display cp-label-shadow', '');
-    var handle = el('span', 'cp-handle cp-mono', '');
+    function tick() {
+      if (!state.prefs.sound) return;
+      try {
+        var Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        if (!ticker) ticker = new Audio();
+        if (ticker.state === 'suspended') ticker.resume();
+        var at = ticker.currentTime;
+        var osc = ticker.createOscillator();
+        var gain = ticker.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(720, at);
+        osc.frequency.exponentialRampToValueAtTime(1040, at + 0.06);
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.linearRampToValueAtTime(0.05, at + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
+        osc.connect(gain);
+        gain.connect(ticker.destination);
+        osc.start(at);
+        osc.stop(at + 0.1);
+      } catch (e) { /* a browser that blocks audio still changes the setting */ }
+    }
+
+    // ---- The pieces every row of the page is built from. ----
+    function heading(title, tail) {
+      var head = el('h2', 'ps-head');
+      head.appendChild(el('span', '', title));
+      if (tail) head.appendChild(el('b', '', tail));
+      main.appendChild(head);
+      var card = el('section', 'ps-card');
+      card.setAttribute('aria-label', title);
+      main.appendChild(card);
+      return card;
+    }
+
+    function label(text, sub) {
+      var box = el('span', 'ps-label', text);
+      if (sub) box.appendChild(el('span', 'ps-sub', sub));
+      return box;
+    }
+
+    function plain(text, sub) {
+      var row = el('button', 'ps-row');
+      row.type = 'button';
+      row.appendChild(label(text, sub));
+      return row;
+    }
+
+    function valued(text, sub) {
+      var row = el('div', 'ps-row');
+      row.appendChild(label(text, sub));
+      var value = el('span', 'ps-value');
+      row.appendChild(value);
+      return { node: row, value: value };
+    }
+
+    // A row that opens its own panel under itself; the chevron turns with it.
+    function opening(text, sub) {
+      var row = plain(text, sub);
+      var go = el('span', 'ps-go');
+      go.innerHTML = icon('ChevronRight', 18);
+      row.appendChild(go);
+      var panel = el('div', 'ps-panel');
+      panel.hidden = true;
+      row.setAttribute('aria-expanded', 'false');
+      row.onclick = function () { show(panel.hidden); };
+      function show(open) {
+        panel.hidden = !open;
+        row.setAttribute('aria-expanded', open ? 'true' : 'false');
+        go.className = 'ps-go' + (open ? ' ps-open' : '');
+      }
+      return { row: row, panel: panel, show: show };
+    }
+
+    function field(text, type, autofill) {
+      var wrap = el('label', 'ps-field');
+      wrap.appendChild(el('span', '', text));
+      var input = el('input', 'ps-input');
+      input.type = type || 'text';
+      if (autofill) input.autocomplete = autofill;
+      wrap.appendChild(input);
+      return { wrap: wrap, input: input };
+    }
+
+    function note(text) {
+      return el('p', 'ps-msg', text || '');
+    }
+
+    function say(to, text, tone) {
+      to.textContent = text;
+      to.className = 'ps-msg' + (tone ? ' ' + tone : '');
+    }
+
+    function toggle(on, change) {
+      var b = el('button', 'ps-switch');
+      b.type = 'button';
+      b.setAttribute('role', 'switch');
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.onclick = function () {
+        var next = b.getAttribute('aria-checked') !== 'true';
+        b.setAttribute('aria-checked', next ? 'true' : 'false');
+        change(next);
+      };
+      return b;
+    }
+
+    function switchRow(text, sub, on, change) {
+      var row = el('div', 'ps-row');
+      row.appendChild(label(text, sub));
+      row.appendChild(toggle(on, change));
+      return row;
+    }
+
+    // ---- The bar: the way out, the name of the page and that it is signed in. ----
+    var bar = el('header', 'ps-bar');
+    var barIn = el('div', 'ps-bar-in');
+    var shut = el('button', 'ps-shut');
+    shut.type = 'button';
+    shut.setAttribute('aria-label', 'Close settings');
+    shut.innerHTML = icon('Close', 20);
+    shut.onclick = close;
+    barIn.appendChild(shut);
+    barIn.appendChild(el('h1', 'ps-title', 'Settings'));
+    barIn.appendChild(el('span', 'ps-flag', 'Signed in'));
+    bar.appendChild(barIn);
+    page.appendChild(bar);
+
+    var main = el('main', 'ps-main');
+    page.appendChild(main);
+
+    // ---- The account: its picture, its name and the address that signs in. ----
+    var identity = el('section', 'ps-card ps-id');
+    identity.setAttribute('aria-label', 'Your account');
+    var face = el('button', 'ps-face');
+    face.type = 'button';
+    face.setAttribute('aria-label', 'Choose your picture');
+    face.onclick = function () { picker.click(); };
+    identity.appendChild(face);
+    var who = el('div', 'ps-who');
+    var name = el('p', 'ps-name');
+    var mail = el('p', 'ps-mail');
     who.appendChild(name);
-    who.appendChild(handle);
-    player.appendChild(avatar);
-    player.appendChild(who);
-    headIn.appendChild(player);
+    who.appendChild(mail);
+    identity.appendChild(who);
+    main.appendChild(identity);
 
-    var exit = el('button', 'cp-exit cp-btn-orange cp-display cp-label-shadow', 'Exit Account');
-    exit.type = 'button';
-    exit.onclick = function () { save(null); close(); chip(); };
-    headIn.appendChild(exit);
-
-    header.appendChild(headIn);
-    page.appendChild(header);
-
-    // The file picker stays hidden: the avatar button opens it.
-    var picker = el('input', 'cp-file');
+    // The file picker stays hidden: the picture button opens it.
+    var picker = el('input', 'ps-file');
     picker.type = 'file';
     picker.accept = 'image/*';
     picker.onchange = function () {
@@ -1023,215 +1125,271 @@
         if (!data) return;
         state.avatar = data;
         avatarKeep(data);
-        crateBlip(state.sound, 'select');
         paint();
       });
       picker.value = '';
     };
-    page.appendChild(picker);
+    main.appendChild(picker);
 
-    // ---- The page: the three zones of the shell. ----
-    var main = el('main', 'cp-main');
+    var account = heading('Account');
+    var emailRow = valued('Email address', 'The address you sign in with');
+    account.appendChild(emailRow.node);
+    var nameRow = valued('Player name', 'Shown on the hub and in the arena');
+    account.appendChild(nameRow.node);
+    var pictureRow = plain('Profile picture', 'A picture from this device');
+    var pictureValue = el('span', 'ps-value');
+    pictureRow.appendChild(pictureValue);
+    pictureRow.onclick = function () { picker.click(); };
+    account.appendChild(pictureRow);
+    var signOut = plain('Sign out', 'Leave this account on this device');
+    signOut.className = 'ps-row ps-danger';
+    signOut.onclick = function () { save(null); close(); chip(); };
+    account.appendChild(signOut);
 
-    var grid = el('div', 'cp-grid');
+    // ---- The game accounts linked to this one: a row for each game. ----
+    var games = heading('Linked game accounts', GAME_ACCOUNTS.length + ' games');
+    var gameRows = GAME_ACCOUNTS.map(function (game) {
+      var entry = opening(game.name, game.by);
+      var value = el('span', 'ps-value');
+      entry.row.insertBefore(value, entry.row.lastChild);
+      var tag = field('Player tag in ' + game.name, 'text', 'off');
+      var link = el('button', 'ps-btn', 'Link account');
+      var cut = el('button', 'ps-btn ps-ghost', 'Unlink');
+      var pair = el('div', 'ps-pair');
+      var message = note('');
+      pair.appendChild(link);
+      pair.appendChild(cut);
+      entry.panel.appendChild(tag.wrap);
+      entry.panel.appendChild(pair);
+      entry.panel.appendChild(message);
+      games.appendChild(entry.row);
+      games.appendChild(entry.panel);
 
-    var left = el('div', 'cp-left');
-    var list = el('section', 'cp-panel cp-wood');
-    list.setAttribute('aria-label', 'Island menu items');
-    var listHead = el('div', 'cp-panel-head');
-    listHead.appendChild(el('h2', 'cp-label-shadow', 'Island Menu'));
-    var count = el('span', 'cp-count cp-mono', '1/5');
-    listHead.appendChild(count);
-    list.appendChild(listHead);
-    var items = el('div', 'cp-items');
-    var itemButtons = SIDE_ITEMS.map(function (item) {
-      var b = el('button', 'cp-item cp-label-shadow');
-      b.type = 'button';
-      var line = el('span', 'cp-item-main');
-      var chevron = el('span', 'cp-chevron');
-      chevron.innerHTML = icon('ChevronRight', 20);
-      line.appendChild(chevron);
-      line.appendChild(el('span', 'cp-item-label', item.label));
-      b.appendChild(line);
-      b.appendChild(el('span', 'cp-item-tag cp-mono', item.slot));
-      b.onclick = function () {
-        state.item = item.id;
-        crateBlip(state.sound, 'nav');
+      link.onclick = function () {
+        var handle = String(tag.input.value || '').trim();
+        if (!handle) return say(message, 'Enter your player tag in ' + game.name + '.', 'ps-bad');
+        state.links[game.id] = handle;
+        writeJson(linksKey(), state.links);
+        say(message, game.name + ' is linked on this device.', 'ps-ok');
+        tick();
         paint();
       };
-      items.appendChild(b);
-      return { id: item.id, node: b, chevron: chevron };
+      cut.onclick = function () {
+        delete state.links[game.id];
+        writeJson(linksKey(), state.links);
+        tag.input.value = '';
+        say(message, 'The tag is removed from this device.', '');
+        tick();
+        paint();
+      };
+      return { id: game.id, value: value, link: link, cut: cut, field: tag.input };
     });
-    list.appendChild(items);
-    left.appendChild(list);
-    grid.appendChild(left);
+    main.appendChild(el('p', 'ps-line',
+      'The tags stay on this device: the users API carries no game accounts yet.'));
 
-    var center = el('div', 'cp-center');
-    var slotWrap = el('div', 'cp-slot-wrap');
-    var slot = el('div', 'cp-slot');
-    slot.id = 'center-square-slot';
-    slot.setAttribute('data-slot-code', 'SLOT-01');
-    [
-      { top: '6px', left: '6px' }, { top: '6px', right: '6px' },
-      { bottom: '6px', left: '6px' }, { bottom: '6px', right: '6px' },
-    ].forEach(function (at) {
-      var brace = el('span', 'cp-brace');
-      brace.setAttribute('aria-hidden', 'true');
-      Object.keys(at).forEach(function (side) { brace.style[side] = at[side]; });
-      slot.appendChild(brace);
-    });
-    var inner = el('div', 'cp-inner');
-    var guide = el('div', 'cp-guide');
-    guide.setAttribute('aria-hidden', 'true');
-    inner.appendChild(guide);
-    var markers = el('div', 'cp-markers cp-mono');
-    var slotCode = el('span', '', 'SLOT-01');
-    markers.appendChild(slotCode);
-    markers.appendChild(el('span', '', '1 : 1 SQUARE'));
-    inner.appendChild(markers);
-    var stage = el('div', 'cp-stage');
-    stage.appendChild(el('div', 'cp-question cp-label-shadow', '?'));
-    stage.appendChild(el('h3', 'cp-label-shadow', 'Center Stage'));
-    var target = el('p', 'cp-target');
-    stage.appendChild(target);
-    stage.appendChild(el('p', 'cp-reserved cp-mono', 'Reserved 1:1 Slot'));
-    inner.appendChild(stage);
-    slot.appendChild(inner);
-    slotWrap.appendChild(slot);
-    center.appendChild(slotWrap);
-    grid.appendChild(center);
+    // ---- The security: the password and the two-step verification. ----
+    var safety = heading('Security');
 
-    var right = el('div', 'cp-right');
-    var dock = el('aside', 'cp-dock cp-ocean');
-    dock.setAttribute('aria-label', 'Menu controls');
-    var dockHead = el('div', 'cp-dock-head');
-    dockHead.appendChild(el('span', 'cp-dock-title cp-label-shadow', 'Controls'));
-    var dockCode = el('span', 'cp-slot-code cp-mono', 'SLOT-01');
-    dockHead.appendChild(dockCode);
-    dock.appendChild(dockHead);
+    var password = opening('Change password', 'A new password for this email');
+    var was = field('Current password', 'password', 'current-password');
+    var fresh = field('New password', 'password', 'new-password');
+    var twice = field('Confirm new password', 'password', 'new-password');
+    var passwordSave = el('button', 'ps-btn', 'Change password');
+    var passwordMsg = note('');
+    safety.appendChild(password.row);
+    safety.appendChild(password.panel);
+    password.panel.appendChild(was.wrap);
+    password.panel.appendChild(fresh.wrap);
+    password.panel.appendChild(twice.wrap);
+    password.panel.appendChild(passwordSave);
+    password.panel.appendChild(passwordMsg);
 
-    var actions = el('div', 'cp-actions');
-    var play = el('button', 'cp-action cp-btn-orange cp-label-shadow');
-    play.type = 'button';
-    play.innerHTML = icon('Play', 16) + '<span>Select</span>';
-    play.onclick = select;
-    actions.appendChild(play);
-
-    var next = el('button', 'cp-action cp-btn-wood cp-label-shadow');
-    next.type = 'button';
-    next.innerHTML = icon('SkipForward', 16) + '<span>Next</span>';
-    next.onclick = function () { step(1); };
-    actions.appendChild(next);
-
-    var soundBtn = el('button', 'cp-action cp-btn-wood cp-label-shadow');
-    soundBtn.type = 'button';
-    soundBtn.onclick = function () {
-      state.sound = !state.sound;
-      if (state.sound) crateBlip(true, 'select');
-      paint();
+    passwordSave.onclick = function () {
+      var now = String(was.input.value || '');
+      var next = String(fresh.input.value || '');
+      var again = String(twice.input.value || '');
+      if (!now) return say(passwordMsg, 'Enter your current password.', 'ps-bad');
+      if (next.length < 8) return say(passwordMsg, 'The new password needs at least 8 characters.', 'ps-bad');
+      if (next !== again) return say(passwordMsg, 'The two new passwords are not the same.', 'ps-bad');
+      passwordSave.disabled = true;
+      say(passwordMsg, 'Saving…', '');
+      accountCall('password', { token: token, current_password: now, new_password: next })
+        .then(function (res) {
+          passwordSave.disabled = false;
+          if (res.ok) {
+            was.input.value = '';
+            fresh.input.value = '';
+            twice.input.value = '';
+            tick();
+            return say(passwordMsg, 'Your password is changed.', 'ps-ok');
+          }
+          if (res.status === 401 || res.status === 403) {
+            return say(passwordMsg, 'Your session has ended. Sign in again.', 'ps-bad');
+          }
+          if (res.status === 404 || res.status === 405 || res.status === 501) {
+            return say(passwordMsg, 'This server does not change passwords yet.', 'ps-bad');
+          }
+          say(passwordMsg, failureText(res, 'The password was not changed.'), 'ps-bad');
+        });
     };
-    actions.appendChild(soundBtn);
-    dock.appendChild(actions);
 
-    var steps = el('div', 'cp-steps');
-    var up = el('button', 'cp-step cp-btn-wood');
-    up.type = 'button';
-    up.setAttribute('aria-label', 'Previous menu item');
-    up.innerHTML = icon('ArrowUp', 20);
-    up.onclick = function () { step(-1); };
-    var down = el('button', 'cp-step cp-btn-wood');
-    down.type = 'button';
-    down.setAttribute('aria-label', 'Next menu item');
-    down.innerHTML = icon('ArrowDown', 20);
-    down.onclick = function () { step(1); };
-    steps.appendChild(up);
-    steps.appendChild(down);
-    dock.appendChild(steps);
+    // The two-step verification: the code from the authenticator app confirms it.
+    var twoRow = el('div', 'ps-row');
+    var twoLabel = el('span', 'ps-label', 'Two-step verification');
+    var twoSub = el('span', 'ps-sub', 'Off');
+    twoLabel.appendChild(twoSub);
+    twoRow.appendChild(twoLabel);
+    var twoSwitch = toggle(false, function (on) {
+      if (on) {
+        twoPanel.hidden = false;
+        twoCode.input.focus();
+        return;
+      }
+      // A switch turned off before the code was confirmed only closes the form.
+      if (!state.two) { twoPanel.hidden = true; return; }
+      saveTwo(false);
+    });
+    twoRow.appendChild(twoSwitch);
+    safety.appendChild(twoRow);
 
-    var readout = el('div', 'cp-readout');
-    readout.appendChild(el('p', 'cp-readout-label cp-mono', 'Active Target'));
-    var readoutValue = el('p', 'cp-readout-value cp-label-shadow', 'Profile · Character');
-    readout.appendChild(readoutValue);
-    dock.appendChild(readout);
+    var twoPanel = el('div', 'ps-panel');
+    twoPanel.hidden = true;
+    var twoCode = field('6-digit code from your app', 'text', 'one-time-code');
+    twoCode.input.inputMode = 'numeric';
+    twoCode.input.maxLength = 6;
+    var twoSave = el('button', 'ps-btn', 'Turn on');
+    var twoMsg = note('Open your authenticator app and enter the six digits it shows for Aigameria.');
+    twoPanel.appendChild(twoCode.wrap);
+    twoPanel.appendChild(twoSave);
+    twoPanel.appendChild(twoMsg);
+    safety.appendChild(twoPanel);
 
-    right.appendChild(dock);
-    grid.appendChild(right);
-    main.appendChild(grid);
-    page.appendChild(main);
+    function twoState(on) {
+      twoSwitch.setAttribute('aria-checked', on ? 'true' : 'false');
+      twoSub.textContent = on ? 'On' : 'Off';
+    }
 
-    // The account's own way back to the game, in the same crate style.
-    var foot = el('div', 'cp-foot');
-    var back = el('button', 'cp-btn-wood cp-label-shadow', 'Back to the game');
+    function saveTwo(on) {
+      var code = String(twoCode.input.value || '').replace(/\D/g, '');
+      if (on && code.length !== 6) {
+        twoState(false);
+        return say(twoMsg, 'Enter the six digits your app shows.', 'ps-bad');
+      }
+      twoSave.disabled = true;
+      say(twoMsg, 'Checking the code…', '');
+      accountCall('verification', { token: token, enabled: on, code: code })
+        .then(function (res) {
+          twoSave.disabled = false;
+          if (res.ok) {
+            state.two = on;
+            twoState(on);
+            twoPanel.hidden = true;
+            twoCode.input.value = '';
+            tick();
+            return say(twoMsg, on
+              ? 'Two-step verification is on. Keep the recovery codes somewhere safe.'
+              : 'Two-step verification is off.', 'ps-ok');
+          }
+          twoState(!on);
+          if (res.status === 401 || res.status === 403) {
+            return say(twoMsg, 'Your session has ended. Sign in again.', 'ps-bad');
+          }
+          if (res.status === 404 || res.status === 405 || res.status === 501) {
+            return say(twoMsg, 'This server does not offer two-step verification yet.', 'ps-bad');
+          }
+          say(twoMsg, failureText(res, 'The code was not accepted.'), 'ps-bad');
+        });
+    }
+    twoSave.onclick = function () { saveTwo(true); };
+
+    // ---- The settings every app has, kept on this device. ----
+    var app = heading('App settings', 'On this device');
+    var lookRow = el('div', 'ps-row ps-wrap');
+    lookRow.appendChild(label('Appearance', 'Dark, light or like the device'));
+    var seg = el('div', 'ps-seg');
+    var lookButtons = [['auto', 'Auto'], ['dark', 'Dark'], ['light', 'Light']].map(function (choice) {
+      var b = el('button', '', choice[1]);
+      b.type = 'button';
+      b.onclick = function () {
+        state.prefs.look = choice[0];
+        keepPrefs();
+        tick();
+        paint();
+      };
+      seg.appendChild(b);
+      return { id: choice[0], node: b };
+    });
+    lookRow.appendChild(seg);
+    app.appendChild(lookRow);
+    app.appendChild(switchRow('Sound', 'A tick when you change a setting',
+      state.prefs.sound, function (on) {
+        state.prefs.sound = on;
+        keepPrefs();
+        tick();
+      }));
+    app.appendChild(switchRow('Reduce motion', 'Still cards, nothing slides',
+      state.prefs.motion, function (on) {
+        state.prefs.motion = on;
+        keepPrefs();
+      }));
+
+    var foot = el('div', 'ps-foot');
+    var back = el('button', 'ps-btn ps-ghost', 'Back to the game');
     back.type = 'button';
     back.onclick = close;
     foot.appendChild(back);
-    page.appendChild(foot);
+    main.appendChild(foot);
 
-    function step(delta) {
-      var ids = SIDE_ITEMS.map(function (s) { return s.id; });
-      var at = ids.indexOf(state.item);
-      if (at === -1) at = 0;
-      state.item = ids[(at + delta + ids.length) % ids.length];
-      crateBlip(state.sound, 'nav');
-      paint();
-    }
-
-    function paint() {
-      var info = summary();
-      var active = 0;
-      itemButtons.forEach(function (entry, index) {
-        var on = entry.id === state.item;
-        if (on) active = index;
-        entry.node.setAttribute('aria-pressed', on ? 'true' : 'false');
-        entry.node.className = 'cp-item cp-label-shadow ' + (on ? 'cp-btn-orange' : 'cp-btn-wood');
-        entry.chevron.className = 'cp-chevron' + (on ? ' cp-nudge' : '');
-      });
-      count.textContent = (active + 1) + '/' + SIDE_ITEMS.length;
-      slotCode.textContent = info.slot;
-      slot.setAttribute('data-slot-code', info.slot);
-      slot.className = state.flash ? 'cp-slot cp-flash' : 'cp-slot';
-      target.textContent = info.label;
-      dockCode.textContent = info.slot;
-      readoutValue.textContent = info.label;
-
-      // Who is playing: their name, their handle and their own picture.
-      var long = String((user && (user.display_name || '')) || '').trim();
-      var login = String((user && user.username) || '').trim();
-      var short = login.split('@')[0];
-      // A display name that is only the email would fill the bar with an address,
-      // so the part before the @ is what the header shows.
-      if (long.indexOf('@') !== -1) long = long.split('@')[0];
-      name.textContent = long || short || 'Player';
-      handle.textContent = '@' + (short || 'player');
-      if (state.avatar) {
-        var picture = avatar.querySelector('img');
-        if (!picture) {
-          picture = el('img');
-          picture.alt = '';
-          avatar.textContent = '';
-          avatar.appendChild(picture);
-        }
-        if (picture.getAttribute('src') !== state.avatar) picture.setAttribute('src', state.avatar);
-        avatar.className = 'cp-avatar cp-has';
-      } else {
-        avatar.className = 'cp-avatar';
-        avatar.textContent = String(name.textContent).charAt(0).toUpperCase();
-      }
-
-      soundBtn.innerHTML = icon(state.sound ? 'Volume2' : 'VolumeX', 16) +
-        '<span>' + (state.sound ? 'Sound On' : 'Sound Off') + '</span>';
-      soundBtn.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
-    }
-
-    // The console keys of the repository: the arrows step, Enter selects.
+    // Escape is the way out of a settings page, as it is out of the room.
     function keys(ev) {
-      if (ev.key === 'ArrowUp') { ev.preventDefault(); step(-1); }
-      else if (ev.key === 'ArrowDown') { ev.preventDefault(); step(1); }
-      else if (ev.key === 'Enter' && document.activeElement === document.body) { ev.preventDefault(); select(); }
+      if (ev.key === 'Escape') { ev.preventDefault(); close(); }
     }
     profileKeys = keys;
     window.addEventListener('keydown', keys);
 
+    function paint() {
+      var long = String((user && user.display_name) || '').trim();
+      var login = String((user && user.username) || '').trim();
+      var short = login.split('@')[0];
+      // A display name that is only the email would fill the card with an address,
+      // so the part before the @ is what the page shows.
+      if (long.indexOf('@') !== -1) long = long.split('@')[0];
+      name.textContent = long || short || 'Player';
+      mail.textContent = login || 'No address';
+      emailRow.value.textContent = login || '—';
+      nameRow.value.textContent = long || short || 'Player';
+      pictureValue.textContent = state.avatar ? 'Change' : 'Choose';
+
+      if (state.avatar) {
+        var picture = face.querySelector('img');
+        if (!picture) {
+          picture = el('img');
+          picture.alt = '';
+          face.textContent = '';
+          face.appendChild(picture);
+        }
+        if (picture.getAttribute('src') !== state.avatar) picture.setAttribute('src', state.avatar);
+      } else {
+        face.textContent = String(name.textContent).charAt(0).toUpperCase();
+      }
+
+      gameRows.forEach(function (row) {
+        var tag = String(state.links[row.id] || '');
+        row.value.textContent = tag || 'Not linked';
+        row.value.className = 'ps-value' + (tag ? ' ps-linked' : '');
+        row.cut.hidden = !tag;
+        row.link.textContent = tag ? 'Update tag' : 'Link account';
+        if (tag && !row.field.value) row.field.value = tag;
+      });
+
+      lookButtons.forEach(function (choice) {
+        choice.node.setAttribute('aria-pressed', state.prefs.look === choice.id ? 'true' : 'false');
+      });
+    }
+
+    state.two = !!(user && (user.two_step || user.two_factor));
+    twoState(state.two);
+    paintLook();
     paint();
     sheet.appendChild(page);
   }
@@ -1258,8 +1416,8 @@
     sheet = el('div');
     sheet.id = 'ag-wrap';
 
-    // A signed-in player gets the profile page of the Crash Profile repository:
-    // it is the whole screen, so the level, its record and the CRT stay away.
+    // A signed-in player gets the account's settings page, which is its own
+    // screen: the level, its record and the CRT stay away from it.
     if (mode === 'out') {
       sheet.className = 'ag-profile';
       if (crt.parentElement) crt.parentElement.removeChild(crt);

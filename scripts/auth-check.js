@@ -334,33 +334,40 @@ try {
   await waitForChip('your profile: @player1');
   record('reload: the session is restored from the token', (await chipText()) === 'YOUR PROFILE: @PLAYER1', await chipText());
 
-  // 5. The signed-in screen is the crash profile page, and its sign out works.
+  // 5. The signed-in screen is the account's settings, and its sign out works.
   await account().click();
   await page.waitForSelector('#ag-profile');
-  const profile = await page.evaluate(() => ({
-    items: document.querySelectorAll('#ag-profile .cp-item').length,
-    slot: !!document.getElementById('center-square-slot'),
-    sound: /Sound On/i.test(document.querySelector('#ag-profile .cp-actions')?.textContent || ''),
-    game: !!document.getElementById('ag-game'),
-    name: document.querySelector('#ag-profile .cp-name')?.textContent || '',
-    tabs: document.querySelectorAll('#ag-profile .cp-tab, #ag-profile .cp-nav, #ag-profile .cp-mobile-tabs').length,
-    avatar: !!document.querySelector('#ag-profile .cp-avatar'),
-    exit: /Exit Account/i.test(document.querySelector('#ag-profile .cp-exit')?.textContent || ''),
-  }));
+  const profile = await page.evaluate(() => {
+    const panel = document.getElementById('ag-profile');
+    const heads = [...panel.querySelectorAll('.ps-head > span')].map((node) => node.textContent);
+    const labels = [...panel.querySelectorAll('.ps-label')].map((node) => node.textContent);
+    return {
+      heads,
+      game: !!document.getElementById('ag-game'),
+      name: panel.querySelector('.ps-name')?.textContent || '',
+      face: !!panel.querySelector('.ps-face'),
+      games: labels.filter((text) => /Warzone|FC|Strike|Dota|NBA/.test(text)).length,
+      password: /Change password/i.test(panel.textContent || ''),
+      two: /Two-step verification/i.test(panel.textContent || ''),
+      signOut: /Sign out/i.test(panel.textContent || ''),
+      extra: panel.querySelectorAll('.cp-item, .cp-slot, .cp-dock, .cp-readout').length,
+    };
+  });
   record(
-    'profile: the signed-in screen is the crash profile page',
-    profile.items === 5 && profile.slot && profile.sound,
-    `${profile.items} items, slot ${profile.slot}, sound ${profile.sound}`,
+    'profile: the account and its game accounts come first',
+    profile.heads[0] === 'Account' && profile.heads[1] === 'Linked game accounts' && profile.games >= 5,
+    `${profile.heads.join(' / ')} (${profile.games} game rows)`,
   );
   record(
-    'profile: no top tab bar, the player name instead',
-    profile.tabs === 0 && profile.name.length > 0,
-    `${profile.tabs} tab bar(s), name "${profile.name}"`,
+    'profile: the password, the two-step and the app settings come last',
+    profile.heads[2] === 'Security' && profile.heads[3] === 'App settings' && profile.password && profile.two,
+    profile.heads.join(' / '),
   );
+  record('profile: no box of the old shell is left', profile.extra === 0, `${profile.extra} old box(es)`);
   record(
-    'profile: the avatar is theirs and the way out is Exit Account',
-    profile.avatar && profile.exit,
-    `avatar ${profile.avatar}, exit ${profile.exit}`,
+    'profile: the picture is theirs and Sign out is the way out',
+    profile.face && profile.signOut && profile.name.length > 0,
+    `face ${profile.face}, name "${profile.name}"`,
   );
   record('profile: the game band stays off that page', !profile.game, `game canvas ${profile.game}`);
 
@@ -369,7 +376,7 @@ try {
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
     'base64',
   );
-  await page.locator('#ag-profile .cp-file').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: png });
+  await page.locator('#ag-profile .ps-file').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: png });
   await page.waitForFunction(
     () => Object.keys(localStorage).some((key) => key.startsWith('aigameria.avatar') && /^data:image\//.test(localStorage.getItem(key) || '')),
     null,
@@ -377,15 +384,15 @@ try {
   );
   record(
     'profile: the chosen picture becomes the avatar',
-    (await page.locator('#ag-profile .cp-avatar img').count()) === 1,
-    'the avatar shows the file',
+    (await page.locator('#ag-profile .ps-face img').count()) === 1,
+    'the picture shows the file',
   );
 
-  await page.locator('#ag-profile .cp-item').nth(2).click();
-  const target = (await page.locator('#ag-profile .cp-readout-value').innerText()).trim();
-  record('profile: a menu item becomes the active target', target === 'Searches', target);
+  await page.locator('#ag-profile .ps-row', { hasText: 'Counter-Strike 2' }).click();
+  const panels = await page.locator('#ag-profile .ps-panel:not([hidden])').count();
+  record('profile: a game account opens its own panel', panels === 1, `${panels} panel(s) open`);
   const profileShot = await shot('auth-profile');
-  await page.getByRole('button', { name: 'Exit Account' }).click();
+  await page.locator('#ag-profile .ps-danger').click();
   await waitForChip('sign in to aigameria');
   const cleared = await storage();
   record('sign out: both stored values are gone', cleared.token === null && cleared.user === null, JSON.stringify(cleared));
