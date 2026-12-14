@@ -131,11 +131,53 @@
     });
   }
 
+  /** Terms a translator must not touch: game names and the words players use. */
+  var KEEP = [
+    'FPS', 'DPI', 'eDPI', 'ADS', 'FOV', 'HUD', 'MMR', 'DPS', 'AoE', 'MOBA', 'MMO', 'RPG',
+    'GPU', 'CPU', 'PS5', 'PS4', 'Xbox', 'Steam', 'Epic', 'Riot', 'Blizzard', 'Nintendo',
+  ];
+
+  /** The words of an answer that must come back exactly as the coach wrote them. */
+  function keepTerms(text, extra) {
+    var terms = [];
+    function add(term) {
+      var word = String(term || '').trim();
+      if (word.length < 2 || terms.indexOf(word) >= 0) return;
+      // A plain lowercase word is a word to translate ("of", "the"); only a
+      // name, an acronym or a number is kept as it is.
+      if (!/[A-Z0-9]/.test(word) && word.length < 4) return;
+      terms.push(word);
+    }
+    KEEP.forEach(add);
+    (extra || []).forEach(add);
+    var title = String(text).split('\n')[0] || '';
+    (title.match(/\b[A-Z][A-Za-z0-9:'’.-]{2,}\b/g) || []).forEach(add);
+    (String(text).match(/\b(?:[A-Z]{2,}[A-Za-z0-9]*|[A-Za-z]+[0-9]+)\b/g) || []).forEach(add);
+    return terms.sort(function (a, b) {
+      return b.length - a.length;
+    });
+  }
+
+  /** "Valorant" is a name, not a word to translate: the brackets keep it whole. */
+  function maskTerms(text, terms) {
+    var masked = String(text);
+    terms.forEach(function (term) {
+      var pattern = new RegExp('\\b' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g');
+      masked = masked.replace(pattern, '[[' + term + ']]');
+    });
+    return masked;
+  }
+
+  function unmaskTerms(text) {
+    return String(text).replace(/\[\[\s*([^[\]]+?)\s*\]\]/g, '$1');
+  }
+
   /** The live coach: it searches the web, reads the pages and cites them. */
   function askLive(question) {
     return post(ASK, { question: question, include_sources: true, use_cache: true }, ASK_TIMEOUT_MS)
       .then(function (body) {
-        return words(body);
+        var structured = (body && body.structured) || {};
+        return { text: words(body), game: String(structured.game || '') };
       });
   }
 
@@ -214,8 +256,11 @@
       }
 
       var text = '';
+      var game = '';
       try {
-        text = await askLive(asked);
+        var live = await askLive(asked);
+        text = live.text;
+        game = live.game;
       } catch (error) {
         text = '';
       }
@@ -226,7 +271,9 @@
       if (!answer) throw new Error('The coach answered without a word.');
       if (language !== 'en') {
         try {
-          answer = plain(await translateAll(answer, 'en', language)) || answer;
+          var terms = keepTerms(answer, game ? game.split(/\s+/) : []);
+          var masked = maskTerms(answer, terms);
+          answer = plain(unmaskTerms(await translateAll(masked, 'en', language))) || answer;
         } catch (error) {
           answer = answer;
         }
