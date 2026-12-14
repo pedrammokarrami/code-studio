@@ -330,7 +330,7 @@
         try {
           document.dispatchEvent(
             new CustomEvent('aigameria:game', {
-              detail: { game: game, text: answer, structured: structured },
+              detail: { game: game, text: answer, structured: structured, language: language },
             })
           );
         } catch (error) {

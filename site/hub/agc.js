@@ -39,6 +39,7 @@
   var feedAsk = null;
   var feedAt = 0;
   var opened = '';
+  var searched = 'fa';
   var refreshTimer = null;
   var timer = null;
   var ask = 0;
@@ -517,6 +518,8 @@
       if (window.AigameriaRoom && window.AigameriaRoom.open) {
         window.AigameriaRoom.open(name, {
           game: name,
+          // The room's own lessons arrive in the language the search was typed in.
+          language: searched,
           text: String(item.subtitle || ''),
           structured: {
             summary: String(item.subtitle || ''),
@@ -526,7 +529,13 @@
         });
         return;
       }
-      location.href = '/coach/?game=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name);
+      location.href =
+        '/coach/?game=' +
+        encodeURIComponent(id) +
+        '&name=' +
+        encodeURIComponent(name) +
+        '&language=' +
+        encodeURIComponent(searched);
     }
 
     item_.addEventListener('click', open_);
@@ -662,6 +671,8 @@
       var total = ORDER.reduce(function (sum, type) { return sum + answer[type].length; }, 0);
       if (!total) { hide(); return; }
       var language = languageOf(query);
+      // The room a card opens is filled in the language the search was typed in.
+      searched = language;
       // The cards are the answer's own words: a search in any language reads
       // them in that same language.
       var ready = language === 'en'

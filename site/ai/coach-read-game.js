@@ -19,6 +19,72 @@
 
   var params = new URLSearchParams(location.search);
   var game = String(params.get('game') || params.get('name') || '').trim();
+
+  /* The room is filled in the language the search was typed in: the hub hands
+     that language over with the game, the coach is asked in it, and the room's
+     own words are in it too, so nothing here is in another language. */
+  var SPEECH = {
+    fa: {
+      dir: 'rtl',
+      lessons: 'درس و نکات',
+      panelLabel: 'درس و نکات مربی',
+      closeLabel: 'بستن درس‌ها',
+      question: 'درس‌ها، بهترین تنظیمات، کنترل‌ها و نکته‌های حرفه‌ای',
+      placeholder: 'بازی یا نکته‌ای که می‌خواهی…',
+      field: 'بازی یا نکته',
+      go: 'بخوان',
+      reading: 'در حال خواندن درس‌ها از مربی…',
+      failed: 'مربی الان جواب نداد',
+      retry: 'یک بار دیگر بخواه.',
+      empty: 'مربی برای این بازی چیزی نفرستاد. یک بار دیگر بخواه.',
+      steps: 'قدم به قدم',
+      settings: 'تنظیمات و لوداوت',
+      tips: 'نکته‌های حرفه‌ای',
+      sources: 'منابع',
+      source: 'منبع',
+    },
+    en: {
+      dir: 'ltr',
+      lessons: 'Lessons and tips',
+      panelLabel: 'Coach lessons and tips',
+      closeLabel: 'Close the lessons',
+      question: 'lessons, best settings, controls and pro tips',
+      placeholder: 'A game or a tip you want…',
+      field: 'A game or a tip',
+      go: 'Read',
+      reading: 'Reading the lessons from the coach…',
+      failed: 'The coach did not answer',
+      retry: 'Ask again.',
+      empty: 'The coach sent nothing for this game. Ask once more.',
+      steps: 'Step by step',
+      settings: 'Settings and loadout',
+      tips: 'Pro tips',
+      sources: 'Sources',
+      source: 'Source',
+    },
+    ar: {
+      dir: 'rtl',
+      lessons: 'الدروس والنصائح',
+      panelLabel: 'دروس المدرّب ونصائحه',
+      closeLabel: 'إغلاق الدروس',
+      question: 'الدروس، أفضل الإعدادات، التحكم والنصائح الاحترافية',
+      placeholder: 'لعبة أو نصيحة تريدها…',
+      field: 'لعبة أو نصيحة',
+      go: 'اقرأ',
+      reading: 'جارٍ قراءة الدروس من المدرّب…',
+      failed: 'لم يجب المدرّب',
+      retry: 'اطلب مرة أخرى.',
+      empty: 'لم يرسل المدرّب شيئًا لهذه اللعبة. اطلب مرة أخرى.',
+      steps: 'خطوة بخطوة',
+      settings: 'الإعدادات والتجهيزات',
+      tips: 'نصائح احترافية',
+      sources: 'المصادر',
+      source: 'مصدر',
+    },
+  };
+  var language = String(params.get('language') || '').trim().toLowerCase();
+  if (!SPEECH[language]) language = 'fa';
+  var say = SPEECH[language];
   var panel = null;
   var body = null;
   var input = null;
@@ -97,6 +163,7 @@
       '.cf-tag{position:fixed;left:12px;bottom:12px;z-index:59;padding:8px 12px;border-radius:999px;',
       'border:1px solid rgba(79,216,255,.34);background:rgba(8,20,32,.88);color:#dceaff;',
       'font-size:12px;font-weight:600;cursor:pointer;font-family:Vazirmatn,system-ui,sans-serif}',
+      '.cf-gone{display:none!important}',
       '@media (min-width:820px){.cf-panel{left:auto;width:420px;max-height:62vh}}',
     ].join('');
     document.head.appendChild(css);
@@ -107,17 +174,19 @@
     if (panel) return panel;
     panel = el('section', 'cf-panel');
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'درس و نکات مربی');
+    panel.setAttribute('aria-label', say.panelLabel);
+    panel.style.direction = say.dir;
     var head = el('div', 'cf-head');
-    title = el('span', 'cf-title', game ? 'درس و نکات — ' + game : 'درس و نکات');
+    title = el('span', 'cf-title', game ? say.lessons + ' — ' + game : say.lessons);
     var shut = el('button', 'cf-shut', '✕');
     shut.type = 'button';
-    shut.setAttribute('aria-label', 'بستن درس‌ها');
+    shut.setAttribute('aria-label', say.closeLabel);
     shut.addEventListener('click', function () {
       if (panel) panel.remove();
       panel = null;
-      var tag = el('button', 'cf-tag', 'درس و نکات');
+      var tag = el('button', 'cf-tag', say.lessons);
       tag.type = 'button';
+      tag.style.direction = say.dir;
       tag.addEventListener('click', function () {
         tag.remove();
         ensure();
@@ -127,14 +196,15 @@
     });
     head.appendChild(title);
     head.appendChild(shut);
-    body = el('div', 'cf-body', 'در حال خواندن درس‌ها از مربی…');
+    body = el('div', 'cf-body', say.reading);
     var form = el('form', 'cf-form');
     input = document.createElement('input');
     input.className = 'cf-input';
     input.type = 'search';
-    input.placeholder = 'بازی یا نکته‌ای که می‌خواهی…';
-    input.setAttribute('aria-label', 'بازی یا نکته');
-    var go = el('button', 'cf-go', 'بخوان');
+    input.placeholder = say.placeholder;
+    input.style.direction = say.dir;
+    input.setAttribute('aria-label', say.field);
+    var go = el('button', 'cf-go', say.go);
     go.type = 'submit';
     form.appendChild(input);
     form.appendChild(go);
@@ -143,7 +213,7 @@
       var value = text(input.value);
       if (!value) return;
       game = value;
-      if (title) title.textContent = 'درس و نکات — ' + value;
+      if (title) title.textContent = say.lessons + ' — ' + value;
       ask(value);
     });
     panel.appendChild(head);
@@ -187,7 +257,7 @@
     ensure();
     var structured = (data && data.structured) || data || {};
     var name = text(structured.game || (data && data.game) || game);
-    if (name && title) title.textContent = 'درس و نکات — ' + name;
+    if (name && title) title.textContent = say.lessons + ' — ' + name;
     body.replaceChildren();
 
     var summary = text(structured.summary);
@@ -195,7 +265,7 @@
 
     var steps = lines(structured.steps);
     if (steps.length) {
-      body.appendChild(el('h4', null, 'قدم به قدم'));
+      body.appendChild(el('h4', null, say.steps));
       var ordered = document.createElement('ol');
       steps.slice(0, 14).forEach(function (line) {
         ordered.appendChild(el('li', null, line));
@@ -205,7 +275,7 @@
 
     var settings = lines(structured.loadout_or_settings);
     if (settings.length) {
-      body.appendChild(el('h4', null, 'تنظیمات و لوداوت'));
+      body.appendChild(el('h4', null, say.settings));
       var listed = document.createElement('ul');
       settings.slice(0, 14).forEach(function (line) {
         listed.appendChild(el('li', null, line));
@@ -215,7 +285,7 @@
 
     var tips = lines(structured.pro_tips);
     if (tips.length) {
-      body.appendChild(el('h4', null, 'نکته‌های حرفه‌ای'));
+      body.appendChild(el('h4', null, say.tips));
       var tipsList = document.createElement('ul');
       tips.slice(0, 10).forEach(function (line) {
         tipsList.appendChild(el('li', null, line));
@@ -227,10 +297,10 @@
       return one && String(one.url || '').indexOf('http') === 0;
     });
     if (sources.length) {
-      body.appendChild(el('h4', null, 'منابع'));
+      body.appendChild(el('h4', null, say.sources));
       var row = el('div', 'cf-src');
       sources.slice(0, 8).forEach(function (one) {
-        var link = el('a', null, text(one.title) || 'منبع');
+        var link = el('a', null, text(one.title) || say.source);
         link.href = String(one.url);
         link.target = '_blank';
         link.rel = 'noopener';
@@ -240,7 +310,7 @@
     }
 
     if (!body.childNodes.length) {
-      body.appendChild(el('p', null, 'مربی برای این بازی چیزی نفرستاد. یک بار دیگر بخواه.'));
+      body.appendChild(el('p', null, say.empty));
     }
   }
 
@@ -249,9 +319,13 @@
     if (!name) return;
     asked += 1;
     var mine = asked;
+    // A new game is a new room: its style, its lesson and its words follow it.
+    picked = false;
+    disciplined = false;
     ensure();
-    if (body) body.replaceChildren(el('p', null, 'در حال خواندن درس‌ها از مربی…'));
-    askCoach(name + ' — lessons, best settings, controls and pro tips', name)
+    if (body) body.replaceChildren(el('p', null, say.reading));
+    pick();
+    askCoach(name + ' — ' + say.question, name)
       .then(function (data) {
         if (mine !== asked) return;
         paint(data);
@@ -259,7 +333,7 @@
       .catch(function (error) {
         if (mine !== asked || !body) return;
         body.replaceChildren(
-          el('p', null, 'مربی الان جواب نداد (' + String(error.message || error) + '). یک بار دیگر بخواه.')
+          el('p', null, say.failed + ' (' + String(error.message || error) + '). ' + say.retry)
         );
       });
   }
@@ -293,6 +367,26 @@
     }).length;
   }
 
+  /* The lesson the game is about is chosen here, so the room asks nothing of
+     the player: its own picker is put away once the lesson is up. */
+  function gone(node) {
+    if (!node) return;
+    var box = node;
+    var height = node.getBoundingClientRect().height || 0;
+    var parent = node.parentElement;
+    // The field's own frame goes with it, and a box that is more than the field
+    // (a row of buttons under it) is left where it is.
+    for (var i = 0; i < 3 && parent && parent !== document.body; i++) {
+      var rect = parent.getBoundingClientRect();
+      if (!height || !rect.height || Math.abs(rect.height - height) > 10) break;
+      box = parent;
+      height = rect.height;
+      parent = parent.parentElement;
+    }
+    box.classList.add('cf-gone');
+    box.style.display = 'none';
+  }
+
   function pickLesson() {
     var select = document.querySelector('select');
     if (!select || select.options.length < 2 || !game) return false;
@@ -312,43 +406,94 @@
       select.dispatchEvent(new Event('input', { bubbles: true }));
       select.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    gone(select);
+    return true;
+  }
+
+  /* The game's own style is the room's style: the discipline it belongs to is
+     pressed for it, so the room changes by itself. */
+  function disciplineButtons() {
+    var rows = [];
+    Array.prototype.forEach.call(document.querySelectorAll('button'), function (node) {
+      var name = String(node.textContent || '').trim().toLowerCase();
+      var known = DISCIPLINES.some(function (row) {
+        return row[0] === name;
+      });
+      if (known) rows.push(node);
+    });
+    return rows;
+  }
+
+  function hideDisciplineRow() {
+    var rows = disciplineButtons();
+    if (rows.length < 4) return false;
+    var row = rows[0].parentElement;
+    if (!row || row === document.body) return false;
+    var together = rows.every(function (node) {
+      return node.parentElement === row;
+    });
+    if (!together) return false;
+    gone(row);
     return true;
   }
 
   function pickDiscipline() {
     var wanted = disciplineOf(game);
     if (!wanted) return false;
-    var button = Array.prototype.filter.call(document.querySelectorAll('button'), function (node) {
+    var button = disciplineButtons().filter(function (node) {
       return String(node.textContent || '').trim().toLowerCase() === wanted;
     })[0];
     if (!button) return false;
-    if (button.getAttribute('aria-pressed') === 'true') return true;
-    button.click();
+    if (button.getAttribute('aria-pressed') !== 'true') button.click();
+    hideDisciplineRow();
     return true;
   }
 
   var tries = 0;
   var disciplined = false;
-  var timer = setInterval(function () {
-    tries += 1;
-    var found = false;
-    try {
-      found = pickLesson();
-    } catch (error) {
-      found = false;
-    }
-    if (!found && !disciplined) {
+  var timer = null;
+
+  /* The room is asked which lesson and which style it is, until it answers. */
+  function pick() {
+    tries = 0;
+    clearInterval(timer);
+    if (!game) return;
+    timer = setInterval(function () {
+      tries += 1;
+      var found = false;
       try {
-        disciplined = pickDiscipline();
+        found = pickLesson();
       } catch (error) {
-        disciplined = false;
+        found = false;
       }
+      if (!found && !disciplined) {
+        try {
+          disciplined = pickDiscipline();
+        } catch (error) {
+          disciplined = false;
+        }
+      }
+      if (found || tries > 160) {
+        picked = found;
+        clearInterval(timer);
+      }
+    }, 250);
+  }
+
+  /* The room redraws itself when a lesson comes in: the picker and the styles
+     it was asked no more are put away again each time they come back. */
+  setInterval(function () {
+    if (!picked && !disciplined) return;
+    try {
+      if (picked) {
+        var select = document.querySelector('select');
+        if (select && select.offsetParent !== null) gone(select);
+      }
+      if (disciplined) hideDisciplineRow();
+    } catch (error) {
+      /* the room is not there yet */
     }
-    if (found || tries > 160) {
-      picked = found;
-      clearInterval(timer);
-    }
-  }, 250);
+  }, 1200);
 
   if (game) ask(game);
 }());

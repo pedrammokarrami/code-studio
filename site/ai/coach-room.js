@@ -23,6 +23,7 @@
   var opener = null;
   var backdrop = null;
   var game = '';
+  var language = 'fa';
   var info = null;
   var ready = false;
   var asked = 0;
@@ -225,6 +226,9 @@
   function open(withGame, answer) {
     if (withGame) game = text(withGame);
     info = answer || info;
+    // The room is filled in the language the search was typed in.
+    var said = text(info && info.language);
+    if (said) language = said;
     ensure();
     ready = false;
     var url =
@@ -233,7 +237,9 @@
       '?embed=1&game=' +
       encodeURIComponent(game) +
       '&name=' +
-      encodeURIComponent(game);
+      encodeURIComponent(game) +
+      '&language=' +
+      encodeURIComponent(language);
     if (frame.getAttribute('src') !== url) frame.setAttribute('src', url);
     scrim.classList.add('is-on');
     drawer.classList.add('is-open');
@@ -261,8 +267,10 @@
     var name = text(detail && (detail.game || detail.name));
     if (!name) return;
     game = name;
+    language = text(detail.language) || language;
     info = {
       game: name,
+      language: language,
       text: text(detail.text),
       structured: detail.structured || null,
       sources: detail.sources || null
