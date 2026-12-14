@@ -211,7 +211,12 @@ jobs:
           base64 -w0 site/ai/ai-adapter.js | ssh_run \
             "base64 -d > /var/www/aigameria-hub/ai/ai-adapter.js"
           # The adapter is loaded after the core, so the chat finds it at once.
-          ssh_run "sed -i 's|</body>|  <script src=\"./ai-adapter.js\"></script>\n</body>|' /var/www/aigameria-hub/ai/index.html &&
+          ssh_run "grep -q 'ai-adapter' /var/www/aigameria-hub/ai/index.html ||
+                   sed -i 's|</body>|  <script src=\"./ai-adapter.js\"></script>\n</body>|' /var/www/aigameria-hub/ai/index.html"
+          # The page names the adapter's own version, so a changed adapter is
+          # never served from a browser's cache under the old one.
+          version=$(md5sum site/ai/ai-adapter.js | cut -c1-8)
+          ssh_run "sed -i -E 's|ai-adapter\\.js(\\?v=[A-Za-z0-9]+)?\"|ai-adapter.js?v=$version\"|' /var/www/aigameria-hub/ai/index.html &&
                    grep -n 'ai-adapter' /var/www/aigameria-hub/ai/index.html"
 
       - name: Give the coach a context it can answer in
