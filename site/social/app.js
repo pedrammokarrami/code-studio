@@ -44,6 +44,7 @@
     items: [],
     followers: [],
     sound: true,
+    invited: '',
   };
 
   var TABS = ['home', 'explore', 'find', 'social', 'alerts'];
@@ -198,6 +199,96 @@
       meFace.textContent = '?';
       return null;
     });
+  }
+
+  /* ---- the invite: once for each player, and it never stands in the way --- */
+
+  var INVITE_KEY = 'aigameria.invite';
+
+  function inviteName() {
+    if (!state.me) return '';
+    var profile = state.me.profile || {};
+    return String(profile.display_name || profile.username || '');
+  }
+
+  function inviteSeen(who) {
+    if (!who || state.invited === who) return true;
+    try { return localStorage.getItem(INVITE_KEY + '.' + who) === 'seen'; } catch (error) { return false; }
+  }
+
+  function inviteKept(who) {
+    state.invited = who;
+    try { localStorage.setItem(INVITE_KEY + '.' + who, 'seen'); } catch (error) { /* storage off */ }
+  }
+
+  function invitedBy() {
+    var name = '';
+    try { name = String(new URLSearchParams(location.search).get('invite') || '').trim(); } catch (error) { name = ''; }
+    return name.slice(0, 80);
+  }
+
+  function inviteCard(from) {
+    var box = el('section', 'invite');
+    var head = el('div', 'invite-head');
+    var mark = el('span', 'mark');
+    mark.appendChild(icon('i-users'));
+    head.appendChild(mark);
+    head.appendChild(el('h2', null, from ? 'You are invited' : 'Invite a player'));
+    var close = el('button', 'icon-btn');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close the invite');
+    close.appendChild(icon('i-close'));
+    close.addEventListener('click', function () { box.remove(); });
+    head.appendChild(close);
+    box.appendChild(head);
+
+    if (from) {
+      box.appendChild(el('p', null, from + ' asks you beside them in the lounge: this is the page, and there is no code to enter.'));
+      var here = el('button', 'btn primary small');
+      here.type = 'button';
+      here.appendChild(el('span', null, 'Start here'));
+      here.addEventListener('click', function () { box.remove(); });
+      box.appendChild(here);
+      return box;
+    }
+
+    box.appendChild(el('p', null, 'Send this to a player you want beside you in the lounge: it opens the page as it is, with no code to enter.'));
+    var link = location.origin + '/social/?invite=' + encodeURIComponent(inviteName());
+    box.appendChild(el('span', 'invite-link', link));
+    var row = el('div', 'row');
+    var copy = el('button', 'btn primary small');
+    copy.type = 'button';
+    copy.appendChild(el('span', null, 'Copy the invite'));
+    copy.addEventListener('click', function () {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) {
+        say('The invite is the address above: copy it by hand.');
+        return;
+      }
+      navigator.clipboard.writeText(link).then(function () {
+        say('The invite is copied: send it to a player.');
+      }, function () {
+        say('The invite is the address above: copy it by hand.');
+      });
+    });
+    var later = el('button', 'btn ghost small');
+    later.type = 'button';
+    later.appendChild(el('span', null, 'Not now'));
+    later.addEventListener('click', function () { box.remove(); });
+    row.appendChild(copy);
+    row.appendChild(later);
+    box.appendChild(row);
+    return box;
+  }
+
+  /* It is put above the first section, and it is kept for the player as soon
+     as it is drawn, so no visit after this one shows it again. The player an
+     invite brought here is shown it once on the device, signed in or not. */
+  function paintInvite() {
+    var from = invitedBy();
+    var who = from ? 'invited.' + from : (state.me ? state.me.user_id : '');
+    if (!who || inviteSeen(who)) return;
+    inviteKept(who);
+    view.insertBefore(inviteCard(from), view.firstChild);
   }
 
   /* ---- the five sections ----------------------------------------------- */
@@ -976,6 +1067,6 @@
 
   readMe().then(function () {
     var requested = new URLSearchParams(location.search).get('tab');
-    open(requested && TABS.indexOf(requested) !== -1 ? requested : 'home');
-  });
+    return open(requested && TABS.indexOf(requested) !== -1 ? requested : 'home');
+  }).then(paintInvite);
 })();
