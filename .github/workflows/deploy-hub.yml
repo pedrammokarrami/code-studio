@@ -257,6 +257,42 @@ jobs:
           grep -q '"markdown"' live-ask.json || { echo 'the coach gave no answer' >&2; exit 1; }
           echo 'the coach answers'
 
+      - name: Teach the coach to name the game
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # A question that never names its game sent the research to whatever
+          # the search engines matched, so the coach read camera guides for a
+          # Valorant question. The new pipeline names the game it is asked
+          # about, from the games it knows, and says nothing when it does not.
+          dir=/srv/code-workspace/dispatch-hermes/aigameria-backend-v2
+          raw=https://raw.githubusercontent.com/pedrammokarrami/aigameria--backend-v2/main/app/pipeline.py
+          ssh_run "mkdir -p /root/code-studio-backups &&
+                   cp $dir/app/pipeline.py /root/code-studio-backups/coach-pipeline-\$(date -u +%Y%m%d-%H%M%S).py &&
+                   curl -fsSL '$raw' -o /tmp/coach-pipeline.py &&
+                   $dir/venv/bin/python -c 'import ast; ast.parse(open(\"/tmp/coach-pipeline.py\").read())' &&
+                   cp /tmp/coach-pipeline.py $dir/app/pipeline.py &&
+                   systemctl restart aigameria-backend &&
+                   sleep 3 &&
+                   curl -fsS -m 10 http://127.0.0.1:8080/health | head -c 200"
+          if ! ssh_run "curl -fsS -m 10 http://127.0.0.1:8080/health" >/dev/null; then
+            ssh_run "cp \$(ls -t /root/code-studio-backups/coach-pipeline-*.py | head -1) $dir/app/pipeline.py &&
+                     systemctl restart aigameria-backend"
+            echo 'the coach was put back: it did not come up with the new pipeline' >&2
+            exit 1
+          fi
+          # The answers that were shaped before this fix were kept for a day, so
+          # they are dropped: a game question is asked again, not replayed.
+          ssh_run "redis-cli -n 3 --scan --pattern 'aigameria_adk:answer:*' | xargs -r redis-cli -n 3 del | tail -1;
+                   redis-cli -n 3 --scan --pattern 'aigameria_adk:shared:*' | xargs -r redis-cli -n 3 del | tail -1"
+          echo '--- the coach names the game it answers about'
+          ssh_run "curl -s -m 90 -X POST http://127.0.0.1:8080/api/v1/ask -H 'content-type: application/json' -d '{\"question\":\"best sensitivity in Valorant\",\"use_cache\":false}'" > coach-ask.json
+          head -c 400 coach-ask.json
+          grep -q '"game":"Valorant"' coach-ask.json || { echo 'the coach did not keep the game' >&2; exit 1; }
+          echo 'the coach answers about the game that was asked'
+
       - name: Point the AI core's chat at the coach
         run: |
           set -euo pipefail
