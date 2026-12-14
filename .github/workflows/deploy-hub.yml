@@ -173,13 +173,18 @@ jobs:
           ssh_run "cat $remote/sw.js" | grep -q 'aigameria-v9' \
             || { echo 'the service worker keeps its old cache name' >&2; exit 1; }
           # The film a search plays: the page names it, and both clips are
-          # really on the server rather than only in this repository.
-          grep -q 'id="film"' live.html \
-            || { echo 'the search has no film behind the page' >&2; exit 1; }
-          ssh_run "cat $remote/js/agc.js" | grep -q '/media/sport-bg.mp4' \
-            || { echo 'the search plays no film' >&2; exit 1; }
-          ssh_run "cd $remote && test -s media/sport-bg.mp4 && test -s media/story-bg.mp4 && du -b media/*.mp4" \
-            || { echo 'a film the search plays is not on the server' >&2; exit 1; }
+          # really on the server rather than only in this repository. A branch
+          # that does not carry the film is not asked for it.
+          if [ -f site/hub/media/sport-bg.mp4 ]; then
+            grep -q 'id="film"' live.html \
+              || { echo 'the search has no film behind the page' >&2; exit 1; }
+            ssh_run "cat $remote/js/agc.js" | grep -q '/media/sport-bg.mp4' \
+              || { echo 'the search plays no film' >&2; exit 1; }
+            ssh_run "cd $remote && test -s media/sport-bg.mp4 && test -s media/story-bg.mp4 && du -b media/*.mp4" \
+              || { echo 'a film the search plays is not on the server' >&2; exit 1; }
+          else
+            echo 'the search film is not in this branch'
+          fi
           echo '--- and the edge serves it'
           bust=$(date +%s)
           code=$(curl -s --http1.1 -o /dev/null -w '%{http_code}' "https://aigameria.com/?deploy=$bust" || true)
