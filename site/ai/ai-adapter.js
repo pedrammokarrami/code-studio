@@ -17,7 +17,7 @@
   var ASK = '/aigameria-ask/api/v1/ask';
   var CHAT = '/aigameria-ai/api/chat';
   var AGENT = 'aigameria-local-agent';
-  var TRANSLATE = 'https://translate.googleapis.com/translate_a/single?client=gtx&dt=t';
+  var TRANSLATE = '/translate/translate_a/single?client=gtx&dt=t';
   var ASK_TIMEOUT_MS = 150000;
   var CHAT_TIMEOUT_MS = 30000;
   var TRANSLATE_TIMEOUT_MS = 12000;
