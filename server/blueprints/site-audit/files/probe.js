@@ -13,12 +13,11 @@
  * Needs its own browser: `npm install playwright && npx playwright install chromium`.
  */
 import fs from 'node:fs';
-import { chromium } from 'playwright';
 
-const PERSIAN = /[\u0600-\u06FF]/;
-
-/* What the page itself knows: every element's own words, its size on screen. */
+/* What the page itself knows: every element's own words, its size on screen.
+   This function is handed to the browser, so it closes over nothing here. */
 function look() {
+  const PERSIAN = /[\u0600-\u06FF]/;
   const visible = (node) => {
     const style = getComputedStyle(node);
     if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
@@ -102,6 +101,8 @@ function look() {
 }
 
 export async function probe({ urls, width = 390, height = 844, settle = 1500 }) {
+  // Its own browser is asked for here, so a module without it says so plainly.
+  const { chromium } = await import('playwright');
   const browser = await chromium.launch({ headless: true });
   const pages = [];
   try {
