@@ -124,7 +124,9 @@ jobs:
         run: |
           set -euo pipefail
           bust=$(date +%s)
-          curl -fsS "https://aigameria.com/?deploy=$bust" > live.html
+          # The edge drops an HTTP/2 stream now and then, so a read is retried
+          # over HTTP/1.1 instead of failing the deploy on a transport hiccup.
+          curl -fsS --http1.1 --retry 3 --retry-all-errors "https://aigameria.com/?deploy=$bust" > live.html
           echo '--- the hub that is served now ---'
           cat live.html
           if grep -q 'id="panel"' live.html; then
@@ -132,9 +134,9 @@ jobs:
             exit 1
           fi
           grep -q 'js/agc.js' live.html || { echo 'the analysis sheet is not linked' >&2; exit 1; }
-          curl -fsS -o /dev/null -w 'app.js %{http_code} %{size_download} bytes\n' "https://aigameria.com/js/app.js?deploy=$bust"
-          curl -fsS -o /dev/null -w 'agc.js %{http_code} %{size_download} bytes\n' "https://aigameria.com/js/agc.js?deploy=$bust"
-          curl -fsS "https://aigameria.com/css/hub.css?deploy=$bust" > live-hub.css
+          curl -fsS --http1.1 --retry 3 --retry-all-errors -o /dev/null -w 'app.js %{http_code} %{size_download} bytes\n' "https://aigameria.com/js/app.js?deploy=$bust"
+          curl -fsS --http1.1 --retry 3 --retry-all-errors -o /dev/null -w 'agc.js %{http_code} %{size_download} bytes\n' "https://aigameria.com/js/agc.js?deploy=$bust"
+          curl -fsS --http1.1 --retry 3 --retry-all-errors "https://aigameria.com/css/hub.css?deploy=$bust" > live-hub.css
           if grep -q '^\.panel' live-hub.css; then
             echo 'the panel styles are still served' >&2
             exit 1
