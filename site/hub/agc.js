@@ -281,11 +281,26 @@
         window.onAigameriaCardClick(item, type);
         return;
       }
+      // A talk or a match belongs to the app it lives in.
       if (item.href) { location.href = item.href; return; }
       var game = gameOf(item);
       var id = String((game && game.game_id) || item.id || item.game_id || '');
       if (!id) return;
       var name = String((game && game.name) || item.title || id);
+      // The room itself comes in from the right, the way the site's own menu
+      // does, and it is handed the card's own words so it asks nothing twice.
+      if (window.AigameriaRoom && window.AigameriaRoom.open) {
+        window.AigameriaRoom.open(name, {
+          game: name,
+          text: String(item.subtitle || ''),
+          structured: {
+            summary: String(item.subtitle || ''),
+            steps: [],
+            loadout_or_settings: []
+          }
+        });
+        return;
+      }
       location.href = '/coach/?game=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name);
     }
 

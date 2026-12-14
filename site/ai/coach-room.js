@@ -14,6 +14,7 @@
 
   var ROOM = '/coach/';
   var WIKI = 'https://en.wikipedia.org/api/rest_v1/page/summary/';
+  var WIKI_API = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*';
   var STATE_KEY = 'aigameria.room';
 
   var drawer = null;
@@ -49,17 +50,85 @@
     backdrop.classList.add('is-on');
   }
 
+  /* the game's own art, not its logo: the article's pictures, biggest first */
+  function artOf(name) {
+    var titles = [name, name + ' (video game)'];
+    var chain = null;
+    titles.forEach(function (title) {
+      chain = (chain || Promise.reject(new Error('no article'))).catch(function () {
+        return fetch(WIKI_API + '&prop=images&imlimit=60&titles=' + encodeURIComponent(title))
+          .then(function (answer) {
+            return answer.ok ? answer.json() : null;
+          })
+          .then(function (body) {
+            var pages = (body && body.query && body.query.pages) || {};
+            var page = pages[Object.keys(pages)[0]] || {};
+            var files = (page.images || [])
+              .map(function (one) {
+                return String(one.title || '');
+              })
+              .filter(function (file) {
+                return (
+                  /\.(jpe?g|png)$/i.test(file) &&
+                  !/logo|icon|wordmark|symbol|emblem|font|map of/i.test(file)
+                );
+              })
+              .slice(0, 6);
+            if (!files.length) throw new Error('no picture');
+            return fetch(
+              WIKI_API +
+                '&prop=imageinfo&iiprop=url&iiurlwidth=1400&titles=' +
+                encodeURIComponent(files.join('|'))
+            )
+              .then(function (info) {
+                return info.ok ? info.json() : null;
+              })
+              .then(function (info) {
+                var list = (info && info.query && info.query.pages) || {};
+                var urls = Object.keys(list)
+                  .map(function (key) {
+                    var one = list[key] && list[key].imageinfo && list[key].imageinfo[0];
+                    return one ? one.thumburl || one.url || '' : '';
+                  })
+                  .filter(Boolean);
+                if (!urls.length) throw new Error('no picture');
+                return urls[0];
+              });
+          });
+      });
+    });
+    return chain;
+  }
+
+  /* A logo is not the picture the room wants: the game's own art is asked for
+     first, and the article's lead picture only stands in when there is none. */
+  function isLogo(url) {
+    var line = String(url || '').toLowerCase();
+    return !line || /\.svg|logo|wordmark|icon|symbol|emblem/.test(line);
+  }
+
   function findPicture(name) {
     if (!name) return;
+    var lead = '';
     fetch(WIKI + encodeURIComponent(name.replace(/ /g, '_')))
       .then(function (answer) {
         return answer.ok ? answer.json() : null;
       })
       .then(function (body) {
-        var url =
+        lead =
           (body && body.thumbnail && body.thumbnail.source) ||
           (body && body.originalimage && body.originalimage.source) ||
           '';
+        if (isLogo(lead)) return artOf(name);
+        return lead;
+      })
+      .catch(function () {
+        return artOf(name);
+      })
+      .then(function (url) {
+        return url || lead;
+      })
+      .then(function (url) {
         if (!url) return;
         paintBackdrop(url);
         if (info) info.image = url;

@@ -224,6 +224,11 @@ jobs:
           # is named, and the page is given the room it slides in from the right.
           base64 -w0 site/ai/ai-core-logo-cycle.js | ssh_run \
             "base64 -d > /var/www/aigameria-hub/ai/src/ai/logo-cycle.js"
+          # The core's own module is named by its version too, so a browser that
+          # kept the old gallery cannot show one company after another again.
+          logo=$(md5sum site/ai/ai-core-logo-cycle.js | cut -c1-8)
+          ssh_run "sed -i -E 's|logo-cycle\\.js(\\?v=[A-Za-z0-9]+)?|logo-cycle.js?v=$logo|g' /var/www/aigameria-hub/ai/src/main.js &&
+                   grep -n 'logo-cycle' /var/www/aigameria-hub/ai/src/main.js"
           base64 -w0 site/ai/coach-room.js | ssh_run \
             "base64 -d > /var/www/aigameria-hub/ai/coach-room.js"
           base64 -w0 site/ai/coach-room.css | ssh_run \
@@ -261,6 +266,34 @@ jobs:
           curl -fsS -o /dev/null -w 'coach.js %{http_code} %{size_download} bytes\n' \
             "https://aigameria.com/coach/coach.js"
           echo 'the coach room is live'
+
+      - name: Give the hub the same room
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # A card under the hub's search opens the same room the AI core slides
+          # in: the page keeps its search sheet, and the room comes in from the
+          # right of the picture, exactly as the site's own menu does.
+          ssh_run "mkdir -p /var/www/aigameria-hub/js /var/www/aigameria-hub/css"
+          base64 -w0 site/ai/coach-room.js | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/js/coach-room.js"
+          base64 -w0 site/ai/coach-room.css | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/css/coach-room.css"
+          version=$(md5sum site/ai/coach-room.js | cut -c1-8)
+          ssh_run "grep -q 'coach-room.css' /var/www/aigameria-hub/index.html ||
+                     sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"/css/coach-room.css\">\n</head>|' /var/www/aigameria-hub/index.html;
+                   grep -q 'coach-room.js' /var/www/aigameria-hub/index.html ||
+                     sed -i 's|</body>|  <script src=\"/js/coach-room.js\" defer></script>\n</body>|' /var/www/aigameria-hub/index.html;
+                   sed -i -E 's|coach-room\\.(js|css)(\\?v=[A-Za-z0-9]+)?\"|coach-room.\\1?v=$version\"|g' /var/www/aigameria-hub/index.html;
+                   grep -n 'coach-room' /var/www/aigameria-hub/index.html"
+          served=$(curl -fsS -m 20 "https://aigameria.com/js/coach-room.js?v=$version")
+          printf '%s' "$served" | grep -q 'AigameriaRoom' \
+            || { echo 'the hub has no room script' >&2; exit 1; }
+          curl -fsS -o /dev/null -w 'coach-room.css %{http_code} %{size_download} bytes\n' \
+            "https://aigameria.com/css/coach-room.css?v=$version"
+          echo 'the hub opens the coach room from a card'
 
       - name: Give the coach a context it can answer in
         run: |
