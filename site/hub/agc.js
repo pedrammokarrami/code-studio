@@ -259,7 +259,7 @@
         var title = String(back[place * 2] || '').trim();
         var subtitle = String(back[place * 2 + 1] || '').trim();
         // The game's own name stays as the site wrote it.
-        if (title && !isName(titles[place])) item.title = title;
+        if (title && !item.named && !isName(titles[place])) item.title = title;
         if (subtitle) item.subtitle = subtitle;
       });
       var lost = items.some(function (item, place) {
@@ -454,6 +454,7 @@
         id: String(hit.game_id || ''),
         genre: (gameOf(hit) || {}).realm || '',
         badge: 'حدس',
+        named: true,
         title: hit.title,
         subtitle: 'برای دیدن نتایج این را لمس کن'
       });
@@ -474,6 +475,8 @@
 
       var card = { id: id, genre: genre, badge: mark, title: title, subtitle: line };
       if (layer === 'game' || layer === 'games') {
+        // A game's card is the game's name, and it is never translated.
+        card.named = true;
         out.intro.push(card);
         return;
       }
