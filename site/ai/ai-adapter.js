@@ -14,6 +14,10 @@
 (function () {
   'use strict';
 
+  // The site's own voice service hears the core's recording, on the site's own
+  // origin: the AI Studio model writes what is said in it, in that language.
+  if (!window.AIGAMERIA_VOICE_URL) window.AIGAMERIA_VOICE_URL = '/aigameria-voice';
+
   var ASK = '/aigameria-ask/api/v1/ask';
   var CHAT = '/aigameria-ai/api/chat';
   var AGENT = 'aigameria-local-agent';

@@ -556,6 +556,16 @@ jobs:
             '    proxy_set_header X-Forwarded-For \$remote_addr;' \
             '    proxy_read_timeout 60s;' \
             '}' \
+            'location /aigameria-voice/ {' \
+            '    proxy_pass http://127.0.0.1:8097/;' \
+            '    proxy_http_version 1.1;' \
+            '    proxy_set_header Host \$host;' \
+            '    proxy_set_header Origin \"\";' \
+            '    proxy_set_header Referer \"\";' \
+            '    proxy_set_header X-Forwarded-For \$remote_addr;' \
+            '    proxy_read_timeout 180s;' \
+            '    proxy_send_timeout 180s;' \
+            '}' \
             'location /translate/ {' \
             '    proxy_pass https://translate.googleapis.com/;' \
             '    proxy_ssl_server_name on;' \
@@ -584,6 +594,66 @@ jobs:
           ssh_run "systemctl reload nginx"
           echo '--- the coach answers through the site'
           curl -fsS -m 20 "https://aigameria.com/aigameria-ai/health" | head -c 400
+
+      - name: Publish the voice service
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The voice service is its own public repository, copied as it is: the
+          # AI core's recording goes in, and the words the AI Studio model hears
+          # come back, on the site's own origin, so no origin is ever refused.
+          git clone --depth 1 https://github.com/pedrammokarrami/Aigameria-Voice.git voice-src
+          git -C voice-src log -1 --format='voice commit %H · %ad'
+          node --check voice-src/server.mjs
+          tar czf voice.tgz -C voice-src .
+          base64 -w0 voice.tgz | ssh_run \
+            "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
+             mkdir -p /root/code-studio-backups &&
+             cp -a /opt/aigameria/voice /root/code-studio-backups/voice-\$stamp 2>/dev/null || true;
+             base64 -d > /tmp/voice.tgz &&
+             mkdir -p /opt/aigameria/voice &&
+             rm -rf /opt/aigameria/voice/* &&
+             tar xzf /tmp/voice.tgz -C /opt/aigameria/voice &&
+             ls /opt/aigameria/voice"
+          # The AI Studio key is never printed: it goes from the repository's own
+          # secret straight into the service's environment file.
+          if [ -n "${GEMINI_API_KEY:-}" ]; then
+            printf 'GEMINI_API_KEY=%s\n' "$GEMINI_API_KEY" | base64 -w0 | ssh_run \
+              "mkdir -p /etc/aigameria &&
+               base64 -d > /etc/aigameria/voice.env &&
+               chmod 600 /etc/aigameria/voice.env &&
+               echo 'the voice service has its AI Studio key'"
+          else
+            echo 'no GEMINI_API_KEY secret: the voice service says so in /health' >&2
+          fi
+          cat > voice.service <<'VOICE_UNIT'
+[Unit]
+Description=Aigameria Voice: the words that are said, by the AI Studio model
+After=network-online.target
+
+[Service]
+EnvironmentFile=-/etc/aigameria/voice.env
+Environment=PORT=8097
+WorkingDirectory=/opt/aigameria/voice
+ExecStart=/usr/bin/node /opt/aigameria/voice/server.mjs
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+VOICE_UNIT
+          base64 -w0 voice.service | ssh_run \
+            "base64 -d > /etc/systemd/system/aigameria-voice.service"
+          ssh_run "systemctl daemon-reload &&
+                   systemctl enable aigameria-voice &&
+                   systemctl restart aigameria-voice &&
+                   sleep 2 &&
+                   curl -fsS -m 10 http://127.0.0.1:8097/health"
+          echo '--- the voice service answers through the site'
+          curl -fsS -m 20 "https://aigameria.com/aigameria-voice/health" | head -c 400
 
       - name: Ask the live coach one game question
         run: |
