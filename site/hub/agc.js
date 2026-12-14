@@ -158,7 +158,8 @@
   }
 
   /* A game's name is a name, not a word to translate: the brackets keep it
-     whole, so "Valorant" never comes back as something else. */
+     whole, so "Valorant" never comes back as something else. The agents and
+     the abilities a tip names are names too. */
   var KEEP = [
     'Valorant', 'Counter-Strike 2', 'CS2', 'CS:GO', 'Call of Duty', 'Warzone', 'Modern Warfare',
     'Apex Legends', 'Overwatch 2', 'Battlefield', 'PUBG', 'Tarkov', 'Rainbow Six', 'Halo',
@@ -168,13 +169,21 @@
     'God of War', 'Gran Turismo', 'Riot Games', 'Activision', 'Epic Games', 'Ubisoft', 'Steam',
     'FPS', 'DPI', 'eDPI', 'ADS', 'FOV', 'HUD', 'MMR', 'DPS', 'AoE', 'MOBA', 'MMO', 'RPG',
     'GPU', 'CPU', 'PS5', 'Xbox', 'Nintendo', 'SEGA', 'Konami', 'Square Enix', 'Rockstar', '2K',
+    'Jett', 'Sage', 'Viper', 'Sova', 'Fade', 'Phoenix', 'Reyna', 'Omen', 'Cypher', 'Killjoy',
+    'Skye', 'Yoru', 'Astra', 'Chamber', 'Neon', 'Harbor', 'Gekko', 'Iso', 'Clove', 'Vyse',
+    'Raze', 'Breach', 'Brimstone', 'KAY/O', 'Deadlock', 'Tejo', 'Waylay',
+    'Updraft', 'Tailwind', 'Cloudburst', 'Blade Storm', 'Recon Dart', 'Haunt', 'Prowler',
   ];
 
   function messed(text) {
     var masked = String(text);
     KEEP.forEach(function (term) {
-      var pattern = new RegExp('\\b' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g');
-      masked = masked.replace(pattern, '[[' + term + ']]');
+      // A name is written however the site wrote it, in any case: "VALORANT"
+      // is the same name as "Valorant", and it is kept as it was written.
+      var pattern = new RegExp('\\b' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi');
+      masked = masked.replace(pattern, function (found) {
+        return '[[' + found + ']]';
+      });
     });
     return masked;
   }
