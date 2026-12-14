@@ -94,15 +94,25 @@
   }
 
   var tries = 0;
+  var disciplined = false;
   var timer = setInterval(function () {
     tries += 1;
-    var done = false;
+    var picked = false;
     try {
-      done = pickLesson() || pickDiscipline();
+      picked = pickLesson();
     } catch (error) {
-      done = false;
+      picked = false;
     }
-    if (done || tries > 80) clearInterval(timer);
+    // The lesson list fills after the page opens, so the discipline is only a
+    // first guess: the loop keeps looking for the game's own lesson after it.
+    if (!picked && !disciplined) {
+      try {
+        disciplined = pickDiscipline();
+      } catch (error) {
+        disciplined = false;
+      }
+    }
+    if (picked || tries > 160) clearInterval(timer);
   }, 250);
 
   document.addEventListener('DOMContentLoaded', function () {
