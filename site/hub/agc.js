@@ -77,7 +77,53 @@
     return 'en';
   }
 
+  /* A translation is kept on the device, so the same card is never asked for
+     twice and a search in a language that was searched before is instant. */
+  var CACHE = 'aigameria.tr.';
+
+  function stamp(text, language) {
+    var value = language + '|' + text;
+    var hash = 5381;
+    for (var i = 0; i < value.length; i++) {
+      hash = ((hash << 5) + hash + value.charCodeAt(i)) | 0;
+    }
+    return CACHE + (hash >>> 0).toString(36) + '.' + value.length.toString(36);
+  }
+
+  function kept(key) {
+    try {
+      return window.localStorage.getItem(key) || '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function keep(key, words) {
+    try {
+      window.localStorage.setItem(key, words);
+      var count = 0;
+      for (var i = 0; i < window.localStorage.length; i++) {
+        if (String(window.localStorage.key(i)).indexOf(CACHE) === 0) count += 1;
+      }
+      if (count > 600) {
+        var drop = [];
+        for (var j = 0; j < window.localStorage.length; j++) {
+          var name = String(window.localStorage.key(j));
+          if (name.indexOf(CACHE) === 0) drop.push(name);
+        }
+        drop.slice(0, drop.length - 500).forEach(function (name) {
+          window.localStorage.removeItem(name);
+        });
+      }
+    } catch (error) {
+      /* a full device keeps nothing; the translator is asked again */
+    }
+  }
+
   function translate(text, from, to) {
+    var key = stamp(text, to);
+    var stored = kept(key);
+    if (stored) return Promise.resolve(stored);
     var url =
       TRANSLATE +
       '&sl=' + encodeURIComponent(from) +
@@ -95,12 +141,16 @@
         return answer.json();
       })
       .then(function (body) {
-        return ((body && body[0]) || [])
+        var words = ((body && body[0]) || [])
           .map(function (part) {
             return (part && part[0]) || '';
           })
           .join('')
           .trim();
+        /* What the translator answered is kept here, so the next search reads
+           it from the device instead of asking again. */
+        if (words) keep(key, words);
+        return words;
       })
       .finally(function () {
         clearTimeout(timer);
