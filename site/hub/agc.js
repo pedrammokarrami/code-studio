@@ -83,7 +83,13 @@
       '&sl=' + encodeURIComponent(from) +
       '&tl=' + encodeURIComponent(to) +
       '&q=' + encodeURIComponent(text);
-    return fetch(url)
+    // A translator that never answers must not hold the cards back: the sheet
+    // shows them as they came instead.
+    var controller = new AbortController();
+    var timer = setTimeout(function () {
+      controller.abort();
+    }, 12000);
+    return fetch(url, { signal: controller.signal })
       .then(function (answer) {
         if (!answer.ok) throw new Error('the translator answered ' + answer.status);
         return answer.json();
@@ -95,6 +101,9 @@
           })
           .join('')
           .trim();
+      })
+      .finally(function () {
+        clearTimeout(timer);
       });
   }
 
