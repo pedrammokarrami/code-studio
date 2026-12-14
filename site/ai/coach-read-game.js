@@ -400,12 +400,13 @@
         score = own;
       }
     });
-    if (!best) return false;
-    if (select.value !== best.value) {
+    if (best && select.value !== best.value) {
       select.value = best.value;
       select.dispatchEvent(new Event('input', { bubbles: true }));
       select.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    // The room's own list may have no lesson for this game: its picker is put
+    // away all the same, because the game's lessons are the panel's own.
     gone(select);
     return true;
   }
