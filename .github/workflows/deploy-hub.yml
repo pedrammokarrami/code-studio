@@ -77,8 +77,12 @@ jobs:
           # because the page reads them from its own folder only.
           sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
             "mkdir -p $TARGET/media"
-          sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P "$PORT" \
-            site/hub/media/sport-bg.mp4 site/hub/media/story-bg.mp4 "$SSH_USER@$HOST:$TARGET/media/"
+          if [ -f site/hub/media/sport-bg.mp4 ] && [ -f site/hub/media/story-bg.mp4 ]; then
+            sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P "$PORT" \
+              site/hub/media/sport-bg.mp4 site/hub/media/story-bg.mp4 "$SSH_USER@$HOST:$TARGET/media/"
+          else
+            echo 'the two films are not in this branch; the ones served stay'
+          fi
           # The room the AI core slides in is on the hub too: a card under the
           # search keeps the sheet open and the room comes in from the right.
           send site/ai/coach-room.js "$TARGET/js/coach-room.js"
