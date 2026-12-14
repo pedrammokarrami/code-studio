@@ -127,6 +127,40 @@ const server = http.createServer(async (req, res) => {
     }
     return reply(res, 401, { success: false, error: 'unknown token' });
   }
+  // The room a game card opens is the site's own page, served here as it is.
+  if (url.pathname === '/coach/' || url.pathname === '/coach') {
+    const html = await fsp.readFile(path.join(appRoot, 'site', 'coach', 'index.html'), 'utf8');
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    return res.end(html);
+  }
+  if (url.pathname === '/coach/coach.css' || url.pathname === '/coach/coach.js') {
+    const name = url.pathname.split('/').pop();
+    const code = await fsp.readFile(path.join(appRoot, 'site', 'coach', name), 'utf8');
+    const type = name.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8';
+    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
+    return res.end(code);
+  }
+  // The room asks the coach for the game's settings; the stand-in answers.
+  if (url.pathname === '/aigameria-ask/api/v1/ask' && req.method === 'POST') {
+    await bodyOf(req);
+    return reply(res, 200, {
+      ok: true,
+      markdown: '',
+      structured: {
+        game: 'Age of Empires IV',
+        topic: 'best settings',
+        summary: 'The live guides were read, and what they give for this game is listed here.',
+        steps: [
+          'Open the settings and set the camera to classic.',
+          'Keep the economy balanced before the first attack.',
+          'Scout the map before you commit your army.',
+        ],
+        loadout_or_settings: ['DPI: 800', 'Camera: classic'],
+        pro_tips: [],
+        sources: [{ title: 'Age of Empires IV guide', url: 'https://example.com/aoe4' }],
+      },
+    });
+  }
   res.writeHead(404, { 'content-type': 'application/json' });
   res.end(JSON.stringify({ success: false, error: 'not found' }));
 });
@@ -171,27 +205,37 @@ try {
   record('hub: the card adds no second account button', (await page.locator('#ag-chip').count()) === 0, 'one button only');
   record('hub: the arena is locked for a guest', (await locked('/arena/')) === '1', `/arena/ data-locked=${await locked('/arena/')}`);
 
-  // 1b. A game card opens its room, with everything the game is in it.
+  // 1b. A game card opens its room: the card's game is the room's game, and
+  // the room itself is the page the site serves for it, in its own frame.
   await page.waitForFunction(() => window.agRoom && window.agRoom.games.list.length > 0, null, { timeout: 15_000 });
   await page.locator('.game-card').click();
-  await page.waitForSelector('#ag-room');
-  const room = await page.evaluate(() => ({
-    title: document.querySelector('#ag-room .roomtitle')?.textContent || '',
-    id: document.querySelector('#ag-room .roomid')?.textContent || '',
-    rating: document.querySelector('#ag-room .roomrating .value')?.textContent || '',
-    steps: document.querySelectorAll('#ag-room .roomsteps i.on').length,
-    chips: [...document.querySelectorAll('#ag-room .roomchip')].map((node) => node.textContent).join(','),
-    cells: [...document.querySelectorAll('#ag-room .roomcell .label')].map((node) => node.textContent).join(','),
-  }));
+  await page.waitForSelector('#ag-room iframe.roomframe');
+  const room = await page.evaluate(() => {
+    const frame = document.querySelector('#ag-room iframe.roomframe');
+    return {
+      title: document.querySelector('#ag-room .roomtitle')?.textContent || '',
+      src: frame ? String(frame.getAttribute('src') || '') : '',
+    };
+  });
   record(
     'room: a game card opens the game room',
-    room.title === 'Age of Empires IV' && room.id === 'age-of-empires-4',
-    `${room.title} (${room.id})`,
+    room.title === 'Age of Empires IV' && room.src.indexOf('game=age-of-empires-4') >= 0,
+    `${room.title} (${room.src})`,
   );
+  const coach = page.frameLocator('#ag-room iframe.roomframe');
+  await coach.locator('#game').waitFor({ timeout: 20_000 });
+  await coach.locator('#steps li').first().waitFor({ timeout: 60_000 });
+  const inside = {
+    game: (await coach.locator('#game').textContent()) || '',
+    steps: await coach.locator('#steps li').count(),
+    controls: await coach.locator('#controlList li').count(),
+    sources: await coach.locator('#sources a').count(),
+    mark: await coach.locator('#mark').getAttribute('title'),
+  };
   record(
     'room: everything the game is, is in it',
-    room.rating === '9' && room.steps === 9 && room.chips === 'PC,PS5,XBOX' && room.cells === 'Genre,Realm,Platforms',
-    `${room.rating}/10, ${room.steps} steps, ${room.chips}, ${room.cells}`,
+    norm(inside.game) === 'AGE OF EMPIRES IV' && inside.steps >= 3 && inside.controls >= 1 && inside.sources >= 1,
+    `${inside.game} · ${inside.steps} steps · ${inside.controls} controls · ${inside.sources} sources · ${inside.mark || 'no mark'}`,
   );
   const roomShot = await shot('hub-game-room');
   await page.keyboard.press('Escape');
