@@ -91,15 +91,17 @@ The Code Studio blueprint, with the status of every requirement, is in
   The sounds are the arcade ones, made from square waves here and never loaded as files: a rise for the jump,
   the two notes of a coin, a fall when the hero dies, the four notes of a one-up, and the start jingle.
   `scripts/auth-check.js` plays it in Chromium (it runs right and jumps) and CI runs it.
-- A signed-in player gets the profile page of `pedrammokarrami/Aigameria-crash-profile` at its latest commit
-  (`3168851`), cloned: the `Crash Profile` wordmark, the player's own avatar and name in the header (the avatar
-  button opens the device's file picker, and the chosen picture is drawn square at 160 px and kept under
-  `aigameria.avatar.<email>` for the next visit), `Exit Account` in the orange crate button, the `Island Menu`
-  (Character, Traits, Searches, Crates, Save Slot with their `SLOT` tags), the 1:1 centre slot with its crate
-  braces and `Center Stage`, the Controls dock (Select, Next, Sound, the up/down steps and the active target
-  readout), the island backdrop, Titan One, Fredoka and JetBrains Mono, and the repository's own crate blips;
-  `Back to the game` sits under it in the same wood style. The repository's top tab bar is gone, and the level is
-  not on that page.
+- A signed-in player gets the account's settings page, modern and in two parts only, with every extra box of
+  the old shell gone. At the top the account the email signs in: its picture (the button opens the device's
+  file picker, and the chosen picture is drawn square at 160 px and kept under `aigameria.avatar.<email>`),
+  its player name and its email address, and `Sign out`; and the game accounts linked to it, one row per game
+  (Call of Duty: Warzone, EA SPORTS FC, Counter-Strike 2, Dota 2, NBA 2K) whose panel takes the player tag and
+  links or unlinks it, kept under `aigameria.links.<email>`. At the bottom its security — `Change password`
+  with its three fields, sent to `POST /api/v1/users/password`, and `Two-step verification` with the six-digit
+  code, sent to `POST /api/v1/users/verification`; a server that has neither route says so in the page instead
+  of the page pretending the change was made — and the settings every app has (`Appearance`, `Sound`,
+  `Reduce motion`), kept under `aigameria.settings`. `Back to the game` closes it, and so does Escape. The
+  level is not on that page.
 - A game card in the hub opens the game's room: the hub leaves its own cards unclickable, so
   `site/account/account.js` catches the click and shows what the game is, from `/api/v1/games` — its name and
   `game_id`, its `SKILL CEILING` rating with a ten-step bar, and its genre, realm and platforms as chips — in a
@@ -109,6 +111,10 @@ The Code Studio blueprint, with the status of every requirement, is in
   `/root/code-studio-backups`, checks the served script (it must carry the game) and points the hub at
   `js/account.js?v=<the file's md5>`, so a changed file is never served from a cache;
   `scripts/auth-check.js` clicks it through in Chromium and CI runs it.
+- The hub's own first page plays a film behind itself while a search is under way: `sport-bg.mp4` and
+  `story-bg.mp4` (`site/hub/media/`) take turns at half light — `opacity: 0.5` — under a fog that drifts,
+  and both leave with the sheet. Nothing is downloaded until a search starts, and `deploy-hub.yml` copies
+  the two files to `/var/www/aigameria-hub/media/`.
 - Coding is done by the best tool available in the image: the CLI driver in Settings (OpenHands, Goose,
   OpenCode, JCode, ACP), otherwise the provider agent, otherwise the built-in blueprint agent. The factory
   never pretends a missing tool ran.
@@ -182,18 +188,26 @@ belong to the generated project, not to this factory. See `ARCHITECTURE.md` for 
 
 ## Skills this project carries
 
-Two open-source skill packs are vendored as project skills, so Code Studio reads them from
-`.claude/skills/` and `.agents/skills/`:
+Three open-source skill packs are vendored as project skills:
 
 | Pack | Skills | Source | Licence |
 | --- | --- | --- | --- |
 | Replica | `replica-recon`, `replica-architect`, `replica-design`, `replica-build`, `replica-backend`, `replica-test`, `replica-diff`, `replica-entrepreneur`, `replica-brand`, `replica-launch`, `replica-deploy` | https://github.com/Jakeschincariol/replica-skill | MIT |
 | OpenSEO | `seo-audit`, `keyword-research`, `keyword-clustering`, `competitor-analysis`, `link-prospecting`, `local-seo`, `ai-visibility-audit`, `ai-prompt-research`, `design-pass`, `test-audit`, `merge-ready`, `review-brief`, `review-simplify`, `review-ui-states`, `simple-issue-description`, `takeover`, `deslop`, `papercuts`, `competitive-landscape`, `seo-coach`, `seo-report`, `seo-project-setup`, `setup-openseo`, `verify-local-mcp` | https://github.com/every-app/open-seo | see that repository's LICENSE |
+| Spec Kit | `spec-kit` (one skill over its nine SDD steps: `constitution`, `specify`, `clarify`, `plan`, `tasks`, `implement`, `converge`, `analyze`, `checklist`, plus the `bug` (`assess`, `fix`, `test`) and `assess` (`intake`, `research`, `define`, `shape`, `decide`) extensions) | https://github.com/github/spec-kit | MIT |
 
 Replica runs in order (recon → architect → design → build → backend → test → diff →
 entrepreneur → brand → launch → deploy); each reads what the last wrote, in `replica/` in the
 project. Its tools are standard-library Python 3.8 or newer, and it rebuilds what an app does,
 never what it owns: no source code, logos, copy or content of the original.
 
-Both packs are vendored at their repositories' own commit, unmodified: `replica-skill/` and
-`open-seo/` keep their README and LICENSE beside the copies in `.claude/skills/` and `.agents/skills/`.
+Spec Kit runs one step at a time, reviewing each result before the next: `specs/<NNN-name>/spec.md`
+for what and why, then `plan.md` for the stack, then `tasks.md` for the numbered tasks
+`implement` executes, and `converge` closes the gap between the spec and the code; its principles
+live in `.specify/memory/constitution.md`, once per project. The `specify` CLI is not in the image,
+so the skill says what replaces its scripts: the vendored templates and the repository's own files.
+
+Replica and OpenSEO are vendored at their repositories' own commit, unmodified: `replica-skill/`
+and `open-seo/` keep their README and LICENSE beside the copies in `.claude/skills/` and
+`.agents/skills/`. Spec Kit is vendored the same way in this repository's own
+`.agents/skills/spec-kit/`, so the image carries it, with its `README.md` and `LICENSE` beside it.

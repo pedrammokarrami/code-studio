@@ -35,6 +35,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   if (url.pathname.indexOf('/api/') === 0 || url.pathname.indexOf('/ws') === 0) return;
+  // The films the search plays are never kept: a clip is 7–11 MB, it is wanted
+  // only while a search runs, and the browser streams the parts it plays.
+  if (url.pathname.indexOf('/media/') === 0) return;
   e.respondWith(
     fetch(e.request)
       .then((response) => {

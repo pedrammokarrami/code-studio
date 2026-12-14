@@ -106,6 +106,7 @@
       refreshTimer = null;
     }
     if (sheet) sheet.classList.remove('is-open');
+    filmOff();
   }
 
   function loadGames() {
@@ -338,9 +339,78 @@
     }
   }
 
+  /* The film behind the page: the two clips in media/ take turns, each one at
+     half light under the same fog, and they play only while a search is under
+     way. They leave with the sheet, so the hub is its own backdrop again. */
+  var FILMS = ['/media/sport-bg.mp4', '/media/story-bg.mp4'];
+  var FILM_TURN_MS = 12000;
+  var filmBox = null;
+  var filmClips = [];
+  var filmShown = -1;
+  var filmTimer = null;
+
+  function filmReady() {
+    if (filmBox) return filmBox;
+    filmBox = document.getElementById('film');
+    if (!filmBox) return null;
+    filmClips = Array.prototype.slice.call(filmBox.querySelectorAll('.film-clip'));
+    filmClips.forEach(function (clip, place) {
+      // iOS plays a film in the page only while it is muted and inline, and
+      // nothing is downloaded before a search asks for it.
+      clip.muted = true;
+      clip.loop = true;
+      clip.playsInline = true;
+      clip.setAttribute('playsinline', '');
+      clip.src = FILMS[place] || '';
+    });
+    return filmBox;
+  }
+
+  function filmPlay(place) {
+    var clip = filmClips[place];
+    if (!clip) return;
+    filmShown = place;
+    filmClips.forEach(function (other, index) {
+      if (index === place) return;
+      other.classList.remove('is-shown');
+      if (!other.paused) other.pause();
+    });
+    var started = clip.play();
+    // A browser may hold the film until it is tapped; the next search or turn
+    // asks again rather than the page waiting for it.
+    if (started && started.catch) started.catch(function () {});
+    clip.classList.add('is-shown');
+  }
+
+  function filmOn() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!filmReady()) return;
+    filmBox.classList.add('is-on');
+    if (filmShown < 0) filmPlay(0);
+    else if (filmClips[filmShown] && filmClips[filmShown].paused) filmPlay(filmShown);
+    if (filmTimer) return;
+    filmTimer = setInterval(function () {
+      if (filmClips.length) filmPlay((filmShown + 1) % filmClips.length);
+    }, FILM_TURN_MS);
+  }
+
+  function filmOff() {
+    if (filmBox) filmBox.classList.remove('is-on');
+    if (filmTimer) {
+      clearInterval(filmTimer);
+      filmTimer = null;
+    }
+    filmShown = -1;
+    filmClips.forEach(function (clip) {
+      clip.classList.remove('is-shown');
+      if (!clip.paused) clip.pause();
+    });
+  }
+
   function thinking() {
     look().classList.add('is-open');
     root.replaceChildren(el('p', 'agc-empty', 'در حال تحلیل…'));
+    filmOn();
   }
 
   function find(query) {
