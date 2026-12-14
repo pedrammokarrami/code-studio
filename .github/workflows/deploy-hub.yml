@@ -87,7 +87,7 @@ jobs:
           # search keeps the sheet open and the room comes in from the right.
           send site/ai/coach-room.js "$TARGET/js/coach-room.js"
           send site/ai/coach-room.css "$TARGET/css/coach-room.css"
-          room=$(md5sum site/ai/coach-room.js | cut -c1-8)
+          room=$(cat site/ai/coach-room.js site/ai/coach-room.css | md5sum | cut -c1-8)
           sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
             "grep -q 'coach-room.css' $TARGET/index.html ||
                sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"/css/coach-room.css?v=$room\">\n</head>|' $TARGET/index.html;
@@ -287,7 +287,7 @@ jobs:
             "base64 -d > /var/www/aigameria-hub/ai/coach-room.js"
           base64 -w0 site/ai/coach-room.css | ssh_run \
             "base64 -d > /var/www/aigameria-hub/ai/coach-room.css"
-          room=$(md5sum site/ai/coach-room.js | cut -c1-8)
+          room=$(cat site/ai/coach-room.js site/ai/coach-room.css | md5sum | cut -c1-8)
           ssh_run "grep -q 'coach-room.css' /var/www/aigameria-hub/ai/index.html ||
                      sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"./coach-room.css\">\n</head>|' /var/www/aigameria-hub/ai/index.html;
                    grep -q 'coach-room.js' /var/www/aigameria-hub/ai/index.html ||
