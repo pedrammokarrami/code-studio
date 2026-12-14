@@ -274,7 +274,7 @@
         return String(b.last_message_at || '').localeCompare(String(a.last_message_at || ''));
       });
       var list = el('div', 'rooms');
-      rooms.forEach(function (room) { list.appendChild(roomCard(room)); });
+      rooms.forEach(function (room) { list.appendChild(roomCard(room).card); });
       view.appendChild(list);
     });
   }

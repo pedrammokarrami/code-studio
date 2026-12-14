@@ -394,11 +394,20 @@ jobs:
       - name: Read the live social page back
         run: |
           set -euo pipefail
-          bust=$(date +%s)
-          curl -fsS "https://aigameria.com/social/?deploy=$bust" > live-social.html
+          # The page is asked for until the one served is the one just written:
+          # a server that keeps the last page for a moment is read again, not
+          # taken for a page that is not there.
+          for attempt in 1 2 3 4 5 6; do
+            bust=$(date +%s)
+            curl -fsS "https://aigameria.com/social/?deploy=$bust" > live-social.html || true
+            if grep -q 'id="dock"' live-social.html; then break; fi
+            echo "the page served is not the one written yet: attempt $attempt"
+            sleep 10
+          done
           echo '--- the social page that is served now'
           head -c 400 live-social.html
           grep -q 'id="dock"' live-social.html || { echo 'the social page is not served' >&2; exit 1; }
+          bust=$(date +%s)
           style=$(grep -o '/social/app\.css?v=[A-Za-z0-9]*' live-social.html | head -1)
           script=$(grep -o '/social/app\.js?v=[A-Za-z0-9]*' live-social.html | head -1)
           test -n "$style" && test -n "$script" || { echo 'the social page points at no file' >&2; exit 1; }
