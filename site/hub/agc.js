@@ -107,6 +107,32 @@
       });
   }
 
+  /* A game's name is a name, not a word to translate: the brackets keep it
+     whole, so "Valorant" never comes back as something else. */
+  var KEEP = [
+    'Valorant', 'Counter-Strike 2', 'CS2', 'CS:GO', 'Call of Duty', 'Warzone', 'Modern Warfare',
+    'Apex Legends', 'Overwatch 2', 'Battlefield', 'PUBG', 'Tarkov', 'Rainbow Six', 'Halo',
+    'Destiny 2', 'Marvel Rivals', 'The Finals', 'EA Sports FC', 'FC 26', 'FC 27', 'FIFA',
+    'Dota 2', 'League of Legends', 'Rocket League', 'Minecraft', 'Fortnite', 'Elden Ring',
+    'Cyberpunk 2077', 'Baldur', 'The Witcher', 'NBA 2K', 'GTA', 'Mario', 'Zelda', 'Pokemon',
+    'God of War', 'Gran Turismo', 'Riot Games', 'Activision', 'Epic Games', 'Ubisoft', 'Steam',
+    'FPS', 'DPI', 'eDPI', 'ADS', 'FOV', 'HUD', 'MMR', 'DPS', 'AoE', 'MOBA', 'MMO', 'RPG',
+    'GPU', 'CPU', 'PS5', 'Xbox', 'Nintendo', 'SEGA', 'Konami', 'Square Enix', 'Rockstar', '2K',
+  ];
+
+  function messed(text) {
+    var masked = String(text);
+    KEEP.forEach(function (term) {
+      var pattern = new RegExp('\\b' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g');
+      masked = masked.replace(pattern, '[[' + term + ']]');
+    });
+    return masked;
+  }
+
+  function undone(text) {
+    return String(text).replace(/\[\[\s*([^[\]]+?)\s*\]\]/g, '$1');
+  }
+
   function translateLines(text, language) {
     var chunks = [];
     var current = '';
@@ -121,44 +147,41 @@
         current = current ? current + '\n' + line : line;
       });
     if (current) chunks.push(current);
-    return chunks.reduce(function (chain, chunk) {
-      return chain.then(function (done) {
-        if (!chunk.trim()) return done.concat(chunk);
-        return translate(chunk, 'auto', language)
-          .then(function (word) {
-            return done.concat(word);
-          })
-          .catch(function () {
-            return done.concat(chunk);
-          });
-      });
-    }, Promise.resolve([])).then(function (parts) {
+    // Every piece is asked at once, so a search is not held by a queue of them.
+    return Promise.all(chunks.map(function (chunk) {
+      if (!chunk.trim()) return Promise.resolve(chunk);
+      return translate(chunk, 'auto', language)
+        .then(function (word) {
+          return word;
+        })
+        .catch(function () {
+          return chunk;
+        });
+    })).then(function (parts) {
       return parts.join('\n');
     });
   }
 
   /* Every card's own words, in the language the search was typed in. */
   function translated(answer, language) {
-    return ORDER.reduce(function (chain, type) {
-      return chain.then(function () {
-        var items = answer[type] || [];
-        if (!items.length) return;
-        var lines = [];
-        items.forEach(function (item) {
-          lines.push(String(item.title || ''));
-          lines.push(String(item.subtitle || ''));
-        });
-        return translateLines(lines.join('\n'), language).then(function (words) {
-          var back = words.split('\n');
-          items.forEach(function (item, place) {
-            var title = String(back[place * 2] || '').trim();
-            var subtitle = String(back[place * 2 + 1] || '').trim();
-            if (title) item.title = title;
-            if (subtitle) item.subtitle = subtitle;
-          });
-        });
+    var lines = [];
+    var items = [];
+    ORDER.forEach(function (type) {
+      (answer[type] || []).forEach(function (item) {
+        items.push(item);
+        lines.push(String(item.title || ''));
+        lines.push(String(item.subtitle || ''));
       });
-    }, Promise.resolve()).then(function () {
+    });
+    if (!items.length) return Promise.resolve(answer);
+    return translateLines(messed(lines.join('\n')), language).then(function (words) {
+      var back = undone(words).split('\n');
+      items.forEach(function (item, place) {
+        var title = String(back[place * 2] || '').trim();
+        var subtitle = String(back[place * 2 + 1] || '').trim();
+        if (title) item.title = title;
+        if (subtitle) item.subtitle = subtitle;
+      });
       return answer;
     });
   }
