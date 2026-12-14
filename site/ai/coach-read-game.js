@@ -29,7 +29,6 @@
       lessons: 'درس و نکات',
       panelLabel: 'درس و نکات مربی',
       closeLabel: 'بستن درس‌ها',
-      question: 'درس‌ها، بهترین تنظیمات، کنترل‌ها و نکته‌های حرفه‌ای',
       placeholder: 'بازی یا نکته‌ای که می‌خواهی…',
       field: 'بازی یا نکته',
       go: 'بخوان',
@@ -48,7 +47,6 @@
       lessons: 'Lessons and tips',
       panelLabel: 'Coach lessons and tips',
       closeLabel: 'Close the lessons',
-      question: 'lessons, best settings, controls and pro tips',
       placeholder: 'A game or a tip you want…',
       field: 'A game or a tip',
       go: 'Read',
@@ -67,7 +65,6 @@
       lessons: 'الدروس والنصائح',
       panelLabel: 'دروس المدرّب ونصائحه',
       closeLabel: 'إغلاق الدروس',
-      question: 'الدروس، أفضل الإعدادات، التحكم والنصائح الاحترافية',
       placeholder: 'لعبة أو نصيحة تريدها…',
       field: 'لعبة أو نصيحة',
       go: 'اقرأ',
@@ -130,6 +127,159 @@
 
   function text(value) {
     return String(value == null ? '' : value).trim();
+  }
+
+  /* The coach answers in English (its own search is English), so the room
+     translates what it gets into the language the search was typed in, and keeps
+     each line on the device, so a line is translated once and never again. */
+  var TRANSLATE = '/translate/translate_a/single?client=gtx&dt=t';
+  var CACHE = 'aigameria.room.';
+  var CHUNK = 700;
+
+  function stamp(line, to) {
+    var value = to + '|' + line;
+    var hash = 5381;
+    for (var i = 0; i < value.length; i++) {
+      hash = ((hash << 5) + hash + value.charCodeAt(i)) | 0;
+    }
+    return CACHE + (hash >>> 0).toString(36) + '.' + value.length.toString(36);
+  }
+
+  function read(key) {
+    try {
+      return window.localStorage.getItem(key) || '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function write(key, line) {
+    try {
+      window.localStorage.setItem(key, line);
+    } catch (error) {
+      /* a full device keeps nothing; the line is translated again */
+    }
+  }
+
+  /* A game's name is a name, not a word to translate: the brackets keep it
+     whole, so "Valorant" never comes back as something else. */
+  function masked(line) {
+    var out = String(line || '');
+    var name = String(game || '').trim();
+    if (!name) return out;
+    var pattern = new RegExp('\\b' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi');
+    return out.replace(pattern, function (found) {
+      return '[[' + found + ']]';
+    });
+  }
+
+  function plain(line) {
+    return String(line).replace(/\[\[\s*([^[\]]+?)\s*\]\]/g, '$1');
+  }
+
+  /* A piece the translator can take whole, cut where a word ends. */
+  function pieces(line) {
+    var out = [];
+    var rest = String(line);
+    while (rest.length > CHUNK) {
+      var cut = rest.lastIndexOf(' ', CHUNK);
+      if (cut < CHUNK / 2) cut = CHUNK;
+      out.push(rest.slice(0, cut));
+      rest = rest.slice(cut);
+    }
+    if (rest) out.push(rest);
+    return out;
+  }
+
+  function translate(line, to) {
+    var wanted = String(line || '').trim();
+    if (!wanted) return Promise.resolve('');
+    var key = stamp(wanted, to);
+    var kept = read(key);
+    if (kept) return Promise.resolve(kept);
+    var controller = new AbortController();
+    var timer = setTimeout(function () {
+      controller.abort();
+    }, 12000);
+    var url =
+      TRANSLATE +
+      '&sl=auto&tl=' +
+      encodeURIComponent(to) +
+      '&q=' +
+      encodeURIComponent(wanted);
+    return fetch(url, { signal: controller.signal })
+      .then(function (answer) {
+        return answer.ok ? answer.json() : null;
+      })
+      .then(function (body) {
+        return ((body && body[0]) || [])
+          .map(function (part) {
+            return (part && part[0]) || '';
+          })
+          .join('')
+          .trim();
+      })
+      .catch(function () {
+        return '';
+      })
+      .finally(function () {
+        clearTimeout(timer);
+      })
+      .then(function (words) {
+        if (words) write(key, words);
+        // A line the translator did not answer stays as the coach wrote it.
+        return words || wanted;
+      });
+  }
+
+  function translateLine(line, to) {
+    return Promise.all(
+      pieces(line).map(function (piece) {
+        return translate(piece, to);
+      })
+    ).then(function (parts) {
+      return parts.join(' ');
+    });
+  }
+
+  function translateAll(list, to) {
+    return Promise.all(
+      list.map(function (line) {
+        return translateLine(masked(line), to);
+      })
+    ).then(function (parts) {
+      return parts.map(plain);
+    });
+  }
+
+  /* The answer in the room's language: its summary, its steps, its settings and
+     its tips, with every game name kept as the coach wrote it. */
+  function translated(data) {
+    if (!language || language === 'en') return Promise.resolve(data);
+    var structured = (data && data.structured) || data || {};
+    var summary = text(structured.summary);
+    var steps = lines(structured.steps);
+    var settings = lines(structured.loadout_or_settings);
+    var tips = lines(structured.pro_tips);
+    if (!summary && !steps.length && !settings.length && !tips.length) {
+      return Promise.resolve(data);
+    }
+    return Promise.all([
+      summary ? translateLine(masked(summary), language) : Promise.resolve(''),
+      translateAll(steps, language),
+      translateAll(settings, language),
+      translateAll(tips, language),
+    ])
+      .then(function (out) {
+        if (out[0]) structured.summary = plain(out[0]);
+        if (steps.length) structured.steps = out[1];
+        if (settings.length) structured.loadout_or_settings = out[2];
+        if (tips.length) structured.pro_tips = out[3];
+        return data;
+      })
+      .catch(function () {
+        return data;
+      });
   }
 
   function style() {
@@ -325,10 +475,16 @@
     ensure();
     if (body) body.replaceChildren(el('p', null, say.reading));
     pick();
-    askCoach(name + ' — ' + say.question, name)
+    // The coach searches in English, so it is asked in English, and what it
+    // answers is read in the room's own language.
+    askCoach(name + ' — lessons, best settings, controls and pro tips', name)
       .then(function (data) {
-        if (mine !== asked) return;
-        paint(data);
+        // The coach answers in English: its words are read in the search's own
+        // language before they reach the room.
+        return translated(data).then(function (ready) {
+          if (mine !== asked) return;
+          paint(ready);
+        });
       })
       .catch(function (error) {
         if (mine !== asked || !body) return;
@@ -346,7 +502,7 @@
     var name = text(data.game || (data.structured && data.structured.game));
     if (name) game = name;
     ensure();
-    if (data.structured || data.text) paint(data);
+    if (data.structured || data.text) translated(data).then(paint);
     else if (game) ask(game);
   });
 
