@@ -292,7 +292,7 @@ jobs:
                      sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"./coach-room.css\">\n</head>|' /var/www/aigameria-hub/ai/index.html;
                    grep -q 'coach-room.js' /var/www/aigameria-hub/ai/index.html ||
                      sed -i 's|</body>|  <script src=\"./coach-room.js\" defer></script>\n</body>|' /var/www/aigameria-hub/ai/index.html;
-                   sed -i -E 's|coach-room\\.(js|css)(\\?v=[A-Za-z0-9]+)?\"|coach-room.\\1?v=$room\"|g' /var/www/aigameria-hub/ai/index.html;
+                   sed -i -E 's#coach-room\.(js|css)(\?v=[A-Za-z0-9]+)?"#coach-room.\1?v=$room"#g' /var/www/aigameria-hub/ai/index.html;
                    grep -n 'coach-room' /var/www/aigameria-hub/ai/index.html;
                    grep -c 'showGame' /var/www/aigameria-hub/ai/src/ai/logo-cycle.js"
 
