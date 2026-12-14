@@ -162,7 +162,7 @@
   }
 
   /* the keys the coach's words carry, so the controls part is its answer */
-  var KEY = /\b(L1|L2|R1|R2|LB|RB|LT|RT|L3|R3|D-?Pad|Dpad|Shift|Ctrl|Space|Tab|Esc|Enter|Mouse|DPI|eDPI|ADS|FOV|Q|E|F|G|R|X|Y|A|B|C|V|Z)\b/;
+  var KEY = /\b(L1|L2|R1|R2|LB|RB|LT|RT|L3|R3|D-?Pad|Dpad|Shift|Ctrl|Space|Tab|Esc|Enter|Mouse|DPI|eDPI|ADS|FOV|Hotkeys?|Keybinds?|Bindings?|Controls?|Q|E|F|G|R|X|Y|A|B|C|V|Z)\b/i;
 
   function controls(lines) {
     var out = [];
