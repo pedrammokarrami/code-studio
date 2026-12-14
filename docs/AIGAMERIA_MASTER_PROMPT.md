@@ -31,6 +31,10 @@ commit a token, password or private key.
 7. **Layout:** one header row at 360/390/430 px, a horizontal bottom bar above the panel, every menu item
    reachable by scrolling, no horizontal overflow, contrast and type sizes at least 14 px for body and 12 px for
    secondary labels.
+8. **Voice:** the mic listens with the device's own speech recognition (the internal AI
+   on the phone), which writes exactly what is said into the message box in Persian, the
+   language the coach answers in — no key, no service and nothing bought. A browser
+   without that writes down nothing; it records a voice note instead and says so.
 
 ## Technical requirements
 
