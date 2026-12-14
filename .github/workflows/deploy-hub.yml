@@ -1,0 +1,478 @@
+name: Deploy the hub
+
+# The hub is a folder on the Linux server, not a container: a push of the files
+# that changed is the whole deploy. This workflow copies them there over ssh as
+# they are in this branch, so the served hub cannot drift from the repository,
+# and then reads the live site back so a failed deploy is red, not silent.
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - 'site/hub/**'
+      - 'site/ai/**'
+      - 'site/coach/**'
+      - 'server/arena-adapter.js'
+      - '.github/workflows/deploy-hub.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hub
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      TARGET: /var/www/aigameria-hub
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse to run without the server password
+        run: |
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty: add the root password of the server.' >&2
+            exit 1
+          fi
+
+      - name: Install the ssh client
+        run: |
+          # sshpass is already in the runner image most days; a mirror that
+          # answers 403 must not fail the deploy on its own.
+          if command -v sshpass >/dev/null; then
+            echo 'sshpass is already installed'
+            exit 0
+          fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Keep the hub that is there now
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y%m%d-%H%M%S)
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "mkdir -p /root/code-studio-backups/hub-$stamp &&
+             cp $TARGET/index.html $TARGET/js/app.js $TARGET/css/hub.css $TARGET/sw.js /root/code-studio-backups/hub-$stamp/ &&
+             ls -l /root/code-studio-backups/hub-$stamp"
+
+      - name: Write the hub on the server
+        run: |
+          set -euo pipefail
+          # One file at a time, through base64: no quoting, no line of the file
+          # is ever read by a shell.
+          send() {
+            base64 -w0 "$1" | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "base64 -d > $2"
+          }
+          send site/hub/index.html "$TARGET/index.html"
+          send site/hub/app.js "$TARGET/js/app.js"
+          send site/hub/agc.js "$TARGET/js/agc.js"
+          send site/hub/hub.css "$TARGET/css/hub.css"
+          send site/hub/sw.js "$TARGET/sw.js"
+          # The room the AI core slides in is on the hub too: a card under the
+          # search keeps the sheet open and the room comes in from the right.
+          send site/ai/coach-room.js "$TARGET/js/coach-room.js"
+          send site/ai/coach-room.css "$TARGET/css/coach-room.css"
+          room=$(md5sum site/ai/coach-room.js | cut -c1-8)
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "grep -q 'coach-room.css' $TARGET/index.html ||
+               sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"/css/coach-room.css?v=$room\">\n</head>|' $TARGET/index.html;
+             grep -q 'coach-room.js' $TARGET/index.html ||
+               sed -i 's|</body>|  <script src=\"/js/coach-room.js?v=$room\" defer></script>\n</body>|' $TARGET/index.html;
+             grep -n 'coach-room' $TARGET/index.html"
+          # The search sheet's own script is named by its version, so a changed
+          # sheet is never served from a browser's cache under the old one.
+          agc=$(md5sum site/hub/agc.js | cut -c1-8)
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "sed -i -E 's|/js/agc\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/agc.js?v=$agc\"|g' $TARGET/index.html &&
+             grep -n 'agc.js' $TARGET/index.html"
+
+      - name: Write the arena adapter and restart it
+        run: |
+          set -euo pipefail
+          send() {
+            base64 -w0 "$1" | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "base64 -d > $2"
+          }
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          send server/arena-adapter.js /opt/aigameria/arena-adapter/arena-adapter.js
+          remote "mkdir -p /opt/aigameria/arena-adapter/data &&
+               systemctl restart aigameria-arena-adapter &&
+               sleep 1 &&
+               curl -fsS http://127.0.0.1:8092/health"
+
+      - name: Publish, join and remove one match on the live arena
+        run: |
+          set -euo pipefail
+          bust=$(date +%s)
+          created=$(curl -fsS -X POST "https://aigameria.com/api/v1/competitions/challenges" \
+            -H 'content-type: application/json' \
+            -d '{"title":"Deploy check open challenge","discipline":"fc27","mode":"solo","initialPoolStake":100}')
+          echo "--- create answer: $created"
+          id=$(printf '%s' "$created" | sed -n 's/.*"match":{"id":"\([^"]*\)".*/\1/p')
+          test -n "$id" || { echo 'the live arena did not answer with a match id' >&2; exit 1; }
+
+          list=$(curl -fsS "https://aigameria.com/api/v1/competitions?deploy=$bust")
+          printf '%s' "$list" | grep -q 'Deploy check open challenge' \
+            || { echo 'the published match is not served' >&2; exit 1; }
+          curl -fsS -X POST "https://aigameria.com/api/v1/competitions/$id/join" \
+            -H 'content-type: application/json' -d '{"joined":true}' | grep -q '"ok":true' \
+            || { echo 'the live join was not accepted' >&2; exit 1; }
+          again=$(curl -fsS "https://aigameria.com/api/v1/competitions?deploy=$bust")
+          printf '%s' "$again" | grep -q '"joined":true' \
+            || { echo 'the join did not survive the reload' >&2; exit 1; }
+
+          # The check removes its own match, over loopback so no proxy is needed.
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "curl -fsS -X DELETE http://127.0.0.1:8092/api/v1/competitions/$id" | grep -q '"ok":true' \
+            || { echo 'the check could not remove its own match' >&2; exit 1; }
+          echo 'the live arena publishes, joins and removes one match'
+
+      - name: Read the live hub back
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          remote=$TARGET
+          # What the site serves is read from the folder nginx serves, so a drop
+          # at the edge (a stream closed early) cannot be mistaken for the site.
+          ssh_run "cat $remote/index.html" > live.html
+          echo '--- the hub that is served now ---'
+          head -c 600 live.html
+          if grep -q 'id="panel"' live.html; then
+            echo 'the Quick Launch panel is still served' >&2
+            exit 1
+          fi
+          grep -q 'js/agc.js' live.html || { echo 'the analysis sheet is not linked' >&2; exit 1; }
+          ssh_run "cat $remote/js/agc.js" > live-agc.js
+          grep -q 'AigameriaRoom' live-agc.js \
+            || { echo 'a card under the search does not open the room' >&2; exit 1; }
+          grep -q 'coach-room.js' live.html \
+            || { echo 'the hub has no room script' >&2; exit 1; }
+          ssh_run "cat $remote/css/hub.css" > live-hub.css
+          if grep -q '^\.panel' live-hub.css; then
+            echo 'the panel styles are still served' >&2
+            exit 1
+          fi
+          ssh_run "cat $remote/sw.js" | grep -q 'aigameria-v9' \
+            || { echo 'the service worker keeps its old cache name' >&2; exit 1; }
+          echo '--- and the edge serves it'
+          bust=$(date +%s)
+          code=$(curl -s --http1.1 -o /dev/null -w '%{http_code}' "https://aigameria.com/?deploy=$bust" || true)
+          echo "the hub over the edge: $code"
+          echo 'the live hub has no Quick Launch panel, and a card opens the room'
+
+      - name: Build the arena bundle
+        run: |
+          set -euo pipefail
+          # The arena's source is its own repository; the runner builds it the way
+          # the site serves it (`/arena/`), so the files are the built ones.
+          git clone --depth 1 https://github.com/pedrammokarrami/Aigameria-matches-.git arena-src
+          cd arena-src
+          npm install --no-audit --no-fund --ignore-scripts
+          VITE_API_BASE_URL=https://aigameria.com npx vite build --base=/arena/
+          tar czf arena.tgz -C dist .
+          echo '--- the built arena bundle'
+          ls dist
+
+      - name: Copy the arena to the server
+        run: |
+          set -euo pipefail
+          base64 -w0 arena-src/arena.tgz | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
+             mkdir -p /root/code-studio-backups &&
+             cp -a /var/www/aigameria-hub/arena /root/code-studio-backups/arena-\$stamp &&
+             base64 -d > /tmp/arena.tgz &&
+             rm -rf /var/www/aigameria-hub/arena &&
+             mkdir -p /var/www/aigameria-hub/arena &&
+             tar xzf /tmp/arena.tgz -C /var/www/aigameria-hub/arena &&
+             if [ -d /opt/aigameria/arena-repo/dist ]; then
+               cp -a /opt/aigameria/arena-repo/dist /root/code-studio-backups/arena-repo-\$stamp &&
+               rm -rf /opt/aigameria/arena-repo/dist &&
+               mkdir -p /opt/aigameria/arena-repo/dist &&
+               tar xzf /tmp/arena.tgz -C /opt/aigameria/arena-repo/dist &&
+               echo 'the arena build on the server is refreshed too';
+             fi &&
+             echo 'the arena that was there is kept in /root/code-studio-backups/arena-'\$stamp &&
+             ls /var/www/aigameria-hub/arena"
+
+      - name: Read the live arena bundle back
+        run: |
+          set -euo pipefail
+          # Where the arena really comes from, so a copy that lands elsewhere is seen.
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "ls -l /var/www/aigameria-hub/arena &&
+             grep -o 'assets/[^\"]*\\.js' /var/www/aigameria-hub/arena/index.html | head -3 ;
+             nginx -T 2>/dev/null | grep -n -A8 'location .*arena' | head -40"
+          bust=$(date +%s)
+          curl -fsS "https://aigameria.com/arena/?deploy=$bust" > live-arena.html
+          asset=$(grep -o '/arena/assets/[A-Za-z0-9._-]*\.js' live-arena.html | head -1)
+          test -n "$asset" || { echo 'the live arena points at no bundle' >&2; exit 1; }
+          curl -fsS "https://aigameria.com${asset}?deploy=$bust" > live-arena.js
+          grep -q 'arena-write-notice' live-arena.js \
+            || { echo 'the live arena is still the old bundle' >&2; exit 1; }
+          echo "the live arena is the new bundle: $asset"
+
+      - name: Copy the AI core to the server
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The AI core is its own repository at its latest commit: the runner
+          # clones that commit and copies the files the page loads as they are.
+          git clone --depth 1 --branch feature/ai-core-morphing https://github.com/elahekhademi75/Aigameria.git ai-core
+          git -C ai-core log -1 --format='AI core commit %H · %ad'
+          tar czf ai-core.tgz -C ai-core .
+          base64 -w0 ai-core.tgz | ssh_run \
+            "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
+             mkdir -p /root/code-studio-backups &&
+             cp -a /var/www/aigameria-hub/ai /root/code-studio-backups/ai-\$stamp 2>/dev/null || true;
+             base64 -d > /tmp/ai-core.tgz &&
+             rm -rf /var/www/aigameria-hub/ai &&
+             mkdir -p /var/www/aigameria-hub/ai &&
+             tar xzf /tmp/ai-core.tgz -C /var/www/aigameria-hub/ai &&
+             ls /var/www/aigameria-hub/ai | head"
+          # The one object its chat calls is the hub's own adapter.
+          base64 -w0 site/ai/ai-adapter.js | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/ai/ai-adapter.js"
+          # The adapter is loaded after the core, so the chat finds it at once.
+          ssh_run "grep -q 'ai-adapter' /var/www/aigameria-hub/ai/index.html ||
+                   sed -i 's|</body>|  <script src=\"./ai-adapter.js\"></script>\n</body>|' /var/www/aigameria-hub/ai/index.html"
+          # The page names the adapter's own version, so a changed adapter is
+          # never served from a browser's cache under the old one.
+          version=$(md5sum site/ai/ai-adapter.js | cut -c1-8)
+          ssh_run "sed -i -E 's|ai-adapter\\.js(\\?v=[A-Za-z0-9]+)?\"|ai-adapter.js?v=$version\"|' /var/www/aigameria-hub/ai/index.html &&
+                   grep -n 'ai-adapter' /var/www/aigameria-hub/ai/index.html"
+          # The core keeps its own body of light: no company after another. Its
+          # gallery module is replaced by one that shows a mark only when a game
+          # is named, and the page is given the room it slides in from the right.
+          base64 -w0 site/ai/ai-core-logo-cycle.js | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/ai/src/ai/logo-cycle.js"
+          # The core's own module is named by its version too, so a browser that
+          # kept the old gallery cannot show one company after another again.
+          logo=$(md5sum site/ai/ai-core-logo-cycle.js | cut -c1-8)
+          ssh_run "sed -i -E 's|logo-cycle\\.js(\\?v=[A-Za-z0-9]+)?|logo-cycle.js?v=$logo|g' /var/www/aigameria-hub/ai/src/main.js &&
+                   grep -n 'logo-cycle' /var/www/aigameria-hub/ai/src/main.js"
+          base64 -w0 site/ai/coach-room.js | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/ai/coach-room.js"
+          base64 -w0 site/ai/coach-room.css | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/ai/coach-room.css"
+          room=$(md5sum site/ai/coach-room.js | cut -c1-8)
+          ssh_run "grep -q 'coach-room.css' /var/www/aigameria-hub/ai/index.html ||
+                     sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"./coach-room.css\">\n</head>|' /var/www/aigameria-hub/ai/index.html;
+                   grep -q 'coach-room.js' /var/www/aigameria-hub/ai/index.html ||
+                     sed -i 's|</body>|  <script src=\"./coach-room.js\" defer></script>\n</body>|' /var/www/aigameria-hub/ai/index.html;
+                   sed -i -E 's|coach-room\\.(js|css)(\\?v=[A-Za-z0-9]+)?\"|coach-room.\\1?v=$room\"|g' /var/www/aigameria-hub/ai/index.html;
+                   grep -n 'coach-room' /var/www/aigameria-hub/ai/index.html;
+                   grep -c 'showGame' /var/www/aigameria-hub/ai/src/ai/logo-cycle.js"
+
+      - name: Publish the coach room
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The room is one page, opened by a card and by the AI core itself.
+          tar czf coach.tgz -C site/coach .
+          base64 -w0 coach.tgz | ssh_run \
+            "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
+             mkdir -p /root/code-studio-backups &&
+             cp -a /var/www/aigameria-hub/coach /root/code-studio-backups/coach-\$stamp 2>/dev/null || true;
+             base64 -d > /tmp/coach.tgz &&
+             rm -rf /var/www/aigameria-hub/coach &&
+             mkdir -p /var/www/aigameria-hub/coach &&
+             tar xzf /tmp/coach.tgz -C /var/www/aigameria-hub/coach &&
+             ls /var/www/aigameria-hub/coach"
+          ssh_run "grep -q 'اتاق مربی' /var/www/aigameria-hub/coach/index.html &&
+                   grep -q 'coach-room-ready' /var/www/aigameria-hub/coach/coach.js &&
+                   ls -l /var/www/aigameria-hub/coach"
+          echo 'the coach room is live'
+
+      - name: Give the hub the same room
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # A card under the hub's search opens the same room the AI core slides
+          # in: the page keeps its search sheet, and the room comes in from the
+          # right of the picture, exactly as the site's own menu does.
+          ssh_run "mkdir -p /var/www/aigameria-hub/js /var/www/aigameria-hub/css"
+          base64 -w0 site/ai/coach-room.js | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/js/coach-room.js"
+          base64 -w0 site/ai/coach-room.css | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/css/coach-room.css"
+          version=$(md5sum site/ai/coach-room.js | cut -c1-8)
+          ssh_run "grep -q 'coach-room.css' /var/www/aigameria-hub/index.html ||
+                     sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"/css/coach-room.css\">\n</head>|' /var/www/aigameria-hub/index.html;
+                   grep -q 'coach-room.js' /var/www/aigameria-hub/index.html ||
+                     sed -i 's|</body>|  <script src=\"/js/coach-room.js\" defer></script>\n</body>|' /var/www/aigameria-hub/index.html;
+                   grep -n 'coach-room' /var/www/aigameria-hub/index.html"
+          ssh_run "grep -q 'AigameriaRoom' /var/www/aigameria-hub/js/coach-room.js &&
+                   grep -q 'coach-drawer' /var/www/aigameria-hub/css/coach-room.css &&
+                   ls -l /var/www/aigameria-hub/js/coach-room.js /var/www/aigameria-hub/css/coach-room.css"
+          echo 'the hub opens the coach room from a card'
+
+      - name: Give the coach a context it can answer in
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The keyless model that writes the plan refuses a request that is too
+          # big (413 Payload Too Large), so the research the coach reads is
+          # capped: it still collects live pages, but the plan is written from a
+          # context that fits. The old unit is kept as a drop-in of its own name.
+          ssh_run "mkdir -p /etc/systemd/system/aigameria-backend.service.d &&
+                   test -f /etc/systemd/system/aigameria-backend.service.d/aigameria-coach.conf &&
+                     cp /etc/systemd/system/aigameria-backend.service.d/aigameria-coach.conf /root/code-studio-backups/coach-\$(date -u +%Y%m%d-%H%M%S).conf || true;
+                   printf '%s\n' \
+                     '[Service]' \
+                     'Environment=AIGAMERIA_MAX_SEARCH_QUERIES=3' \
+                     'Environment=AIGAMERIA_MAX_SEARCH_RESULTS_PER_QUERY=4' \
+                     'Environment=AIGAMERIA_MAX_PAGES=4' \
+                     'Environment=AIGAMERIA_MAX_CHARS_PER_PAGE=1200' \
+                     'Environment=AIGAMERIA_MAX_CONTEXT_CHARS=6000' \
+                     > /etc/systemd/system/aigameria-backend.service.d/aigameria-coach.conf &&
+                   cat /etc/systemd/system/aigameria-backend.service.d/aigameria-coach.conf &&
+                   systemctl daemon-reload &&
+                   systemctl restart aigameria-backend &&
+                   sleep 3 &&
+                   curl -fsS -m 10 http://127.0.0.1:8080/health | head -c 300"
+          if ! ssh_run "curl -fsS -m 10 http://127.0.0.1:8080/health" >/dev/null; then
+            ssh_run "rm -f /etc/systemd/system/aigameria-backend.service.d/aigameria-coach.conf &&
+                     systemctl daemon-reload && systemctl restart aigameria-backend"
+            echo 'the coach was put back: it did not come up with the shorter context' >&2
+            exit 1
+          fi
+          echo '--- the coach writes a plan from a context that fits'
+          ssh_run "curl -s -m 90 -X POST http://127.0.0.1:8080/api/v1/ask -H 'content-type: application/json' -d '{\"question\":\"valorant aim tips\",\"use_cache\":false}'" > live-ask.json
+          head -c 700 live-ask.json
+          grep -q '"markdown"' live-ask.json || { echo 'the coach gave no answer' >&2; exit 1; }
+          echo 'the coach answers'
+
+      - name: Teach the coach to name the game
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # A question that never names its game sent the research to whatever
+          # the search engines matched, so the coach read camera guides for a
+          # Valorant question. The new pipeline names the game it is asked
+          # about, from the games it knows, and says nothing when it does not.
+          dir=/srv/code-workspace/dispatch-hermes/aigameria-backend-v2
+          raw=https://raw.githubusercontent.com/pedrammokarrami/aigameria--backend-v2/main/app/pipeline.py
+          ssh_run "mkdir -p /root/code-studio-backups &&
+                   cp $dir/app/pipeline.py /root/code-studio-backups/coach-pipeline-\$(date -u +%Y%m%d-%H%M%S).py &&
+                   curl -fsSL '$raw' -o /tmp/coach-pipeline.py &&
+                   $dir/venv/bin/python -c 'import ast; ast.parse(open(\"/tmp/coach-pipeline.py\").read())' &&
+                   cp /tmp/coach-pipeline.py $dir/app/pipeline.py &&
+                   systemctl restart aigameria-backend &&
+                   sleep 3 &&
+                   curl -fsS -m 10 http://127.0.0.1:8080/health | head -c 200"
+          if ! ssh_run "curl -fsS -m 10 http://127.0.0.1:8080/health" >/dev/null; then
+            ssh_run "cp \$(ls -t /root/code-studio-backups/coach-pipeline-*.py | head -1) $dir/app/pipeline.py &&
+                     systemctl restart aigameria-backend"
+            echo 'the coach was put back: it did not come up with the new pipeline' >&2
+            exit 1
+          fi
+          # The answers that were shaped before this fix were kept for a day, so
+          # they are dropped: a game question is asked again, not replayed.
+          ssh_run "redis-cli -n 3 --scan --pattern 'aigameria_adk:answer:*' | xargs -r redis-cli -n 3 del | tail -1;
+                   redis-cli -n 3 --scan --pattern 'aigameria_adk:shared:*' | xargs -r redis-cli -n 3 del | tail -1"
+          echo '--- the coach names the game it answers about'
+          ssh_run "curl -s -m 90 -X POST http://127.0.0.1:8080/api/v1/ask -H 'content-type: application/json' -d '{\"question\":\"best sensitivity in Valorant\",\"use_cache\":false}'" > coach-ask.json
+          head -c 400 coach-ask.json
+          grep -q '"game":"Valorant"' coach-ask.json || { echo 'the coach did not keep the game' >&2; exit 1; }
+          echo 'the coach answers about the game that was asked'
+
+      - name: Point the AI core's chat at the coach
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # Two faces of the coach, both on the site's own origin: the live coach
+          # that researches the web (port 8080), and the free gateway behind it
+          # (port 8095) which answers when that coach is away. The Origin and
+          # Referer headers are emptied, because the gateway refuses another origin.
+          ssh_run "printf '%s\n' \
+            'location /aigameria-ask/ {' \
+            '    proxy_pass http://127.0.0.1:8080/;' \
+            '    proxy_http_version 1.1;' \
+            '    proxy_set_header Host \$host;' \
+            '    proxy_set_header Origin \"\";' \
+            '    proxy_set_header Referer \"\";' \
+            '    proxy_set_header X-Forwarded-For \$remote_addr;' \
+            '    proxy_read_timeout 180s;' \
+            '    proxy_send_timeout 180s;' \
+            '}' \
+            'location /aigameria-ai/ {' \
+            '    proxy_pass http://127.0.0.1:8095/;' \
+            '    proxy_http_version 1.1;' \
+            '    proxy_set_header Host \$host;' \
+            '    proxy_set_header Origin \"\";' \
+            '    proxy_set_header Referer \"\";' \
+            '    proxy_set_header X-Forwarded-For \$remote_addr;' \
+            '    proxy_read_timeout 60s;' \
+            '}' \
+            'location /translate/ {' \
+            '    proxy_pass https://translate.googleapis.com/;' \
+            '    proxy_ssl_server_name on;' \
+            '    proxy_http_version 1.1;' \
+            '    proxy_set_header Host translate.googleapis.com;' \
+            '    proxy_set_header Origin \"\";' \
+            '    proxy_read_timeout 30s;' \
+            '}' > /etc/nginx/snippets/aigameria-ai.conf &&
+            cat /etc/nginx/snippets/aigameria-ai.conf &&
+            echo '--- locations that are served now' &&
+            nginx -T 2>/dev/null | grep -n 'location' | head -30"
+          cfg=$(ssh_run "grep -rl 'server_name .*aigameria\\.com' /etc/nginx/sites-enabled | head -1")
+          test -n "$cfg" || { echo 'the aigameria.com vhost was not found' >&2; exit 1; }
+          echo "the vhost is $cfg"
+          backup="/root/code-studio-backups/nginx-$(date -u +%Y%m%d-%H%M%S).conf"
+          ssh_run "cp $cfg $backup && ls -l $backup"
+          if ! ssh_run "grep -q 'aigameria-ai.conf' $cfg"; then
+            ssh_run "sed -i '0,/server_name[^;]*aigameria\\.com[^;]*;/s//&\n    include \/etc\/nginx\/snippets\/aigameria-ai.conf;/' $cfg"
+            ssh_run "grep -n 'aigameria-ai.conf' $cfg"
+          fi
+          if ! ssh_run "nginx -t"; then
+            ssh_run "cp $backup $cfg && nginx -t && systemctl reload nginx"
+            echo 'the vhost was put back: nginx did not accept it' >&2
+            exit 1
+          fi
+          ssh_run "systemctl reload nginx"
+          echo '--- the coach answers through the site'
+          curl -fsS -m 20 "https://aigameria.com/aigameria-ai/health" | head -c 400
+
+      - name: Ask the live coach one game question
+        run: |
+          set -euo pipefail
+          bust=$(date +%s)
+          curl -fsS "https://aigameria.com/ai/?deploy=$bust" > live-ai.html
+          echo '--- the AI core that is served now'
+          head -c 400 live-ai.html
+          grep -q 'src/main.js' live-ai.html || { echo 'the AI core page is not served' >&2; exit 1; }
+          grep -q 'ai-adapter.js' live-ai.html || { echo 'the AI core has no adapter' >&2; exit 1; }
+          # The page puts a Persian answer into Persian words itself, through this
+          # one path, so the translator must answer through the site.
+          curl -fsS -m 20 "https://aigameria.com/translate/translate_a/single?client=gtx&dt=t&sl=en&tl=fa&q=best%20sensitivity" > translated.json
+          head -c 200 translated.json
+          test -s translated.json || { echo 'the translator is not served by the site' >&2; exit 1; }
+          answer=$(curl -fsS -m 170 -X POST "https://aigameria.com/aigameria-ask/api/v1/ask" \
+            -H 'content-type: application/json' \
+            -d '{"question":"best sensitivity and aim tips in Valorant"}')
+          echo '--- the coach answered'
+          printf '%s' "$answer" | head -c 700
+          printf '%s' "$answer" | grep -q '"markdown"' \
+            || { echo 'the coach did not answer' >&2; exit 1; }
+          printf '%s' "$answer" | grep -q '"sources"' \
+            || { echo 'the coach answered with no source' >&2; exit 1; }
+          echo 'the AI core answers through the live coach'

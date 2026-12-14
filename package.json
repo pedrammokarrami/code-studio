@@ -1,0 +1,19 @@
+{
+  "name": "autonomous-software-factory",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Autonomous software factory: chat a large software task, the factory plans, researches, builds in parallel, integrates, tests and reports.",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "test": "node --test tests/*.test.js",
+    "check:auth": "node scripts/auth-check.js evidence/auth"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

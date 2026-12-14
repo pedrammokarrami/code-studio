@@ -1,0 +1,84 @@
+name: Probe the server
+
+# A read-only look at the Linux server: what runs there, on which ports, and
+# which tools the AI answer can use. Nothing is written, restarted or installed.
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/probe-server.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then
+            echo 'sshpass is already installed'
+            exit 0
+          fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Read what the server runs
+        run: |
+          set -euo pipefail
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          echo '--- memory and disk'
+          remote 'free -m; df -h / | tail -1'
+          echo '--- docker'
+          remote 'command -v docker || echo "no docker"; command -v docker >/dev/null && docker version --format "{{.Server.Version}}" || true; command -v "docker compose" >/dev/null || true; docker compose version 2>/dev/null || echo "no compose plugin"'
+          echo '--- python'
+          remote 'python3 --version; command -v pip3 || echo "no pip3"; command -v node || echo "no node"'
+          echo '--- listening ports'
+          remote 'ss -lntp 2>/dev/null | head -40'
+          echo '--- our services'
+          remote 'systemctl list-units --type=service --state=running --no-pager | head -30'
+          echo '--- the AI folders'
+          remote 'ls -d /opt/aigameria* /opt/*ai* 2>/dev/null'
+          echo '--- the gateway env (values hidden, names only)'
+          remote 'for f in /opt/aigameria/aigameria-free-ai-gateway/.env /opt/aigameria/arena-adapter/.env; do echo "== $f"; test -f "$f" && sed -E "s/=.*/=<set>/" "$f" | head -30 || echo "none"; done'
+          echo '--- the gateway routes'
+          remote 'grep -rhoE "app\.(get|post)\(\x27[^\x27]+\x27" /opt/aigameria/aigameria-free-ai-gateway/src 2>/dev/null | sort -u | head -40'
+          echo '--- what answers a question now'
+          remote 'curl -s -X POST http://127.0.0.1:8095/api/chat -H "content-type: application/json" -d "{\"model\":\"aigameria-local-agent\",\"message\":\"valorant aim tips\"}" | head -c 400'
+          echo '--- the AI services, in full'
+          remote 'for u in aigameria-backend aigameria-api aigameria-ai-core aigameria-free-llm aigameria; do echo "== $u"; systemctl cat "$u.service" 2>/dev/null | grep -E "^(Description|ExecStart|WorkingDirectory|EnvironmentFile|Environment)=" ; done'
+          echo '--- every AI port, health'
+          remote 'for p in 3000 8080 8090 8091 8095 8096 8100 3100 3101; do printf "%s: " "$p"; curl -s -m 4 "http://127.0.0.1:$p/health" | head -c 160; echo; done'
+          echo '--- the ADK ask on every AI port'
+          remote 'for p in 8080 8096 8100 8090; do printf "== %s ask: " "$p"; curl -s -m 45 -X POST "http://127.0.0.1:$p/api/v1/ask" -H "content-type: application/json" -d "{\"question\":\"best loadout and settings in FC 27?\"}" | head -c 300; echo; done'
+          echo '--- what the ADK folders are'
+          remote 'ls -d /opt/aigameria*/* /root/aigameria* 2>/dev/null | head -20; echo "-- aigameria-backend unit"; systemctl show aigameria-backend -p WorkingDirectory -p ExecStart --value | head -5'
+          echo '--- the whole ADK answer at 8080'
+          remote 'curl -s -m 90 -X POST "http://127.0.0.1:8080/api/v1/ask" -H "content-type: application/json" -d "{\"question\":\"best loadout and settings in FC 27?\",\"include_sources\":true}"'
+          echo '--- the free model gateway at 18900'
+          remote 'curl -s -m 6 http://127.0.0.1:18900/health | head -c 400; echo; curl -s -m 6 http://127.0.0.1:18900/v1/models | head -c 400'
+          echo '--- the free model gateway answers'
+          remote 'curl -s -m 60 -X POST http://127.0.0.1:18900/v1/chat/completions -H "content-type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"best sensitivity in warzone?\"}]}" | head -c 500'
+          echo '--- the ADK bridge list'
+          remote 'curl -s -m 6 http://127.0.0.1:8080/health'
+          echo '--- the ADK folder'
+          remote 'ls /srv/code-workspace/dispatch-hermes/aigameria-backend-v2 2>/dev/null | head -20; sed -E "s/=.*/=<set>/" /srv/code-workspace/dispatch-hermes/aigameria-backend-v2/.env 2>/dev/null | head -20'
+          echo '--- the free model gateway with a token'
+          remote 'curl -s -m 45 -X POST http://127.0.0.1:18900/v1/chat/completions -H "content-type: application/json" -H "authorization: Bearer aigameria" -d "{\"model\":\"any\",\"messages\":[{\"role\":\"user\",\"content\":\"say hello in one word\"}]}" | head -c 400'
+          echo '--- the ADK bridges, last errors'
+          remote 'journalctl -u aigameria-backend --since "-25 min" --no-pager | grep -iE "bridge|failed|error|timeout" | tail -20'
+          echo '--- a short question, and whether the model wrote the plan'
+          remote 'curl -s -m 90 -X POST "http://127.0.0.1:8080/api/v1/ask" -H "content-type: application/json" -d "{\"question\":\"valorant aim tips\",\"use_cache\":false}" | head -c 700'
+          echo '--- the keyless translator from the server'
+          remote 'curl -s -m 15 "https://translate.googleapis.com/translate_a/single?client=gtx&sl=fa&tl=en&dt=t&q=%D8%A8%D9%87%D8%AA%D8%B1%DB%8C%D9%86%20%D8%AA%D9%86%D8%B8%DB%8C%D9%85%D8%A7%D8%AA%20%D9%88%D8%A7%D9%84%D9%88%D8%B1%D8%A7%D9%86%D8%AA" | head -c 400'
+          echo '--- the translator the other way'
+          remote 'curl -s -m 15 "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fa&dt=t&q=best%20sensitivity%20in%20Valorant" | head -c 400'
+          echo '--- how the coach reads a Persian question'
+          remote 'curl -s -m 90 -X POST "http://127.0.0.1:8080/api/v1/ask" -H "content-type: application/json" -d "{\"question\":\"best sensitivity in Valorant\",\"use_cache\":false}" | head -c 300; echo; journalctl -u aigameria-backend --since "-10 min" --no-pager | grep -iE "translate|language|normalize" | tail -10'

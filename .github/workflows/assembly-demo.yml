@@ -1,0 +1,161 @@
+name: Assembly demo
+
+# Runs the real assembly of a pinned existing project on a GitHub runner:
+# git clone, lockfile install, build, start, HTTP checks. Evidence is uploaded.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/assembly-engine]
+
+# Least privilege: the token can read this repository and nothing else.
+permissions:
+  contents: read
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The candidate's build code runs in this checkout; do not leave the token in .git/config.
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The factory itself ships no runtime dependencies, so there is no lockfile to
+      # `npm ci` from. Playwright is installed at the exact pinned version.
+      - name: Install the browser tooling (pinned)
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.0
+
+      - name: Install Chromium for the browser check
+        run: npx playwright install --with-deps chromium
+
+      - name: Boot the factory app and check /api/health
+        run: |
+          PORT=8099 node server/index.js > factory-boot.log 2>&1 &
+          for i in $(seq 1 25); do
+            if curl -fsS http://127.0.0.1:8099/api/health > factory-health.json; then break; fi
+            sleep 1
+          done
+          echo "--- factory boot log"
+          cat factory-boot.log
+          echo "--- health response"
+          cat factory-health.json 2>/dev/null || true
+          test -s factory-health.json
+
+      - name: Unit tests for the assembly and remote modules
+        run: |
+          set +e
+          node --test tests/assembly.test.js tests/remote.test.js tests/repair.test.js tests/loop.test.js tests/chat.test.js tests/telegram.test.js tests/agents.test.js tests/planner.test.js tests/report.test.js tests/learning.test.js tests/mission.test.js tests/tools.test.js tests/site-auth.test.js tests/arena-adapter.test.js > unit-tests.log 2>&1
+          status=$?
+          echo "--- failing tests"
+          grep -A 12 '^not ok' unit-tests.log || echo "no failing test lines"
+          echo "--- summary"
+          grep -E '^# (tests|pass|fail)' unit-tests.log || true
+          exit $status
+
+      # The number the user asked for: one order in, one checked result out.
+      - name: Time a full mission from order to checked result
+        run: |
+          started=$(date +%s)
+          node --test tests/mission.test.js > mission-timing.log 2>&1
+          status=$?
+          seconds=$(( $(date +%s) - started ))
+          grep -E '^# (tests|pass|fail)' mission-timing.log || true
+          echo "of a mission, from the order to the checked result: ${seconds}s"
+          exit $status
+
+      - name: Assemble the pinned candidate and verify it in a browser
+        env:
+          EVIDENCE_DIR: evidence
+        run: node scripts/assemble-demo.js
+
+      # The arcade sign in and register of the hub: clicked through in Chromium
+      # against a stand-in users API, with screenshots as the evidence.
+      - name: Check the player authentication in a browser
+        run: node scripts/auth-check.js evidence/auth
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assembly-evidence
+          path: evidence/
+          if-no-files-found: warn
+
+  # One prompt in, one checked result out, measured through the factory's own API.
+  mission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Boot the factory with an empty data directory
+        run: |
+          PORT=8097 DATA_DIR="$RUNNER_TEMP/factory" node server/index.js > factory-run.log 2>&1 &
+          for i in $(seq 1 25); do
+            if curl -fsS http://127.0.0.1:8097/api/health > factory-health.json; then break; fi
+            sleep 1
+          done
+          cat factory-run.log
+          cat factory-health.json 2>/dev/null || true
+          test -s factory-health.json
+
+      - name: Time a mission from the prompt to the checked result
+        run: node scripts/mission-timing.js http://127.0.0.1:8097 evidence
+
+      - name: Upload the mission record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mission-record
+          path: evidence/
+          if-no-files-found: warn
+
+  # The image the preview publishes: built, started and asked for its tools.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the container image
+        run: docker build -t code-studio:ci .
+
+      - name: Boot it and check the tools it carries
+        run: |
+          docker run -d --name factory -p 8098:8080 code-studio:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8098/api/health > health.json; then break; fi
+            sleep 1
+          done
+          echo "--- health"; cat health.json
+          curl -fsS http://127.0.0.1:8098/api/tools > tools.json
+          curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"id":"contrast","args":["#ffffff","#000000","--json"]}' \
+            http://127.0.0.1:8098/api/tools/run > run.json
+          echo "--- tools"; cat tools.json
+          echo "--- run"; cat run.json
+          node -e 'const t = require("./tools.json"); const r = require("./run.json");
+            if (!t.python) throw new Error("python3 is missing from the image");
+            if (t.tools.length !== 6) throw new Error(`image carries ${t.tools.length} tools`);
+            if (!r.ok || r.exitCode !== 0) throw new Error(`contrast failed: ${JSON.stringify(r)}`);
+            console.log("the image runs python3 and", t.tools.length, "tools");'
+          docker logs factory | tail -20
+          docker rm -f factory

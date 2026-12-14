@@ -1,0 +1,575 @@
+import fsp from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PROVIDER_HELP, loadConfig } from './config.js';
+import { blueprints } from './blueprints/index.js';
+import { detectDrivers } from './agents/cli.js';
+import { progress } from './graph.js';
+import { Factory, remoteSession } from './scheduler.js';
+import { Store } from './store.js';
+import { auditRepo, auditSummary } from './assembly/audit.js';
+import { startTelegram, taskLine } from './telegram.js';
+import { TOOLS, runTool, toolCatalogue } from './tools.js';
+import { runRemote, testConnection } from './remote/ssh.js';
+import { applyPatch, readRemoteFile, sendFile } from './remote/repair.js';
+import { runRepairLoop } from './remote/repair-loop.js';
+import { handleIntent, parseIntent } from './chat/router.js';
+import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, which } from './util.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const appRoot = path.join(here, '..');
+const publicDir = path.join(appRoot, 'public');
+
+const config = loadConfig();
+const store = new Store({ dataDir: config.dataDir });
+const factory = new Factory({ store, config });
+// The server session is the stored one, with the environment filling what a
+// publish cannot keep; every remote endpoint uses this same session.
+async function remoteServer() {
+  const settings = await store.getSettings();
+  return remoteSession(settings.remote, config.remote);
+}
+// Set once the server listens; null when no bot token is configured.
+let telegram = null;
+
+await store.init();
+const recovered = store.recoverInFlight();
+if (recovered.length) {
+  // Persist the recovery itself, so a second crash cannot resurrect a stale lease.
+  for (const mission of store.list()) await store.save(mission);
+}
+
+function send(res, status, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(body);
+}
+
+async function readBody(req, limit = 2_000_000) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) {
+      const error = new Error('Request body too large');
+      error.status = 413;
+      throw error;
+    }
+    chunks.push(chunk);
+  }
+  if (!chunks.length) return {};
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    const error = new Error('Body must be valid JSON');
+    error.status = 400;
+    throw error;
+  }
+}
+
+function publicTask(task) {
+  return {
+    ...task,
+    workspace: task.workspace ? { mode: task.workspace.mode, branch: task.workspace.branch } : null,
+    evidence: task.evidence
+      ? {
+          ...task.evidence,
+          commands: (task.evidence.commands || []).map((command) => ({ ...command, output: truncate(command.output, 1500) })),
+        }
+      : null,
+  };
+}
+
+function publicMission(mission) {
+  return {
+    id: mission.id,
+    title: mission.title,
+    prompt: mission.prompt,
+    status: mission.status,
+    phase: mission.phase,
+    createdAt: mission.createdAt,
+    updatedAt: mission.updatedAt,
+    error: mission.error,
+    cancelRequested: Boolean(mission.cancelRequested),
+    running: factory.isRunning(mission.id),
+    blueprint: mission.blueprint,
+    modules: mission.modules,
+    planning: mission.planning,
+    variables: mission.variables,
+    settings: mission.settings,
+    chat: mission.chat.slice(-200),
+    tasks: Object.values(mission.tasks || {}).map(publicTask),
+    order: mission.taskOrder || Object.keys(mission.tasks || {}),
+    research: mission.research
+      ? {
+          ...mission.research,
+          resources: (mission.research.resources || []).slice(0, 80),
+          findings: (mission.research.findings || []).slice(0, 60),
+        }
+      : null,
+    integrations: mission.integrations || [],
+    checks: mission.checks || [],
+    verification: mission.verification || null,
+    agentRuns: mission.agentRuns || [],
+    stats: mission.stats,
+    progress: progress(mission),
+    reportReady: Boolean(mission.report),
+    report: mission.report ? { generatedAt: mission.report.generatedAt, numbers: mission.report.numbers, status: mission.report.status } : null,
+  };
+}
+
+function missionSummary(mission) {
+  return {
+    ...store.summarize(mission),
+    progress: progress(mission),
+    running: factory.isRunning(mission.id),
+    blueprint: mission.blueprint?.name || null,
+  };
+}
+
+function findMission(id) {
+  const mission = store.get(id);
+  if (!mission) {
+    const error = new Error('Mission not found');
+    error.status = 404;
+    throw error;
+  }
+  return mission;
+}
+
+async function handleApi(req, res, url) {
+  const method = req.method || 'GET';
+  const pathname = url.pathname;
+
+  if (method === 'GET' && pathname === '/api/health') {
+    return send(res, 200, {
+      status: 'ok',
+      service: 'autonomous-software-factory',
+      missions: store.list().length,
+      recovered: recovered.length,
+      uptimeSeconds: Math.round(process.uptime()),
+    });
+  }
+
+  if (method === 'GET' && pathname === '/api/blueprints') {
+    return send(res, 200, {
+      blueprints: blueprints.map((blueprint) => ({
+        id: blueprint.id,
+        name: blueprint.name,
+        summary: blueprint.summary,
+        stack: blueprint.stack,
+        capabilities: blueprint.capabilities.length,
+        keywords: blueprint.keywords.slice(0, 8),
+      })),
+    });
+  }
+
+  if (pathname === '/api/settings') {
+    const settings = await store.getSettings();
+    if (method === 'GET') {
+      return send(res, 200, { settings: store.publicSettings(settings), providerHelp: PROVIDER_HELP });
+    }
+    if (method === 'PUT') {
+      const body = await readBody(req);
+      const patch = {};
+      if (body.concurrency !== undefined) patch.concurrency = Math.max(1, Math.min(8, Number(body.concurrency) || 1));
+      if (body.maxRetries !== undefined) patch.maxRetries = Math.max(0, Math.min(6, Number(body.maxRetries) || 0));
+      if (body.agentDriver !== undefined) patch.agentDriver = String(body.agentDriver);
+      if (body.githubToken !== undefined) patch.githubToken = String(body.githubToken);
+      if (body.researchOffline !== undefined) patch.researchOffline = Boolean(body.researchOffline);
+      if (body.provider !== undefined) {
+        patch.provider = {
+          label: String(body.provider.label || settings.provider.label || ''),
+          baseUrl: String(body.provider.baseUrl || ''),
+          model: String(body.provider.model || ''),
+          apiKey: body.provider.apiKey === undefined ? '' : String(body.provider.apiKey),
+        };
+      }
+      if (body.remote !== undefined) {
+        const remote = body.remote || {};
+        patch.remote = {
+          host: String(remote.host || '').trim(),
+          port: Number(remote.port) || 22,
+          user: String(remote.user || '').trim(),
+          keyPath: String(remote.keyPath || '').trim(),
+          key: remote.key === undefined ? '' : String(remote.key),
+          password: remote.password === undefined ? '' : String(remote.password),
+        };
+      }
+      const saved = await store.saveSettings(patch);
+      return send(res, 200, { settings: store.publicSettings(saved) });
+    }
+    return send(res, 405, { error: 'Method not allowed' });
+  }
+
+  if (method === 'POST' && pathname === '/api/remote/test') {
+    const result = await testConnection(await remoteServer());
+    return send(res, result.kind === 'invalid' ? 400 : 200, result);
+  }
+
+  if (method === 'POST' && pathname === '/api/remote/run') {
+    const body = await readBody(req);
+    const command = String(body.command || '').trim();
+    if (command.length < 1 || command.length > 2000) return send(res, 400, { error: 'A command is required' });
+    // Running a command on the server is an explicit, visible action of the user.
+    const result = await runRemote(await remoteServer(), command);
+    return send(res, result.kind === 'invalid' ? 400 : 200, result);
+  }
+
+  if (method === 'POST' && pathname === '/api/remote/read') {
+    const body = await readBody(req);
+    const result = await readRemoteFile(await remoteServer(), String(body.file || ''));
+    return send(res, result.kind === 'invalid' ? 400 : result.ok ? 200 : 404, result);
+  }
+
+  if (method === 'POST' && pathname === '/api/remote/patch') {
+    const body = await readBody(req);
+    const result = await applyPatch(await remoteServer(), {
+      file: body.file,
+      content: body.content,
+      check: body.check || 'none',
+    });
+    return send(res, result.kind === 'invalid' ? 400 : 200, result);
+  }
+
+  if (method === 'POST' && pathname === '/api/remote/send') {
+    const body = await readBody(req);
+    const result = await sendFile(await remoteServer(), {
+      file: body.file,
+      from: body.from,
+      check: body.check || 'none',
+    });
+    return send(res, result.kind === 'invalid' ? 400 : 200, result);
+  }
+
+  if (method === 'POST' && pathname === '/api/chat') {
+    const body = await readBody(req);
+    const intent = parseIntent(String(body.text || ''));
+    const answer = await handleIntent(intent, {
+      remote: await remoteServer(),
+      getSettings: () => store.getSettings(),
+      saveRemote: (remote) => store.saveSettings({ remote }),
+    });
+    return send(res, 200, { intent: intent.kind, reply: answer.reply, steps: answer.steps || [] });
+  }
+
+  if (method === 'POST' && pathname === '/api/remote/loop') {
+    const body = await readBody(req);
+    const result = await runRepairLoop(await remoteServer(), body.spec || {}, {
+      maxCycles: Math.max(1, Math.min(6, Number(body.maxCycles) || 3)),
+    });
+    return send(res, result.kind === 'invalid' ? 400 : 200, result);
+  }
+
+  // Audit an existing repository: does it install, build and pass its own tests?
+  if (method === 'POST' && pathname === '/api/audit') {
+    const body = await readBody(req);
+    const slug = String(body.slug || 'audit').replace(/[^a-z0-9-]/gi, '-').toLowerCase();
+    const report = await auditRepo({
+      url: String(body.url || ''),
+      commit: String(body.commit || ''),
+      workspace: path.join(config.dataDir, 'audits', slug),
+      log: () => {},
+    });
+    return send(res, 200, { report, summary: auditSummary(report) });
+  }
+
+  // The tools this factory carries: what it can run, and running one of them.
+  if (method === 'GET' && pathname === '/api/tools') {
+    return send(res, 200, await toolCatalogue());
+  }
+
+  if (method === 'POST' && pathname === '/api/tools/run') {
+    const body = await readBody(req);
+    const result = await runTool({
+      id: body.id,
+      args: body.args,
+      timeoutMs: body.timeoutMs,
+    });
+    const status = result.kind === 'invalid' ? 400 : result.kind === 'blocked' ? 503 : 200;
+    return send(res, status, result);
+  }
+
+  if (method === 'GET' && pathname === '/api/system') {
+    const settings = await store.getSettings();
+    const drivers = await detectDrivers();
+    const missions = store.list();
+    const server = remoteSession(settings.remote, config.remote);
+    return send(res, 200, {
+      node: process.version,
+      git: await which('git'),
+      npm: await which('npm'),
+      python: await which('python3'),
+      // What the factory can run itself: the Replica tools in tools/replica.
+      tools: TOOLS.map((tool) => tool.id),
+      // The factory learns: how many task specs an earlier mission proved.
+      learned: (await factory.learning.list('aigameria-site')).length,
+      dataDir: config.dataDir,
+      concurrency: settings.concurrency,
+      maxRetries: settings.maxRetries,
+      agentDriver: settings.agentDriver,
+      provider: store.publicSettings(settings).provider,
+      // A site task runs on this server; the credential itself is never returned.
+      remote: {
+        host: server.host,
+        user: server.user,
+        port: server.port,
+        configured: Boolean(server.host && server.user && (server.password || server.key || server.keyPath)),
+      },
+      telegram: { running: Boolean(telegram) },
+      drivers,
+      blueprints: blueprints.map((blueprint) => ({ id: blueprint.id, name: blueprint.name })),
+      missions: missions.length,
+      running: missions.filter((mission) => factory.isRunning(mission.id)).length,
+      recovered,
+      nodeChecks: { platform: process.platform, arch: process.arch, pid: process.pid },
+    });
+  }
+
+  if (method === 'POST' && pathname === '/api/system/self-test') {
+    // collectTestFiles answers paths relative to the directory it is given, so the
+    // runner gets 'tests/x.test.js' while running from the application root.
+    const testFiles = (await collectTestFiles(path.join(appRoot, 'tests'))).map((file) => path.join('tests', file));
+    const result = testFiles.length
+      ? await runCommand(process.execPath, ['--test', ...testFiles], { cwd: appRoot, timeoutMs: 600_000 })
+      : { command: 'node --test', exitCode: 1, durationMs: 0, output: 'No test files were found in the image.' };
+    return send(res, 200, {
+      command: result.command,
+      exitCode: result.exitCode,
+      durationMs: result.durationMs,
+      counts: parseTestCounts(result.output),
+      passed: result.exitCode === 0,
+      output: truncate(result.output, 30_000),
+    });
+  }
+
+  // Sends one report to the configured chat now, so delivery can be checked
+  // without waiting for the 30-minute timer. Only the report text is returned.
+  if (method === 'POST' && pathname === '/api/telegram/report') {
+    if (!telegram) return send(res, 503, { sent: false, error: 'The Telegram bot is not running (no token or chat id).' });
+    const text = await telegram.report();
+    const sent = await telegram.send(text);
+    return send(res, sent ? 200 : 502, { sent, text });
+  }
+
+  if (pathname === '/api/missions') {
+    if (method === 'GET') {
+      return send(res, 200, { missions: store.list().map(missionSummary) });
+    }
+    if (method === 'POST') {
+      const body = await readBody(req);
+      const prompt = String(body.prompt || '').trim();
+      if (prompt.length < 12) {
+        return send(res, 400, { error: 'Describe the software you want in a sentence or two.' });
+      }
+      const settings = await store.getSettings();
+      const mission = store.createMission({
+        prompt,
+        title: String(body.title || '').trim() || prompt.split(/[.!?\n]/)[0].slice(0, 70),
+        settings: {
+          concurrency: Math.max(1, Math.min(8, Number(body.concurrency) || settings.concurrency)),
+          maxRetries: Math.max(0, Math.min(6, Number.isFinite(Number(body.maxRetries)) ? Number(body.maxRetries) : settings.maxRetries)),
+          agentDriver: settings.agentDriver,
+        },
+      });
+      store.addMessage(mission, 'user', prompt);
+      await store.save(mission);
+      factory.start(mission);
+      return send(res, 201, { mission: publicMission(mission) });
+    }
+    return send(res, 405, { error: 'Method not allowed' });
+  }
+
+  const missionMatch = pathname.match(/^\/api\/missions\/([\w-]+)(\/[\w-]+)?(\/[\w-]+)?$/);
+  if (missionMatch) {
+    const mission = findMission(missionMatch[1]);
+    const action = [missionMatch[2], missionMatch[3]].filter(Boolean).join('');
+
+    if (method === 'GET' && !action) {
+      return send(res, 200, { mission: publicMission(mission), report: mission.report || null });
+    }
+
+    if (method === 'GET' && action === '/events') {
+      res.writeHead(200, {
+        'content-type': 'text/event-stream; charset=utf-8',
+        'cache-control': 'no-cache, no-transform',
+        connection: 'keep-alive',
+        'x-accel-buffering': 'no',
+      });
+      const write = (event) => {
+        res.write(`data: ${JSON.stringify(event)}\n\n`);
+      };
+      write({ type: 'snapshot', mission: publicMission(mission) });
+      const unsubscribe = store.subscribe(mission.id, write);
+      const heartbeat = setInterval(() => {
+        res.write(': keep-alive\n\n');
+      }, 20000);
+      req.on('close', () => {
+        clearInterval(heartbeat);
+        unsubscribe();
+      });
+      return undefined;
+    }
+
+    if (method === 'POST' && action === '/messages') {
+      const body = await readBody(req);
+      const text = String(body.text || '').trim();
+      if (!text) return send(res, 400, { error: 'Message is empty' });
+      store.addMessage(mission, 'user', text);
+      await store.save(mission);
+
+      const finished = ['COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status);
+      if (!factory.isRunning(mission.id) && !finished) {
+        store.addMessage(mission, 'factory', 'Resuming from the persisted state.');
+        factory.start(mission);
+      } else if (!factory.isRunning(mission.id)) {
+        store.addMessage(
+          mission,
+          'factory',
+          'This mission is closed. Send a new mission to start another one; its report stays available below.',
+        );
+        await store.save(mission);
+      }
+      return send(res, 200, { mission: publicMission(mission) });
+    }
+
+    if (method === 'POST' && action === '/cancel') {
+      factory.cancel(mission);
+      await store.save(mission);
+      return send(res, 200, { mission: publicMission(mission) });
+    }
+
+    if (method === 'POST' && action === '/resume') {
+      if (mission.status === 'CANCELLED') {
+        return send(res, 409, { error: 'This mission was cancelled; start a new mission instead.' });
+      }
+      mission.cancelRequested = false;
+      await store.save(mission);
+      factory.start(mission);
+      return send(res, 200, { mission: publicMission(mission) });
+    }
+
+    if (method === 'GET' && action === '/report') {
+      if (!mission.report) return send(res, 404, { error: 'This mission has no report yet.' });
+      return send(res, 200, { report: mission.report });
+    }
+
+    if (method === 'GET' && action === '/files') {
+      const tree = await factory.workspaces.missionTree(mission);
+      const workspace = await factory.workspaces.ensure(mission);
+      return send(res, 200, { files: tree, workspace: { mode: workspace.mode } });
+    }
+
+    if (method === 'GET' && action === '/file') {
+      const relative = url.searchParams.get('path') || '';
+      const contents = await factory.workspaces.readMissionFile(mission, relative);
+      if (contents === null) return send(res, 404, { error: 'File not found' });
+      return send(res, 200, { path: relative, contents: truncate(contents, 200_000) });
+    }
+
+    return send(res, 405, { error: 'Method not allowed' });
+  }
+
+  return send(res, 404, { error: 'Not found' });
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+};
+
+async function serveStatic(res, pathname) {
+  const relative = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
+  const target = safeJoin(publicDir, relative);
+  try {
+    if (!target) throw new Error('forbidden');
+    const body = await fsp.readFile(target);
+    res.writeHead(200, { 'content-type': MIME[path.extname(target)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+    res.end(body);
+  } catch {
+    try {
+      const body = await fsp.readFile(path.join(publicDir, 'index.html'));
+      res.writeHead(200, { 'content-type': MIME['.html'] });
+      res.end(body);
+    } catch {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('Not found');
+    }
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || '/', 'http://localhost');
+  try {
+    if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
+    else await serveStatic(res, url.pathname);
+  } catch (error) {
+    if (res.headersSent) {
+      res.end();
+      return;
+    }
+    send(res, error.status || 500, { error: error.message || 'Server error' });
+  }
+});
+
+server.listen(config.port, '0.0.0.0', async () => {
+  console.log(`Autonomous software factory listening on http://0.0.0.0:${config.port}`);
+  console.log(`Data directory: ${config.dataDir} · recovered ${recovered.length} in-flight task(s)`);
+  // Reports every 5 minutes; a plain sentence from the bot becomes a mission.
+  telegram = startTelegram({
+    store,
+    chatId: config.telegram.chatId || '86871707',
+    token: config.telegram.token || process.env.TELEGRAM_BOT_TOKEN,
+    intervalMs: 5 * 60 * 1000,
+    log: (line) => console.log(line),
+    onMessage: async (text) => {
+      if (text.length < 12) return 'Describe the software you want, in one sentence.';
+      const settings = await store.getSettings();
+      const mission = store.createMission({
+        prompt: text,
+        title: text.split(/[.!?\n]/)[0].slice(0, 70),
+        settings: {
+          concurrency: settings.concurrency,
+          maxRetries: settings.maxRetries,
+          agentDriver: settings.agentDriver,
+        },
+      });
+      store.addMessage(mission, 'user', text);
+      await store.save(mission);
+      factory.start(mission);
+      return `Mission ${mission.id} started: ${mission.title}\nI report here every 5 minutes; /status shows it now.`;
+    },
+  });
+  // Every task is reported on its own, not only in the five-minute digest.
+  if (telegram) {
+    store.onEvent(({ missionId, event }) => {
+      if (event.type !== 'task') return;
+      const mission = store.get(missionId);
+      const task = mission?.tasks?.[event.task?.id];
+      const line = taskLine(mission, task);
+      if (line) telegram.send(`Task report\n${line}`);
+    });
+  }
+  if (process.env.FACTORY_AUTO_RESUME !== '0') {
+    for (const mission of store.list()) {
+      if (mission.status === 'PAUSED' && !mission.cancelRequested) {
+        store.addMessage(mission, 'factory', 'The server restarted. Resuming this mission from its persisted state.');
+        await store.save(mission);
+        factory.start(mission);
+      }
+    }
+  }
+});
+
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 5000).unref();
+  });
+}

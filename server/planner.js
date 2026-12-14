@@ -1,0 +1,666 @@
+import { capabilitiesOf, renderFiles, selectBlueprint } from './blueprints/index.js';
+import { uid } from './util.js';
+
+function titleCase(value = '') {
+  return String(value)
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
+function headline(prompt) {
+  const cleaned = String(prompt).replace(/\s+/g, ' ').trim();
+  const words = cleaned.split(' ').slice(0, 12).join(' ');
+  return words.length < cleaned.length ? `${words}…` : words;
+}
+
+export class NeedsProviderError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'NeedsProviderError';
+  }
+}
+
+/**
+ * Build the execution plan for a mission.
+ *
+ * With a matching blueprint the plan is deterministic and every task carries its
+ * own file contract, test files and acceptance criteria: it can be executed
+ * without a model provider and verified with real commands.
+ *
+ * Without one, the plan is created by the provider (an OpenAI-compatible
+ * endpoint); if no provider is configured the mission is blocked with an explicit
+ * reason instead of guessing at an architecture.
+ */
+export async function planMission({ prompt, provider, lessons = [] }) {
+  const selection = selectBlueprint(prompt);
+  if (isSiteMission(prompt)) {
+    // A site-completion mission is measured on the live site; no provider needed.
+    // What an earlier mission proved is planned again, as its own task.
+    return { ...buildSitePlan({ prompt, lessons }), selection, providerUsed: false };
+  }
+  if (selection.blueprint) {
+    return { ...buildBlueprintPlan({ prompt, blueprint: selection.blueprint }), selection, providerUsed: false };
+  }
+  if (!provider?.baseUrl || !provider?.model) {
+    throw new NeedsProviderError(
+      'No blueprint covers this mission yet, and no model provider is connected. ' +
+        'Add an OpenAI-compatible endpoint in Settings and send the mission again.',
+    );
+  }
+  const plan = await planWithProvider({ prompt, provider });
+  return { ...plan, selection, providerUsed: true };
+}
+
+/**
+ * A mission about finishing a running web site does not need an architecture: each
+ * task is one job on the server itself, described by the commands it runs over ssh
+ * and the live route it measures afterwards. So this plan needs no model provider
+ * and no new code in the site.
+ */
+export function isSiteMission(prompt) {
+  // "سیایت را منتشر کن" and "publish my site" both mean the hub on the server.
+  return /(سایتم|سایت من|سایت.?رو|سایت.?را|سایتو|وب.?سایت|منتشر|my site|my website|publish (the )?site|aigameri?ia)/i.test(
+    String(prompt || ''),
+  );
+}
+
+export function buildSitePlan({ prompt, lessons = [] }) {
+  // One change the factory can make on the hub: never keep an old service worker.
+  const serviceWorkerUpdate = [
+    '/* code-studio: service worker update */',
+    "if ('serviceWorker' in navigator) {",
+    "  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (registration) {",
+    '    registration.update();',
+    '  }).catch(function () {});',
+    '}',
+  ].join('\n');
+
+  // One change the factory can make on the hub: tidy the suggestion list it draws.
+  const searchSuggestStyle = [
+    '/* code-studio: search suggestions tidy */',
+    '(function () {',
+    "  var css = document.createElement('style');",
+    "  css.id = 'cs-suggest-style';",
+    "  css.textContent = '#cs-suggest{width:min(320px,86vw)!important;right:auto!important;max-height:246px!important;box-shadow:0 12px 32px rgba(2,8,18,.55)!important}' +",
+    "    '#cs-suggest button{display:block!important;width:100%!important;text-align:left!important;background:none!important;border:0!important;padding:9px 10px!important;color:#e2e8f0!important;font:inherit!important;border-radius:9px!important}' +",
+    "    '#cs-suggest button:nth-child(n+7){display:none!important}' +",
+    "    '#cs-suggest strong{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}' +",
+    "    '#cs-suggest small{display:block!important;color:#8ba0b6!important;font-size:11px!important;line-height:1.35!important;max-height:2.7em!important;overflow:hidden!important}';",
+    '  document.head.appendChild(css);',
+    '})();',
+  ].join('\n');
+
+  // One change the factory can make on the hub: suggest games from two letters.
+  const searchSuggestions = [
+    '/* code-studio: search suggestions */',
+    '(function () {',
+    "  var input = document.getElementById('q');",
+    '  if (!input) return;',
+    "  var box = document.createElement('div');",
+    "  box.id = 'cs-suggest';",
+    "  box.style.cssText = 'position:absolute;z-index:60;left:0;right:0;top:100%;margin-top:6px;background:rgba(6,14,26,.96);border:1px solid rgba(56,189,248,.28);border-radius:12px;padding:6px;display:none;max-height:260px;overflow:auto';",
+    '  var host = input.parentElement || document.body;',
+    "  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';",
+    '  host.appendChild(box);',
+    '  var timer = null;',
+    "  function hide() { box.style.display = 'none'; box.innerHTML = ''; }",
+    '  function render(hits) {',
+    "    box.innerHTML = '';",
+    '    if (!hits || !hits.length) { hide(); return; }',
+    '    hits.slice(0, 10).forEach(function (hit) {',
+    "      var item = document.createElement('button');",
+    "      item.type = 'button';",
+    "      item.style.cssText = 'display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;color:#e2e8f0;font:inherit;border-radius:8px';",
+    "      var strong = document.createElement('strong');",
+    "      strong.textContent = hit.title || hit.game_id || '';",
+    "      var small = document.createElement('small');",
+    "      small.textContent = hit.snippet || '';",
+    "      small.style.cssText = 'display:block;color:#8ba0b6;font-size:11px';",
+    '      item.appendChild(strong);',
+    '      item.appendChild(small);',
+    "      item.addEventListener('click', function () {",
+    "        input.value = hit.title || hit.game_id || '';",
+    '        hide();',
+    "        input.dispatchEvent(new Event('change', { bubbles: true }));",
+    '      });',
+    '      box.appendChild(item);',
+    '    });',
+    "    box.style.display = 'block';",
+    '  }',
+    '  function query() {',
+    "    var value = String(input.value || '').trim();",
+    '    if (value.length < 2) { hide(); return; }',
+    "    fetch('/api/v1/search?q=' + encodeURIComponent(value)).then(function (r) { return r.json(); }).then(function (j) {",
+    '      var data = (j && j.data) || {};',
+    '      render(data.hits || []);',
+    '    }).catch(hide);',
+    '  }',
+    "  input.addEventListener('input', function () {",
+    '    clearTimeout(timer);',
+    '    timer = setTimeout(query, 220);',
+    '  });',
+    "  input.addEventListener('blur', function () { setTimeout(hide, 180); });",
+    '})();',
+  ].join('\n');
+
+  const arenaSummary = [
+    '/* code-studio: arena summary */',
+    '(function () {',
+    '  function refresh() {',
+    "    fetch('/api/v1/arena/matches').then(function (r) { return r.json(); }).then(function (j) {",
+    '      var data = (j && j.data) || {};',
+    '      var matches = data.matches || [];',
+    "      var live = matches.filter(function (m) { return String(m.status || '').toLowerCase() === 'active'; }).length;",
+    "      var note = document.getElementById('panelNote');",
+    '      if (!note) return;',
+    "      var base = String(note.textContent || '').split(' · ')[0];",
+    "      note.textContent = live ? base + ' · ' + live + ' live now' : (matches.length ? base + ' · ' + matches.length + ' match' + (matches.length === 1 ? '' : 'es') : base);",
+    '    }).catch(function () {});',
+    '  }',
+    "  if (document.readyState !== 'loading') refresh();",
+    "  else window.addEventListener('load', function () { setTimeout(refresh, 1500); });",
+    '})();',
+  ].join('\n');
+
+  const spec = (id, title, objective, checks, commands, patches, deps = []) => ({
+    id,
+    level: 3,
+    moduleId: 'site',
+    title,
+    objective,
+    deps,
+    inputs: [],
+    outputs: [],
+    files: [],
+    tests: [],
+    packages: [],
+    references: [],
+    acceptance: [objective],
+    subtasks: [{ id: `${id}.1`, objective, status: 'pending' }],
+    complexity: 1,
+    agentRole: 'remote',
+    status: 'PLANNED',
+    attempts: 0,
+    history: [],
+    evidence: null,
+    branch: null,
+    workspace: null,
+    note: '',
+    lease: null,
+    generator: 'site',
+    remoteSpec: { slug: 'aigameria', checks, commands, patches },
+  });
+
+  const tasks = {
+    'T-site-routes': spec(
+      'T-site-routes',
+      'Read the live site from the server',
+      'The home page and the menu API answer 200 when the server itself asks for them.',
+      [
+        { id: 'home', url: 'https://aigameria.com/', expect: 200 },
+        { id: 'menu', url: 'https://aigameria.com/api/v1/menu', expect: 200 },
+      ],
+      [
+        { id: 'home', run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/", expect: '200' },
+        { id: 'menu', run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/api/v1/menu", expect: '200' },
+      ],
+    ),
+    'T-site-arena': spec(
+      'T-site-arena',
+      'The arena feed lists the real matches',
+      'The arena API returns its matches and the arena page loads the script that draws them.',
+      [{ id: 'matches', url: 'https://aigameria.com/api/v1/arena/matches', expect: 200 }],
+      [
+        { id: 'matches', run: "curl -s --max-time 10 https://aigameria.com/api/v1/arena/matches | head -c 400", expect: 'matches' },
+        { id: 'feed', run: "grep -c '/api/v1/arena/matches' /var/www/aigameria-hub/arena/cs-arena.js", expect: '1' },
+      ],
+    ),
+    'T-site-search': spec(
+      'T-site-search',
+      'Search answers a two-character query',
+      'The search API answers a two-letter query on the server and the API service is running.',
+      [{ id: 'search', url: 'https://aigameria.com/api/v1/search?q=gt', expect: 200 }],
+      [
+        {
+          id: 'search',
+          run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 'https://aigameria.com/api/v1/search?q=gt'",
+          expect: '200',
+        },
+        { id: 'service', run: 'systemctl is-active aigameria-api', expect: 'active' },
+      ],
+    ),
+    'T-site-live': spec(
+      'T-site-live',
+      'The hub shows the live arena feed',
+      'The hub panel names how many matches the arena holds.',
+      [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
+      [{ id: 'script', run: "grep -c 'code-studio: arena summary' /var/www/aigameria-hub/js/app.js", expect: '1' }],
+      [{ file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: arena summary */', append: arenaSummary, check: 'node' }],
+    ),
+    'T-site-suggest': spec(
+      'T-site-suggest',
+      'Two letters in the search field offer ten games',
+      'Typing two letters in the hub search shows up to ten suggestions from the search API.',
+      [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
+      // The whole comment marker: a plain `grep -c` for the text also counts the
+      // "tidy" marker below, which turned one change into two matches.
+      [{ id: 'script', run: "grep -cF '/* code-studio: search suggestions */' /var/www/aigameria-hub/js/app.js", expect: '1' }],
+      [{ file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: search suggestions */', append: searchSuggestions, check: 'node' }],
+      ['T-site-live'],
+    ),
+    'T-site-suggest-look': spec(
+      'T-site-suggest-look',
+      'The suggestion list fits the search field',
+      'The list is narrow, shows six games, keeps one line per title and serves the new script.',
+      [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
+      [{ id: 'style', run: "grep -cF '/* code-studio: search suggestions tidy */' /var/www/aigameria-hub/js/app.js", expect: '1' }],
+      [{ file: '/var/www/aigameria-hub/js/app.js', find: '/* code-studio: search suggestions tidy */', append: searchSuggestStyle, check: 'node' }],
+      ['T-site-suggest'],
+    ),
+    'T-site-sw': spec(
+      'T-site-sw',
+      'The service worker fetches the site from the network first',
+      'A new cache is installed and the page loads the current files instead of the cached copy.',
+      [{ id: 'sw', url: 'https://aigameria.com/sw.js', expect: 200 }],
+      [
+        { id: 'cache', run: "grep -c 'aigameria-v3' /var/www/aigameria-hub/sw.js", expect: '1' },
+        { id: 'network-first', run: "grep -c 'cache.put(e.request, copy)' /var/www/aigameria-hub/sw.js", expect: '1' },
+        { id: 'served', run: "curl -s --max-time 10 https://aigameria.com/sw.js | grep -c 'aigameria-v3'", expect: '1' },
+      ],
+      [
+        {
+          file: '/var/www/aigameria-hub/sw.js',
+          find: 'aigameria-v3',
+          replace: { from: "const CACHE_NAME = 'aigameria-v2';", to: "const CACHE_NAME = 'aigameria-v3';" },
+          check: 'node',
+        },
+        {
+          file: '/var/www/aigameria-hub/sw.js',
+          find: 'cache.put(e.request, copy)',
+          replace: {
+            from: 'caches.match(e.request).then((cached) => cached || fetch(e.request))',
+            to:
+              "fetch(e.request).then((response) => { if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy)).catch(() => {}); } return response; }).catch(() => caches.match(e.request).then((cached) => cached || new Response('Offline', { status: 503 })))",
+          },
+          check: 'node',
+        },
+      ],
+    ),
+    'T-site-sw-update': spec(
+      'T-site-sw-update',
+      'A visitor gets the new service worker at once',
+      'The page asks the browser to check sw.js from the network on every visit.',
+      [{ id: 'hub', url: 'https://aigameria.com/', expect: 200 }],
+      [{ id: 'script', run: "grep -c 'code-studio: service worker update' /var/www/aigameria-hub/js/app.js", expect: '1' }],
+      [
+        {
+          file: '/var/www/aigameria-hub/js/app.js',
+          find: '/* code-studio: service worker update */',
+          append: serviceWorkerUpdate,
+          check: 'node',
+        },
+      ],
+      ['T-site-suggest-look'],
+    ),
+    'T-site-media': spec(
+      'T-site-media',
+      'The social page finds its images',
+      'Every image the social build asks for at /src/assets answers 200 instead of 404.',
+      [
+        { id: 'image', url: 'https://aigameria.com/src/assets/images/locked_sunset_horizon_1795477469663.jpg', expect: 200 },
+        { id: 'social', url: 'https://aigameria.com/social/', expect: 200 },
+      ],
+      [
+        {
+          id: 'link',
+          run:
+            'mkdir -p /var/www/aigameria-hub/src && ln -sfn ../social/src/assets /var/www/aigameria-hub/src/assets && ' +
+            'test -f /var/www/aigameria-hub/src/assets/images/locked_sunset_horizon_1795477469663.jpg && echo LINKED',
+          expect: 'LINKED',
+        },
+        {
+          id: 'image',
+          run:
+            "curl -s -o /dev/null -w '%{http_code}' --max-time 10 " +
+            'https://aigameria.com/src/assets/images/locked_sunset_horizon_1795477469663.jpg',
+          expect: '200',
+        },
+      ],
+      [],
+    ),
+    'T-site-accounts': spec(
+      'T-site-accounts',
+      'Accounts work and guests are locked out',
+      'The user API answers, the account script is served and the hub loads it.',
+      [
+        { id: 'session', url: 'https://aigameria.com/api/v1/users/session?token=probe', expect: 401 },
+        { id: 'account', url: 'https://aigameria.com/js/account.js', expect: 200 },
+        { id: 'hub', url: 'https://aigameria.com/', expect: 200 },
+      ],
+      [
+        {
+          id: 'api',
+          run:
+            "curl -s -o /dev/null -w '%{http_code}' --max-time 10 'https://aigameria.com/api/v1/users/session?token=probe'",
+          expect: '401',
+        },
+        { id: 'script', run: "curl -s --max-time 10 https://aigameria.com/js/account.js | grep -c 'register-or-session'", expect: '1' },
+        { id: 'tag', run: "grep -c '/js/account.js' /var/www/aigameria-hub/index.html", expect: '1' },
+        { id: 'password', run: "grep -c 'def _password_matches' /opt/aigameria/backend-aigameria/app/user_routes.py", expect: '1' },
+      ],
+    ),
+    // The arcade player authentication: the file is taken from this public
+    // repository, so the design in site/account is what the hub serves.
+    'T-site-auth': spec(
+      'T-site-auth',
+      'Players sign in with the arcade card',
+      'The hub serves the arcade sign in and register from this repository, and the users API still answers under it.',
+      [
+        { id: 'account', url: 'https://aigameria.com/js/account.js', expect: 200 },
+        { id: 'session', url: 'https://aigameria.com/api/v1/users/session?token=probe', expect: 401 },
+      ],
+      [
+        {
+          id: 'backup',
+          run:
+            'mkdir -p /root/code-studio-backups && ' +
+            'cp -a /var/www/aigameria-hub/js/account.js /root/code-studio-backups/account.js.$(date +%Y%m%d-%H%M%S) && ' +
+            'ls -t /root/code-studio-backups | head -1',
+          expect: 'account.js.',
+        },
+        {
+          id: 'install',
+          run:
+            "curl -fsS --max-time 20 -o /var/www/aigameria-hub/js/account.js " +
+            "'https://raw.githubusercontent.com/pedrammokarrami/code-studio/feature/assembly-engine/site/account/account.js' && " +
+            "grep -c 'code-studio: player authentication' /var/www/aigameria-hub/js/account.js",
+          expect: '1',
+        },
+        {
+          // The version is the file's own hash, so a new file is never served
+          // from a cache and the same file is never bumped twice.
+          id: 'tag',
+          run:
+            "v=$(md5sum /var/www/aigameria-hub/js/account.js | cut -c1-8) && " +
+            "sed -i -E \"s|account\\\\.js\\\\?v=[^\\\"']*|account.js?v=$v|\" /var/www/aigameria-hub/index.html && " +
+            'grep -c "account.js?v=$v" /var/www/aigameria-hub/index.html',
+          expect: '1',
+        },
+        {
+          id: 'served',
+          run: "curl -s --max-time 10 https://aigameria.com/js/account.js | grep -c 'ag-game'",
+          expect: '1',
+        },
+      ],
+      [],
+      ['T-site-accounts'],
+    ),
+    'T-site-chat': spec(
+      'T-site-chat',
+      'The room chat answers over REST and over the socket',
+      'The rooms list, a room message and the chat socket all answer on the server.',
+      [
+        { id: 'rooms', url: 'https://aigameria.com/api/v1/social/rooms', expect: 200 },
+        { id: 'room', url: 'https://aigameria.com/api/v1/social/rooms/game:fc27/messages?limit=5', expect: 200 },
+      ],
+      [
+        { id: 'rooms', run: "curl -s --max-time 10 https://aigameria.com/api/v1/social/rooms | head -c 300", expect: 'rooms' },
+        {
+          id: 'messages',
+          run: "curl -s --max-time 10 'https://aigameria.com/api/v1/social/rooms/game:fc27/messages?limit=5' | head -c 200",
+          expect: 'messages',
+        },
+        {
+          id: 'socket',
+          run:
+            "node -e 'const ws=new WebSocket(\"wss://aigameria.com/ws/social/game:fc27?user_id=usr_903cc6892267\");" +
+            'const t=setTimeout(function(){console.log("TIMEOUT");process.exit(1)},12000);' +
+            'ws.onmessage=function(e){console.log("FRAME",String(e.data).slice(0,40));clearTimeout(t);ws.close();process.exit(0)};' +
+            "ws.onerror=function(){console.log(\"WS_ERROR\");process.exit(2)};'",
+          expect: 'ready',
+        },
+      ],
+    ),
+    'T-site-chat-page': spec(
+      'T-site-chat-page',
+      'The social chat page is served with its socket',
+      'The chat page answers 200 and the room socket answers ready on the server.',
+      [
+        { id: 'page', url: 'https://aigameria.com/social/chat/', expect: 200 },
+        { id: 'rooms', url: 'https://aigameria.com/api/v1/social/rooms', expect: 200 },
+      ],
+      [
+        { id: 'page', run: "curl -s --max-time 10 https://aigameria.com/social/chat/ | head -c 300", expect: 'Social chat' },
+        {
+          id: 'socket',
+          run:
+            "node -e 'const ws=new WebSocket(\"wss://aigameria.com/ws/social/game:fc27?user_id=usr_903cc6892267\");" +
+            'const t=setTimeout(function(){console.log("TIMEOUT");process.exit(1)},12000);' +
+            'ws.onmessage=function(e){console.log("FRAME",String(e.data).slice(0,40));clearTimeout(t);ws.close();process.exit(0)};' +
+            "ws.onerror=function(){console.log(\"WS_ERROR\");process.exit(2)};'",
+          expect: 'ready',
+        },
+      ],
+    ),
+    'T-site-service': spec(
+      'T-site-service',
+      'nginx and the arena page are healthy',
+      'nginx accepts its configuration, both services run and the arena page answers 200.',
+      [{ id: 'arena', url: 'https://aigameria.com/arena/', expect: 200 }],
+      [
+        { id: 'nginx-config', run: 'nginx -t 2>&1 | tail -1', expect: 'successful' },
+        { id: 'nginx', run: 'systemctl is-active nginx', expect: 'active' },
+        { id: 'arena', run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/arena/", expect: '200' },
+      ],
+    ),
+  };
+
+  // Publish the site: the changed files are served and the public pages answer.
+  tasks['T-site-deploy'] = spec(
+    'T-site-deploy',
+    'Publish the site',
+    'nginx accepts the configuration, reloads it and every public page answers 200.',
+    [
+      { id: 'home', url: 'https://aigameria.com/', expect: 200 },
+      { id: 'chat', url: 'https://aigameria.com/social/chat/', expect: 200 },
+      { id: 'arena', url: 'https://aigameria.com/arena/', expect: 200 },
+    ],
+    [
+      { id: 'config', run: 'nginx -t 2>&1 | tail -1', expect: 'successful' },
+      { id: 'publish', run: 'systemctl reload nginx && echo PUBLISHED', expect: 'PUBLISHED' },
+      {
+        id: 'live',
+        run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/social/chat/",
+        expect: '200',
+      },
+    ],
+    [],
+    ['T-site-routes', 'T-site-service', 'T-site-auth'],
+  );
+
+  // What an earlier mission proved comes back as its own task, so it is checked again.
+  lessons.slice(0, 3).forEach((lesson, index) => {
+    const id = `T-learned-${index + 1}`;
+    tasks[id] = spec(
+      id,
+      lesson.title,
+      lesson.objective || lesson.title,
+      lesson.checks || [],
+      lesson.commands || [],
+      lesson.patches || [],
+    );
+  });
+
+  return {
+    title: 'Aigameria — complete the live site',
+    blueprint: {
+      id: 'aigameria-site',
+      name: 'Aigameria site completion',
+      summary: 'One task per job on the server: it changes the site over ssh, verifies the change with a command and the live route, and every task is reported to Telegram. No model provider needed.',
+      stack: { runtime: 'Node.js over SSH', dependencies: [], database: 'the site backend', tests: 'curl and systemctl on the server', ui: 'the existing Aigameria site' },
+      reuse: [
+        { name: 'OpenSSH client', url: 'https://www.openssh.com', license: 'BSD', reason: 'The remote checks run over the same ssh client the app already uses.' },
+      ],
+    },
+    modules: [{ id: 'site', name: 'Live site', objective: 'Keep every public route answering and say what is missing' }],
+    tasks,
+    variables: {},
+  };
+}
+
+export function buildBlueprintPlan({ prompt, blueprint }) {
+  const dag = blueprint.dag || {};
+  const modules = [];
+  for (const capability of blueprint.capabilities) {
+    let module = modules.find((item) => item.id === capability.module);
+    if (!module) {
+      module = { id: capability.module, name: titleCase(capability.module), objective: capability.objective.slice(0, 140) };
+      modules.push(module);
+    }
+  }
+
+  const tasks = {};
+  for (const capability of blueprint.capabilities) {
+    const taskId = `T-${capability.id}`;
+    const deps = (dag[capability.id] || []).map((id) => `T-${id}`);
+    const inputs = capabilitiesOf(blueprint, dag[capability.id] || []).flatMap((dependency) => dependency.files);
+    tasks[taskId] = {
+      id: taskId,
+      level: 3,
+      moduleId: capability.module,
+      title: capability.title,
+      objective: capability.objective,
+      deps,
+      inputs,
+      outputs: capability.files,
+      files: capability.files,
+      tests: capability.tests || [],
+      packages: capability.packages || [],
+      references: capability.references || [],
+      acceptance: capability.acceptance || [],
+      subtasks: (capability.acceptance || []).map((text, index) => ({
+        id: `${taskId}.${index + 1}`,
+        objective: text,
+        status: 'pending',
+      })),
+      complexity: capability.complexity || 2,
+      agentRole: capability.agentRole || 'coding',
+      status: 'PLANNED',
+      attempts: 0,
+      history: [],
+      evidence: null,
+      branch: null,
+      workspace: null,
+      note: '',
+      lease: null,
+      generator: 'blueprint',
+    };
+  }
+
+  return {
+    title: `${blueprint.appName} — ${headline(prompt)}`,
+    blueprint: {
+      id: blueprint.id,
+      name: blueprint.name,
+      summary: blueprint.summary,
+      stack: blueprint.stack,
+      reuse: blueprint.reuse,
+    },
+    modules,
+    tasks,
+    variables: { APP_NAME: blueprint.appName, APP_SLUG: blueprint.slug },
+  };
+}
+
+async function planWithProvider({ prompt, provider }) {
+  const { completeJson } = await import('./agents/llm.js');
+  const schema = {
+    title: 'short product name',
+    modules: [{ id: 'kebab-case id', name: 'Module name', objective: 'one sentence' }],
+    tasks: [
+      {
+        id: 'T-slug',
+        moduleId: 'kebab-case id',
+        title: 'Task title',
+        objective: 'what this unit of work delivers, one or two sentences',
+        deps: ['T-other'],
+        outputs: ['relative/file/path'],
+        tests: ['relative/test/file'],
+        packages: ['name@range'],
+        acceptance: ['verifiable criterion'],
+        complexity: 1,
+      },
+    ],
+  };
+  const result = await completeJson({
+    provider,
+    system:
+      'You are the planning agent of an autonomous software factory. Decompose the mission into modules and independently ' +
+      'executable tasks. Every task must produce real files and its own automated tests. Prefer reusing existing open-source ' +
+      'components over new code. Tasks whose work does not overlap files may run in parallel; express ordering with deps.',
+    user: `Mission: ${prompt}\n\nAnswer with JSON exactly matching this shape:\n${JSON.stringify(schema, null, 2)}`,
+  });
+
+  if (!result || !Array.isArray(result.tasks) || !result.tasks.length) {
+    throw new NeedsProviderError('The planning provider returned no usable task tree.');
+  }
+
+  const modules = (result.modules || []).map((module) => ({
+    id: String(module.id || uid('mod')),
+    name: String(module.name || 'Module'),
+    objective: String(module.objective || ''),
+  }));
+
+  const tasks = {};
+  result.tasks.forEach((task, index) => {
+    const id = String(task.id || `T-task-${index + 1}`).replace(/[^\w-]/g, '');
+    const outputs = Array.isArray(task.outputs) ? task.outputs.map(String) : [];
+    const acceptance = Array.isArray(task.acceptance) ? task.acceptance.map(String) : [];
+    tasks[id] = {
+      id,
+      level: 3,
+      moduleId: String(task.moduleId || modules[0]?.id || 'core'),
+      title: String(task.title || id),
+      objective: String(task.objective || ''),
+      deps: (Array.isArray(task.deps) ? task.deps : []).map(String).filter((dep) => dep !== id),
+      inputs: [],
+      outputs,
+      files: outputs,
+      tests: Array.isArray(task.tests) ? task.tests.map(String) : [],
+      packages: Array.isArray(task.packages) ? task.packages.map(String) : [],
+      references: [],
+      acceptance,
+      subtasks: acceptance.map((text, subtaskIndex) => ({ id: `${id}.${subtaskIndex + 1}`, objective: text, status: 'pending' })),
+      complexity: Number(task.complexity) || 2,
+      agentRole: 'coding',
+      status: 'PLANNED',
+      attempts: 0,
+      history: [],
+      evidence: null,
+      branch: null,
+      workspace: null,
+      note: '',
+      lease: null,
+      generator: 'provider',
+    };
+  });
+
+  return {
+    title: String(result.title || headline(prompt)),
+    blueprint: { id: 'provider-plan', name: String(result.title || 'Mission'), summary: 'Architecture created by the planning agent.', reuse: [] },
+    modules: modules.length ? modules : [{ id: 'core', name: 'Core', objective: 'Mission deliverables' }],
+    tasks,
+    variables: {},
+  };
+}
+
+/** Generate the files of one blueprint capability, with variables applied. */
+export function generateCapabilityFiles(blueprint, capability) {
+  return renderFiles(blueprint, capability.files, { APP_NAME: blueprint.appName, APP_SLUG: blueprint.slug });
+}
+
+export function rankTasksByLevel(tasks) {
+  return Object.values(tasks).sort((a, b) => (a.complexity || 1) - (b.complexity || 1) || a.id.localeCompare(b.id));
+}

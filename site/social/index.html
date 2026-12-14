@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<title>AIGAMERIA — Lounges, Clubs & Arena</title>
+<meta name="description" content="AIGAMERIA social: the lounge of every game, its clubs, the arena and the store. Everything is read from the AIGAMERIA API.">
+<meta name="application-name" content="AIGAMERIA">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0D091A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AIGAMERIA">
+<link rel="apple-touch-icon" sizes="180x180" href="/social/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/social/favicon-32x32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Michroma&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/social/app.css?v=1">
+</head>
+<body>
+
+<header class="top">
+  <a class="wordmark" href="/" aria-label="AIGAMERIA hub">AIGAMERIA</a>
+  <h1 class="view" id="viewName">Lounges</h1>
+  <button class="who" id="whoBtn" type="button" aria-label="Your account"><span id="whoFace">?</span></button>
+</header>
+
+<nav class="tabs" id="tabs" aria-label="Social sections">
+  <button type="button" data-tab="lounges" aria-current="true">Lounges</button>
+  <button type="button" data-tab="clubs">Clubs</button>
+  <button type="button" data-tab="arena">Arena</button>
+  <button type="button" data-tab="store">Store</button>
+  <button type="button" data-tab="me">Me</button>
+</nav>
+
+<main class="view-body" id="view" aria-live="polite"></main>
+
+<div class="note" id="note" role="status" hidden><span id="noteText"></span><button type="button" id="noteClose" aria-label="Dismiss">✕</button></div>
+
+<script src="/social/app.js?v=1" defer></script>
+</body>
+</html>

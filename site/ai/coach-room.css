@@ -1,0 +1,130 @@
+/* Aigameria — the room the AI core slides open from the right. */
+
+.coach-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  filter: saturate(0.8) brightness(0.5);
+  transition: opacity 0.9s ease;
+  pointer-events: none;
+}
+
+.coach-backdrop.is-on {
+  opacity: 1;
+}
+
+.coach-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(2, 6, 12, 0.62);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.32s ease;
+}
+
+.coach-scrim.is-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* the room comes in from the right of the picture, and leaves the same way */
+.coach-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 94vw);
+  height: 100%;
+  border-left: 1px solid rgba(126, 194, 255, 0.18);
+  background: rgba(4, 11, 18, 0.96);
+  box-shadow: -22px 0 60px rgba(0, 0, 0, 0.55);
+  transform: translateX(100%);
+  transition: transform 0.42s cubic-bezier(0.22, 0.9, 0.24, 1);
+  will-change: transform;
+}
+
+.coach-drawer.is-open {
+  transform: translateX(0);
+}
+
+.coach-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(126, 194, 255, 0.14);
+}
+
+.coach-drawer-title {
+  font-family: 'Vazirmatn', 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #dceaff;
+}
+
+.coach-drawer-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(126, 194, 255, 0.22);
+  background: rgba(12, 24, 38, 0.9);
+  color: #dceaff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.coach-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  border: 0;
+  background: #050a12;
+}
+
+/* the way back in, once the room has been closed */
+.coach-open {
+  position: fixed;
+  right: 14px;
+  bottom: 96px;
+  z-index: 30;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(79, 216, 255, 0.34);
+  background: rgba(8, 20, 32, 0.86);
+  color: #dceaff;
+  font-family: 'Vazirmatn', 'Segoe UI', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+}
+
+body.coach-room-on .coach-open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coach-drawer,
+  .coach-scrim,
+  .coach-open,
+  .coach-backdrop {
+    transition: none;
+  }
+}

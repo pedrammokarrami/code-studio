@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" dir="ltr" class="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AIGAMERIA - Social chat</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070d;color:#e6edf5;font:15px/1.45 ui-sans-serif,system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #14202e;background:#070c14;position:sticky;top:0;z-index:5}
+  header a{color:#7dd3fc;text-decoration:none;font-size:13px}
+  header h1{margin:0;font-size:15px;font-weight:700;flex:1;text-align:center}
+  #status{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+  #status.live{color:#34d399}
+  #status.down{color:#f87171}
+  #rooms{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid #0f1a26}
+  #rooms button{flex:0 0 auto;border:1px solid #1e3a52;background:#0a141f;color:#b6c7d8;border-radius:999px;padding:7px 12px;font:600 12px/1 inherit}
+  #rooms button.on{border-color:#38bdf8;color:#e6f6ff;background:#0b2233}
+  #log{flex:1;overflow-y:auto;padding:10px 12px 18px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:82%;align-self:flex-start;border:1px solid #17293a;background:#0a1420;border-radius:14px;padding:8px 11px}
+  .msg.mine{align-self:flex-end;border-color:#1d4ed8;background:#0d1f3a}
+  .msg .who{font-size:11px;color:#7aa2c4;margin-bottom:3px}
+  .msg .body{white-space:pre-wrap;word-break:break-word}
+  .msg .at{font-size:10px;color:#4f6a80;margin-top:3px;text-align:right}
+  form{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #14202e;background:#070c14}
+  form input{flex:1;padding:11px 13px;border-radius:12px;border:1px solid #1e3a52;background:#0a141f;color:#e6edf5;font:inherit}
+  form button{border:0;border-radius:12px;background:#38bdf8;color:#041018;font:700 14px/1 inherit;padding:0 16px}
+  #notice{margin:24px 16px;padding:16px;border:1px solid #3b2a16;background:#1a1206;border-radius:14px;color:#fcd9a4;font-size:14px}
+  #notice a{color:#7dd3fc}
+  .empty{margin:24px auto;color:#64748b;font-size:13px}
+</style>
+</head>
+<body>
+<header><a href="/">AIGAMERIA</a><h1 id="title">Social chat</h1><span id="status">offline</span></header>
+<div id="rooms"></div>
+<div id="log"></div>
+<div id="notice" hidden></div>
+<form id="composer" hidden><input id="text" placeholder="Message the room" /><button type="submit">Send</button></form>
+<script>
+(function(){
+  var API="/api/v1/social/rooms",rooms=[],room=null,socket=null,user=null,seen={},retry=null;
+  var nodes={rooms:document.getElementById("rooms"),log:document.getElementById("log"),title:document.getElementById("title"),status:document.getElementById("status"),notice:document.getElementById("notice"),composer:document.getElementById("composer"),text:document.getElementById("text")};
+  function readUser(){try{var raw=JSON.parse(localStorage.getItem("aigameria.user")||"null");if(raw&&raw.user_id)return raw;}catch(e){}return null;}
+  function setStatus(t,k){nodes.status.textContent=t;nodes.status.className=k||"";}
+  function fmt(iso){try{return new Date(iso).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});}catch(e){return "";}}
+  function bubble(m){var el=document.createElement("div");el.className="msg"+(user&&m.user_id===user.user_id?" mine":"");var who=document.createElement("div");who.className="who";who.textContent=m.display_name||m.username||m.user_id||"player";var body=document.createElement("div");body.className="body";body.textContent=m.content||"";var at=document.createElement("div");at.className="at";at.textContent=fmt(m.created_at);el.appendChild(who);el.appendChild(body);el.appendChild(at);return el;}
+  function add(m){if(!m||!m.message_id||seen[m.message_id])return;seen[m.message_id]=true;var empty=nodes.log.querySelector(".empty");if(empty)empty.remove();nodes.log.appendChild(bubble(m));nodes.log.scrollTop=nodes.log.scrollHeight;}
+  function renderRooms(){nodes.rooms.textContent="";rooms.forEach(function(item){var b=document.createElement("button");b.type="button";b.textContent=item.room_name||item.room_id;if(room&&room.room_id===item.room_id)b.className="on";b.onclick=function(){open(item.room_id);};nodes.rooms.appendChild(b);});}
+  function open(id){if(!user)return;room=rooms.filter(function(i){return i.room_id===id;})[0]||{room_id:id,room_name:id};renderRooms();nodes.title.textContent=room.room_name||room.room_id;nodes.log.textContent="";seen={};if(socket){try{socket.close();}catch(e){}}fetch(API+"/"+encodeURIComponent(room.room_id)+"/messages?limit=60").then(function(r){return r.json();}).then(function(p){var list=(p&&p.data&&p.data.messages)||[];list.forEach(add);if(!list.length){var d=document.createElement("div");d.className="empty";d.textContent="No messages yet. Say hello.";nodes.log.appendChild(d);}}).catch(function(){});connect();}
+  function connect(){clearTimeout(retry);if(!room||!user)return;var scheme=location.protocol==="https:"?"wss:":"ws:";var url=scheme+"//"+location.host+"/ws/social/"+encodeURIComponent(room.room_id)+"?user_id="+encodeURIComponent(user.user_id);try{socket=new WebSocket(url);}catch(e){setStatus("offline","down");return;}socket.onopen=function(){setStatus("live","live");};socket.onmessage=function(ev){var f={};try{f=JSON.parse(ev.data);}catch(e){return;}if(f.type==="message")add(f);};socket.onclose=function(){setStatus("offline","down");retry=setTimeout(connect,2500);};socket.onerror=function(){setStatus("offline","down");};}
+  function send(text){if(!text||!room||!user)return;if(socket&&socket.readyState===1){socket.send(JSON.stringify({type:"message",content:text}));return;}fetch(API+"/"+encodeURIComponent(room.room_id)+"/messages",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({user_id:user.user_id,content:text})}).then(function(r){return r.json();}).then(function(p){add(p&&p.data);}).catch(function(){setStatus("offline","down");});}
+  nodes.composer.onsubmit=function(ev){ev.preventDefault();var text=String(nodes.text.value||"").trim();if(!text)return;nodes.text.value="";send(text);};
+  function start(){user=readUser();if(!user){nodes.notice.hidden=false;nodes.notice.innerHTML="Sign in to the Aigameria account to chat. <a href=\"/\">Sign in on the home page</a>, then come back.";setStatus("signed out","down");return;}nodes.composer.hidden=false;fetch(API).then(function(r){return r.json();}).then(function(p){rooms=(p&&p.data&&p.data.rooms)||[];renderRooms();if(rooms.length)open(rooms[0].room_id);}).catch(function(){nodes.notice.hidden=false;nodes.notice.textContent="The rooms could not be loaded. Reload the page.";});}
+  start();
+})();
+</script>
+</body>
+</html>

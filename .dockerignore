@@ -1,0 +1,8 @@
+# What the image never needs: the repository's own history, the missions and
+# workspaces it wrote at run time, and the logs of a self-test.
+.git
+data
+evidence
+node_modules
+*.log
+.DS_Store

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07040f">
+<meta name="ui-update" content="true">
+<title>AIGAMERIA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Michroma&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/system.css?v=5">
+<link rel="stylesheet" href="/css/hub.css?v=2">
+<link rel="stylesheet" href="/css/agc.css?v=2">
+<link rel="manifest" href="/manifest.json?v=4">
+</head>
+<body>
+<script src="/js/icons.js?v=4"></script>
+
+<div id="scene" class="backdrop" aria-hidden="true"></div>
+<div class="scrim" aria-hidden="true"></div>
+
+<header class="hdr">
+  <a class="brand" href="./" aria-label="AIGAMERIA home"><span class="wordmark">AIGAMERIA</span></a>
+
+  <div class="search-wrap">
+    <form class="search glass" role="search" id="searchForm" autocomplete="off">
+      <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="q" type="search" name="q" aria-label="Search games" enterkeyhint="search" autocapitalize="off" spellcheck="false">
+      <button class="clear" type="button" id="clear" aria-label="Clear search" hidden><svg class="ic ic--sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </form>
+  </div>
+
+  <button class="avatar" type="button" aria-label="Your profile"><span class="av-face">?</span><span class="status" aria-hidden="true"></span></button>
+
+  <div class="env-tag glass glass--thin" id="envTag" hidden><i></i><span id="envName"></span></div>
+</header>
+
+<main class="dock">
+  <nav class="nav" aria-label="Hub sections">
+    <button class="node glass" data-tab="social" type="button"><svg class="ic" aria-hidden="true"><use href="#i-social"/></svg><span class="t-node">Social</span></button>
+    <button class="node glass" data-tab="coach" type="button"><svg class="ic" aria-hidden="true"><use href="#i-coach"/></svg><span class="t-node">Coach</span></button>
+    <button class="node glass" data-tab="arena" type="button" onclick="location.href='/arena/'"><svg class="ic" aria-hidden="true"><use href="#i-arena"/></svg><span class="t-node">Arena</span></button>
+    <button class="node node--brand glass" data-tab="home" type="button" aria-current="true"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span class="t-node">AIGAMERIA</span></button>
+  </nav>
+</main>
+
+<div id="boot" class="boot" role="status"><span class="wordmark">AIGAMERIA</span><em>Linking command hub</em></div>
+
+<script type="module" src="/js/app.js?v=1"></script>
+<script src="/js/agc.js?v=2" defer></script>
+<script src="/js/account.js?v=813af7cd" defer></script>
+</body>
+</html>

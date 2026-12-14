@@ -1,0 +1,425 @@
+/*
+ * AIGAMERIA — analysis and suggestions under the hub's search.
+ *
+ * Two characters are enough: the field asks the API's own search at once and the
+ * sheet under it shows the four sections the user asked for, each in its own card
+ * language, in rotation. The AI's guess is the answer's own words: a game name or
+ * a guide title that starts with what was typed becomes the rest of the question.
+ *
+ * Nothing here is written by hand: every badge, title and line is a word of the
+ * API's answer, and a card opens its game's room.
+ */
+(function () {
+  'use strict';
+
+  var MIN_CHARS = 2;
+  var WAIT = 180;
+  var SEARCH = '/api/v1/search?q=';
+  var GAMES = '/api/v1/games';
+  var SOCIAL = '/api/v1/social/rooms';
+  var ARENA = '/api/v1/arena/matches';
+  var FEED_MS = 60000;
+  var AGAIN_MS = 20000;
+
+  var SECTION_META = {
+    intro: { title: 'معرفی و بازی‌های پیشنهادی', className: 'agc-type-intro' },
+    tutorial: { title: 'آموزش‌ها و ترفندها', className: 'agc-type-tutorial' },
+    social: { title: 'گفتگوها و سوشال', className: 'agc-type-social' },
+    arena: { title: 'مسابقات و آرناهای فعال', className: 'agc-type-arena' }
+  };
+  var ORDER = ['intro', 'tutorial', 'social', 'arena'];
+  var GENRES = ['shooter', 'sports', 'story', 'strategy'];
+
+  var sheet = null;
+  var root = null;
+  var games = {};
+  var gamesAsk = null;
+  var rooms = [];
+  var challenges = [];
+  var feedAsk = null;
+  var feedAt = 0;
+  var opened = '';
+  var refreshTimer = null;
+  var timer = null;
+  var ask = 0;
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function words(value) {
+    return String(value || '').replace(/_/g, ' ').trim();
+  }
+
+  function number(value) {
+    var count = Number(value);
+    return isFinite(count) ? count : 0;
+  }
+
+  function plural(count, one, many) {
+    return count + ' ' + (count === 1 ? one : many);
+  }
+
+  function look() {
+    if (sheet) return sheet;
+    sheet = el('div', 'agc-sheet');
+    sheet.id = 'agc-sheet';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'false');
+    sheet.setAttribute('aria-label', 'پیشنهادها');
+    var bar = el('div', 'agc-bar');
+    bar.appendChild(el('span', 'agc-bar-title', 'پیشنهادها'));
+    var close = el('button', 'agc-close', '\u2715');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'بستن پیشنهادها');
+    close.addEventListener('click', hide);
+    bar.appendChild(close);
+    sheet.appendChild(bar);
+    var scroll = el('div', 'agc-scroll');
+    root = el('div', 'agc-wrapper');
+    root.id = 'aigameria-dynamic-collection';
+    root.setAttribute('dir', 'rtl');
+    scroll.appendChild(root);
+    sheet.appendChild(scroll);
+    document.body.appendChild(sheet);
+    return sheet;
+  }
+
+  function show() {
+    look().classList.add('is-open');
+    if (!refreshTimer) refreshTimer = setInterval(refresh, AGAIN_MS);
+  }
+
+  function refresh() {
+    feedAt = 0;
+    if (opened) find(opened);
+  }
+
+  function hide() {
+    ask += 1;
+    opened = '';
+    if (refreshTimer) {
+      clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+    if (sheet) sheet.classList.remove('is-open');
+  }
+
+  function loadGames() {
+    if (gamesAsk) return gamesAsk;
+    gamesAsk = fetch(GAMES)
+      .then(function (answer) { return answer.json(); })
+      .then(function (body) {
+        var list = (body && body.data && body.data.games) || [];
+        list.forEach(function (game) {
+          games[String(game.game_id || '').trim().toLowerCase()] = game;
+        });
+      })
+      .catch(function () { /* a card keeps the answer's own words */ });
+    return gamesAsk;
+  }
+
+  function loadFeed() {
+    if (feedAsk && Date.now() - feedAt < FEED_MS) return feedAsk;
+    feedAt = Date.now();
+    feedAsk = Promise.all([
+      fetch(SOCIAL).then(function (answer) { return answer.json(); }).catch(function () { return null; }),
+      fetch(ARENA).then(function (answer) { return answer.json(); }).catch(function () { return null; })
+    ]).then(function (out) {
+      rooms = ((out[0] && out[0].data) || {}).rooms || [];
+      challenges = ((out[1] && out[1].data) || {}).matches || [];
+    });
+    return feedAsk;
+  }
+
+  function gameOf(hit) {
+    return games[String(hit.game_id || '').trim().toLowerCase()] || null;
+  }
+
+  /* The AI's guess: a game, a map or a guide whose own title starts with what
+     was typed is the rest of the question, word for word from the answer. */
+  function guesses(query, hits, locals) {
+    var text = String(query || '').toLowerCase();
+    if (!text) return [];
+    var found = [];
+    var seen = {};
+
+    function take(title, gameId, layer) {
+      var line = String(title || '').trim();
+      var key = line.toLowerCase();
+      if (!line || seen[key]) return;
+      seen[key] = true;
+      found.push({ game_id: gameId, layer: layer, title: line });
+    }
+
+    Object.keys(games).forEach(function (id) {
+      var game = games[id];
+      var name = String(game.name || '');
+      if (name.toLowerCase().indexOf(text) === 0) take(name, id, 'game');
+    });
+    hits.concat(locals).forEach(function (hit) {
+      var title = String(hit.title || '');
+      if (title.toLowerCase().indexOf(text) === 0) take(title, hit.game_id, 'guess');
+    });
+    return found.slice(0, 6);
+  }
+
+  function feedHits(query, ids) {
+    var text = String(query || '').toLowerCase();
+
+    function related(id) {
+      return ids.indexOf(String(id || '').toLowerCase()) >= 0;
+    }
+
+    function about(title, line) {
+      if (!text) return false;
+      return String(title || '').toLowerCase().indexOf(text) >= 0 ||
+        String(line || '').toLowerCase().indexOf(text) >= 0;
+    }
+
+    var lounges = rooms.filter(function (room) {
+      var idle = !number(room.occupants) && !number(room.message_count);
+      if (idle && !about(room.room_name, room.room_id)) return false;
+      return related(room.game_id) || about(room.room_name, room.last_message);
+    }).sort(function (a, b) {
+      return number(b.occupants) - number(a.occupants) || number(b.message_count) - number(a.message_count);
+    }).slice(0, 8).map(function (room) {
+      var live = number(room.occupants);
+      var messages = number(room.message_count);
+      return {
+        game_id: room.game_id,
+        layer: 'social',
+        badge: live ? live + ' آنلاین' : plural(messages, 'پیام', 'پیام'),
+        title: room.room_name || room.room_id || '',
+        snippet: room.last_message || 'ورود به لابی',
+        href: '/social/'
+      };
+    });
+
+    var arenas = challenges.filter(function (match) {
+      return related(match.game_id) || about(match.title, match.description);
+    }).sort(function (a, b) {
+      var order = ['active', 'open', 'pending', 'completed'];
+      return order.indexOf(String(a.status || '').toLowerCase()) - order.indexOf(String(b.status || '').toLowerCase());
+    }).slice(0, 8).map(function (match) {
+      var status = String(match.status || 'open');
+      var size = number(match.squad_size);
+      var capacity = number(match.capacity);
+      var wager = match.wager_amount != null ? match.wager_amount : match.wager_coins;
+      return {
+        game_id: match.game_id,
+        layer: 'arena',
+        badge: status.charAt(0).toUpperCase() + status.slice(1) + (capacity ? ' \u00b7 ' + size + '/' + capacity : ''),
+        title: match.title || match.challenge_id || '',
+        snippet: match.description ||
+          [words(match.mode), wager != null ? wager + ' ' + String(match.currency || 'coins') : ''].filter(Boolean).join(' \u00b7 '),
+        href: '/arena/'
+      };
+    });
+
+    return { social: lounges, arena: arenas };
+  }
+
+  function toCollection(query, hits, locals) {
+    var out = { intro: [], tutorial: [], social: [], arena: [] };
+    var ids = [];
+
+    guesses(query, hits, locals).forEach(function (hit) {
+      out.intro.push({
+        id: String(hit.game_id || ''),
+        genre: (gameOf(hit) || {}).realm || '',
+        badge: 'حدس',
+        title: hit.title,
+        subtitle: 'برای دیدن نتایج این را لمس کن'
+      });
+    });
+
+    hits.concat(locals).forEach(function (hit) {
+      var game = gameOf(hit);
+      var genre = game && GENRES.indexOf(String(game.realm || '')) >= 0 ? String(game.realm) : '';
+      var title = String(hit.title || (game && game.name) || '');
+      if (!title) return;
+      var id = String(hit.game_id || '');
+      if (id && ids.indexOf(id) < 0) ids.push(id);
+
+      var layer = String(hit.layer || '').trim().toLowerCase();
+      var mark = game ? words(game.realm) : words(layer);
+      var line = String(hit.snippet || '');
+      if (!line && game) line = [words(game.realm), words(game.genre)].filter(Boolean).join(' \u00b7 ');
+
+      var card = { id: id, genre: genre, badge: mark, title: title, subtitle: line };
+      if (layer === 'game' || layer === 'games') {
+        out.intro.push(card);
+        return;
+      }
+      out.tutorial.push(card);
+    });
+
+    var feed = feedHits(query, ids);
+    out.social = feed.social;
+    out.arena = feed.arena;
+    return out;
+  }
+
+  function card(item, type, place) {
+    var genre = item.genre && GENRES.indexOf(String(item.genre)) >= 0 ? String(item.genre) : '';
+    var item_ = el('article', 'agc-card' + (genre ? ' agc-genre-' + genre : ''));
+    if (genre) item_.setAttribute('data-genre', genre);
+    item_.setAttribute('role', 'button');
+    item_.setAttribute('tabindex', '0');
+    item_.style.animationDelay = Math.min(place, 8) * 55 + 'ms';
+    if (place % 2 === 1) item_.style.setProperty('--agc-side', '-1');
+    if (item.badge) item_.appendChild(el('span', 'agc-badge', String(item.badge)));
+    item_.appendChild(el('h4', 'agc-card-title', String(item.title || '')));
+    if (item.subtitle) item_.appendChild(el('p', 'agc-card-sub', String(item.subtitle)));
+
+    function open_() {
+      if (typeof window.onAigameriaCardClick === 'function') {
+        window.onAigameriaCardClick(item, type);
+        return;
+      }
+      // A talk or a match belongs to the app it lives in.
+      if (item.href) { location.href = item.href; return; }
+      var game = gameOf(item);
+      var id = String((game && game.game_id) || item.id || item.game_id || '');
+      if (!id) return;
+      var name = String((game && game.name) || item.title || id);
+      // The room itself comes in from the right, the way the site's own menu
+      // does, and it is handed the card's own words so it asks nothing twice.
+      if (window.AigameriaRoom && window.AigameriaRoom.open) {
+        window.AigameriaRoom.open(name, {
+          game: name,
+          text: String(item.subtitle || ''),
+          structured: {
+            summary: String(item.subtitle || ''),
+            steps: [],
+            loadout_or_settings: []
+          }
+        });
+        return;
+      }
+      location.href = '/coach/?game=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name);
+    }
+
+    item_.addEventListener('click', open_);
+    item_.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      ev.preventDefault();
+      open_();
+    });
+    return item_;
+  }
+
+  /* The renderer the API's answer is handed to: one section per look, the cards
+     in the order the answer gave them. */
+  function renderAigameriaCollection(answer, containerId) {
+    var box = document.getElementById(containerId || 'aigameria-dynamic-collection');
+    if (!box) return;
+    box.replaceChildren();
+    ORDER.forEach(function (type) {
+      var items = (answer && answer[type]) || [];
+      if (!items.length) return;
+      var meta = SECTION_META[type];
+      var section = el('section', 'agc-section ' + meta.className);
+      var head = el('div', 'agc-section-header');
+      head.appendChild(el('h3', 'agc-section-title', meta.title));
+      head.appendChild(el('span', 'agc-section-count', items.length + ' مورد'));
+      section.appendChild(head);
+      var track = el('div', 'agc-scroll-track');
+      items.forEach(function (item, place) { track.appendChild(card(item, type, place)); });
+      section.appendChild(track);
+      box.appendChild(section);
+    });
+    if (!box.childNodes.length) {
+      box.appendChild(el('p', 'agc-empty', 'چیزی برای این جست‌وجو پیدا نشد.'));
+    }
+  }
+
+  function thinking() {
+    look().classList.add('is-open');
+    root.replaceChildren(el('p', 'agc-empty', 'در حال تحلیل…'));
+  }
+
+  function find(query) {
+    var mine = ++ask;
+    thinking();
+    Promise.all([
+      loadGames(),
+      loadFeed(),
+      fetch(SEARCH + encodeURIComponent(query))
+        .then(function (answer) { return answer.json(); })
+        .catch(function () { return null; })
+    ]).then(function (out) {
+      if (mine !== ask) return;
+      var body = out[2];
+      var hits = (body && body.data && body.data.hits) || [];
+      var text = String(query || '').toLowerCase();
+      var locals = [];
+      Object.keys(games).forEach(function (id) {
+        var game = games[id];
+        var line = [game.name, game.realm, game.genre].filter(Boolean).join(' ').toLowerCase();
+        if (line.indexOf(text) < 0) return;
+        locals.push({ game_id: id, layer: 'game', title: game.name || id });
+      });
+      var answer = toCollection(query, hits, locals);
+      var total = ORDER.reduce(function (sum, type) { return sum + answer[type].length; }, 0);
+      if (!total) { hide(); return; }
+      renderAigameriaCollection(answer);
+      opened = query;
+      show();
+    });
+  }
+
+  function start() {
+    var input = document.getElementById('q');
+    var clear = document.getElementById('clear');
+    var form = document.getElementById('searchForm');
+    if (!input) return;
+
+    function typed() {
+      var value = String(input.value || '').trim();
+      clearTimeout(timer);
+      ask += 1;
+      if (value.length < MIN_CHARS) { hide(); return; }
+      timer = setTimeout(function () { find(value); }, WAIT);
+    }
+
+    input.addEventListener('input', function () {
+      if (clear) clear.hidden = !input.value;
+      typed();
+    });
+    input.addEventListener('focus', typed);
+
+    if (form) {
+      form.addEventListener('submit', function (ev) {
+        if (root && root.querySelector('.agc-card')) return;
+        ev.preventDefault();
+        var value = String(input.value || '').trim();
+        clearTimeout(timer);
+        if (value.length >= MIN_CHARS) find(value);
+      });
+    }
+
+    if (clear) {
+      clear.addEventListener('click', function () {
+        input.value = '';
+        clear.hidden = true;
+        hide();
+        input.focus();
+      });
+    }
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') hide();
+    });
+  }
+
+  window.renderAigameriaCollection = renderAigameriaCollection;
+  window.agc = { find: find, hide: hide, render: renderAigameriaCollection };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
