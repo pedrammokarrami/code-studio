@@ -18,7 +18,7 @@
   var CHAT = '/aigameria-ai/api/chat';
   var AGENT = 'aigameria-local-agent';
   var TRANSLATE = 'https://translate.googleapis.com/translate_a/single?client=gtx&dt=t';
-  var ASK_TIMEOUT_MS = 90000;
+  var ASK_TIMEOUT_MS = 150000;
   var CHAT_TIMEOUT_MS = 30000;
   var TRANSLATE_TIMEOUT_MS = 12000;
   var CHUNK = 700;
@@ -261,6 +261,11 @@
     return shown;
   }
 
+  /** A greeting is not an answer: it only says what the coach may be asked. */
+  function praised(text) {
+    return /knowledge base including|Ask me about:/i.test(String(text));
+  }
+
   window.AigameriaAPI = {
     async send(payload) {
       var question = String((payload && payload.text) || '').trim();
@@ -287,11 +292,23 @@
       } catch (error) {
         text = '';
       }
-      if (!plain(text)) {
-        text = await askLocal(asked);
+      if (!plain(text) || praised(text)) {
+        // The gateway's own coach says hello instead of answering a question it
+        // does not know, and it has no words for a question in Persian.
+        try {
+          text = await askLocal(asked);
+        } catch (error) {
+          text = '';
+        }
       }
       var answer = plain(text);
-      if (!answer) throw new Error('The coach answered without a word.');
+      if (!answer || praised(answer)) {
+        throw new Error(
+          language === 'fa'
+            ? 'مربی الان جواب نداد. یک بار دیگر بپرس یا بازی را با اسم انگلیسی بنویس.'
+            : 'The coach did not answer this one. Ask again, or name the game as it is written.'
+        );
+      }
       if (language !== 'en') {
         try {
           var terms = keepTerms(answer, game ? game.split(/\s+/) : []);
