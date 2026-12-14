@@ -200,7 +200,11 @@
     return post(ASK, { question: question, include_sources: true, use_cache: true }, ASK_TIMEOUT_MS)
       .then(function (body) {
         var structured = (body && body.structured) || {};
-        return { text: words(body), game: String(structured.game || '') };
+        return {
+          text: words(body),
+          game: String(structured.game || ''),
+          structured: structured
+        };
       });
   }
 
@@ -285,10 +289,12 @@
 
       var text = '';
       var game = '';
+      var structured = null;
       try {
         var live = await askLive(asked);
         text = live.text;
         game = live.game;
+        structured = live.structured || null;
       } catch (error) {
         text = '';
       }
@@ -316,6 +322,19 @@
           answer = plain(unmaskTerms(await translateAll(masked, 'en', language))) || answer;
         } catch (error) {
           answer = answer;
+        }
+      }
+      // The game the answer is about is the page's own news: the core takes
+      // that company's mark, the web's picture of it, and the coach room.
+      if (game) {
+        try {
+          document.dispatchEvent(
+            new CustomEvent('aigameria:game', {
+              detail: { game: game, text: answer, structured: structured },
+            })
+          );
+        } catch (error) {
+          /* the room is an addition, not a requirement */
         }
       }
       return { text: answer };

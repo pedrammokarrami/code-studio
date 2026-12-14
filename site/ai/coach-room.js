@@ -1,0 +1,188 @@
+/*
+ * Aigameria — the coach room behind the AI core.
+ *
+ * The core is its own body of light until a game is named. Then it takes that
+ * game's company mark, the web's picture of the game lies behind it, and the
+ * room itself can slide in from the right: the projector, the controls and the
+ * whiteboard, all filled with the answer the coach just gave.
+ *
+ * Nothing here guesses: the game is the one the answer names, the picture is the
+ * one the web serves for it, and the room is a page the site already has.
+ */
+(function () {
+  'use strict';
+
+  var ROOM = '/coach/';
+  var WIKI = 'https://en.wikipedia.org/api/rest_v1/page/summary/';
+  var STATE_KEY = 'aigameria.room';
+
+  var drawer = null;
+  var frame = null;
+  var scrim = null;
+  var opener = null;
+  var backdrop = null;
+  var game = '';
+  var info = null;
+  var ready = false;
+  var asked = 0;
+
+  function el(tag, className, words) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (words != null) node.textContent = words;
+    return node;
+  }
+
+  function text(value) {
+    return String(value == null ? '' : value).trim();
+  }
+
+  /* the picture the web gives for a game, dimmed behind the core */
+  function paintBackdrop(url) {
+    if (!url) return;
+    if (!backdrop) {
+      backdrop = el('div', 'coach-backdrop');
+      backdrop.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(backdrop);
+    }
+    backdrop.style.backgroundImage = 'url("' + url + '")';
+    backdrop.classList.add('is-on');
+  }
+
+  function findPicture(name) {
+    if (!name) return;
+    fetch(WIKI + encodeURIComponent(name.replace(/ /g, '_')))
+      .then(function (answer) {
+        return answer.ok ? answer.json() : null;
+      })
+      .then(function (body) {
+        var url =
+          (body && body.thumbnail && body.thumbnail.source) ||
+          (body && body.originalimage && body.originalimage.source) ||
+          '';
+        if (!url) return;
+        paintBackdrop(url);
+        if (info) info.image = url;
+      })
+      .catch(function () {
+        /* a colour is better than a wrong picture */
+      });
+  }
+
+  function ensure() {
+    if (drawer) return;
+    scrim = el('div', 'coach-scrim');
+    scrim.addEventListener('click', close);
+
+    drawer = el('aside', 'coach-drawer');
+    drawer.id = 'coach-drawer';
+    drawer.setAttribute('role', 'dialog');
+    drawer.setAttribute('aria-label', 'اتاق مربی');
+    var head = el('div', 'coach-drawer-head');
+    var title = el('span', 'coach-drawer-title', 'اتاق مربی');
+    var shut = el('button', 'coach-drawer-close', '✕');
+    shut.type = 'button';
+    shut.setAttribute('aria-label', 'بستن اتاق مربی');
+    shut.addEventListener('click', close);
+    head.appendChild(title);
+    head.appendChild(shut);
+
+    frame = document.createElement('iframe');
+    frame.className = 'coach-frame';
+    frame.title = 'اتاق مربی';
+    frame.loading = 'lazy';
+
+    drawer.appendChild(head);
+    drawer.appendChild(frame);
+    document.body.appendChild(scrim);
+    document.body.appendChild(drawer);
+
+    window.addEventListener('message', function (event) {
+      if (event.origin !== location.origin) return;
+      var data = event.data || {};
+      if (data.type === 'coach-room-ready') {
+        ready = true;
+        send();
+      }
+      if (data.type === 'coach-room-close') close();
+    });
+  }
+
+  function send() {
+    if (!info || !ready || !frame || !frame.contentWindow) return;
+    frame.contentWindow.postMessage(
+      Object.assign({ type: 'coach-info' }, info),
+      location.origin
+    );
+  }
+
+  function open(withGame, answer) {
+    if (withGame) game = text(withGame);
+    info = answer || info;
+    ensure();
+    ready = false;
+    var url =
+      location.origin +
+      ROOM +
+      '?embed=1&game=' +
+      encodeURIComponent(game) +
+      '&name=' +
+      encodeURIComponent(game);
+    if (frame.getAttribute('src') !== url) frame.setAttribute('src', url);
+    scrim.classList.add('is-on');
+    drawer.classList.add('is-open');
+    document.body.classList.add('coach-room-on');
+    if (!opener) {
+      opener = el('button', 'coach-open', 'اتاق مربی');
+      opener.type = 'button';
+      opener.addEventListener('click', function () {
+        open();
+      });
+      document.body.appendChild(opener);
+    }
+    opener.textContent = game ? 'اتاق ' + game : 'اتاق مربی';
+  }
+
+  function close() {
+    if (!drawer) return;
+    scrim.classList.remove('is-on');
+    drawer.classList.remove('is-open');
+    document.body.classList.remove('coach-room-on');
+  }
+
+  /* the answer names the game: the mark, the picture and the room follow it */
+  function sawGame(detail) {
+    var name = text(detail && (detail.game || detail.name));
+    if (!name) return;
+    game = name;
+    info = {
+      game: name,
+      text: text(detail.text),
+      structured: detail.structured || null,
+      sources: detail.sources || null
+    };
+    window.AigameriaLogo?.showGame?.(name);
+    findPicture(name);
+    open(name, info);
+  }
+
+  document.addEventListener('aigameria:game', function (event) {
+    sawGame(event.detail);
+  });
+
+  /* a card may name the game itself: /ai/?game=Valorant */
+  var params = new URLSearchParams(location.search);
+  var named = text(params.get('game') || params.get('name'));
+  if (named) {
+    sawGame({ game: named });
+    asked += 1;
+  }
+
+  window.AigameriaRoom = {
+    open: open,
+    close: close,
+    game: function () {
+      return game;
+    }
+  };
+}());

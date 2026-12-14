@@ -10,6 +10,7 @@ on:
     paths:
       - 'site/hub/**'
       - 'site/ai/**'
+      - 'site/coach/**'
       - 'server/arena-adapter.js'
       - '.github/workflows/deploy-hub.yml'
   workflow_dispatch:
@@ -218,6 +219,48 @@ jobs:
           version=$(md5sum site/ai/ai-adapter.js | cut -c1-8)
           ssh_run "sed -i -E 's|ai-adapter\\.js(\\?v=[A-Za-z0-9]+)?\"|ai-adapter.js?v=$version\"|' /var/www/aigameria-hub/ai/index.html &&
                    grep -n 'ai-adapter' /var/www/aigameria-hub/ai/index.html"
+          # The core keeps its own body of light: no company after another. Its
+          # gallery module is replaced by one that shows a mark only when a game
+          # is named, and the page is given the room it slides in from the right.
+          base64 -w0 site/ai/ai-core-logo-cycle.js | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/ai/src/ai/logo-cycle.js"
+          base64 -w0 site/ai/coach-room.js | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/ai/coach-room.js"
+          base64 -w0 site/ai/coach-room.css | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/ai/coach-room.css"
+          room=$(md5sum site/ai/coach-room.js | cut -c1-8)
+          ssh_run "grep -q 'coach-room.css' /var/www/aigameria-hub/ai/index.html ||
+                     sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"./coach-room.css\">\n</head>|' /var/www/aigameria-hub/ai/index.html;
+                   grep -q 'coach-room.js' /var/www/aigameria-hub/ai/index.html ||
+                     sed -i 's|</body>|  <script src=\"./coach-room.js\" defer></script>\n</body>|' /var/www/aigameria-hub/ai/index.html;
+                   sed -i -E 's|coach-room\\.(js|css)(\\?v=[A-Za-z0-9]+)?\"|coach-room.\\1?v=$room\"|g' /var/www/aigameria-hub/ai/index.html;
+                   grep -n 'coach-room' /var/www/aigameria-hub/ai/index.html;
+                   grep -c 'showGame' /var/www/aigameria-hub/ai/src/ai/logo-cycle.js"
+
+      - name: Publish the coach room
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The room is one page, opened by a card and by the AI core itself.
+          tar czf coach.tgz -C site/coach .
+          base64 -w0 coach.tgz | ssh_run \
+            "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
+             mkdir -p /root/code-studio-backups &&
+             cp -a /var/www/aigameria-hub/coach /root/code-studio-backups/coach-\$stamp 2>/dev/null || true;
+             base64 -d > /tmp/coach.tgz &&
+             rm -rf /var/www/aigameria-hub/coach &&
+             mkdir -p /var/www/aigameria-hub/coach &&
+             tar xzf /tmp/coach.tgz -C /var/www/aigameria-hub/coach &&
+             ls /var/www/aigameria-hub/coach"
+          live=$(curl -fsS -m 25 "https://aigameria.com/coach/?game=Valorant")
+          printf '%s' "$live" | head -c 300
+          printf '%s' "$live" | grep -q 'اتاق مربی' \
+            || { echo 'the coach room is not served' >&2; exit 1; }
+          curl -fsS -o /dev/null -w 'coach.js %{http_code} %{size_download} bytes\n' \
+            "https://aigameria.com/coach/coach.js"
+          echo 'the coach room is live'
 
       - name: Give the coach a context it can answer in
         run: |
