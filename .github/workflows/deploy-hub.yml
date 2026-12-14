@@ -355,47 +355,56 @@ jobs:
                    ls -l /var/www/aigameria-hub/js/coach-room.js /var/www/aigameria-hub/css/coach-room.css"
           echo 'the hub opens the coach room from a card'
 
-      - name: Publish the social app
+      - name: Build the social page
+        run: |
+          set -euo pipefail
+          # The social page is its own repository, not a page written in this one:
+          # the runner clones its latest commit and builds it the way the site
+          # serves it (`/social/`), so the files that are served are built ones.
+          git clone --depth 1 https://github.com/pedrammokarrami/Petros-connection.git social-src
+          git -C social-src log -1 --format='social page: %H · %ad'
+          cd social-src
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npx vite build --base=/social/
+          tar czf social.tgz -C dist .
+          echo '--- the built social page'
+          ls dist
+
+      - name: Copy the social page to the server
         run: |
           set -euo pipefail
           ssh_run() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          send() {
-            base64 -w0 "$1" | ssh_run "base64 -d > $2"
-          }
-          # The social app is the site's own lounges, clubs, arena and store: the
-          # three files are copied as they are, and each is named by its md5 in the
-          # page, so a browser that kept the old look never shows it again.
-          ssh_run "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
-                   mkdir -p /root/code-studio-backups &&
-                   cp -a $TARGET/social /root/code-studio-backups/social-\$stamp 2>/dev/null || true;
-                   mkdir -p $TARGET/social"
-          send site/social/index.html "$TARGET/social/index.html"
-          send site/social/app.css "$TARGET/social/app.css"
-          send site/social/app.js "$TARGET/social/app.js"
-          style=$(md5sum site/social/app.css | cut -c1-8)
-          script=$(md5sum site/social/app.js | cut -c1-8)
-          ssh_run "sed -i -E 's|app\\.css(\\?v=[A-Za-z0-9]+)?\"|app.css?v=$style\"|g;
-                             s|app\\.js(\\?v=[A-Za-z0-9]+)?\"|app.js?v=$script\"|g' $TARGET/social/index.html &&
-                   grep -n 'app\\.css\\|app\\.js' $TARGET/social/index.html"
-          echo '--- the social app that is served now'
-          # The checks belong to the look this branch carries: a branch without
-          # the monogram and the card layout is not asked for them.
-          if grep -q '\.monogram' site/social/app.css; then
-            bust=$(date +%s)
-            curl -fsS "https://aigameria.com/social/?deploy=$bust" > live-social.html
-            grep -q 'id="tabs"' live-social.html || { echo 'the social app is not served' >&2; exit 1; }
-            curl -fsS "https://aigameria.com/social/app.css?deploy=$bust" | grep -q '\.monogram' \
-              || { echo 'the social look is not served' >&2; exit 1; }
-            curl -fsS "https://aigameria.com/social/app.js?deploy=$bust" | grep -q 'cardTop' \
-              || { echo 'the social app is still the old script' >&2; exit 1; }
-            echo 'the social app is live with the site look'
-          else
-            ssh_run "grep -q 'id=\"tabs\"' $TARGET/social/index.html &&
-                     ls -l $TARGET/social"
-            echo 'the social app is served as this branch writes it'
-          fi
+          # The page that is there now is kept in /root/code-studio-backups, then
+          # the built files replace it whole, so no file of another build is left.
+          base64 -w0 social-src/social.tgz | ssh_run \
+            "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
+             mkdir -p /root/code-studio-backups &&
+             cp -a $TARGET/social /root/code-studio-backups/social-\$stamp 2>/dev/null || true;
+             base64 -d > /tmp/social.tgz &&
+             rm -rf $TARGET/social &&
+             mkdir -p $TARGET/social &&
+             tar xzf /tmp/social.tgz -C $TARGET/social &&
+             ls $TARGET/social"
+          echo 'the social page is on the server'
+
+      - name: Read the live social page back
+        run: |
+          set -euo pipefail
+          bust=$(date +%s)
+          curl -fsS "https://aigameria.com/social/?deploy=$bust" > live-social.html
+          echo '--- the social page that is served now'
+          head -c 400 live-social.html
+          grep -q 'id="root"' live-social.html || { echo 'the social page is not served' >&2; exit 1; }
+          asset=$(grep -o '/social/assets/[A-Za-z0-9._-]*\.js' live-social.html | head -1)
+          test -n "$asset" || { echo 'the social page points at no bundle' >&2; exit 1; }
+          curl -fsS "https://aigameria.com${asset}?deploy=$bust" > live-social.js
+          # The reference page: its five tabs along the bottom, and the feed, the
+          # clubs, the squad chats and the alerts are in the bundle it serves.
+          grep -q 'Mobile navigation' live-social.js \
+            || { echo 'the social page is not the reference build' >&2; exit 1; }
+          echo "the social page is the reference build: $asset"
 
       - name: Give the coach a context it can answer in
         run: |
