@@ -250,7 +250,7 @@ jobs:
           }
           # The AI core is its own repository at its latest commit: the runner
           # clones that commit and copies the files the page loads as they are.
-          git clone --depth 1 --branch feature/ai-core-morphing https://github.com/elahekhademi75/Aigameria.git ai-core
+          git clone --depth 1 --branch feature/ai-core-morphing https://github.com/pedrammokarrami/Aigameria-AI-Core.git ai-core
           git -C ai-core log -1 --format='AI core commit %H · %ad'
           # The page loads modules, so each is checked as one before it is
           # sent: a file that does not parse would leave the core with no chat
