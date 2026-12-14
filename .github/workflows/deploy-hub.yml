@@ -647,6 +647,12 @@ WantedBy=multi-user.target
 VOICE_UNIT
           base64 -w0 voice.service | ssh_run \
             "base64 -d > /etc/systemd/system/aigameria-voice.service"
+          # The node that is on the server is the one the unit starts: a server
+          # whose node is not in /usr/bin says where it is, or the step fails.
+          ssh_run "node_path=\$(command -v node || true);
+                   test -n \"\$node_path\" || { echo 'the server has no node' >&2; exit 1; };
+                   sed -i \"s|ExecStart=/usr/bin/node |ExecStart=\$node_path |\" /etc/systemd/system/aigameria-voice.service &&
+                   grep -n 'ExecStart' /etc/systemd/system/aigameria-voice.service"
           ssh_run "systemctl daemon-reload &&
                    systemctl enable aigameria-voice &&
                    systemctl restart aigameria-voice &&
