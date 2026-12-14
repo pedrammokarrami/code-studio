@@ -399,7 +399,8 @@ jobs:
           # taken for a page that is not there.
           for attempt in 1 2 3 4 5 6; do
             bust=$(date +%s)
-            curl -fsS "https://aigameria.com/social/?deploy=$bust" > live-social.html || true
+            curl --http1.1 --retry 3 --retry-all-errors -fsS \
+              "https://aigameria.com/social/?deploy=$bust" > live-social.html || true
             if grep -q 'id="dock"' live-social.html; then break; fi
             echo "the page served is not the one written yet: attempt $attempt"
             sleep 10
@@ -411,8 +412,8 @@ jobs:
           style=$(grep -o '/social/app\.css?v=[A-Za-z0-9]*' live-social.html | head -1)
           script=$(grep -o '/social/app\.js?v=[A-Za-z0-9]*' live-social.html | head -1)
           test -n "$style" && test -n "$script" || { echo 'the social page points at no file' >&2; exit 1; }
-          curl -fsS "https://aigameria.com${style}&deploy=$bust" > live-social.css
-          curl -fsS "https://aigameria.com${script}&deploy=$bust" > live-social.js
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com${style}&deploy=$bust" > live-social.css
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com${script}&deploy=$bust" > live-social.js
           # The five sections along the bottom, and every list from the API.
           grep -q 'grid-template-columns: repeat(5' live-social.css \
             || { echo 'the social page has no five sections' >&2; exit 1; }
