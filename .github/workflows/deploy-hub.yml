@@ -328,6 +328,14 @@ jobs:
              ls /var/www/aigameria-hub/coach"
           ssh_run "grep -q '/coach/assets/' /var/www/aigameria-hub/coach/index.html &&
                    ls -l /var/www/aigameria-hub/coach/index.html"
+          # The room reads the game it was opened for from its own address.
+          base64 -w0 site/ai/coach-read-game.js | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/coach/coach-read-game.js"
+          game=$(md5sum site/ai/coach-read-game.js | cut -c1-8)
+          ssh_run "grep -q 'coach-read-game.js' /var/www/aigameria-hub/coach/index.html ||
+                     sed -i 's#</body>#  <script src=\"/coach/coach-read-game.js?v=$game\"></script>\n</body>#' /var/www/aigameria-hub/coach/index.html;
+                   sed -i -E 's#coach-read-game\\.js(\\?v=[A-Za-z0-9]+)?\"#coach-read-game.js?v=$game\"#' /var/www/aigameria-hub/coach/index.html;
+                   grep -n 'coach-read-game' /var/www/aigameria-hub/coach/index.html"
           echo 'the coach room is the repository, live'
 
       - name: Give the hub the same room
