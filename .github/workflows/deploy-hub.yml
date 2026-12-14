@@ -290,7 +290,7 @@ jobs:
              tar xzf /tmp/coach.tgz -C /var/www/aigameria-hub/coach &&
              ls /var/www/aigameria-hub/coach"
           ssh_run "grep -q 'اتاق مربی' /var/www/aigameria-hub/coach/index.html &&
-                   grep -q 'AigameriaRoom\\|coach-drawer' /var/www/aigameria-hub/coach/coach.js &&
+                   grep -q 'coach-room-ready' /var/www/aigameria-hub/coach/coach.js &&
                    ls -l /var/www/aigameria-hub/coach"
           echo 'the coach room is live'
 
@@ -313,7 +313,6 @@ jobs:
                      sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"/css/coach-room.css\">\n</head>|' /var/www/aigameria-hub/index.html;
                    grep -q 'coach-room.js' /var/www/aigameria-hub/index.html ||
                      sed -i 's|</body>|  <script src=\"/js/coach-room.js\" defer></script>\n</body>|' /var/www/aigameria-hub/index.html;
-                   sed -i -E 's|coach-room\\.(js|css)(\\?v=[A-Za-z0-9]+)?\"|coach-room.\\1?v=$version\"|g' /var/www/aigameria-hub/index.html;
                    grep -n 'coach-room' /var/www/aigameria-hub/index.html"
           ssh_run "grep -q 'AigameriaRoom' /var/www/aigameria-hub/js/coach-room.js &&
                    grep -q 'coach-drawer' /var/www/aigameria-hub/css/coach-room.css &&
