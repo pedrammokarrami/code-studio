@@ -380,14 +380,22 @@ jobs:
                              s|app\\.js(\\?v=[A-Za-z0-9]+)?\"|app.js?v=$script\"|g' $TARGET/social/index.html &&
                    grep -n 'app\\.css\\|app\\.js' $TARGET/social/index.html"
           echo '--- the social app that is served now'
-          bust=$(date +%s)
-          curl -fsS "https://aigameria.com/social/?deploy=$bust" > live-social.html
-          grep -q 'id="tabs"' live-social.html || { echo 'the social app is not served' >&2; exit 1; }
-          curl -fsS "https://aigameria.com/social/app.css?deploy=$bust" | grep -q '\.monogram' \
-            || { echo 'the social look is not served' >&2; exit 1; }
-          curl -fsS "https://aigameria.com/social/app.js?deploy=$bust" | grep -q 'cardTop' \
-            || { echo 'the social app is still the old script' >&2; exit 1; }
-          echo 'the social app is live with the site look'
+          # The checks belong to the look this branch carries: a branch without
+          # the monogram and the card layout is not asked for them.
+          if grep -q '\.monogram' site/social/app.css; then
+            bust=$(date +%s)
+            curl -fsS "https://aigameria.com/social/?deploy=$bust" > live-social.html
+            grep -q 'id="tabs"' live-social.html || { echo 'the social app is not served' >&2; exit 1; }
+            curl -fsS "https://aigameria.com/social/app.css?deploy=$bust" | grep -q '\.monogram' \
+              || { echo 'the social look is not served' >&2; exit 1; }
+            curl -fsS "https://aigameria.com/social/app.js?deploy=$bust" | grep -q 'cardTop' \
+              || { echo 'the social app is still the old script' >&2; exit 1; }
+            echo 'the social app is live with the site look'
+          else
+            ssh_run "grep -q 'id=\"tabs\"' $TARGET/social/index.html &&
+                     ls -l $TARGET/social"
+            echo 'the social app is served as this branch writes it'
+          fi
 
       - name: Give the coach a context it can answer in
         run: |
