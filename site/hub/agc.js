@@ -174,14 +174,32 @@
       });
     });
     if (!items.length) return Promise.resolve(answer);
+    // The words as they came, so a translator that drops a line cannot leave a
+    // card without its title: the cards are then shown as they were.
+    var titles = items.map(function (item) {
+      return String(item.title || '');
+    });
+    var subtitles = items.map(function (item) {
+      return String(item.subtitle || '');
+    });
     return translateLines(messed(lines.join('\n')), language).then(function (words) {
       var back = undone(words).split('\n');
+      if (back.length !== lines.length) return answer;
       items.forEach(function (item, place) {
         var title = String(back[place * 2] || '').trim();
         var subtitle = String(back[place * 2 + 1] || '').trim();
         if (title) item.title = title;
         if (subtitle) item.subtitle = subtitle;
       });
+      var lost = items.some(function (item, place) {
+        return titles[place] && !String(item.title || '').trim();
+      });
+      if (lost) {
+        items.forEach(function (item, place) {
+          item.title = titles[place];
+          item.subtitle = subtitles[place];
+        });
+      }
       return answer;
     });
   }
