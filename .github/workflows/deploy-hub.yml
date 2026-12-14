@@ -309,8 +309,10 @@ jobs:
           # that was patched before is never patched twice.
           cat > room-tags.sh <<'ROOM_TAGS'
           set -eu
-          page="$1"
-          version="$2"
+          # The page and its version come in the environment, so nothing of them
+          # is ever read by a shell as an argument or as a line of the script.
+          page="$ROOM_PAGE"
+          version="$ROOM_VERSION"
           sed -i '/coach-room/d' "$page"
           sed -i "s|</head>|  <link rel=\"stylesheet\" href=\"./coach-room.css?v=$version\">\n</head>|" "$page"
           sed -i "s|</body>|  <script src=\"./coach-room.js?v=$version\" defer></script>\n</body>|" "$page"
@@ -319,7 +321,7 @@ jobs:
           grep -q "coach-room.js?v=$version\"" "$page"
           test "$(grep -c 'coach-room' "$page")" = 2
           ROOM_TAGS
-          ssh_run "sh -s /var/www/aigameria-hub/ai/index.html $room" < room-tags.sh
+          ssh_run "ROOM_PAGE=/var/www/aigameria-hub/ai/index.html ROOM_VERSION=$room sh" < room-tags.sh
 
       - name: Build the coach room from its repository
         run: |
