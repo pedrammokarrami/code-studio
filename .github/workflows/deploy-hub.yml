@@ -252,6 +252,14 @@ jobs:
           # clones that commit and copies the files the page loads as they are.
           git clone --depth 1 --branch feature/ai-core-morphing https://github.com/elahekhademi75/Aigameria.git ai-core
           git -C ai-core log -1 --format='AI core commit %H · %ad'
+          # The page loads modules, so each is checked as one before it is
+          # sent: a file that does not parse would leave the core with no chat
+          # at all, and the core that is served must stay as it was.
+          cp ai-core/src/main.js /tmp/ai-main.mjs && node --check /tmp/ai-main.mjs
+          cp ai-core/src/chat/aigameria-adapter.js /tmp/ai-adapter-module.mjs &&
+            node --check /tmp/ai-adapter-module.mjs
+          cp site/ai/ai-core-logo-cycle.js /tmp/ai-logo-cycle.mjs &&
+            node --check /tmp/ai-logo-cycle.mjs
           tar czf ai-core.tgz -C ai-core .
           base64 -w0 ai-core.tgz | ssh_run \
             "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
@@ -283,18 +291,35 @@ jobs:
           logo=$(md5sum site/ai/ai-core-logo-cycle.js | cut -c1-8)
           ssh_run "sed -i -E 's|logo-cycle\\.js(\\?v=[A-Za-z0-9]+)?|logo-cycle.js?v=$logo|g' /var/www/aigameria-hub/ai/src/main.js &&
                    grep -n 'logo-cycle' /var/www/aigameria-hub/ai/src/main.js"
+          # The room's two files are written as they are, and the page names
+          # them by their version, so a browser that kept the old page never
+          # shows an old room.
+          node --check site/ai/coach-room.js
           base64 -w0 site/ai/coach-room.js | ssh_run \
             "base64 -d > /var/www/aigameria-hub/ai/coach-room.js"
           base64 -w0 site/ai/coach-room.css | ssh_run \
             "base64 -d > /var/www/aigameria-hub/ai/coach-room.css"
           room=$(cat site/ai/coach-room.js site/ai/coach-room.css | md5sum | cut -c1-8)
-          ssh_run "grep -q 'coach-room.css' /var/www/aigameria-hub/ai/index.html ||
-                     sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"./coach-room.css\">\n</head>|' /var/www/aigameria-hub/ai/index.html;
-                   grep -q 'coach-room.js' /var/www/aigameria-hub/ai/index.html ||
-                     sed -i 's|</body>|  <script src=\"./coach-room.js\" defer></script>\n</body>|' /var/www/aigameria-hub/ai/index.html;
-                   sed -i -E 's#coach-room\.(js|css)(\?v=[A-Za-z0-9]+)?"#coach-room.\1?v=$room"#g' /var/www/aigameria-hub/ai/index.html;
-                   grep -n 'coach-room' /var/www/aigameria-hub/ai/index.html;
-                   grep -c 'showGame' /var/www/aigameria-hub/ai/src/ai/logo-cycle.js"
+          # The page is patched by a script of its own that runs on the server,
+          # so no line of it is ever read by two shells. One line that a shell
+          # read instead of sed once named the room's files "coach-room.1", and
+          # the server answers a name it does not have with the page itself: the
+          # room never loaded, so no company mark and no picture of the game
+          # ever came up. The tags are written again from the page, so a page
+          # that was patched before is never patched twice.
+          cat > room-tags.sh <<'ROOM_TAGS'
+          set -eu
+          page="$1"
+          version="$2"
+          sed -i '/coach-room/d' "$page"
+          sed -i "s|</head>|  <link rel=\"stylesheet\" href=\"./coach-room.css?v=$version\">\n</head>|" "$page"
+          sed -i "s|</body>|  <script src=\"./coach-room.js?v=$version\" defer></script>\n</body>|" "$page"
+          grep -n 'coach-room' "$page"
+          grep -q "coach-room.css?v=$version\"" "$page"
+          grep -q "coach-room.js?v=$version\"" "$page"
+          test "$(grep -c 'coach-room' "$page")" = 2
+          ROOM_TAGS
+          ssh_run "sh -s /var/www/aigameria-hub/ai/index.html $room" < room-tags.sh
 
       - name: Build the coach room from its repository
         run: |
@@ -582,3 +607,43 @@ jobs:
           printf '%s' "$answer" | grep -q '"sources"' \
             || { echo 'the coach answered with no source' >&2; exit 1; }
           echo 'the AI core answers through the live coach'
+
+
+      - name: Read the AI core's room back
+        run: |
+          set -euo pipefail
+          # The room is what shows the game's company mark and the picture of
+          # the game behind it, so it must be the file the page names, served
+          # as a script: a name the server does not have is answered with the
+          # page itself, and a page read as a script shows no mark at all.
+          for attempt in 1 2 3 4 5 6; do
+            bust=$(date +%s)
+            curl --http1.1 --retry 3 --retry-all-errors -fsS \
+              "https://aigameria.com/ai/?deploy=$bust" > live-ai.html || true
+            if grep -q 'coach-room.js' live-ai.html; then break; fi
+            echo "the AI core served is not the one just written: attempt $attempt"
+            sleep 10
+          done
+          script=$(grep -o '\./coach-room\.js?v=[A-Za-z0-9]*' live-ai.html | head -1)
+          style=$(grep -o '\./coach-room\.css?v=[A-Za-z0-9]*' live-ai.html | head -1)
+          echo "the AI core names its room: $script $style"
+          test -n "$script" || { echo 'the AI core names no room script' >&2; exit 1; }
+          test -n "$style" || { echo 'the AI core names no room style' >&2; exit 1; }
+          if grep -q 'coach-room\.1' live-ai.html; then
+            echo 'the AI core names a file the server does not have' >&2
+            exit 1
+          fi
+          bust=$(date +%s)
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/${script#./}&deploy=$bust" > live-room.js
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/${style#./}&deploy=$bust" > live-room.css
+          test -s live-room.js && test -s live-room.css \
+            || { echo 'the room is not served' >&2; exit 1; }
+          grep -q 'AigameriaRoom' live-room.js \
+            || { echo 'the room is served as no script' >&2; exit 1; }
+          grep -q 'aigameria:game' live-room.js \
+            || { echo 'the room listens for no game' >&2; exit 1; }
+          grep -q 'coach-backdrop' live-room.css \
+            || { echo 'the room is served as no style' >&2; exit 1; }
+          echo 'the AI core loads its room, and the room is served as it was written'

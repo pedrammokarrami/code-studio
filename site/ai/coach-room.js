@@ -50,7 +50,16 @@
     backdrop.classList.add('is-on');
   }
 
-  /* the game's own art, not its logo: the article's pictures, biggest first */
+  /* A cover or the game's own art is what the room wants behind the core, and
+     not a diagram or a screenshot of a menu. */
+  function score(file) {
+    var line = String(file || '').toLowerCase();
+    if (/cover|box|key art|pack|poster/.test(line)) return 3;
+    if (/art|screenshot|gameplay/.test(line)) return 2;
+    return 1;
+  }
+
+  /* the game's own art, not its logo: the article's pictures, best first */
   function artOf(name) {
     var titles = [name, name + ' (video game)'];
     var chain = null;
@@ -72,6 +81,9 @@
                   /\.(jpe?g|png)$/i.test(file) &&
                   !/logo|icon|wordmark|symbol|emblem|font|map of/i.test(file)
                 );
+              })
+              .sort(function (a, b) {
+                return score(b) - score(a);
               })
               .slice(0, 6);
             if (!files.length) throw new Error('no picture');
@@ -100,6 +112,26 @@
     return chain;
   }
 
+  /* The article Wikipedia finds for a name: a game that is asked about as
+     "FC 27" is a page, and the room needs the article behind the name. */
+  function searchTitle(name) {
+    return fetch(WIKI_API + '&list=search&srlimit=3&srsearch=' + encodeURIComponent(name))
+      .then(function (answer) {
+        return answer.ok ? answer.json() : null;
+      })
+      .then(function (body) {
+        var hits = (body && body.query && body.query.search) || [];
+        for (var i = 0; i < hits.length; i++) {
+          var title = text(hits[i] && hits[i].title);
+          if (title) return title;
+        }
+        return '';
+      })
+      .catch(function () {
+        return '';
+      });
+  }
+
   /* A logo is not the picture the room wants: the game's own art is asked for
      first, and the article's lead picture only stands in when there is none. */
   function isLogo(url) {
@@ -126,7 +158,12 @@
         return artOf(name);
       })
       .then(function (url) {
-        return url || lead;
+        if (url && !isLogo(url)) return url;
+        // The article of the game's own name gave no picture: the one
+        // Wikipedia finds for it is asked, so "FC 27" still has its art.
+        return searchTitle(name).then(function (title) {
+          return title ? artOf(title) : '';
+        });
       })
       .then(function (url) {
         if (!url) return;
