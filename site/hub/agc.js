@@ -54,6 +54,104 @@
     return String(value || '').replace(/_/g, ' ').trim();
   }
 
+  /* The language the search was typed in, so the cards come back in it too. */
+  var TRANSLATE = '/translate/translate_a/single?client=gtx&dt=t';
+  var CHUNK = 800;
+
+  function languageOf(value) {
+    var text = String(value || '');
+    if (/[\u0600-\u06FF]/.test(text)) {
+      return /[\u067E\u0686\u0698\u06AF\u06CC\u06A9]/.test(text) ? 'fa' : 'ar';
+    }
+    if (/[\u0400-\u04FF]/.test(text)) return 'ru';
+    if (/[\u4E00-\u9FFF]/.test(text)) return 'zh-CN';
+    if (/[\u3040-\u30FF]/.test(text)) return 'ja';
+    if (/[\uAC00-\uD7AF]/.test(text)) return 'ko';
+    if (/[\u0E00-\u0E7F]/.test(text)) return 'th';
+    if (/[\u0590-\u05FF]/.test(text)) return 'iw';
+    if (/[\u0900-\u097F]/.test(text)) return 'hi';
+    if (/[\u0370-\u03FF]/.test(text)) return 'el';
+    if (/[\u0621-\u064A]/.test(text)) return 'ar';
+    return 'en';
+  }
+
+  function translate(text, from, to) {
+    var url =
+      TRANSLATE +
+      '&sl=' + encodeURIComponent(from) +
+      '&tl=' + encodeURIComponent(to) +
+      '&q=' + encodeURIComponent(text);
+    return fetch(url)
+      .then(function (answer) {
+        if (!answer.ok) throw new Error('the translator answered ' + answer.status);
+        return answer.json();
+      })
+      .then(function (body) {
+        return ((body && body[0]) || [])
+          .map(function (part) {
+            return (part && part[0]) || '';
+          })
+          .join('')
+          .trim();
+      });
+  }
+
+  function translateLines(text, language) {
+    var chunks = [];
+    var current = '';
+    String(text)
+      .split('\n')
+      .forEach(function (line) {
+        if (current && current.length + line.length + 1 > CHUNK) {
+          chunks.push(current);
+          current = line;
+          return;
+        }
+        current = current ? current + '\n' + line : line;
+      });
+    if (current) chunks.push(current);
+    return chunks.reduce(function (chain, chunk) {
+      return chain.then(function (done) {
+        if (!chunk.trim()) return done.concat(chunk);
+        return translate(chunk, 'auto', language)
+          .then(function (word) {
+            return done.concat(word);
+          })
+          .catch(function () {
+            return done.concat(chunk);
+          });
+      });
+    }, Promise.resolve([])).then(function (parts) {
+      return parts.join('\n');
+    });
+  }
+
+  /* Every card's own words, in the language the search was typed in. */
+  function translated(answer, language) {
+    return ORDER.reduce(function (chain, type) {
+      return chain.then(function () {
+        var items = answer[type] || [];
+        if (!items.length) return;
+        var lines = [];
+        items.forEach(function (item) {
+          lines.push(String(item.title || ''));
+          lines.push(String(item.subtitle || ''));
+        });
+        return translateLines(lines.join('\n'), language).then(function (words) {
+          var back = words.split('\n');
+          items.forEach(function (item, place) {
+            var title = String(back[place * 2] || '').trim();
+            var subtitle = String(back[place * 2 + 1] || '').trim();
+            if (title) item.title = title;
+            if (subtitle) item.subtitle = subtitle;
+          });
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      return answer;
+    });
+  }
+
   function number(value) {
     var count = Number(value);
     return isFinite(count) ? count : 0;
@@ -437,9 +535,18 @@
       var answer = toCollection(query, hits, locals);
       var total = ORDER.reduce(function (sum, type) { return sum + answer[type].length; }, 0);
       if (!total) { hide(); return; }
-      renderAigameriaCollection(answer);
-      opened = query;
-      show();
+      var language = languageOf(query);
+      // The cards are the answer's own words: a search in any language reads
+      // them in that same language.
+      var ready = language === 'en'
+        ? Promise.resolve(answer)
+        : translated(answer, language).catch(function () { return answer; });
+      ready.then(function (collection) {
+        if (mine !== ask) return;
+        renderAigameriaCollection(collection);
+        opened = query;
+        show();
+      });
     });
   }
 
