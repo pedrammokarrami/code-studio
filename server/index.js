@@ -11,6 +11,8 @@ import { Store } from './store.js';
 import { auditRepo, auditSummary } from './assembly/audit.js';
 import { startTelegram, taskLine } from './telegram.js';
 import { TOOLS, runTool, toolCatalogue } from './tools.js';
+import { firecrawlStatus, scrapePage } from './firecrawl.js';
+import { refurbish, refurbishCommand, refurbishStatus } from './refurbish.js';
 import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile, sendFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
@@ -291,6 +293,49 @@ async function handleApi(req, res, url) {
     return send(res, status, result);
   }
 
+  // Firecrawl: one page as Markdown, for the documentation a plan has to reuse.
+  if (method === 'GET' && pathname === '/api/firecrawl') {
+    return send(res, 200, firecrawlStatus());
+  }
+
+  if (method === 'POST' && pathname === '/api/firecrawl/scrape') {
+    const body = await readBody(req);
+    const result = await scrapePage(String(body.url || ''), {
+      maxAge: body.maxAge,
+      timeoutMs: body.timeoutMs,
+    });
+    return send(res, result.kind === 'invalid' ? 400 : result.ok ? 200 : 502, result);
+  }
+
+  // Heretic: a model the factory refurbishes on its own GPU server, no training.
+  if (method === 'GET' && pathname === '/api/refurbish') {
+    return send(res, 200, refurbishStatus(await remoteServer()));
+  }
+
+  if (method === 'POST' && pathname === '/api/refurbish/plan') {
+    const body = await readBody(req);
+    const plan = refurbishCommand({
+      model: body.model,
+      config: body.config,
+      mode: body.mode,
+      manifest: body.manifest,
+    });
+    return send(res, plan.ok ? 200 : 400, plan);
+  }
+
+  if (method === 'POST' && pathname === '/api/refurbish/run') {
+    const body = await readBody(req);
+    const result = await refurbish(await remoteServer(), {
+      model: body.model,
+      config: body.config,
+      mode: body.mode,
+      manifest: body.manifest,
+      timeoutMs: body.timeoutMs,
+    });
+    const status = result.kind === 'invalid' ? 400 : result.kind === 'blocked' ? 503 : 200;
+    return send(res, status, result);
+  }
+
   if (method === 'GET' && pathname === '/api/system') {
     const settings = await store.getSettings();
     const drivers = await detectDrivers();
@@ -303,6 +348,10 @@ async function handleApi(req, res, url) {
       python: await which('python3'),
       // What the factory can run itself: the Replica tools in tools/replica.
       tools: TOOLS.map((tool) => tool.id),
+      // Where web data comes from: Firecrawl's page scrape, and whether it is keyed.
+      firecrawl: firecrawlStatus(),
+      // A model the factory refurbishes itself: the GPU server, never this container.
+      heretic: refurbishStatus(server),
       // The factory learns: how many task specs an earlier mission proved.
       learned: (await factory.learning.list('aigameria-site')).length,
       dataDir: config.dataDir,

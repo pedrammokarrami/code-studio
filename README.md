@@ -142,6 +142,11 @@ The Code Studio blueprint, with the status of every requirement, is in
 | GET | `/api/system` | Runtime, git/npm/python, agent drivers, blueprints, carried tools |
 | GET | `/api/tools` | The Replica tools the image carries, and whether each can run |
 | POST | `/api/tools/run` | Run one of them (`id`, `args`): its own output and exit code |
+| GET | `/api/firecrawl` | Where Firecrawl calls go, whether the key is set, and which skills it carries |
+| POST | `/api/firecrawl/scrape` | One page as Markdown (`url`, optional `maxAge`): its title, the page it came from and the cache state |
+| GET | `/api/refurbish` | The GPU server, the model and the configuration Heretic would use, and that the repository is archived |
+| POST | `/api/refurbish/plan` | The exact command for a run (`model`, optional `config`, `mode`, `manifest`), without running it |
+| POST | `/api/refurbish/run` | Run it on the Linux server (`model`, `config`, `mode`, `timeoutMs`): its real output and exit code |
 | POST | `/api/system/self-test` | Runs `node --test tests/` and returns the real output |
 
 ## Configuration
@@ -158,6 +163,10 @@ The Code Studio blueprint, with the status of every requirement, is in
 | `REMOTE_HOST`, `REMOTE_PORT`, `REMOTE_USER`, `REMOTE_PASSWORD`, `REMOTE_KEY_PATH` | empty | The Linux server a site task runs its commands on. Kept in the environment, because a published container starts with an empty data directory |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | empty | The bot that reports every task as it finishes and turns a message into a mission |
 | `FACTORY_RESEARCH_OFFLINE` | `0` | `1` = curated catalogue only |
+| `FIRECRAWL_API_KEY` | empty | A Firecrawl Cloud key. Empty = keyless calls, at a limited rate |
+| `FIRECRAWL_API_URL` | empty | A self-hosted Firecrawl base URL, instead of `https://api.firecrawl.dev` |
+| `HERETIC_MODEL` | empty | The model `POST /api/refurbish/plan` names when the request names none |
+| `HERETIC_CONFIG` | empty | The Heretic configuration used when the request names none |
 | `FACTORY_AUTO_RESUME` | `1` | `0` = resume missions by hand after a restart |
 
 Keys can also be entered in Settings; they are stored server-side and never returned to the browser.
@@ -167,6 +176,12 @@ Keys can also be entered in Settings; they are stored server-side and never retu
 Verified inside this repository's suite: the dependency graph and scheduler rules, plan shape and file
 ownership, the durable store and crash recovery, the blueprint agent's output, and a full mission from
 prompt to report (plan, parallel build, merge, project test suite, syntax check, boot smoke test, report).
+The Firecrawl capability is verified up to its request: the page check, the `/scrape` body, the response
+mapping and the optional key are in `tests/firecrawl.test.js`. A live scrape is not run in that suite: it
+needs the network, and it is made once by the operator with `POST /api/firecrawl/scrape`.
+The Heretic capability is verified up to its command (`tests/refurbish.test.js`): the model and
+configuration checks, the exact command of all three modes, and the status are covered. Nothing here runs
+Heretic, because it needs a GPU: a run is made on the server with `POST /api/refurbish/run`.
 One prompt, end to end: `scripts/mission-timing.js` posts a task-management mission over the API and prints
 the seconds of every phase. On 2026-12-13 a prompt was accepted in 37 ms and the mission was completed and
 verified in **7.2 s**: 8 tasks, 34 tests passed, 5 checks with 0 failing, 27 files and 17 commits, with the
@@ -188,13 +203,16 @@ belong to the generated project, not to this factory. See `ARCHITECTURE.md` for 
 
 ## Skills this project carries
 
-Three open-source skill packs are vendored as project skills:
+Four open-source skill packs are vendored as project skills, and one skill of this project's
+own teaches an external tool:
 
 | Pack | Skills | Source | Licence |
 | --- | --- | --- | --- |
 | Replica | `replica-recon`, `replica-architect`, `replica-design`, `replica-build`, `replica-backend`, `replica-test`, `replica-diff`, `replica-entrepreneur`, `replica-brand`, `replica-launch`, `replica-deploy` | https://github.com/Jakeschincariol/replica-skill | MIT |
 | OpenSEO | `seo-audit`, `keyword-research`, `keyword-clustering`, `competitor-analysis`, `link-prospecting`, `local-seo`, `ai-visibility-audit`, `ai-prompt-research`, `design-pass`, `test-audit`, `merge-ready`, `review-brief`, `review-simplify`, `review-ui-states`, `simple-issue-description`, `takeover`, `deslop`, `papercuts`, `competitive-landscape`, `seo-coach`, `seo-report`, `seo-project-setup`, `setup-openseo`, `verify-local-mcp` | https://github.com/every-app/open-seo | see that repository's LICENSE |
 | Spec Kit | `spec-kit` (one skill over its nine SDD steps: `constitution`, `specify`, `clarify`, `plan`, `tasks`, `implement`, `converge`, `analyze`, `checklist`, plus the `bug` (`assess`, `fix`, `test`) and `assess` (`intake`, `research`, `define`, `shape`, `decide`) extensions) | https://github.com/github/spec-kit | MIT |
+| Firecrawl | `firecrawl-build`, `firecrawl-build-scrape`, `firecrawl-build-search`, `firecrawl-build-interact` (the build skills: which endpoint a feature needs, how to wire it into product code, what counts as verified) | https://github.com/firecrawl/firecrawl | AGPL-3.0 (server) · ISC (skills) |
+| Heretic | `heretic` (this project's own skill for an external tool, written from its documentation: what it changes, the configurations, the scorers, reproducing a model) | https://github.com/p-e-w/heretic | AGPL-3.0 |
 
 Replica runs in order (recon → architect → design → build → backend → test → diff →
 entrepreneur → brand → launch → deploy); each reads what the last wrote, in `replica/` in the
@@ -211,3 +229,17 @@ Replica and OpenSEO are vendored at their repositories' own commit, unmodified: 
 and `open-seo/` keep their README and LICENSE beside the copies in `.claude/skills/` and
 `.agents/skills/`. Spec Kit is vendored the same way in this repository's own
 `.agents/skills/spec-kit/`, so the image carries it, with its `README.md` and `LICENSE` beside it.
+
+Firecrawl is vendored unmodified in this repository's `.agents/skills/firecrawl-build*/`, each skill
+with the reference files it names: the build skills describe *when* a product needs `/scrape`,
+`/search` or `/interact` and what counts as verified, and the canonical request schemas stay at
+`docs.firecrawl.dev`. Its onboarding, research-paper and developer index skills live in
+`firecrawl/cli` and are not copied here. The same capability runs in this container as
+`server/firecrawl.js`: `POST /api/firecrawl/scrape` turns one page into Markdown with Node's own
+`fetch`, keyless at a limited rate on Firecrawl Cloud or with `FIRECRAWL_API_KEY` set.
+
+Heretic is not vendored: it is an external tool with its own release cycle, and its repository is
+archived and read-only. `.agents/skills/heretic/` is this project's own skill on using it,
+`server/refurbish.js` builds and runs the command, and `POST /api/refurbish/run` is the job. It needs
+a GPU, Python 3.10+ and PyTorch 2.6+, so it runs on the Linux server and never in this container:
+the exit code and output of the run are the evidence.
