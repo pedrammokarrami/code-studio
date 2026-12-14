@@ -192,6 +192,17 @@
     return String(text).replace(/\[\[\s*([^[\]]+?)\s*\]\]/g, '$1');
   }
 
+  /* A line that is only a name is the name itself, and is never translated:
+     a translator can spell even what the brackets hold ("VALORANT" becomes
+     "شجاع"), so the site's own name is what the card shows. */
+  function isName(line) {
+    var text = String(line).trim().toLowerCase();
+    if (!text) return false;
+    return KEEP.some(function (term) {
+      return term.toLowerCase() === text;
+    });
+  }
+
   function translateLines(text, language) {
     var chunks = [];
     var current = '';
@@ -247,7 +258,8 @@
       items.forEach(function (item, place) {
         var title = String(back[place * 2] || '').trim();
         var subtitle = String(back[place * 2 + 1] || '').trim();
-        if (title) item.title = title;
+        // The game's own name stays as the site wrote it.
+        if (title && !isName(titles[place])) item.title = title;
         if (subtitle) item.subtitle = subtitle;
       });
       var lost = items.some(function (item, place) {
