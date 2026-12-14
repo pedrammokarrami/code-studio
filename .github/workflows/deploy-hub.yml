@@ -69,6 +69,7 @@ jobs:
           }
           send site/hub/index.html "$TARGET/index.html"
           send site/hub/app.js "$TARGET/js/app.js"
+          send site/hub/agc.js "$TARGET/js/agc.js"
           send site/hub/hub.css "$TARGET/css/hub.css"
           send site/hub/sw.js "$TARGET/sw.js"
           # The search sheet's own script is named by its version, so a changed
@@ -136,6 +137,9 @@ jobs:
           grep -q 'js/agc.js' live.html || { echo 'the analysis sheet is not linked' >&2; exit 1; }
           curl -fsS --http1.1 --retry 3 --retry-all-errors -o /dev/null -w 'app.js %{http_code} %{size_download} bytes\n' "https://aigameria.com/js/app.js?deploy=$bust"
           curl -fsS --http1.1 --retry 3 --retry-all-errors -o /dev/null -w 'agc.js %{http_code} %{size_download} bytes\n' "https://aigameria.com/js/agc.js?deploy=$bust"
+          curl -fsS --http1.1 --retry 3 --retry-all-errors "https://aigameria.com/js/agc.js?deploy=$bust" > live-agc.js
+          grep -q 'AigameriaRoom' live-agc.js \
+            || { echo 'a card under the search does not open the room' >&2; exit 1; }
           curl -fsS --http1.1 --retry 3 --retry-all-errors "https://aigameria.com/css/hub.css?deploy=$bust" > live-hub.css
           if grep -q '^\.panel' live-hub.css; then
             echo 'the panel styles are still served' >&2
