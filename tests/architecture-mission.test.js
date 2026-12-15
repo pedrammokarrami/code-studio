@@ -37,7 +37,8 @@ test('the tree task keeps the repository in git on the server', () => {
   const plan = buildArchitecturePlan({ prompt: 'aigameria v5' });
   const commands = plan.tasks['T-v5-tree'].remoteSpec.commands;
   const git = commands.find((command) => command.id === 'git');
-  assert.ok(git.run.includes('git commit'));
+  assert.ok(git.run.includes('git add -A'));
+  assert.ok(git.run.includes('commit -qm'));
   assert.ok(git.run.includes('git checkout -q -B main'));
   assert.equal(git.expect, 'the repository as it was merged');
   const layout = commands.find((command) => command.id === 'layout');
