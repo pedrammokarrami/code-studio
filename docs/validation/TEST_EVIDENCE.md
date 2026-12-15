@@ -144,6 +144,24 @@ Live check of F11 on the same deployed build (fresh mission `msn_9bf64720fc34`, 
 - A request that really leaves the kind open (`msn_e8c52674dd87`, prompt «سایت بزام بزن», no gate
   asked) still asks «چه سایتی می‌خواهی؟» — that question is unchanged where it belongs.
 
+### F12 — the built site comes back when the preview is closed or the server restarts
+
+Found while looking at why a finished mission showed no running site: the preview sessions live
+in the server's memory only (`preview.js`), so a server restart closed them; the page kept its own
+`state.preview` (still `live`), never asked again, and its frame showed the plain 503 page
+“The built project is not running.” Also nothing refreshed the page when the app came back to the
+foreground.
+
+Fix (client only, `public/app.js`): `adoptPreview` reconciles the page's preview with the
+mission's own view (closed → drop it and open it again; another state → apply it),
+`applyPreview` drops a `closed` view and renders, and a `visibilitychange` listener re-reads the
+mission and reopens a stream the browser closed for good.
+
+| # | Check | Result |
+| --- | --- | --- |
+| 14 | Live on the deployed build: mission `msn_6a6fa6d3dc08` completed (3/3, audit 99/86, 12/12 tests) with the site frame live | site shown in the chat |
+| 15 | `POST /api/missions/msn_6a6fa6d3dc08/preview/stop` while the page is open (page state was `live`) | server answered `{"state":"closed"}`; the page dropped it, opened it again by itself, and `GET …/preview` then read `{"state":"live","port":47812,"note":"npm start (node src/server.js) · :47812 answered 200"}` |
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.

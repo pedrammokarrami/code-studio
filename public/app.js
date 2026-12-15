@@ -286,6 +286,13 @@ function showPreviewPage(preview) {
 }
 
 function applyPreview(preview, view) {
+  if (view.state === 'closed') {
+    // The server closed this site (it restarted): the page lets it go, and the
+    // mission's own state decides whether it is opened again.
+    if (state.preview === preview) leavePreview();
+    render();
+    return;
+  }
   const before = preview.view?.state;
   preview.view = view;
   showPreviewPage(preview);
@@ -346,8 +353,15 @@ function leavePreview() {
 /** A preview the server already opened is shown as it is, without asking. */
 function adoptPreview(mission) {
   const view = mission?.preview;
+  const mine = state.preview;
+  if (mine && mine.missionId === mission?.id) {
+    // The server no longer has the site this page was showing (it restarted):
+    // the page forgets it, and the site is opened again from the mission itself.
+    if (!view?.missionId || view.state === 'closed') leavePreview();
+    else if (view.state !== mine.view?.state) applyPreview(mine, view);
+    return;
+  }
   if (!view?.missionId || view.state === 'closed') return;
-  if (state.preview?.missionId === view.missionId) return;
   const preview = { missionId: view.missionId, title: mission.title, view, polls: 0, timer: null };
   state.preview = preview;
   state.previewAutoFor = view.missionId;
@@ -537,6 +551,15 @@ nodes.composer.addEventListener('keydown', (event) => {
 nodes.input.addEventListener('input', () => {
   nodes.input.style.height = 'auto';
   nodes.input.style.height = `${Math.min(nodes.input.scrollHeight, 132)}px`;
+});
+
+// Back to the app after a restart: the mission is read again as it is now, so
+// a site that stopped is opened again and what the page shows is the truth.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !state.mission) return;
+  // A stream the browser closed for good is opened again, so the chat stays live.
+  if (state.stream && state.stream.readyState === 2) connectStream(state.mission.id);
+  refreshMission(state.mission.id).catch(() => {});
 });
 
 /* ---------- boot ---------- */
