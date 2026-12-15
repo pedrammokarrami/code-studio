@@ -1,16 +1,22 @@
-/* code-studio: player authentication - the arcade sign in and register of Aigameria */
+/* code-studio: player authentication - the island sign in and profile of Aigameria */
 (function () {
   'use strict';
   var K = 'aigameria.token', U = 'aigameria.user', API = '/api/v1/users/';
   var token = '', user = null, sheet = null, mode = 'in', opened = false, profileKeys = null;
+  // The island's own palette: a jungle trail of red dirt, bamboo and tiki wood,
+  // the fruit's orange, and the purple sky the game's levels are played under.
   var C = {
-    sky: '#5c94fc', skyDark: '#2f6fb8', yellow: '#ffd400', yellowDark: '#b8860b',
-    black: '#0b0b0b', white: '#f7f7f7', orange: '#e2570e', red: '#d21f1f',
-    ground: '#c8641a', groundDark: '#8a3f0c', green: '#3aa03a', greenDark: '#1d6b1d',
-    panel: '#101a30', panelLine: '#1d2a45', steel: '#c9ced8',
-    gold: '#fbd000', goldDark: '#b8860b', brick: '#203040', night: '#16222f',
-    arcade: '#e52521', arcadeDark: '#8f0d0a', arcadeLight: '#ff7b78', coin: '#e45c10',
-    dim: '#8d96a3', skin: '#ffb27a', shoe: '#6b3a12', overalls: '#2b4bd0',
+    sky: '#2a1a4a', skyDark: '#170f2c', yellow: '#ffd400', yellowDark: '#b8860b',
+    black: '#140c0a', white: '#fdf6e8', orange: '#e2570e', red: '#d21f1f',
+    ground: '#b5702f', groundDark: '#7b451a', green: '#2f8f4e', greenDark: '#14502c',
+    panel: '#231508', panelLine: '#4a2d12', steel: '#d7cbb8',
+    gold: '#ffcf3f', goldDark: '#b8860b', brick: '#3a2412', night: '#1a1008',
+    arcade: '#e8610c', arcadeDark: '#9b3606', arcadeLight: '#ffab5a', coin: '#e45c10',
+    dim: '#b7a48c', skin: '#ffb27a', shoe: '#5c3a14', overalls: '#2f4bd4',
+    wood: '#7a4a1c', woodDark: '#43260a', woodLight: '#a86a2c',
+    dirt: '#a5612c', dirtDark: '#5d3a17', leaf: '#2f9e44', leafDark: '#10512a',
+    sand: '#e8c47c', wumpa: '#ff8b1e', wumpaDark: '#c85f0a', tiki: '#c98b3a',
+    fur: '#ff8b2b', furDark: '#c4640f', denim: '#2f4bd4', jeans: '#3a4a7a',
   };
   var RECORD_KEY = 'aigameria.record';
   var MONO = 'ui-monospace,"Courier New",monospace';
@@ -49,63 +55,81 @@
     try { localStorage.setItem(RECORD_KEY, String(metres)); } catch (e) { /* a browser with storage off still plays */ }
   }
 
-  // ---- The plumber: sixteen rows of fourteen pixels, the hero of the level. ----
-  // r cap and shirt, s skin, b hair and boots, l overalls, k eyes. The same grid
-  // is drawn in the game and built into the icon the tab wears.
-  var PLUMBER = [
-    '....rrrrrr....',
-    '...rrrrrrrr...',
-    '...bbbsskk....',
-    '..bsbsssskk...',
-    '..bsbbsssssk..',
-    '..bbsssssss...',
-    '....ssssss....',
-    '...rrrrrrr....',
-    '..rrlrrrrlr...',
-    '.rrrllrrllrr..',
-    '.ssrllllllrss.',
-    '.ss.llllll.ss',
-    '....llllll....',
-    '....ll..ll....',
+  // ---- The islander: sixteen rows of fourteen pixels, the hero of the trail. ----
+  // o fur, d hair, e eye, l muzzle, j jeans, b boots. The same grid is drawn in
+  // the level and built into the icon the tab wears, so the hero on the trail and
+  // the hero in the tab are one drawing. It is this page's own drawing.
+  var ISLANDER = [
+    '....dddddd....',
+    '...dddddddd...',
+    '..doooooood...',
+    '..doooooood...',
+    '..doeeooeeod..',
+    '..doolllllood..',
+    '...doooood....',
+    '...oooooooo...',
+    '..oooooooooo..',
+    '..ojjjjjjjjo..',
+    '..ojjjjjjjjo..',
+    '..oojjjjjjoo..',
+    '...jjjjjjjj...',
+    '...jjj..jjj...',
     '...bbb..bbb...',
     '..bbbb..bbbb..',
   ];
 
-  function tint(ch) {
-    if (ch === 'r') return C.arcade;
-    if (ch === 's') return C.skin;
-    if (ch === 'b') return C.shoe;
-    if (ch === 'l') return C.overalls;
-    return C.black;
+  // A row is drawn at the first row's width: a row written one pixel too few or
+  // too many still draws inside the grid instead of smearing a block of the wrong
+  // colour across the hero, and a letter the palette does not know is skipped.
+  function pixels() {
+    var cols = ISLANDER[0].length;
+    return ISLANDER.map(function (line) {
+      var out = String(line || '').replace(/[^a-z.]/g, '.');
+      while (out.length < cols) out += '.';
+      return out.slice(0, cols);
+    });
   }
 
-  function plumber(paint, x, y, w, h) {
-    var cols = PLUMBER[0].length;
-    var px = w / cols, py = h / PLUMBER.length;
-    for (var row = 0; row < PLUMBER.length; row += 1) {
-      var line = PLUMBER[row];
+  function tint(ch) {
+    if (ch === 'o') return C.fur;
+    if (ch === 'd') return '#3a1a08';
+    if (ch === 'e') return '#160f08';
+    if (ch === 'l') return '#ffd9a8';
+    if (ch === 'j') return C.denim;
+    if (ch === 'b') return '#6b3a12';
+    return '';
+  }
+
+  // The hero on the trail: the same grid, one block per pixel.
+  function islander(paint, x, y, w, h) {
+    var rows = pixels();
+    var cols = rows[0].length;
+    var px = w / cols, py = h / rows.length;
+    for (var row = 0; row < rows.length; row += 1) {
+      var line = rows[row];
       for (var col = 0; col < cols; col += 1) {
-        var ch = line.charAt(col);
-        if (ch === '.') continue;
-        paint.fillStyle = tint(ch);
+        var fill = tint(line.charAt(col));
+        if (!fill) continue;
+        paint.fillStyle = fill;
         paint.fillRect(Math.round(x + col * px), Math.round(y + row * py), Math.ceil(px), Math.ceil(py));
       }
     }
   }
 
-  // The tab wears the same plumber: an icon made of the same pixels.
+  // The tab wears the same hero: an icon made of the same pixels, on the leaf.
   function favicon() {
     if (document.getElementById('ag-icon')) return;
+    var rows = pixels();
     var rects = '';
-    for (var row = 0; row < PLUMBER.length; row += 1) {
-      for (var col = 0; col < PLUMBER[row].length; col += 1) {
-        var ch = PLUMBER[row].charAt(col);
-        if (ch === '.') continue;
-        rects += '<rect x="' + col + '" y="' + row + '" width="1" height="1" fill="' + tint(ch) + '"/>';
+    for (var row = 0; row < rows.length; row += 1) {
+      for (var col = 0; col < rows[row].length; col += 1) {
+        var fill = tint(rows[row].charAt(col));
+        if (!fill) continue;
+        rects += '<rect x="' + col + '" y="' + row + '" width="1" height="1" fill="' + fill + '"/>';
       }
     }
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 16" shape-rendering="crispEdges">' +
-      '<rect width="14" height="16" fill="' + C.sky + '"/>' + rects + '</svg>';
+      '<rect width="14" height="16" fill="' + C.greenDark + '"/>' + rects + '</svg>';
     var link = document.createElement('link');
     link.id = 'ag-icon';
     link.rel = 'icon';
@@ -114,9 +138,10 @@
     document.head.appendChild(link);
   }
 
-  // ---- The sounds: the arcade ones, built from square waves. ----
-  // The jump rises, the coin is two notes, the fall goes down: the same sounds a
-  // player expects from the level, made here instead of loaded from a file.
+  // ---- The sounds: the island ones, built from square waves. ----
+  // The jump rises, the fruit is two notes, the crate cracks, the spin whirs and
+  // the fall goes down: the sounds a player expects from the trail, made here
+  // instead of loaded from a file.
   var sound = null;
 
   function note(freq, start, length, end, level) {
@@ -147,6 +172,14 @@
     } catch (e) { return; }
     if (name === 'jump') {
       note(320, 0, 0.18, 720);
+    } else if (name === 'crate') {
+      // A wooden crate breaking: two hard knocks, then the wood falling away.
+      note(190, 0, 0.05, 150);
+      note(120, 0.06, 0.10, 90);
+      note(74, 0.17, 0.18, 52);
+    } else if (name === 'spin') {
+      // The spin: one short whirl of the air around the hero.
+      note(520, 0, 0.14, 900, 0.08);
     } else if (name === 'coin') {
       note(988, 0, 0.07);
       note(1319, 0.07, 0.32);
@@ -222,11 +255,12 @@
       '#ag-scene{position:fixed;left:0;right:0;bottom:0;z-index:97;height:200px;pointer-events:none}',
       '#ag-scene .hint{position:absolute;left:50%;top:44px;transform:translateX(-50%);color:' + C.white + ';font:700 9px/1.4 inherit;letter-spacing:.08em;text-align:center;text-shadow:2px 2px 0 ' + C.black + '}',
       '#ag-scene .foot{position:absolute;left:50%;top:8px;transform:translateX(-50%);white-space:nowrap;padding:4px 8px;background:' + C.black + ';color:' + C.yellow + ';font:700 9px/1.4 inherit;letter-spacing:.1em}',
-      '#ag-left,#ag-right,#ag-jump{position:fixed;z-index:97;bottom:34px;pointer-events:auto;width:56px;height:56px;border:3px solid ' + C.black + ';background:#1b2438;color:' + C.yellow + ';font:700 20px/1 ui-monospace,monospace;box-shadow:0 4px 0 ' + C.black + ';cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}',
+      '#ag-left,#ag-right,#ag-spin,#ag-jump{position:fixed;z-index:97;bottom:34px;pointer-events:auto;width:56px;height:56px;border:3px solid ' + C.black + ';background:' + C.woodDark + ';color:' + C.gold + ';font:700 20px/1 ui-monospace,monospace;box-shadow:0 4px 0 ' + C.black + ';cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}',
       '#ag-left{left:14px}',
       '#ag-right{left:80px}',
-      '#ag-jump{right:14px;width:112px;background:' + C.yellow + ';color:' + C.black + ';font-size:14px;letter-spacing:.08em}',
-      '#ag-left:active,#ag-right:active,#ag-jump:active{transform:translateY(3px);box-shadow:0 1px 0 ' + C.black + '}',
+      '#ag-spin{right:132px;width:84px;background:' + C.wood + ';color:' + C.gold + ';font-size:13px;letter-spacing:.06em}',
+      '#ag-jump{right:14px;width:112px;background:' + C.gold + ';color:' + C.black + ';font-size:14px;letter-spacing:.08em}',
+      '#ag-left:active,#ag-right:active,#ag-spin:active,#ag-jump:active{transform:translateY(3px);box-shadow:0 1px 0 ' + C.black + '}',
       '[data-locked="1"]::after{content:" [LOCKED]";font-size:11px;font-weight:700}',
       '@media (max-width:380px){#ag-card .title{font-size:18px}}',
     // A font shorthand cannot say `inherit` for the family: the browser drops the
@@ -261,9 +295,15 @@
       // While the card is open the level and the card are the page; the hub is
       // still there, invisible behind them, so nothing of it shows through.
       'body.ag-open>*{visibility:hidden}',
-      'body.ag-open>#ag-wrap,body.ag-open>#ag-game,body.ag-open>#ag-scene,body.ag-open>#ag-crt,body.ag-open>#ag-left,body.ag-open>#ag-right,body.ag-open>#ag-jump{visibility:visible}',
+      'body.ag-open>#ag-wrap,body.ag-open>#ag-game,body.ag-open>#ag-scene,body.ag-open>#ag-crt,body.ag-open>#ag-left,body.ag-open>#ag-right,body.ag-open>#ag-spin,body.ag-open>#ag-jump,body.ag-open>#ag-crash-hud{visibility:visible}',
       '#ag-game{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1;width:100%;height:100%}',
-      '#ag-crt{position:fixed;inset:0;z-index:98;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,rgba(0,0,0,0) 1px 4px),radial-gradient(ellipse at center,rgba(0,0,0,0) 58%,rgba(0,0,0,.52) 100%)}',
+      '#ag-crt{position:fixed;inset:0;z-index:98;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,rgba(0,0,0,0) 1px 4px),radial-gradient(ellipse at center,rgba(0,0,0,0) 56%,rgba(0,0,0,.6) 100%)}',
+      // The profile's cards are read over the trail, so its vignette keeps the
+      // glow of the tube and the scan lines stay for the game itself.
+      '#ag-crt.ps-soft{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 62%,rgba(0,0,0,.5) 100%)}',
+      // The profile's bar: the record and the crates, above the cards.
+      '#ag-crash-hud{position:fixed;z-index:19;top:58px;left:0;right:0;display:flex;justify-content:center;gap:8px;pointer-events:none}',
+      '#ag-crash-hud b{border:3px solid ' + C.black + ';background:rgba(20,12,8,.82);color:' + C.gold + ';padding:7px 10px;font:700 8px/1 ' + PIX + ';letter-spacing:0;box-shadow:0 3px 0 rgba(0,0,0,.5);text-shadow:2px 2px 0 ' + C.black + '}',
       '#ag-wrap{bottom:0;justify-content:flex-start;background:transparent;padding:52px 12px 110px;-webkit-font-smoothing:none}',
       '#ag-wrap::before{display:none}',
       '#ag-scene{inset:0;height:auto}',
@@ -303,6 +343,7 @@
       '#ag-card .guest{margin:10px 0 0;padding:11px 8px;border:0;background:rgba(0,0,0,.62);color:' + C.dim + ';font:700 8px/1 ' + PIX + ';letter-spacing:0;box-shadow:0 4px 0 ' + C.black + '}',
       '#ag-card .foot{margin:10px 0 0;text-align:center;color:' + C.dim + ';font:700 7px/1.9 ' + PIX + ';letter-spacing:0;text-shadow:2px 2px 0 ' + C.black + '}',
       '#ag-left,#ag-right,#ag-jump{border:3px solid ' + C.black + ';background:rgba(0,0,0,.72);color:' + C.gold + ';font:700 11px/1 ' + PIX + ';box-shadow:0 4px 0 ' + C.black + '}',
+      '#ag-spin{border:3px solid ' + C.black + ';background:' + C.wood + ';color:' + C.gold + ';font:700 9px/1 ' + PIX + ';box-shadow:0 4px 0 ' + C.black + '}',
       '#ag-jump{background:' + C.gold + ';color:' + C.black + ';font-size:9px}',
     ].join('\n');
     document.head.appendChild(s);
@@ -426,17 +467,30 @@
     window.location.href = '/social/';
   }
 
-  // ---- The scene: a small platformer on a canvas band under the card. ----
+  // ---- The trail: the island level, a platformer on the page's own canvas. ----
+  // The trail runs behind the sign in and behind the profile, so both screens
+  // open on a game the player can play: run, jump, spin, break the crates and
+  // take the fruit. It is drawn here in pixels and it loads nothing.
   var gameApi = null;
+  /** The crates the player has broken, kept on the device like the record. */
+  var CRATE_KEY = 'aigameria.crates';
 
   function stopGame() {
     if (gameApi && gameApi.stop) gameApi.stop();
     gameApi = null;
-    var ids = ['ag-game', 'ag-scene', 'ag-left', 'ag-right', 'ag-jump'];
+    var ids = ['ag-game', 'ag-scene', 'ag-left', 'ag-right', 'ag-spin', 'ag-jump', 'ag-crash-hud'];
     for (var i = 0; i < ids.length; i += 1) {
       var node = document.getElementById(ids[i]);
       if (node && node.parentElement) node.parentElement.removeChild(node);
     }
+  }
+
+  function cratesBest() {
+    try { return Math.max(0, Math.round(Number(localStorage.getItem(CRATE_KEY) || 0) || 0)); } catch (e) { return 0; }
+  }
+
+  function cratesKeep(count) {
+    try { localStorage.setItem(CRATE_KEY, String(count)); } catch (e) { /* a browser with storage off still plays */ }
   }
 
   function game() {
@@ -447,26 +501,35 @@
     var ctx = canvas.getContext('2d');
     var W = 0, H = 0, groundY = 0;
     var width = 4200;
-    var gaps = [[980, 1080], [2150, 2270], [3300, 3400]];
-    var coins = [], pipes = [], hills = [];
-    var hero = { x: 150, y: 0, vy: 0, w: 28, h: 32, face: 1, walk: 0 };
-    var camera = 0, score = 0, coinCount = 0, lives = 3;
+    var pits = [[980, 1080], [2150, 2270], [3300, 3400]];
+    var fruits = [], crates = [], palms = [], rocks = [];
+    var hero = { x: 150, y: 0, vy: 0, w: 30, h: 34, face: 1, run: 0, spin: 0 };
+    var camera = 0, score = 0, fruitCount = 0, lives = 3;
     var recordMetres = best();
+    var brokenCount = 0, brokenBest = cratesBest();
     var keys = { left: false, right: false };
-    var jumpPressed = false, onGround = true, hurtFor = 0, last = 0, loop = null;
+    var jumpPressed = false, spinPressed = false, onGround = true, hurtFor = 0, last = 0, loop = null;
+    var drawnFrames = 0, drawnAt = 0, fps = 0;
 
     function build() {
-      coins = []; pipes = []; hills = [];
-      for (var x = 220; x < width - 300; x += 190) {
-        var index = Math.round(x / 190);
-        coins.push({ x: x, y: groundY - 96, taken: false });
-        if (index % 4 === 2) pipes.push({ x: x + 90, w: 50, h: 88 });
-        if (index % 3 === 0) hills.push({ x: x + 30, r: 64 });
+      fruits = []; crates = []; palms = []; rocks = [];
+      for (var x = 220; x < width - 300; x += 200) {
+        var index = Math.round(x / 200);
+        // The fruit hangs over the trail in threes, as a level lines it.
+        fruits.push({ x: x, y: groundY - 108, taken: false });
+        fruits.push({ x: x + 26, y: groundY - 108, taken: false });
+        if (index % 3 === 0) fruits.push({ x: x + 13, y: groundY - 136, taken: false });
+        // Wooden crates stand in the path, and one on top of another here.
+        if (index % 4 === 1) crates.push({ x: x + 96, y: groundY - 40, broken: false });
+        if (index % 5 === 2) crates.push({ x: x + 96, y: groundY - 80, broken: false });
+        if (index % 3 === 0) palms.push({ x: x + 40, h: 124 });
+        if (index % 7 === 3) rocks.push({ x: x + 152, r: 18 });
       }
-      // The first screen shows the whole scene: two hills, a pipe and a coin.
-      hills.push({ x: 30, r: 46 });
-      hills.push({ x: 130, r: 62 });
-      pipes.push({ x: 268, w: 50, h: 88 });
+      // The first screen shows the whole scene: palms, a rock and two crates.
+      palms.push({ x: 24, h: 132 });
+      palms.push({ x: 148, h: 96 });
+      rocks.push({ x: 304, r: 22 });
+      crates.push({ x: 248, y: groundY - 40, broken: false });
     }
 
     function resize() {
@@ -488,24 +551,34 @@
       var pct = Math.min(100, Math.round((hero.x / (width - W)) * 100));
       // The hero starts fifteen metres in, so the first step is metre zero.
       var metres = Math.max(0, Math.round(hero.x / 10) - 15);
-      return { x: Math.round(hero.x), y: Math.round(hero.y), coins: coinCount, score: score, lives: lives, metres: metres, dist: pct };
+      return {
+        x: Math.round(hero.x), y: Math.round(hero.y), coins: fruitCount, crates: brokenCount,
+        score: score, lives: lives, metres: metres, dist: pct, fps: fps,
+      };
     }
 
     function update() {
       var record = document.getElementById('ag-record');
+      var cratesEl = document.getElementById('ag-crates');
       var foot = document.getElementById('ag-level');
-      var state = read();
+      var level = read();
       // The one number on the page is the player's record, in metres, and it is
-      // kept as soon as the hero gets further than ever before.
-      if (state.metres > recordMetres) {
-        recordMetres = state.metres;
+      // kept as soon as the hero gets further than ever before; the crates that
+      // were broken are the second, and they are kept the same way.
+      if (level.metres > recordMetres) {
+        recordMetres = level.metres;
         keep(recordMetres);
       }
+      if (brokenCount > brokenBest) {
+        brokenBest = brokenCount;
+        cratesKeep(brokenBest);
+      }
       if (record) record.textContent = 'RECORD ' + pad(recordMetres, 3) + ' m';
-      if (foot) foot.textContent = 'LEVEL 1 · LIVES ×' + lives + ' · COINS ×' + pad(coinCount, 2);
+      if (cratesEl) cratesEl.textContent = 'CRATES ×' + pad(brokenBest, 2);
+      if (foot) foot.textContent = 'TRAIL 1 · LIVES ×' + lives + ' · FRUIT ×' + pad(fruitCount, 2);
       var coinsEl = document.getElementById('ag-coins');
       var scoreEl = document.getElementById('ag-score');
-      if (coinsEl) coinsEl.textContent = 'COINS ×' + pad(coinCount, 2);
+      if (coinsEl) coinsEl.textContent = 'FRUIT ×' + pad(fruitCount, 2);
       if (scoreEl) scoreEl.textContent = 'SCORE ' + pad(score, 6);
     }
 
@@ -514,128 +587,211 @@
       hero.x = Math.max(150, hero.x - 90);
       hero.y = groundY - hero.h;
       hero.vy = 0;
+      hero.spin = 0;
       hurtFor = 0.9;
-      if (lives < 1) { lives = 3; coinCount = 0; score = 0; hero.x = 150; }
+      if (lives < 1) { lives = 3; fruitCount = 0; score = 0; hero.x = 150; }
       play('hurt');
+    }
+
+    // A crate breaks under the spin or under the hero's own feet: that attack
+    // is what the crates count, and the score it raises.
+    function breakCrate(crate) {
+      crate.broken = true;
+      brokenCount += 1;
+      score += 250;
+      play('crate');
     }
 
     function step(dt) {
       var vx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-      if (vx) { hero.face = vx; hero.walk += dt * 14; }
-      hero.x = Math.max(0, Math.min(width - hero.w, hero.x + vx * 170 * dt));
-      hero.vy = Math.min(900, hero.vy + 1500 * dt);
+      if (vx) { hero.face = vx; hero.run += dt * 16; }
+      // The spin holds the hero for its own moment: the attack is the trade.
+      if (hero.spin > 0) {
+        hero.spin = Math.max(0, hero.spin - dt);
+      } else {
+        hero.x = Math.max(0, Math.min(width - hero.w, hero.x + vx * 178 * dt));
+      }
+      hero.vy = Math.min(950, hero.vy + 1600 * dt);
       hero.y += hero.vy * dt;
       if (hurtFor > 0) hurtFor -= dt;
 
-      var overGap = false;
-      for (var g = 0; g < gaps.length; g += 1) {
-        if (hero.x + hero.w - 6 > gaps[g][0] && hero.x + 6 < gaps[g][1]) overGap = true;
+      var overPit = false;
+      for (var g = 0; g < pits.length; g += 1) {
+        if (hero.x + hero.w - 6 > pits[g][0] && hero.x + 6 < pits[g][1]) overPit = true;
       }
-      if (!overGap && hero.y + hero.h >= groundY) {
+      if (!overPit && hero.y + hero.h >= groundY) {
         hero.y = groundY - hero.h;
         hero.vy = 0;
         onGround = true;
       } else {
         onGround = false;
       }
-      if (jumpPressed && onGround) {
-        hero.vy = -540;
+      if (jumpPressed && onGround && hero.spin <= 0) {
+        hero.vy = -600;
         onGround = false;
         play('jump');
       }
       jumpPressed = false;
+      if (spinPressed) {
+        spinPressed = false;
+        if (hero.spin <= 0) {
+          hero.spin = 0.42;
+          play('spin');
+        }
+      }
       if (hero.y > H + 120) hurt();
 
-      for (var c = 0; c < coins.length; c += 1) {
-        var coin = coins[c];
-        if (coin.taken) continue;
-        if (Math.abs(coin.x - (hero.x + hero.w / 2)) < 30 && Math.abs(coin.y - (hero.y + hero.h / 2)) < 34) {
-          coin.taken = true;
-          coinCount += 1;
+      // The fruit is taken by touching it.
+      for (var c = 0; c < fruits.length; c += 1) {
+        var fruit = fruits[c];
+        if (fruit.taken) continue;
+        if (Math.abs(fruit.x - (hero.x + hero.w / 2)) < 28 && Math.abs(fruit.y - (hero.y + hero.h / 2)) < 34) {
+          fruit.taken = true;
+          fruitCount += 1;
           score += 100;
           play('coin');
+        }
+      }
+
+      // A crate breaks beside a spin, or under the hero landing on it.
+      for (var k = 0; k < crates.length; k += 1) {
+        var crate = crates[k];
+        if (crate.broken) continue;
+        var near = Math.abs(crate.x + 20 - (hero.x + hero.w / 2)) < 36;
+        var above = Math.abs(crate.y - (hero.y + hero.h)) < 14 && hero.vy >= 0;
+        if (near && hero.spin > 0) breakCrate(crate);
+        else if (near && above && !overPit) {
+          breakCrate(crate);
+          hero.vy = -340;
         }
       }
       camera = Math.max(0, Math.min(width - W, hero.x - W * 0.6));
     }
 
     function draw() {
-      // The sky is drawn here, so the level keeps it everywhere the card does
-      // not reach; the scan lines come from the CRT layer over the whole page.
-      ctx.fillStyle = C.sky;
+      // The sky is the level's own purple haze; the scan lines and the vignette
+      // come from the CRT layer over the whole page.
+      var sky = ctx.createLinearGradient(0, 0, 0, Math.max(1, groundY));
+      sky.addColorStop(0, C.skyDark);
+      sky.addColorStop(1, C.sky);
+      ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
-      // hills first, behind the ground
-      for (var h = 0; h < hills.length; h += 1) {
-        var hill = hills[h];
-        var hx = Math.round(hill.x - camera);
-        if (hx > W + hill.r || hx < -hill.r) continue;
-        ctx.fillStyle = C.greenDark;
+      // The jungle behind the trail: palms, drawn as trunks and leaf mounds.
+      for (var h = 0; h < palms.length; h += 1) {
+        var palm = palms[h];
+        var hx = Math.round(palm.x - camera);
+        if (hx > W + 70 || hx < -70) continue;
+        ctx.fillStyle = C.leafDark;
         ctx.beginPath();
-        ctx.arc(hx, groundY + 6, hill.r, Math.PI, 0);
+        ctx.arc(hx + 10, groundY - palm.h - 12, 32, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = C.green;
+        ctx.fillStyle = C.leaf;
         ctx.beginPath();
-        ctx.arc(hx, groundY + 10, hill.r - 10, Math.PI, 0);
+        ctx.arc(hx, groundY - palm.h - 18, 23, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = C.wood;
+        ctx.fillRect(hx + 2, groundY - palm.h, 14, palm.h);
+        ctx.fillStyle = C.woodDark;
+        ctx.fillRect(hx + 2, groundY - palm.h, 5, palm.h);
+      }
+      // The rocks the trail is cut through.
+      for (var r = 0; r < rocks.length; r += 1) {
+        var rock = rocks[r];
+        var rx = Math.round(rock.x - camera);
+        if (rx > W + 40 || rx < -40) continue;
+        ctx.fillStyle = '#4a3a46';
+        ctx.beginPath();
+        ctx.arc(rx, groundY - rock.r, rock.r, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#6a5454';
+        ctx.beginPath();
+        ctx.arc(rx - rock.r / 3, groundY - rock.r - 4, rock.r / 2, Math.PI, 0);
         ctx.fill();
       }
-      // pipes
-      for (var p = 0; p < pipes.length; p += 1) {
-        var pipe = pipes[p];
-        var px = Math.round(pipe.x - camera);
-        if (px > W || px + pipe.w < 0) continue;
+      // The crates: wood, banded, with the trail's own mark painted on them.
+      for (var k = 0; k < crates.length; k += 1) {
+        var crate = crates[k];
+        if (crate.broken) continue;
+        var kx = Math.round(crate.x - camera);
+        if (kx > W || kx + 40 < 0) continue;
         ctx.fillStyle = C.black;
-        ctx.fillRect(px - 4, groundY - pipe.h - 4, pipe.w + 8, pipe.h + 4);
-        ctx.fillStyle = C.green;
-        ctx.fillRect(px, groundY - pipe.h, pipe.w, pipe.h);
-        ctx.fillStyle = C.greenDark;
-        ctx.fillRect(px + pipe.w - 12, groundY - pipe.h + 12, 12, pipe.h);
-        ctx.fillStyle = C.black;
-        ctx.fillRect(px - 8, groundY - pipe.h - 16, pipe.w + 16, 14);
-        ctx.fillStyle = C.green;
-        ctx.fillRect(px - 5, groundY - pipe.h - 13, pipe.w + 10, 8);
+        ctx.fillRect(kx - 4, crate.y - 4, 48, 48);
+        ctx.fillStyle = C.wood;
+        ctx.fillRect(kx, crate.y, 40, 40);
+        ctx.fillStyle = C.woodDark;
+        ctx.fillRect(kx, crate.y, 40, 8);
+        ctx.fillRect(kx, crate.y + 32, 40, 8);
+        ctx.fillStyle = C.tiki;
+        ctx.fillRect(kx + 6, crate.y + 17, 28, 6);
+        ctx.fillRect(kx + 17, crate.y + 11, 6, 18);
       }
-      // coins
-      for (var c = 0; c < coins.length; c += 1) {
-        var coin = coins[c];
-        if (coin.taken) continue;
-        var cx = Math.round(coin.x - camera);
+      // The fruit: the level's orange, with a leaf on top.
+      for (var c = 0; c < fruits.length; c += 1) {
+        var fruit = fruits[c];
+        if (fruit.taken) continue;
+        var cx = Math.round(fruit.x - camera);
         if (cx > W || cx < -20) continue;
         ctx.fillStyle = C.black;
-        ctx.fillRect(cx - 8, coin.y - 10, 16, 20);
-        ctx.fillStyle = C.yellow;
-        ctx.fillRect(cx - 6, coin.y - 8, 12, 16);
-        ctx.fillStyle = C.yellowDark;
-        ctx.fillRect(cx - 6, coin.y - 8, 6, 16);
+        ctx.beginPath();
+        ctx.arc(cx, fruit.y, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = C.wumpa;
+        ctx.beginPath();
+        ctx.arc(cx, fruit.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = C.wumpaDark;
+        ctx.beginPath();
+        ctx.arc(cx + 3, fruit.y + 2, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = C.leaf;
+        ctx.fillRect(cx - 2, fruit.y - 13, 5, 4);
       }
-      // ground bricks
+      // The trail: red dirt, its edge cut into the jungle's dark ground.
       ctx.fillStyle = C.black;
-      ctx.fillRect(0, groundY - 3, W, H - groundY + 3);
-      for (var bx = 0; bx < width; bx += 32) {
+      ctx.fillRect(0, groundY - 4, W, H - groundY + 4);
+      ctx.fillStyle = C.ground;
+      ctx.fillRect(0, groundY, W, H - groundY);
+      ctx.fillStyle = C.groundDark;
+      ctx.fillRect(0, groundY + 20, W, H - groundY - 20);
+      for (var bx = 0; bx < width; bx += 26) {
         var gx = Math.round(bx - camera);
-        if (gx > W || gx < -32) continue;
-        ctx.fillStyle = C.ground;
-        ctx.fillRect(gx + 1, groundY + 1, 30, 12);
-        ctx.fillStyle = C.groundDark;
-        ctx.fillRect(gx + 1, groundY + 13, 30, 12);
-        ctx.fillStyle = C.black;
-        ctx.fillRect(gx + 1, groundY + 13, 30, 3);
+        if (gx > W || gx < -26) continue;
+        ctx.fillStyle = C.dirtDark;
+        ctx.fillRect(gx + 4, groundY + 6, 9, 4);
+        ctx.fillRect(gx + 15, groundY + 24, 6, 4);
       }
-      for (var g = 0; g < gaps.length; g += 1) {
-        var gap = gaps[g];
-        ctx.fillStyle = C.sky;
-        ctx.fillRect(Math.round(gap[0] - camera), groundY - 3, gap[1] - gap[0], H - groundY + 3);
+      // The pits: the trail ends and the level's own dark shows through.
+      for (var p = 0; p < pits.length; p += 1) {
+        var pit = pits[p];
+        ctx.fillStyle = C.skyDark;
+        ctx.fillRect(Math.round(pit[0] - camera), groundY - 4, pit[1] - pit[0], H - groundY + 4);
       }
-      // the hero: the plumber, drawn in pixels
+      // The hero: the islander, drawn in pixels, with the spin's own swirl.
       if (!(hurtFor > 0 && Math.floor(hurtFor * 12) % 2 === 0)) {
-        plumber(ctx, Math.round(hero.x - camera), Math.round(hero.y), hero.w, hero.h);
+        var hxp = Math.round(hero.x - camera);
+        islander(ctx, hxp, Math.round(hero.y), hero.w, hero.h);
+        if (hero.spin > 0) {
+          ctx.fillStyle = 'rgba(255,207,63,.45)';
+          ctx.fillRect(hxp - 7, Math.round(hero.y) + 9, hero.w + 14, 4);
+          ctx.fillRect(hxp - 4, Math.round(hero.y) + 17, hero.w + 8, 3);
+        }
       }
-      ctx.fillStyle = 'rgba(0,0,0,.25)';
+      ctx.fillStyle = 'rgba(0,0,0,.3)';
       ctx.fillRect(0, H - 3, W, 2);
     }
 
     function frame(now) {
       var dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000 || 0.016));
       last = now;
+      // The frames are counted here, so the page can say how fast the trail runs
+      // instead of leaving its speed to be guessed.
+      drawnFrames += 1;
+      if (!drawnAt) drawnAt = now;
+      if (now - drawnAt >= 1000) {
+        fps = Math.round((drawnFrames * 1000) / (now - drawnAt));
+        drawnFrames = 0;
+        drawnAt = now;
+      }
       step(dt);
       draw();
       update();
@@ -659,12 +815,13 @@
     scene.appendChild(el('div', 'hint', 'TAP BG TO CONTROL HERO'));
     var foot = el('div', 'foot');
     foot.id = 'ag-level';
-    foot.textContent = 'LEVEL 1 · LIVES ×3 · COINS ×00';
+    foot.textContent = 'TRAIL 1 · LIVES ×3 · FRUIT ×00';
     scene.appendChild(foot);
     document.body.appendChild(scene);
 
     control('◀', 'ag-left', function () { keys.left = true; }, function () { keys.left = false; });
     control('▶', 'ag-right', function () { keys.right = true; }, function () { keys.right = false; });
+    control('SPIN', 'ag-spin', function () { spinPressed = true; }, function () {});
     control('JUMP ▲', 'ag-jump', function () { jumpPressed = true; }, function () {});
 
     function typing(ev) {
@@ -676,6 +833,7 @@
       if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') { keys.left = true; ev.preventDefault(); }
       if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') { keys.right = true; ev.preventDefault(); }
       if (ev.key === 'ArrowUp' || ev.key === 'w' || ev.key === 'W' || ev.key === ' ') { jumpPressed = true; ev.preventDefault(); }
+      if (ev.key === 'x' || ev.key === 'X' || ev.key === 'Shift') { spinPressed = true; ev.preventDefault(); }
     }
     function up(ev) {
       if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') keys.left = false;
@@ -684,13 +842,14 @@
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('resize', resize);
-    // The hint says tapping the band controls the hero, so a tap on it jumps.
+    // The hint says tapping the level controls the hero, so a tap on it jumps.
     canvas.addEventListener('pointerdown', function (ev) { ev.preventDefault(); jumpPressed = true; });
 
     gameApi = {
       read: read,
       press: function (name) {
         if (name === 'jump') jumpPressed = true;
+        else if (name === 'spin') spinPressed = true;
         else if (name === 'left') keys.left = true;
         else if (name === 'right') keys.right = true;
       },
@@ -711,6 +870,8 @@
     if (sheet && sheet.parentElement) sheet.parentElement.removeChild(sheet);
     sheet = null;
     if (profileKeys) { window.removeEventListener('keydown', profileKeys); profileKeys = null; }
+    // The dollars are read while the profile is open, so the reading stops here.
+    walletStop();
     var crt = document.getElementById('ag-crt');
     if (crt && crt.parentElement) crt.parentElement.removeChild(crt);
     document.body.classList.remove('ag-open');
@@ -727,6 +888,19 @@
     container.appendChild(bar);
   }
 
+  // The profile's own bar: the same record, and the crates the trail broke.
+  function crashHud(container) {
+    var bar = el('div');
+    bar.id = 'ag-crash-hud';
+    var record = el('b', '', 'RECORD ' + pad(best(), 3) + ' m');
+    record.id = 'ag-record';
+    var crates = el('b', '', 'CRATES ×' + pad(cratesBest(), 2));
+    crates.id = 'ag-crates';
+    bar.appendChild(record);
+    bar.appendChild(crates);
+    container.appendChild(bar);
+  }
+
   function field(name, icon, input) {
     var wrap = el('label', 'field');
     var label = el('span', 'name', name);
@@ -736,20 +910,208 @@
     return wrap;
   }
 
-  // ---- The profile page: the account's own settings, modern. ----
-  // Two parts only. At the top the account the email signs in and the game
-  // accounts linked to it; at the bottom the security of the account (its
-  // password and its two-step verification) and the settings every app has. The
-  // island menu, the 1:1 centre slot and the controls dock are gone, and every
-  // box that carried them with them.
-  var GAME_ACCOUNTS = [
-    { id: 'warzone', name: 'Call of Duty: Warzone', by: 'Activision' },
-    { id: 'fc27', name: 'EA SPORTS FC', by: 'EA' },
-    { id: 'cs2', name: 'Counter-Strike 2', by: 'Steam' },
-    { id: 'dota2', name: 'Dota 2', by: 'Steam' },
-    { id: 'nba2k', name: 'NBA 2K', by: '2K Sports' },
+  // ---- The profile page: the island's own screen, three things and no more. ----
+  // A player picks one of ten game avatars, changes the password of the email
+  // that signs in, and signs out; and every player may add a foreign wallet,
+  // which the page shows in dollars, live. The linked game accounts, the
+  // two-step form and the app settings are gone, and every box that carried
+  // them with them.
+  var WALLET = API + 'wallet';
+  var WALLET_CHAINS = [
+    { id: 'btc', name: 'Bitcoin', mark: 'BTC' },
+    { id: 'eth', name: 'Ethereum', mark: 'ETH' },
+    { id: 'sol', name: 'Solana', mark: 'SOL' },
+    { id: 'trx', name: 'Tron', mark: 'TRX' },
   ];
-  var LINK_KEY = 'aigameria.links', PREF_KEY = 'aigameria.settings';
+
+  // The ten game avatars: this page's own drawings, twelve pixels square, so a
+  // player wears a character of the games on the hub and never uploads a
+  // picture. The letters are the palette: h hair, s skin, c cloth, m metal or
+  // muzzle, e eye, b boots. The head of each one is seven rows; the body below
+  // is the same for all ten.
+  var AVATAR_BODY = [
+    '..cccccccc..',
+    '..cccccccc..',
+    '..ss.cc.ss..',
+    '...cc..cc...',
+    '...bb..bb...',
+  ];
+
+  var AVATARS = [
+    {
+      id: 'islander', name: 'Islander',
+      colors: { h: '#3a1a08', s: '#ff8b2b', c: '#2f4bd4', m: '#ffd9a8', e: '#160f08', b: '#6b3a12' },
+      head: [
+        '....hhhh....',
+        '...hhhhhh...',
+        '..hhhhhhhh..',
+        '..hssssssh..',
+        '..ssessess..',
+        '..smmmmmms..',
+        '...ssssss...',
+      ],
+    },
+    {
+      id: 'ranger', name: 'Ranger',
+      colors: { h: '#4a3a1a', s: '#e8a86a', c: '#6b7a3a', m: '#c8b48a', e: '#160f08', b: '#3a2a12' },
+      head: [
+        '............',
+        '..hhhhhhhh..',
+        'hhhhhhhhhhhh',
+        '..ssssssss..',
+        '..ssessess..',
+        '...ssssss...',
+        '....ssss....',
+      ],
+    },
+    {
+      id: 'pilot', name: 'Pilot',
+      colors: { h: '#2a2018', s: '#ffc49a', c: '#6b4a2a', m: '#c9d6e4', e: '#160f08', b: '#2a2010' },
+      head: [
+        '...hhhhhh...',
+        '..hhhhhhhh..',
+        '..hmmmmmmh..',
+        '..mmssssmm..',
+        '..ssessess..',
+        '...ssssss...',
+        '....ssss....',
+      ],
+    },
+    {
+      id: 'spartan', name: 'Spartan',
+      colors: { h: '#b03020', s: '#e8a86a', c: '#a33018', m: '#c8b060', e: '#160f08', b: '#5a3a14' },
+      head: [
+        '....hhhh....',
+        '...hhhhhh...',
+        '..hhhhhhhh..',
+        '..mmmmmmmm..',
+        '..mssssssm..',
+        '...ssssss...',
+        '....ssss....',
+      ],
+    },
+    {
+      id: 'racer', name: 'Racer',
+      colors: { h: '#d8d8d8', s: '#ffc49a', c: '#202028', m: '#3a4a6a', e: '#160f08', b: '#101014' },
+      head: [
+        '...hhhhhh...',
+        '..hhhhhhhh..',
+        '..mmmmmmmm..',
+        '..mssssssm..',
+        '..ssssssss..',
+        '...ssssss...',
+        '....ssss....',
+      ],
+    },
+    {
+      id: 'ninja', name: 'Ninja',
+      colors: { h: '#1a1a22', s: '#e8b48a', c: '#1a1a22', m: '#b03020', e: '#ffd400', b: '#101014' },
+      head: [
+        '...hhhhhh...',
+        '..hhhhhhhh..',
+        '..hhhhhhhh..',
+        '..ssssssss..',
+        '..hhessehh..',
+        '...ssssss...',
+        '....ssss....',
+      ],
+    },
+    {
+      id: 'wizard', name: 'Wizard',
+      colors: { h: '#4a1a7a', s: '#f0c8a0', c: '#4a1a7a', m: '#f0f0f8', e: '#160f08', b: '#2a1040' },
+      head: [
+        '.....hh.....',
+        '....hhhh....',
+        '...hhhhhh...',
+        '..hhhhhhhh..',
+        '...ssssss...',
+        '...mmmmmm...',
+        '....mmmm....',
+      ],
+    },
+    {
+      id: 'knight', name: 'Knight',
+      colors: { h: '#8a9098', s: '#e8a86a', c: '#6a727c', m: '#b8c0c8', e: '#160f08', b: '#3a3a42' },
+      head: [
+        '...hhhhhh...',
+        '..hhhhhhhh..',
+        '..hmmmmmmh..',
+        '..hmmmmmmh..',
+        '..hmeeeemh..',
+        '..hhmmmmhh..',
+        '...hhhhhh...',
+      ],
+    },
+    {
+      id: 'mechanic', name: 'Mechanic',
+      colors: { h: '#c86a1a', s: '#e8a86a', c: '#c86a1a', m: '#3a4a6a', e: '#160f08', b: '#2a2010' },
+      head: [
+        '...hhhhhh...',
+        '..hhhhhhhh..',
+        '..hhmmmmhh..',
+        '..ssssssss..',
+        '..ssessess..',
+        '...ssssss...',
+        '....ssss....',
+      ],
+    },
+    {
+      id: 'coach', name: 'Coach',
+      colors: { h: '#2a6a3a', s: '#ffc49a', c: '#2a6a3a', m: '#f0f0f8', e: '#160f08', b: '#101a12' },
+      head: [
+        '....hhhh....',
+        '...hhhhhh...',
+        '..hhhhhhhh..',
+        '..ssssssss..',
+        '..ssessess..',
+        '...ssssss...',
+        '....ssss....',
+      ],
+    },
+  ];
+
+  function avatarOf(id) {
+    for (var i = 0; i < AVATARS.length; i += 1) if (AVATARS[i].id === id) return AVATARS[i];
+    return null;
+  }
+
+  // The avatar as the picture the page draws: one block per pixel, and a letter
+  // the palette does not know is skipped rather than painted in a wrong colour.
+  function avatarSvg(avatar) {
+    var rows = avatar.head.concat(AVATAR_BODY);
+    var cols = rows[0].length;
+    var rects = '';
+    for (var row = 0; row < rows.length; row += 1) {
+      var line = String(rows[row] || '');
+      for (var col = 0; col < cols; col += 1) {
+        var ch = line.charAt(col);
+        var fill = ch && avatar.colors && avatar.colors[ch];
+        if (!fill) continue;
+        rects += '<rect x="' + col + '" y="' + row + '" width="1" height="1" fill="' + fill + '"/>';
+      }
+    }
+    return '<svg viewBox="0 0 ' + cols + ' ' + rows.length + '" shape-rendering="crispEdges" ' +
+      'aria-hidden="true" focusable="false">' + rects + '</svg>';
+  }
+
+  // The dollar figure the wallet shows: two decimals, thousands separated, and a
+  // dash when the chain or the price could not be read, never an invented one.
+  function money(usd) {
+    if (usd == null || !isFinite(usd)) return '—';
+    var text = Number(usd).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (Number(usd) < 0 ? '-$' : '$') + text;
+  }
+
+  function coinAmount(amount, chain) {
+    if (amount == null || !isFinite(amount)) return '';
+    var places = Number(amount) >= 1 ? 4 : 6;
+    return Number(amount).toFixed(places) + ' ' + String(chain || '').toUpperCase();
+  }
+
+  function shortAddress(address) {
+    var text = String(address || '');
+    return text.length > 16 ? text.slice(0, 6) + '…' + text.slice(-6) : text;
+  }
 
   var ICONS = {
     Close: '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>',
@@ -762,43 +1124,14 @@
       ICONS[name] + '</svg>';
   }
 
-  // ---- The page's own settings: kept on the device they were chosen on. ----
-  // The password and the two-step verification are the account's and go to the
-  // users API; these are the page's and stay in the browser.
-  function readJson(key) {
-    try {
-      var saved = JSON.parse(localStorage.getItem(key) || '{}');
-      return saved && typeof saved === 'object' ? saved : {};
-    } catch (e) { return {}; }
-  }
+  // The password is the account's and goes to the users API with the token;
+  // the avatar and the wallet are kept by the account too, and the page keeps
+  // only the avatar's id on this device.
 
-  function writeJson(key, data) {
-    try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) { /* storage off still shows the page */ }
-  }
-
-  // The settings every app has: the look, the sound and the motion.
-  function readPrefs() {
-    var saved = readJson(PREF_KEY);
-    return {
-      look: saved.look === 'light' || saved.look === 'auto' ? saved.look : 'dark',
-      sound: saved.sound !== false,
-      motion: saved.motion !== false,
-    };
-  }
-
-  // The game accounts are the player's own: two players on one device each keep
-  // their own list.
-  function linksKey() {
-    var login = String((user && user.username) || '').toLowerCase();
-    return LINK_KEY + (login ? '.' + login : '');
-  }
-
-  // The picture the player picks for themselves: kept on the device as a small
-  // JPEG, so it is still the avatar on the next visit.
+  // The avatar belongs to the account, so two players on one device each keep
+  // their own, and it is the id of one of the ten, never a file of the device.
   var AVATAR_KEY = 'aigameria.avatar';
 
-  // The picture belongs to the account, so two players on one device each keep
-  // their own.
   function avatarKey() {
     var login = String((user && user.username) || '').toLowerCase();
     return AVATAR_KEY + (login ? '.' + login : '');
@@ -806,42 +1139,21 @@
 
   function avatarSaved() {
     try {
-      var saved = localStorage.getItem(avatarKey()) || '';
-      return /^data:image\//.test(saved) ? saved : '';
+      var saved = String(localStorage.getItem(avatarKey()) || '');
+      return avatarOf(saved) ? saved : '';
     } catch (e) { return ''; }
   }
 
-  function avatarKeep(data) {
-    try { localStorage.setItem(avatarKey(), data); } catch (e) { /* a browser with storage off still shows it */ }
+  function avatarKeep(id) {
+    try { localStorage.setItem(avatarKey(), id); } catch (e) { /* a browser with storage off still shows it */ }
   }
 
-  // The chosen file is drawn once, square and 160 px, which is small enough to
-  // keep on the device and sharp enough for the button.
-  function avatarPick(file, done) {
-    var reader = new FileReader();
-    reader.onload = function () {
-      var picture = new Image();
-      picture.onload = function () {
-        var size = 160;
-        var canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        var paint = canvas.getContext('2d');
-        var side = Math.min(picture.width, picture.height);
-        paint.drawImage(
-          picture,
-          (picture.width - side) / 2, (picture.height - side) / 2, side, side,
-          0, 0, size, size
-        );
-        var data = '';
-        try { data = canvas.toDataURL('image/jpeg', 0.82); } catch (e) { data = ''; }
-        done(data);
-      };
-      picture.onerror = function () { done(''); };
-      picture.src = String(reader.result || '');
-    };
-    reader.onerror = function () { done(''); };
-    reader.readAsDataURL(file);
+  // Picking one of the ten replaces the one that was there; a picture the old
+  // page kept on this device is not one of the ten, so it is not shown again.
+  function avatarPick(id) {
+    if (!avatarOf(id)) return false;
+    avatarKeep(id);
+    return true;
   }
 
   function profileStyle() {
@@ -849,70 +1161,78 @@
     var s = document.createElement('style');
     s.id = 'ag-profile-style';
     s.textContent = [
-      // The page is the whole screen and scrolls on its own; the hub stays behind.
-      '#ag-wrap.ag-profile{bottom:0;padding:0;display:block;overflow:auto;background:#050b16}',
-      '.ps{--bg:#050b16;--card:#0d1626;--raise:#131f33;--line:#1c2a44;--text:#eaf1fb;--dim:#8d9cb6;--accent:#ffb81c;--ok:#39d98a;--bad:#ff6f6f;position:relative;min-height:100vh;padding-bottom:64px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}',
-      '.ps.look-light{--bg:#f1f4f9;--card:#fff;--raise:#eceff5;--line:#e0e6ef;--text:#0f1a2b;--dim:#5f6d85;--accent:#b26a00;--ok:#0f9d58;--bad:#c73b3b}',
-      '.ps.still *{transition:none!important;animation:none!important}',
-      '.ps-bar{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:var(--bg)}',
-      '.ps-bar-in,.ps-main{width:100%;max-width:720px;margin:0 auto}',
-      '.ps-bar-in{display:flex;align-items:center;gap:12px;padding:10px 16px}',
-      '.ps-shut{display:flex;height:40px;width:40px;flex:none;align-items:center;justify-content:center;border:0;border-radius:12px;background:var(--raise);color:var(--text);cursor:pointer}',
-      '.ps-shut:hover{opacity:.85}',
-      '.ps-title{margin:0;flex:1;font-size:19px;font-weight:700;letter-spacing:-.01em}',
-      '.ps-flag{flex:none;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ok);background:rgba(57,217,138,.14)}',
-      '.ps.look-light .ps-flag{background:rgba(15,157,88,.12)}',
-      '.ps-main{padding:16px 16px 8px}',
-      '.ps-card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}',
-      '.ps-id{display:flex;align-items:center;gap:14px;padding:16px}',
-      '.ps-face{display:flex;height:64px;width:64px;flex:none;align-items:center;justify-content:center;overflow:hidden;border:0;border-radius:50%;background:var(--raise);color:var(--text);font-size:24px;font-weight:700;cursor:pointer}',
-      '.ps-face img{display:block;height:100%;width:100%;object-fit:cover}',
+      // The page scrolls over the level: the trail stays behind it, so the cards
+      // wear the island's wood and the hero is still there to play.
+      '#ag-wrap.ag-profile{bottom:0;padding:0;display:block;overflow:auto;background:transparent}',
+      '.ps{--wood:#3a2412;--wood-dark:#231508;--rim:#140c0a;--chip:#7a4a1c;--gold:#ffcf3f;--text:#fdf6e8;--dim:#c3ac8e;--ok:#57d68a;--bad:#ff7b6b;--wumpa:#ff8b1e;position:relative;min-height:100vh;padding:106px 12px 140px;color:var(--text);font-family:ui-monospace,"Courier New",monospace;-webkit-font-smoothing:none}',
+      '.ps-bar{position:fixed;z-index:20;top:0;left:0;right:0;border-bottom:4px solid var(--rim);background:linear-gradient(#43260a,#231508);box-shadow:0 4px 0 rgba(0,0,0,.5)}',
+      '.ps-bar-in,.ps-main{width:100%;max-width:560px;margin:0 auto}',
+      '.ps-bar-in{display:flex;align-items:center;gap:10px;padding:9px 12px}',
+      '.ps-shut{display:flex;height:34px;width:34px;flex:none;align-items:center;justify-content:center;border:3px solid var(--rim);background:var(--chip);color:var(--gold);cursor:pointer;box-shadow:0 3px 0 var(--rim)}',
+      '.ps-shut:active{transform:translateY(2px);box-shadow:none}',
+      '.ps-title{margin:0;flex:1;color:var(--gold);font-family:"Press Start 2P","Courier New",monospace;font-size:11px;font-weight:700;line-height:1.5;text-shadow:2px 2px 0 var(--rim)}',
+      '.ps-flag{flex:none;border:3px solid var(--rim);background:#14502c;color:#b9f0c8;padding:5px 7px;font-family:"Press Start 2P","Courier New",monospace;font-size:7px;font-weight:700}',
+      '.ps-main{padding:0}',
+      '.ps-card{background:linear-gradient(#3a2412,#231508);border:4px solid var(--rim);box-shadow:inset 0 0 0 3px #a86a2c,0 6px 0 rgba(0,0,0,.45);border-radius:12px;overflow:hidden}',
+      '.ps-id{display:flex;align-items:center;gap:12px;padding:14px}',
+      '.ps-face{display:flex;height:62px;width:62px;flex:none;align-items:center;justify-content:center;overflow:hidden;border:4px solid var(--rim);border-radius:10px;background:#0f2a18;color:var(--gold);font-size:28px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 3px #2f8f4e}',
+      '.ps-face svg{display:block;height:100%;width:100%;image-rendering:pixelated}',
       '.ps-who{min-width:0;flex:1}',
-      '.ps-name{margin:0;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.ps-mail{margin:2px 0 0;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.ps-file{display:none}',
-      '.ps-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 8px;padding:0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}',
-      '.ps-head b{font-weight:600;font-size:12px;letter-spacing:0;text-transform:none}',
-      '.ps-row{display:flex;width:100%;align-items:center;gap:12px;min-height:58px;border:0;border-top:1px solid var(--line);padding:12px 16px;background:none;color:inherit;font:inherit;text-align:left}',
+      '.ps-name{margin:0;color:var(--gold);font-family:"Press Start 2P","Courier New",monospace;font-size:9px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:2px 2px 0 var(--rim)}',
+      '.ps-mail{margin:7px 0 0;font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.ps-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 0 7px;padding:0 3px;color:var(--gold);font-family:"Press Start 2P","Courier New",monospace;font-size:8px;font-weight:700;text-transform:uppercase;text-shadow:2px 2px 0 var(--rim)}',
+      '.ps-head b{color:var(--dim);font-size:7px;font-weight:400}',
+      '.ps-row{display:flex;width:100%;align-items:center;gap:12px;min-height:56px;border:0;border-top:3px solid #5a3616;padding:12px 14px;background:none;color:inherit;font-family:inherit;font-size:inherit;text-align:left}',
       '.ps-row:first-child{border-top:0}',
       'button.ps-row{cursor:pointer}',
-      'button.ps-row:hover{background:var(--raise)}',
-      '.ps-label{flex:1;min-width:0;font-size:15px;font-weight:600}',
-      '.ps-sub{display:block;margin-top:3px;font-size:12px;font-weight:400;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.ps-value{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--dim)}',
-      '.ps-value.ps-linked{color:var(--ok)}',
+      'button.ps-row:hover{background:rgba(255,207,63,.08)}',
+      '.ps-label{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--text)}',
+      '.ps-sub{display:block;margin-top:4px;font-size:11px;font-weight:400;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.ps-danger .ps-label,.ps-danger .ps-go{color:var(--bad)}',
       '.ps-go{display:flex;flex:none;align-items:center;color:var(--dim);transition:transform .18s}',
       '.ps-go.ps-open{transform:rotate(90deg)}',
-      '.ps-panel{border-top:1px solid var(--line);padding:14px 16px 16px;display:grid;gap:12px}',
+      '.ps-panel{border-top:3px solid #5a3616;padding:12px 14px 14px;display:grid;gap:11px}',
       '.ps-panel[hidden]{display:none}',
       '.ps-field{display:grid;gap:6px}',
-      '.ps-field span{font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--dim)}',
-      '.ps-input{min-height:48px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;color:var(--text);font:inherit;font-size:15px}',
-      '.ps.look-light .ps-input{background:var(--raise)}',
-      '.ps-input:focus{outline:2px solid var(--accent);outline-offset:1px}',
-      '.ps-btn{min-height:48px;border:0;border-radius:12px;background:var(--accent);padding:0 16px;color:#111;font:inherit;font-size:15px;font-weight:700;cursor:pointer}',
+      '.ps-field span{font-size:11px;font-weight:700;color:var(--dim)}',
+      '.ps-input{min-height:46px;width:100%;box-sizing:border-box;border:3px solid var(--rim);border-radius:9px;background:#1a1008;padding:0 12px;color:var(--text);font-family:inherit;font-size:15px}',
+      '.ps-input::placeholder{color:#7d6a52}',
+      '.ps-input:focus{outline:none;box-shadow:0 0 0 3px var(--gold)}',
+      '.ps-btn{min-height:46px;border:3px solid var(--rim);border-radius:9px;background:var(--wumpa);padding:0 14px;color:#160c04;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 0 var(--rim)}',
       '.ps-btn:disabled{opacity:.55;cursor:default}',
-      '.ps-btn.ps-ghost{background:none;border:1px solid var(--line);color:var(--text)}',
-      '.ps-pair{display:flex;gap:10px}',
+      '.ps-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--rim)}',
+      '.ps-btn.ps-ghost{background:none;border:3px solid #5a3616;color:var(--dim);box-shadow:none}',
+      '.ps-pair{display:flex;gap:8px}',
       '.ps-pair>button{flex:1}',
-      '.ps-msg{margin:0;font-size:13px;line-height:1.45;color:var(--dim)}',
+      '.ps-msg{margin:0;font-size:12px;line-height:1.5;color:var(--dim)}',
       '.ps-msg:empty{display:none}',
       '.ps-msg.ps-ok{color:var(--ok)}',
       '.ps-msg.ps-bad{color:var(--bad)}',
-      '.ps-switch{position:relative;display:flex;height:32px;width:52px;flex:none;align-items:center;border:0;border-radius:999px;background:var(--line);padding:0;cursor:pointer;transition:background .18s}',
-      '.ps-switch::after{content:"";position:absolute;left:3px;height:26px;width:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .18s}',
-      '.ps-switch[aria-checked="true"]{background:var(--accent)}',
-      '.ps-switch[aria-checked="true"]::after{transform:translateX(20px)}',
-      '.ps-row.ps-wrap{flex-wrap:wrap}',
-      '.ps-seg{display:flex;flex:1 1 100%;gap:4px;margin-top:10px;border-radius:12px;background:var(--bg);padding:4px}',
-      '.ps.look-light .ps-seg{background:var(--raise)}',
-      '.ps-seg button{flex:1;min-height:34px;border:0;border-radius:9px;background:none;padding:0 12px;color:var(--dim);font:inherit;font-size:13px;font-weight:600;cursor:pointer}',
-      '.ps-seg button[aria-pressed="true"]{background:var(--raise);color:var(--text)}',
-      '.ps.look-light .ps-seg button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 3px rgba(15,26,43,.16)}',
-      '.ps-line{margin:0;padding:10px 4px 0;font-size:12px;line-height:1.5;color:var(--dim)}',
-      '.ps-foot{padding:26px 0 0}',
-      '.ps-foot .ps-btn{width:100%}',
+      // The ten avatars: five in a row, the chosen one ringed in gold.
+      '.ps-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:12px}',
+      '.ps-tile{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;border:3px solid var(--rim);border-radius:9px;background:#1a1008;padding:6px 3px;color:var(--dim);font-family:inherit;font-size:inherit;cursor:pointer}',
+      '.ps-tile svg{display:block;width:100%;height:auto;image-rendering:pixelated}',
+      '.ps-tile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Press Start 2P","Courier New",monospace;font-size:6px}',
+      '.ps-tile[aria-pressed="true"]{border-color:var(--gold);background:#26340f;color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}',
+      // The wallet: the chain, the address and the dollars it holds, read live.
+      '.ps-chain{display:flex;gap:6px;padding:12px 12px 0}',
+      '.ps-chain button{flex:1;min-height:36px;border:3px solid var(--rim);border-radius:8px;background:#1a1008;color:var(--dim);font-family:"Press Start 2P","Courier New",monospace;font-size:6px;cursor:pointer}',
+      '.ps-chain button[aria-pressed="true"]{background:var(--wumpa);color:#160c04}',
+      '.ps-wallet-body{display:grid;gap:10px;padding:12px 14px 14px}',
+      // A body that is hidden is out of the layout, as every hidden box is: the
+      // grid above would otherwise keep it on the page.
+      '.ps-wallet-body[hidden]{display:none}',
+      '.ps-usd{margin:0;color:var(--gold);font-family:"Press Start 2P","Courier New",monospace;font-size:22px;line-height:1.2;text-shadow:2px 2px 0 var(--rim)}',
+      '.ps-usd small{display:block;margin-top:8px;color:var(--dim);font-family:ui-monospace,"Courier New",monospace;font-size:12px;font-weight:400;text-shadow:none}',
+      '.ps-addr{margin:0;word-break:break-all;color:var(--text);font-size:13px}',
+      '.ps-live{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-size:11px}',
+      '.ps-live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);animation:psPulse 1.6s steps(2,end) infinite}',
+      '.ps-live.ps-off{color:var(--bad)}',
+      '.ps-live.ps-off i{background:var(--bad);animation:none}',
+      '@keyframes psPulse{50%{opacity:.25}}',
+      '.ps-line{margin:0;padding:12px 3px 0;font-size:11px;line-height:1.6;color:var(--dim)}',
+      '.ps-foot{padding:22px 0 0;text-align:center;color:#9a8467;font-size:10px;line-height:1.7}',
+      '.ps-out{width:100%;margin:20px 0 0}',
       '@media (prefers-reduced-motion:reduce){.ps *{transition:none!important;animation:none!important}}',
     ].join('\n');
     document.head.appendChild(s);
@@ -941,55 +1261,70 @@
     return res.status === 0 ? 'No connection to the server.' : fallback;
   }
 
-  // The page itself: the account at the top (the email that signs in and the game
-  // accounts linked to it), the security and the app's own settings under it, and
-  // one way back to the game.
+  // ---- The wallet: read here, never signed here. ----
+  // The page sends the address and the session token to the site's own wallet
+  // service, which reads the balance on the chain and the dollar price from
+  // public endpoints. The page holds no key and makes no transaction; when the
+  // chain or the price cannot be read, the figure says so instead of a guess.
+  var wallet = { data: null, message: '', tone: '', at: 0, chain: 'btc', timer: null };
+
+  function walletRequest(method, body) {
+    var url = WALLET + (method === 'GET' ? '?token=' + encodeURIComponent(token) : '');
+    var options = { method: method, headers: { 'content-type': 'application/json' }, cache: 'no-store' };
+    if (body) options.body = JSON.stringify(body);
+    return fetch(url, options)
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          return { ok: r.ok, status: r.status, body: j };
+        });
+      })
+      .catch(function () { return { ok: false, status: 0, body: {} }; });
+  }
+
+  function walletFailure(res) {
+    if (res.status === 401 || res.status === 403) return 'Your session has ended. Sign in again.';
+    if (res.status === 404 || res.status === 405 || res.status === 501) return 'This server does not keep wallets yet.';
+    if (res.status === 0) return 'No connection to the server.';
+    var body = res.body || {};
+    var said = body.message || body.error || body.detail || '';
+    if (said && typeof said === 'object') said = said.message || '';
+    if (typeof said === 'string' && said) return said;
+    return 'The wallet was not read.';
+  }
+
+  function walletRead() {
+    if (!token) return Promise.resolve(null);
+    return walletRequest('GET').then(function (res) {
+      if (res.ok) {
+        var body = res.body || {};
+        wallet.data = body.wallet && body.wallet.address ? body.wallet : null;
+        wallet.at = Date.now();
+        wallet.message = '';
+        wallet.tone = '';
+        return wallet.data;
+      }
+      wallet.message = walletFailure(res);
+      wallet.tone = 'ps-bad';
+      return null;
+    });
+  }
+
+  function walletStop() {
+    if (wallet.timer) { clearInterval(wallet.timer); wallet.timer = null; }
+  }
+
+  // The page itself: the account at the top, the ten game avatars, the wallet
+  // and the password under it, one way out, and one way back to the game.
   function profileInto(sheet) {
     profileStyle();
-    var state = { avatar: avatarSaved(), prefs: readPrefs(), links: readJson(linksKey()), two: false };
+    var openedAt = 0;
+    try { openedAt = (window.performance && window.performance.now()) || Date.now(); } catch (e) { openedAt = Date.now(); }
+    var state = { avatar: avatarSaved(), chain: wallet.chain };
     var page = el('div', 'ps');
     page.id = 'ag-profile';
 
-    // The look is the page's own: the dark one, the light one, or the device's.
-    function paintLook() {
-      var light = state.prefs.look === 'light';
-      if (state.prefs.look === 'auto' && window.matchMedia) {
-        light = !window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-      page.className = 'ps' + (light ? ' look-light' : '') + (state.prefs.motion ? '' : ' still');
-    }
-
-    function keepPrefs() {
-      writeJson(PREF_KEY, state.prefs);
-      paintLook();
-    }
-
-    // The tick a switch makes, built here rather than loaded as a file, and
-    // silent while the sound setting is off.
-    var ticker = null;
-
-    function tick() {
-      if (!state.prefs.sound) return;
-      try {
-        var Audio = window.AudioContext || window.webkitAudioContext;
-        if (!Audio) return;
-        if (!ticker) ticker = new Audio();
-        if (ticker.state === 'suspended') ticker.resume();
-        var at = ticker.currentTime;
-        var osc = ticker.createOscillator();
-        var gain = ticker.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(720, at);
-        osc.frequency.exponentialRampToValueAtTime(1040, at + 0.06);
-        gain.gain.setValueAtTime(0.0001, at);
-        gain.gain.linearRampToValueAtTime(0.05, at + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
-        osc.connect(gain);
-        gain.connect(ticker.destination);
-        osc.start(at);
-        osc.stop(at + 0.1);
-      } catch (e) { /* a browser that blocks audio still changes the setting */ }
-    }
+    // The page's own tick: the fruit's two notes, made by the level's sound.
+    function tick() { play('coin'); }
 
     // ---- The pieces every row of the page is built from. ----
     function heading(title, tail) {
@@ -1014,14 +1349,6 @@
       row.type = 'button';
       row.appendChild(label(text, sub));
       return row;
-    }
-
-    function valued(text, sub) {
-      var row = el('div', 'ps-row');
-      row.appendChild(label(text, sub));
-      var value = el('span', 'ps-value');
-      row.appendChild(value);
-      return { node: row, value: value };
     }
 
     // A row that opens its own panel under itself; the chevron turns with it.
@@ -1061,36 +1388,16 @@
       to.className = 'ps-msg' + (tone ? ' ' + tone : '');
     }
 
-    function toggle(on, change) {
-      var b = el('button', 'ps-switch');
-      b.type = 'button';
-      b.setAttribute('role', 'switch');
-      b.setAttribute('aria-checked', on ? 'true' : 'false');
-      b.onclick = function () {
-        var next = b.getAttribute('aria-checked') !== 'true';
-        b.setAttribute('aria-checked', next ? 'true' : 'false');
-        change(next);
-      };
-      return b;
-    }
-
-    function switchRow(text, sub, on, change) {
-      var row = el('div', 'ps-row');
-      row.appendChild(label(text, sub));
-      row.appendChild(toggle(on, change));
-      return row;
-    }
-
     // ---- The bar: the way out, the name of the page and that it is signed in. ----
     var bar = el('header', 'ps-bar');
     var barIn = el('div', 'ps-bar-in');
     var shut = el('button', 'ps-shut');
     shut.type = 'button';
-    shut.setAttribute('aria-label', 'Close settings');
+    shut.setAttribute('aria-label', 'Close the profile');
     shut.innerHTML = icon('Close', 20);
     shut.onclick = close;
     barIn.appendChild(shut);
-    barIn.appendChild(el('h1', 'ps-title', 'Settings'));
+    barIn.appendChild(el('h1', 'ps-title', 'Profile'));
     barIn.appendChild(el('span', 'ps-flag', 'Signed in'));
     bar.appendChild(barIn);
     page.appendChild(bar);
@@ -1098,13 +1405,12 @@
     var main = el('main', 'ps-main');
     page.appendChild(main);
 
-    // ---- The account: its picture, its name and the address that signs in. ----
+    // ---- The account: its avatar, its name and the address that signs in. ----
     var identity = el('section', 'ps-card ps-id');
     identity.setAttribute('aria-label', 'Your account');
     var face = el('button', 'ps-face');
     face.type = 'button';
-    face.setAttribute('aria-label', 'Choose your picture');
-    face.onclick = function () { picker.click(); };
+    face.setAttribute('aria-label', 'Choose your avatar');
     identity.appendChild(face);
     var who = el('div', 'ps-who');
     var name = el('p', 'ps-name');
@@ -1114,81 +1420,179 @@
     identity.appendChild(who);
     main.appendChild(identity);
 
-    // The file picker stays hidden: the picture button opens it.
-    var picker = el('input', 'ps-file');
-    picker.type = 'file';
-    picker.accept = 'image/*';
-    picker.onchange = function () {
-      var file = picker.files && picker.files[0];
-      if (!file) return;
-      avatarPick(file, function (data) {
-        if (!data) return;
-        state.avatar = data;
-        avatarKeep(data);
-        paint();
-      });
-      picker.value = '';
-    };
-    main.appendChild(picker);
-
-    var account = heading('Account');
-    var emailRow = valued('Email address', 'The address you sign in with');
-    account.appendChild(emailRow.node);
-    var nameRow = valued('Player name', 'Shown on the hub and in the arena');
-    account.appendChild(nameRow.node);
-    var pictureRow = plain('Profile picture', 'A picture from this device');
-    var pictureValue = el('span', 'ps-value');
-    pictureRow.appendChild(pictureValue);
-    pictureRow.onclick = function () { picker.click(); };
-    account.appendChild(pictureRow);
-    var signOut = plain('Sign out', 'Leave this account on this device');
-    signOut.className = 'ps-row ps-danger';
-    signOut.onclick = function () { save(null); close(); chip(); };
-    account.appendChild(signOut);
-
-    // ---- The game accounts linked to this one: a row for each game. ----
-    var games = heading('Linked game accounts', GAME_ACCOUNTS.length + ' games');
-    var gameRows = GAME_ACCOUNTS.map(function (game) {
-      var entry = opening(game.name, game.by);
-      var value = el('span', 'ps-value');
-      entry.row.insertBefore(value, entry.row.lastChild);
-      var tag = field('Player tag in ' + game.name, 'text', 'off');
-      var link = el('button', 'ps-btn', 'Link account');
-      var cut = el('button', 'ps-btn ps-ghost', 'Unlink');
-      var pair = el('div', 'ps-pair');
-      var message = note('');
-      pair.appendChild(link);
-      pair.appendChild(cut);
-      entry.panel.appendChild(tag.wrap);
-      entry.panel.appendChild(pair);
-      entry.panel.appendChild(message);
-      games.appendChild(entry.row);
-      games.appendChild(entry.panel);
-
-      link.onclick = function () {
-        var handle = String(tag.input.value || '').trim();
-        if (!handle) return say(message, 'Enter your player tag in ' + game.name + '.', 'ps-bad');
-        state.links[game.id] = handle;
-        writeJson(linksKey(), state.links);
-        say(message, game.name + ' is linked on this device.', 'ps-ok');
+    // ---- The ten game avatars: one of them is the picture, never a file. ----
+    var picks = heading('Avatar', AVATARS.length + ' game avatars');
+    var grid = el('div', 'ps-grid');
+    var tiles = AVATARS.map(function (avatar) {
+      var tile = el('button', 'ps-tile');
+      tile.type = 'button';
+      tile.setAttribute('aria-pressed', 'false');
+      tile.setAttribute('aria-label', avatar.name);
+      tile.innerHTML = avatarSvg(avatar);
+      tile.appendChild(el('span', '', avatar.name));
+      tile.onclick = function () {
+        state.avatar = avatar.id;
+        avatarPick(avatar.id);
         tick();
         paint();
       };
-      cut.onclick = function () {
-        delete state.links[game.id];
-        writeJson(linksKey(), state.links);
-        tag.input.value = '';
-        say(message, 'The tag is removed from this device.', '');
-        tick();
-        paint();
-      };
-      return { id: game.id, value: value, link: link, cut: cut, field: tag.input };
+      grid.appendChild(tile);
+      return { id: avatar.id, node: tile };
     });
-    main.appendChild(el('p', 'ps-line',
-      'The tags stay on this device: the users API carries no game accounts yet.'));
+    picks.appendChild(grid);
+    // The avatar at the top is the way to the ten: it brings them into view.
+    face.onclick = function () {
+      if (grid.scrollIntoView) grid.scrollIntoView({ block: 'center' });
+    };
 
-    // ---- The security: the password and the two-step verification. ----
-    var safety = heading('Security');
+    // The way out is the last thing on the page, under the wallet and the
+    // password: it is the only control that leaves this account.
+    var signOut = plain('Sign out', 'Leave this account on this device');
+    signOut.className = 'ps-row ps-danger ps-out';
+    signOut.onclick = function () { walletStop(); save(null); close(); chip(); };
+
+    // ---- The wallet: a foreign wallet the player adds, read in dollars, live. ----
+    // The page keeps no key and makes no transaction: the address goes to the
+    // site's own wallet service, which reads the balance on the chain and the
+    // dollar price from public endpoints, and the figure below is that product.
+    var purse = heading('Wallet', 'Live in dollars');
+    var walletAdd = el('div', 'ps-wallet-body');
+    var chainRow = el('div', 'ps-chain');
+    var chainButtons = WALLET_CHAINS.map(function (chain) {
+      var b = el('button', '', chain.mark);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', chain.id === state.chain ? 'true' : 'false');
+      b.setAttribute('aria-label', chain.name + ' wallet');
+      b.onclick = function () {
+        state.chain = chain.id;
+        wallet.chain = chain.id;
+        paintChain();
+        tick();
+      };
+      chainRow.appendChild(b);
+      return { id: chain.id, node: b };
+    });
+    walletAdd.appendChild(chainRow);
+    var addressField = field('Wallet address', 'text', 'off');
+    addressField.input.spellcheck = false;
+    addressField.input.placeholder = 'bc1… / 0x… / T…';
+    walletAdd.appendChild(addressField.wrap);
+    var walletSave = el('button', 'ps-btn', 'Add wallet');
+    walletSave.type = 'button';
+    walletAdd.appendChild(walletSave);
+    var walletMsg = note(wallet.message);
+    walletMsg.className = 'ps-msg' + (wallet.tone ? ' ' + wallet.tone : '');
+    walletAdd.appendChild(walletMsg);
+    walletAdd.appendChild(el('p', 'ps-line',
+      'Watch only: the page reads the address and never signs it, so the dollars ' +
+      'the site pays you into show here, live, and nothing can be spent from here.'));
+    purse.appendChild(walletAdd);
+
+    var walletOn = el('div', 'ps-wallet-body');
+    walletOn.hidden = true;
+    var walletUsd = el('p', 'ps-usd', '—');
+    var walletSub = el('small', '', 'BTC');
+    walletUsd.appendChild(walletSub);
+    walletOn.appendChild(walletUsd);
+    var walletLive = el('span', 'ps-live');
+    walletLive.appendChild(el('i'));
+    walletLive.appendChild(el('span', '', 'Live'));
+    walletOn.appendChild(walletLive);
+    var walletAddr = el('p', 'ps-addr', '');
+    walletOn.appendChild(walletAddr);
+    var walletAgo = el('p', 'ps-msg', '');
+    walletOn.appendChild(walletAgo);
+    var walletPair = el('div', 'ps-pair');
+    var walletRefresh = el('button', 'ps-btn', 'Refresh');
+    walletRefresh.type = 'button';
+    var walletRemove = el('button', 'ps-btn ps-ghost', 'Remove');
+    walletRemove.type = 'button';
+    walletPair.appendChild(walletRefresh);
+    walletPair.appendChild(walletRemove);
+    walletOn.appendChild(walletPair);
+    var purseMsg = note('');
+    walletOn.appendChild(purseMsg);
+    purse.appendChild(walletOn);
+
+    function paintChain() {
+      chainButtons.forEach(function (choice) {
+        choice.node.setAttribute('aria-pressed', state.chain === choice.id ? 'true' : 'false');
+      });
+    }
+
+    function paintWallet() {
+      var record = wallet.data;
+      walletAdd.hidden = !!record;
+      walletOn.hidden = !record;
+      if (!record) {
+        walletMsg.textContent = wallet.message || '';
+        walletMsg.className = 'ps-msg' + (wallet.tone ? ' ' + wallet.tone : '');
+        return;
+      }
+      walletUsd.textContent = money(record.usd);
+      walletSub.textContent = coinAmount(record.amount, record.chain) ||
+        String(record.chain || '').toUpperCase();
+      walletUsd.appendChild(walletSub);
+      walletLive.className = 'ps-live' + (record.live ? '' : ' ps-off');
+      walletLive.lastChild.textContent = record.live ? 'Live' : 'Not read';
+      walletAddr.textContent = shortAddress(record.address);
+      walletAddr.title = String(record.address || '');
+      var seconds = wallet.at ? Math.max(0, Math.round((Date.now() - wallet.at) / 1000)) : 0;
+      walletAgo.textContent = (record.reason ? record.reason + ' · ' : '') +
+        (wallet.at ? 'read ' + seconds + 's ago' : 'not read yet');
+    }
+
+    walletSave.onclick = function () {
+      var address = String(addressField.input.value || '').trim();
+      if (!address) return say(walletMsg, 'Enter the address of your wallet.', 'ps-bad');
+      walletSave.disabled = true;
+      say(walletMsg, 'Adding the wallet…', '');
+      walletRequest('POST', { token: token, address: address, chain: state.chain })
+        .then(function (res) {
+          walletSave.disabled = false;
+          if (res.ok && res.body && res.body.wallet && res.body.wallet.address) {
+            wallet.data = res.body.wallet;
+            wallet.at = Date.now();
+            wallet.message = '';
+            wallet.tone = '';
+            addressField.input.value = '';
+            tick();
+            paintWallet();
+            return;
+          }
+          say(walletMsg, res.ok ? 'The wallet was not read.' : walletFailure(res), 'ps-bad');
+        });
+    };
+
+    walletRefresh.onclick = function () {
+      walletRefresh.disabled = true;
+      say(purseMsg, 'Reading the chain…', '');
+      walletRead().then(function () {
+        walletRefresh.disabled = false;
+        paintWallet();
+        say(purseMsg, wallet.message || '', wallet.message ? 'ps-bad' : '');
+      });
+    };
+
+    walletRemove.onclick = function () {
+      walletRemove.disabled = true;
+      walletRequest('DELETE', { token: token }).then(function (res) {
+        walletRemove.disabled = false;
+        if (res.ok) {
+          wallet.data = null;
+          wallet.at = 0;
+          wallet.message = '';
+          wallet.tone = '';
+          tick();
+          paintWallet();
+          return;
+        }
+        say(purseMsg, walletFailure(res), 'ps-bad');
+      });
+    };
+
+    // ---- The password: the only way in, changed here with the token. ----
+    var safety = heading('Password');
 
     var password = opening('Change password', 'A new password for this email');
     var was = field('Current password', 'password', 'current-password');
@@ -1233,105 +1637,8 @@
         });
     };
 
-    // The two-step verification: the code from the authenticator app confirms it.
-    var twoRow = el('div', 'ps-row');
-    var twoLabel = el('span', 'ps-label', 'Two-step verification');
-    var twoSub = el('span', 'ps-sub', 'Off');
-    twoLabel.appendChild(twoSub);
-    twoRow.appendChild(twoLabel);
-    var twoSwitch = toggle(false, function (on) {
-      if (on) {
-        twoPanel.hidden = false;
-        twoCode.input.focus();
-        return;
-      }
-      // A switch turned off before the code was confirmed only closes the form.
-      if (!state.two) { twoPanel.hidden = true; return; }
-      saveTwo(false);
-    });
-    twoRow.appendChild(twoSwitch);
-    safety.appendChild(twoRow);
-
-    var twoPanel = el('div', 'ps-panel');
-    twoPanel.hidden = true;
-    var twoCode = field('6-digit code from your app', 'text', 'one-time-code');
-    twoCode.input.inputMode = 'numeric';
-    twoCode.input.maxLength = 6;
-    var twoSave = el('button', 'ps-btn', 'Turn on');
-    var twoMsg = note('Open your authenticator app and enter the six digits it shows for Aigameria.');
-    twoPanel.appendChild(twoCode.wrap);
-    twoPanel.appendChild(twoSave);
-    twoPanel.appendChild(twoMsg);
-    safety.appendChild(twoPanel);
-
-    function twoState(on) {
-      twoSwitch.setAttribute('aria-checked', on ? 'true' : 'false');
-      twoSub.textContent = on ? 'On' : 'Off';
-    }
-
-    function saveTwo(on) {
-      var code = String(twoCode.input.value || '').replace(/\D/g, '');
-      if (on && code.length !== 6) {
-        twoState(false);
-        return say(twoMsg, 'Enter the six digits your app shows.', 'ps-bad');
-      }
-      twoSave.disabled = true;
-      say(twoMsg, 'Checking the code…', '');
-      accountCall('verification', { token: token, enabled: on, code: code })
-        .then(function (res) {
-          twoSave.disabled = false;
-          if (res.ok) {
-            state.two = on;
-            twoState(on);
-            twoPanel.hidden = true;
-            twoCode.input.value = '';
-            tick();
-            return say(twoMsg, on
-              ? 'Two-step verification is on. Keep the recovery codes somewhere safe.'
-              : 'Two-step verification is off.', 'ps-ok');
-          }
-          twoState(!on);
-          if (res.status === 401 || res.status === 403) {
-            return say(twoMsg, 'Your session has ended. Sign in again.', 'ps-bad');
-          }
-          if (res.status === 404 || res.status === 405 || res.status === 501) {
-            return say(twoMsg, 'This server does not offer two-step verification yet.', 'ps-bad');
-          }
-          say(twoMsg, failureText(res, 'The code was not accepted.'), 'ps-bad');
-        });
-    }
-    twoSave.onclick = function () { saveTwo(true); };
-
-    // ---- The settings every app has, kept on this device. ----
-    var app = heading('App settings', 'On this device');
-    var lookRow = el('div', 'ps-row ps-wrap');
-    lookRow.appendChild(label('Appearance', 'Dark, light or like the device'));
-    var seg = el('div', 'ps-seg');
-    var lookButtons = [['auto', 'Auto'], ['dark', 'Dark'], ['light', 'Light']].map(function (choice) {
-      var b = el('button', '', choice[1]);
-      b.type = 'button';
-      b.onclick = function () {
-        state.prefs.look = choice[0];
-        keepPrefs();
-        tick();
-        paint();
-      };
-      seg.appendChild(b);
-      return { id: choice[0], node: b };
-    });
-    lookRow.appendChild(seg);
-    app.appendChild(lookRow);
-    app.appendChild(switchRow('Sound', 'A tick when you change a setting',
-      state.prefs.sound, function (on) {
-        state.prefs.sound = on;
-        keepPrefs();
-        tick();
-      }));
-    app.appendChild(switchRow('Reduce motion', 'Still cards, nothing slides',
-      state.prefs.motion, function (on) {
-        state.prefs.motion = on;
-        keepPrefs();
-      }));
+    // The sign out, then the way back: the two ends of the page.
+    main.appendChild(signOut);
 
     var foot = el('div', 'ps-foot');
     var back = el('button', 'ps-btn ps-ghost', 'Back to the game');
@@ -1339,6 +1646,16 @@
     back.onclick = close;
     foot.appendChild(back);
     main.appendChild(foot);
+
+    // The page's own record: how long it took to open, and how fast the level
+    // behind it runs, so its speed is a number here and not a feeling.
+    var openedMs = 0;
+    try {
+      var milestone = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+      openedMs = Math.max(0, Math.round(milestone - openedAt));
+    } catch (e) { openedMs = 0; }
+    var footLine = el('p', 'ps-msg', '');
+    foot.appendChild(footLine);
 
     // Escape is the way out of a settings page, as it is out of the room.
     function keys(ev) {
@@ -1356,42 +1673,40 @@
       if (long.indexOf('@') !== -1) long = long.split('@')[0];
       name.textContent = long || short || 'Player';
       mail.textContent = login || 'No address';
-      emailRow.value.textContent = login || '—';
-      nameRow.value.textContent = long || short || 'Player';
-      pictureValue.textContent = state.avatar ? 'Change' : 'Choose';
 
-      if (state.avatar) {
-        var picture = face.querySelector('img');
-        if (!picture) {
-          picture = el('img');
-          picture.alt = '';
-          face.textContent = '';
-          face.appendChild(picture);
-        }
-        if (picture.getAttribute('src') !== state.avatar) picture.setAttribute('src', state.avatar);
+      var chosen = avatarOf(state.avatar);
+      if (chosen) {
+        face.innerHTML = avatarSvg(chosen);
+        face.setAttribute('aria-label', chosen.name + ': choose another avatar');
       } else {
         face.textContent = String(name.textContent).charAt(0).toUpperCase();
+        face.setAttribute('aria-label', 'Choose your avatar');
       }
 
-      gameRows.forEach(function (row) {
-        var tag = String(state.links[row.id] || '');
-        row.value.textContent = tag || 'Not linked';
-        row.value.className = 'ps-value' + (tag ? ' ps-linked' : '');
-        row.cut.hidden = !tag;
-        row.link.textContent = tag ? 'Update tag' : 'Link account';
-        if (tag && !row.field.value) row.field.value = tag;
+      tiles.forEach(function (tile) {
+        tile.node.setAttribute('aria-pressed', state.avatar === tile.id ? 'true' : 'false');
       });
 
-      lookButtons.forEach(function (choice) {
-        choice.node.setAttribute('aria-pressed', state.prefs.look === choice.id ? 'true' : 'false');
-      });
+      paintChain();
+      paintWallet();
+
+      var level = null;
+      try { level = window.agGame && window.agGame.read ? window.agGame.read() : null; } catch (e) { level = null; }
+      footLine.textContent = 'Page ' + openedMs + ' ms' +
+        (level && level.fps ? ' · trail ' + level.fps + ' fps' : '');
     }
 
-    state.two = !!(user && (user.two_step || user.two_factor));
-    twoState(state.two);
-    paintLook();
     paint();
     sheet.appendChild(page);
+
+    // The dollars are read live while the page is open: once when it opens, then
+    // every thirty seconds, so the figure is never older than half a minute and
+    // the public endpoints are asked at a rate they answer at.
+    walletRead().then(function () { paint(); });
+    walletStop();
+    wallet.timer = setInterval(function () {
+      walletRead().then(function () { paint(); });
+    }, 30000);
   }
 
   // The two lines under the card, as the arcade screen of the reference has them.
@@ -1416,11 +1731,16 @@
     sheet = el('div');
     sheet.id = 'ag-wrap';
 
-    // A signed-in player gets the account's settings page, which is its own
-    // screen: the level, its record and the CRT stay away from it.
+    // A signed-in player gets the account's own page: the trail runs behind it,
+    // so the page opens on a game the player can play, and its own bar carries
+    // the record and the crates above the cards.
     if (mode === 'out') {
       sheet.className = 'ag-profile';
-      if (crt.parentElement) crt.parentElement.removeChild(crt);
+      // The tube keeps its glow over the cards, and its scan lines stay for the
+      // trail, so the text is read as text.
+      crt.className = 'ps-soft';
+      crashHud(sheet);
+      game();
       profileInto(sheet);
       document.body.appendChild(sheet);
       return;
@@ -1437,7 +1757,7 @@
     var coins = el('span');
     coins.id = 'ag-coins';
     coins.appendChild(el('i'));
-    coins.appendChild(document.createTextNode('COINS ×00'));
+    coins.appendChild(document.createTextNode('FRUIT ×00'));
     var score = el('span', '', 'SCORE 000000');
     score.id = 'ag-score';
     status.appendChild(coins);
@@ -1473,7 +1793,7 @@
     }
     var emailInput = el('input');
     emailInput.type = 'email';
-    emailInput.placeholder = 'Mario@world1.com';
+    emailInput.placeholder = 'player@island.com';
     emailInput.autocomplete = 'email';
     emailInput.required = true;
     form.appendChild(field('Email', '✉', emailInput));
@@ -1512,7 +1832,7 @@
     keys.textContent = [
       '← → or A D: run',
       'space or ↑: jump',
-      'play to collect coins',
+      'x or shift: spin, and a crate breaks',
       'online: your account signs in',
     ].join('\n');
     form.appendChild(keys);

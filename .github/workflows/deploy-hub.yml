@@ -155,7 +155,7 @@ jobs:
             || { echo 'the account page has no ten avatars' >&2; exit 1; }
           grep -q 'walletRead' live-account.js \
             || { echo 'the account page reads no wallet' >&2; exit 1; }
-          grep -q 'control(.SPIN., .ag-spin.' live-account.js \
+          grep -q "control('SPIN', 'ag-spin'" live-account.js \
             || { echo 'the account page has no spin' >&2; exit 1; }
           # The hub names the page by its hash, so a browser never keeps the
           # page that was there under the same address.
