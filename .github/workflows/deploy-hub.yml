@@ -200,6 +200,10 @@ jobs:
                chmod 700 /opt/aigameria/wallet/data"
           send server/wallets.js /opt/aigameria/wallet/app/wallets.js
           send server/util.js /opt/aigameria/wallet/app/util.js
+          # The service is a module: Node reads a `.js` file beside no package
+          # as CommonJS, and the first `import` in it ends the process before
+          # it ever listens. The package says what the two files are.
+          send server/package.json /opt/aigameria/wallet/app/package.json
           remote "printf '%s\n' \
             '[Unit]' \
             'Description=Aigameria wallets: one foreign wallet for every account' \
@@ -218,10 +222,27 @@ jobs:
             'WantedBy=multi-user.target' \
             > /etc/systemd/system/aigameria-wallet.service &&
             systemctl daemon-reload &&
-            systemctl enable --now aigameria-wallet &&
-            systemctl restart aigameria-wallet &&
-            sleep 1 &&
-            curl -fsS http://127.0.0.1:8096/health"
+            systemctl enable aigameria-wallet"
+          # A port that another run left open is freed first, so the service
+          # that is written here is the one the route answers from.
+          remote "systemctl stop aigameria-wallet || true;
+               fuser -k 8096/tcp 2>/dev/null || true;
+               systemctl start aigameria-wallet"
+          health=''
+          for attempt in 1 2 3 4 5 6; do
+            sleep 2
+            if remote "curl -fsS http://127.0.0.1:8096/health"; then
+              health='yes'
+              break
+            fi
+            echo "the wallet service has not answered yet: attempt $attempt"
+          done
+          if [ -z "$health" ]; then
+            echo '--- what holds the wallet port, and what it says' >&2
+            remote "ss -lntp | grep 8096 || true; journalctl -u aigameria-wallet -n 30 --no-pager || true" >&2 || true
+            exit 1
+          fi
+          echo 'the wallet service is up, and it names the chains it reads'
 
       - name: Publish, join and remove one match on the live arena
         run: |
