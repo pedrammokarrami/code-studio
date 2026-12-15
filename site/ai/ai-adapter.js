@@ -348,6 +348,9 @@
           ASK_TIMEOUT_MS
         );
         if (!speech || !speech.ok) speech = null;
+        // The coach's own voice: the words of that plan are read back as
+        // audio/mpeg from the same API, so the page plays its real voice.
+        if (speech) speech.sayUrl = ASK.replace(/\/ask$/, '/say');
       } catch (error) {
         speech = null;
       }
