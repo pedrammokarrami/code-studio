@@ -20,6 +20,7 @@ import { applyPatch, readRemoteFile, sendFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
 import { handleIntent, parseIntent } from './chat/router.js';
 import { receiveAnswer } from './interview.js';
+import { publicPathways } from './pathways.js';
 import { publicVenture, readApprovalDecision } from './venture.js';
 import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, which } from './util.js';
 
@@ -157,6 +158,8 @@ function publicMission(mission) {
     preview: preview.status(mission),
     // The Venture Brain's analysis and — for a weak idea — the approval it waits on.
     venture: publicVenture(mission.venture),
+    // The product competition: three pathways, the judge's winner and its reasons.
+    pathways: publicPathways(mission.pathways),
     // The founder interview: the one question it waits on and what it has heard.
     interview: mission.interview
       ? {

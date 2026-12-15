@@ -73,11 +73,28 @@ are always computed from the evidence.
 7. **With a model endpoint** the question wording and options are model-written on the topic the
    interview chose (never a repeat); a failing endpoint leaves the factory's own wording.
 
+## Product pathways — implemented (roadmap v1 of the competition engine)
+
+`server/pathways.js`, called by `Factory.pathwaysPhase` after the interview and before planning:
+
+1. **Importance gate** — an application of four or more blueprint parts is important; a one-page
+   site (fewer than four) skips the competition, recorded as `{ ran: false, reason }`.
+2. **Three pathways** — ALPHA proven innovation, BETA radical innovation, GAMMA commercial
+   optimisation, each with concept, customer, value, advantage, feasibility, business potential,
+   risks and complexity (factory-written from the blueprint and the venture check, or model-written
+   when an endpoint exists).
+3. **An independent judge** — with a model endpoint a separate model call that receives only the
+   pathways and the language (no venture notes, no writer reasoning); otherwise a deterministic
+   score over the same fields weighted by the venture check. It picks the winner with written
+   reasons and the weaknesses of the others.
+4. **Recorded and used** — `mission.pathways` in the snapshot, a `## Product pathways` section in
+   the report, the winner's concept in the planning brief, and one chat message with the three
+   pathways, the pick and the weaknesses, in the founder's language.
+
 ## Planned engines and where they attach
 
 | Engine | Module | Attach point | Snapshot field |
 | --- | --- | --- | --- |
-| Product pathways (ALPHA/BETA/GAMMA) + judge | `server/venture/pathways.js` | after the interview, before the spec | `mission.venture.decision` |
 | Product Architect / Specification | `server/spec.js` | output read by `planPhase` | `mission.spec` |
 | Technical research & reuse | `server/research.js` (extend) | `researchPhase` | `mission.research` |
 | Dynamic Workforce | `server/workforce/` | `buildPhase` task dispatch | `mission.workforce`, `mission.agentRuns` |

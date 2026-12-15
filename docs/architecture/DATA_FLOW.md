@@ -27,8 +27,14 @@ server/index.js ── store.createMission ── factory.start(mission)
          done once enough is known (or after three questions)         │
                      │                                               │
                      ▼                                               │
+        PRODUCT PATHWAYS (server/pathways.js) — important requests only │
+         ALPHA / BETA / GAMMA with all fields → independent judge      │
+         picks the winner with reasons and weaknesses → mission.pathways│
+                     │                                               │
+                     ▼                                               │
         PLAN (server/planner.js + blueprints)                        │
-         brief = prompt + clarify answers + approved venture direction│
+         brief = prompt + interview answers + approved venture        │
+                 direction + the winning pathway                      │
                      ▼                                               │
         RESEARCH → BUILD (worktrees) → INTEGRATE → VERIFY → REPORT   │
                      │                                               │

@@ -2,6 +2,7 @@ import { AgentUnavailableError, executeTask } from './agents/index.js';
 import { asksQuestions, briefFor, briefMessage } from './clarify.js';
 import { initInterview, interviewIntro, nextQuestionFor } from './interview.js';
 import { planMission } from './planner.js';
+import { pathwayBrief, pathwayMessages, runPathways } from './pathways.js';
 import { discover } from './research.js';
 import { reviewVenture, ventureBrief, ventureMessages } from './venture.js';
 import { progress, propagateBlocked, readyTasks, validateGraph } from './graph.js';
@@ -153,6 +154,11 @@ export class Factory {
         const waiting = await this.interviewPhase(mission, settings);
         if (waiting) return;
       }
+      // The product competition: for an important request, three pathways and an
+      // independent judge; a small request skips it and says so in its record.
+      if (asksQuestions(mission) && !mission.pathways) {
+        await this.pathwaysPhase(mission, settings);
+      }
       const planned = await this.planPhase(mission, settings);
       if (!planned) return;
     }
@@ -221,6 +227,23 @@ export class Factory {
     return false;
   }
 
+  /** Three product pathways and an independent judge, for an important request. */
+  async pathwaysPhase(mission, settings) {
+    const outcome = await runPathways(mission, { provider: settings.provider });
+    mission.pathways = outcome;
+    if (!outcome.ran) {
+      await this.store.save(mission);
+      return;
+    }
+    for (const text of pathwayMessages(outcome)) this.store.addMessage(mission, 'factory', text);
+    await this.store.save(mission);
+    this.store.emit(mission.id, {
+      type: 'pathways',
+      winner: outcome.judge?.winner || null,
+      source: outcome.source || null,
+    });
+  }
+
   async planPhase(mission, settings) {
     mission.status = 'PLANNING';
     mission.phase = 'plan';
@@ -231,7 +254,7 @@ export class Factory {
     let plan;
     try {
       plan = await planMission({
-        prompt: `${briefFor(mission)}${ventureBrief(mission)}`,
+        prompt: `${briefFor(mission)}${ventureBrief(mission)}${pathwayBrief(mission)}`,
         provider: settings.provider,
         lessons: await this.learning.list('aigameria-site'),
       });

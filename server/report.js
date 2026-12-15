@@ -192,6 +192,44 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     ventureLines.push('');
   }
 
+  // The product competition: the three pathways and the independent judge's pick.
+  const pathways = mission.pathways || null;
+  const pathwayLines = [];
+  if (pathways) {
+    pathwayLines.push('## Product pathways', '');
+    if (!pathways.ran) {
+      pathwayLines.push(`The competition was skipped: ${pathways.reason || 'small request'}.`, '');
+    } else {
+      pathwayLines.push(
+        table(
+          ['Pathway', 'Concept', 'Customer', 'Value', 'Advantage', 'Feasibility', 'Business potential', 'Risks', 'Complexity', 'Score'],
+          (pathways.pathways || []).map((pathway) => [
+            pathway.name || pathway.id,
+            pathway.concept,
+            pathway.customer,
+            pathway.value,
+            pathway.advantage,
+            pathway.feasibility,
+            pathway.businessPotential,
+            pathway.risks,
+            pathway.complexity,
+            pathways.judge?.scores?.[pathway.id] ?? '—',
+          ]),
+        ),
+      );
+      pathwayLines.push('');
+      const winner = (pathways.pathways || []).find((pathway) => pathway.id === pathways.judge?.winner);
+      pathwayLines.push(`**Winner:** ${winner?.name || pathways.judge?.winner || '—'} — ${winner?.concept || ''}`);
+      pathwayLines.push('');
+      for (const reason of pathways.judge?.reasons || []) pathwayLines.push(`- ${reason}`);
+      for (const [id, weakness] of Object.entries(pathways.judge?.weaknesses || {})) {
+        const named = (pathways.pathways || []).find((pathway) => pathway.id === id);
+        pathwayLines.push(`- Weakness of ${named?.name || id}: ${weakness}`);
+      }
+      pathwayLines.push('');
+    }
+  }
+
   const decisionRows = [
     ['Reuse the runtime’s standard library', 'HTTP server, crypto, file system and test runner come from Node.js', 'No framework, ORM or session library to maintain or audit'],
     ['Reuse a verified blueprint instead of generating an architecture', 'Every capability of the blueprint has passing acceptance tests', 'Deterministic, reviewable code with real evidence'],
@@ -208,6 +246,7 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     `> ${mission.prompt.replace(/\n/g, '\n> ')}`,
     '',
     ...ventureLines,
+    ...pathwayLines,
     '## Final architecture',
     '',
     architecture,
@@ -321,6 +360,7 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     })),
     agents: agentRuns,
     venture,
+    pathways,
     reused: research.selected || [],
     candidates: (research.findings || []).slice(0, 25),
     checks: mission.checks || [],

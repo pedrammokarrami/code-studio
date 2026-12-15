@@ -64,12 +64,31 @@ Caller: `Factory.interviewPhase` (after `venturePhase`, before `planPhase`); mes
 `briefFor(mission)` appends the turns to the request as `N. question → answer`; the chat option
 card renders `mission.interview.current` (exposed in `publicMission.interview`).
 
+## Product pathways — `server/pathways.js` (implemented)
+
+```js
+isImportantRequest(mission) -> boolean   // an application of four or more blueprint parts
+runPathways(mission, { provider }) -> mission.pathways
+  // { at, lang, ran, reason?, blueprint, source: 'factory'|'model',
+  //   pathways: [{ id: 'alpha'|'beta'|'gamma', name, concept, customer, value,
+  //                advantage, feasibility, businessPotential, risks, complexity }],
+  //   judge: { winner, scores, reasons: [], weaknesses: { alpha, beta, gamma }, source } }
+judgePathways(pathways, { venture }) -> { winner, scores, crowded, weights }  // deterministic scoring
+pathwayMessages(outcome) -> string[]    // one chat message: the three, the pick, the weaknesses
+pathwayBrief(mission) -> string         // the winning pathway's concept, customer, value, advantage
+publicPathways(outcome) -> null | { ran, reason, lang, source, pathways, judge }
+```
+
+Caller: `Factory.pathwaysPhase` (after the interview, before `planPhase`); `planPhase` appends
+`pathwayBrief(mission)` to the brief; `publicMission.pathways` shows the record.
+
 ## Scheduler phases (the spine)
 
 ```
 execute(mission, run)
   ├─ venturePhase       status VENTURING → mission.venture → chat → wait if approval required
   ├─ interviewPhase     status CLARIFYING → one question → wait → next question → done
+  ├─ pathwaysPhase      mission.pathways → three pathways + independent judge (skipped if small)
   ├─ planPhase          mission.blueprint/modules/tasks/variables/planning
   ├─ researchPhase      mission.research
   ├─ buildPhase         mission.tasks[*] + agentRuns
