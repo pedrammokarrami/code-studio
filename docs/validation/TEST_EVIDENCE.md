@@ -162,6 +162,58 @@ mission and reopens a stream the browser closed for good.
 | 14 | Live on the deployed build: mission `msn_6a6fa6d3dc08` completed (3/3, audit 99/86, 12/12 tests) with the site frame live | site shown in the chat |
 | 15 | `POST /api/missions/msn_6a6fa6d3dc08/preview/stop` while the page is open (page state was `live`) | server answered `{"state":"closed"}`; the page dropped it, opened it again by itself, and `GET …/preview` then read `{"state":"live","port":47812,"note":"npm start (node src/server.js) · :47812 answered 200"}` |
 
+### F13 — a request to start a business is no longer turned into an invented product
+
+Found live: the founder wrote «یه بیزینس واسم راه بنداز» (no product named). The factory picked the
+fallback `general-app`, stated the goal “یک برنامهٔ ساده برای ثبت و پیگیری اطلاعات کاری روزمره در یک
+جا”, researched productivity trackers (ActivityWatch, canvas-color-tracker), scored the opportunity and
+pushed back — all unrelated to what was asked. Root cause: nothing detected a request that names no
+product, so the fallback blueprint's canned goal and query were presented as the Founder's goal.
+
+Fix:
+- `server/venture.js`: `asksForBusiness(prompt)` — a request that asks for a business (بیزینس /
+  کسب‌وکار / business / startup …) and names no software (no blueprint and no product word).
+  `reviewVenture` then researches nothing (no invented query), `analyseVenture` gives the Founder's own
+  words as the goal with what is missing, no differentiation ideas, no scores, no pushback and no
+  approval gate (`verdict: 'unclear'`, `facts.unspecified: true`); `ventureMessages` says exactly that
+  and asks what the business is. The model path is skipped for it. `goalFor` exported.
+- `server/interview.js` + `server/blueprints/website/index.js`: for such a request the first
+  question is «چه کسب‌وکاری؟» with `businessOptions` (فروشگاه، کافه، رستوران، باشگاه ورزشی، استودیو،
+  فیلم و سریال — no betting page) and then the name for the business the Founder picked.
+- `server/spec.js`: once the Founder named the business, the vision is the goal for that
+  blueprint/domain (not the earlier “you did not say” line).
+
+| # | Build | Files | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 16 | After F13 | venture, interview, spec, clarify | 31 | 31 | 0 | 0 | 1964 ms |
+| 17 | After F13 | planner, pathways, probe, memory, report, quality, workforce | 36 | 36 | 0 | 0 | 2568 ms |
+| 18 | After F13 | mission, architecture-mission | 8 | 8 | 0 | 0 | 30033 ms |
+| 19 | After F14 | venture, interview, spec, preview | 28 | 28 | 0 | 0 | 2038 ms |
+
+Live check of F13 and F14 (mission `msn_15a76d098afc`, prompt «یه بیزینس واسم راه بنداز»):
+
+- `venture.goal` = «خواستهٔ تو «یه بیزینس واسم راه بنداز» است؛ ولی نگفتی چه کسب‌وکاری و چه چیزی
+  باید ساخته شود.», `verdict: "unclear"`, `scores: null`, `approval.required: false`,
+  `evidence: []` — no fake competitors, no score, no gate.
+- `interview.current` = `{ id: "kind", text: "چه کسب‌وکاری؟", options: ["فروشگاه", "کافه", "رستوران",
+  "باشگاه ورزشی", "استودیو", "فیلم و سریال", "نمی‌دانم، پیشنهاد بده"] }`; after «کافه» the next
+  question was `{ id: "name", text: "اسم سایت چه باشد؟", options: ["کافه ما", "کافه رز", "کافه نارنج",
+  "نمی‌دانم، پیشنهاد بده"] }`.
+- After «کافه رز»: blueprint `website`, `SITE_NAME: "کافه رز"`, spec vision «یک سایت برای کافه: …»,
+  mission completed 3/3, auditor 99/79, 12/12 tests, and the site frame showed the café site.
+
+### F14 — the built site is started by the server as soon as its build is verified
+
+While testing F13 the mission finished with no site shown: the preview was opened only by the page's
+debounced refresh, which did not run while the page was painted without a screen, so the finished
+mission had no running site (`preview.state: "closed"`).
+
+Fix (`server/index.js`): the server opens the preview itself the moment the mission can be verified
+(`VERIFYING`/`COMPLETED`/`FAILED`/`BLOCKED` with a completed task) — beside the existing auto-open
+for site missions. Live: mission `msn_15a76d098afc` read `preview.state: "live"`, `port: 17398`,
+`note: "npm start (node src/server.js) · :17398 answered 200"`, `startedAt: 2026-12-15T23:40:14.645Z`
+— before the mission's final message, with no page asking for it.
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.

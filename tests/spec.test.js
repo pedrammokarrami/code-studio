@@ -30,6 +30,30 @@ test('the specification carries every section the build reads, in the founder’
   assert.ok(shown.acceptanceCount >= 3);
 });
 
+test('after the founder names the business, the vision is the site they asked for (regression)', () => {
+  const mission = {
+    prompt: 'یه بیزینس واسم راه بنداز',
+    venture: {
+      facts: { unspecified: true },
+      goal: 'خواستهٔ تو «یه بیزینس واسم راه بنداز» است؛ ولی نگفتی چه کسب‌وکاری و چه چیزی باید ساخته شود.',
+      verdict: 'unclear',
+      scores: null,
+    },
+    interview: {
+      turns: [
+        { question: 'چه کسب‌وکاری؟', answer: 'کافه' },
+        { question: 'اسم سایت چه باشد؟', answer: 'کافه رز' },
+      ],
+    },
+  };
+  const spec = specFor(mission);
+  assert.equal(spec.blueprint, 'website');
+  assert.equal(spec.lang, 'fa');
+  assert.match(spec.vision, /کافه/);
+  assert.ok(!/نگفتی/.test(spec.vision), 'the old “you did not say” line stayed after the founder said it');
+  assert.match(spec.persona.name, /کافه/);
+});
+
 test('the vision follows the decision that was made', () => {
   const mission = {
     prompt: 'Build a task tracker for a small studio team',

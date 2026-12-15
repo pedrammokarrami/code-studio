@@ -56,6 +56,29 @@ const BLUEPRINT_TERMS = {
   'site-audit': 'website audit tool',
 };
 
+// Words that ask for a business itself, and words that name software the factory
+// builds. “Start me a business” names no product: nothing is invented for it.
+const BUSINESS_WORDS = /(بیزینس|بیزنس|کسب\s?و\s?کار|کسبوکار|business|startup|start-up|راه\s?انداز|venture)/i;
+const PRODUCT_WORDS =
+  /(برنامه|اپ(?:لیکیشن)?|سایت|وب(?:سایت)?|سامانه|سرویس|پلتفرم|ابزار|داشبورد|پنل|فروشگاه|کافه|رستوران|باشگاه|استودیو|فیلم|سریال|بازی|app|application|site|website|platform|service|tool|dashboard|panel|shop|store|cafe|restaurant|studio|movie|film|game|tracker|log)/i;
+
+/**
+ * A request that asks to start a business and names no software to build:
+ * the founder has not said yet which business, so nothing can be planned.
+ */
+export function asksForBusiness(prompt = '') {
+  const text = String(prompt || '');
+  if (!BUSINESS_WORDS.test(text)) return false;
+  if (PRODUCT_WORDS.test(text)) return false;
+  return !selectBlueprint(text).blueprint;
+}
+
+/** What is said when the founder has not named the business yet. */
+const UNSPECIFIED_GOAL = {
+  fa: (prompt) => `خواستهٔ تو «${prompt}» است؛ ولی نگفتی چه کسب‌وکاری و چه چیزی باید ساخته شود.`,
+  en: (prompt) => `You asked to “${prompt}”; but you have not said which business or what should be built.`,
+};
+
 /** English search terms for the evidence sources, whatever language the request is in. */
 export function searchTerms(prompt = '', blueprint = null) {
   const words = String(prompt || '')
@@ -353,7 +376,7 @@ const IDEAS = {
   },
 };
 
-function goalFor(blueprint, domain, lang) {
+export function goalFor(blueprint, domain, lang) {
   const entry = GOALS[blueprint?.id] || GOALS['general-app'];
   return (entry[lang] || entry.en)(domain);
 }
@@ -422,8 +445,11 @@ function pushbackReasons(facts, scores, lang) {
  */
 export async function reviewVenture(prompt, { provider = null, githubToken = '', offline = false } = {}) {
   const blueprint = selectBlueprint(prompt).blueprint || fallbackBlueprint;
-  const query = searchTerms(prompt, blueprint);
-  const evidence = await gatherEvidence(query, { githubToken, offline });
+  // A request that names no business to work on has nothing to research yet: no
+  // query is invented for it, and the founder is asked what it is first.
+  const unspecified = asksForBusiness(prompt);
+  const query = unspecified ? '' : searchTerms(prompt, blueprint);
+  const evidence = unspecified ? { query: '', offline: false, sources: [] } : await gatherEvidence(query, { githubToken, offline });
   return analyseVenture({ prompt, blueprint, evidence, provider });
 }
 
@@ -434,14 +460,15 @@ export async function analyseVenture({ prompt, blueprint = null, evidence = { qu
   const query = evidence?.query || '';
   const scored = scoreOpportunity({ prompt, blueprint: chosen, evidence });
   const domain = scored.domain;
+  const unspecified = asksForBusiness(prompt);
 
-  let goal = goalFor(chosen, domain, lang);
-  let differentiation = ideasFor(chosen, domain, lang);
+  let goal = unspecified ? UNSPECIFIED_GOAL[lang](String(prompt || '').trim()) : goalFor(chosen, domain, lang);
+  let differentiation = unspecified ? [] : ideasFor(chosen, domain, lang);
   let source = 'factory';
   let model = null;
   let modelError = null;
 
-  if (hasProvider(provider)) {
+  if (hasProvider(provider) && !unspecified) {
     try {
       const evidenceBrief = evidence.sources.map((item) => ({
         source: item.label,
@@ -485,11 +512,14 @@ export async function analyseVenture({ prompt, blueprint = null, evidence = { qu
     }
   }
 
-  const weak = scored.verdict === 'weak' || (scored.scores.differentiation < 40 && scored.scores.competition < 45);
+  // Without a known business nothing is judged: no weak verdict, no pushback and
+  // no approval gate — the founder is asked what the business is instead.
+  const weak = !unspecified && (scored.verdict === 'weak' || (scored.scores.differentiation < 40 && scored.scores.competition < 45));
   const reasons = weak ? scored.facts.modelReasons || pushbackReasons(scored.facts, scored.scores, lang) : [];
   const proposal = scored.facts.modelProposal || differentiation[0] || '';
   delete scored.facts.modelReasons;
   delete scored.facts.modelProposal;
+  if (unspecified) scored.facts.unspecified = true;
 
   const approval = weak
     ? {
@@ -526,8 +556,8 @@ export async function analyseVenture({ prompt, blueprint = null, evidence = { qu
     query,
     evidence,
     facts: scored.facts,
-    scores: scored.scores,
-    verdict: scored.verdict,
+    scores: unspecified ? null : scored.scores,
+    verdict: unspecified ? 'unclear' : scored.verdict,
     differentiation,
     pushback: weak ? { reasons, proposal } : null,
     approval,
@@ -588,8 +618,29 @@ export function ventureMessages(venture) {
   if (!venture) return [];
   const fa = venture.lang === 'fa';
   const n = (value) => (fa ? faDigits(value) : String(value));
-  const scores = venture.scores || {};
   const facts = venture.facts || {};
+
+  // Nothing is judged or researched when the founder has not named the business:
+  // the brain says what is missing and asks it, instead of inventing a product.
+  if (facts.unspecified) {
+    return [
+      [
+        fa ? 'پیش از هر ساختن، درخواستت را خواندم — و هنوز نگفتی چه چیزی باید ساخته شود.' : 'Before anything is built, I read your request — and you have not said what should be built.',
+        '',
+        `${fa ? 'هدف واقعی' : 'The real goal'}: ${venture.goal}`,
+        '',
+        fa
+          ? 'بازار و رقیب را بررسی نکردم و امتیازی هم ندادم، چون تا معلوم نباشد چه کسب‌وکاری و چه محصولی است، بررسی‌شان معنا ندارد.'
+          : 'I checked no market or competitor and gave no score: until it is known what the business or the product is, checking them means nothing.',
+        '',
+        fa
+          ? 'این کارخانه نرم‌افزارش را می‌سازد (سایت یا برنامه). اول بگو چه کسب‌وکاری، بعد بازارش را بررسی می‌کنم، نقشه می‌ریزم و می‌سازم.'
+          : 'This factory builds its software (a site or an app). First say which business it is; then I check its market, plan it and build it.',
+      ].join('\n'),
+    ];
+  }
+
+  const scores = venture.scores || {};
 
   const lines = [];
   lines.push(fa ? 'پیش از هر ساختن، ایده و بازارش را بررسی کردم.' : 'Before anything is built, I checked the idea and its market.');

@@ -1,8 +1,8 @@
 import { completeJson, hasProvider } from './agents/llm.js';
 import { fallbackBlueprint, selectBlueprint } from './blueprints/index.js';
-import { domainOf, nameOptions, siteNameFrom, topicLabel, topicOptions } from './blueprints/website/index.js';
+import { businessOptions, domainOf, nameOptions, siteNameFrom, topicLabel, topicOptions } from './blueprints/website/index.js';
 import { appNameFrom } from './planner.js';
-import { approvalWords } from './venture.js';
+import { approvalWords, asksForBusiness } from './venture.js';
 
 /**
  * The Founder Interview.
@@ -37,6 +37,7 @@ export const WORDS = {
   fa: {
     intro: 'قبل از شروع، سؤال‌هایم را یکی‌یکی می‌پرسم. هر کدام را که دوست نداشتی، جواب خودت را بنویس.',
     kind: 'چه سایتی می‌خواهی؟',
+    businessKind: 'چه کسب‌وکاری؟',
     siteName: 'اسم سایت چه باشد؟',
     appName: 'اسم برنامه چه باشد؟',
     dontKnow: 'نمی‌دانم، پیشنهاد بده',
@@ -47,6 +48,7 @@ export const WORDS = {
   en: {
     intro: 'Before I start, I will ask one question at a time. If none of the options fits, type your own answer.',
     kind: 'What kind of site do you want?',
+    businessKind: 'Which business is it?',
     siteName: 'What should the site be called?',
     appName: 'What should the app be called?',
     dontKnow: 'I don’t know — suggest one',
@@ -100,21 +102,24 @@ export function knownsOf(mission) {
   const blueprint = selectBlueprint(text).blueprint || fallbackBlueprint;
   const lang = persian(mission.prompt) ? 'fa' : 'en';
   const domain = domainOf(text);
+  // “Start me a business” names no product: the first thing to know is the
+  // business itself, never a name for an application nobody asked for.
+  const unspecified = asksForBusiness(text);
   const known = {};
   if (blueprint.id === 'website') {
     if (domain !== 'generic') known.kind = domain;
     const name = siteNameFrom(text);
     if (name) known.name = name;
-  } else if (['taskflow', 'fitness', 'general-app'].includes(blueprint.id)) {
+  } else if (['taskflow', 'fitness', 'general-app'].includes(blueprint.id) && !unspecified) {
     const name = appNameFrom(text);
     if (name) known.name = name;
   }
-  return { text, blueprint, lang, domain, known };
+  return { text, blueprint, lang, domain, known, unspecified };
 }
 
 /** Which unknowns are decision-relevant for this kind of project, most important first. */
-function topicsFor(blueprintId) {
-  if (blueprintId === 'website') return ['kind', 'name'];
+function topicsFor(blueprintId, unspecified = false) {
+  if (blueprintId === 'website' || unspecified) return ['kind', 'name'];
   if (['taskflow', 'fitness', 'general-app'].includes(blueprintId)) return ['name'];
   return [];
 }
@@ -125,10 +130,16 @@ function appNameChoices(blueprint, lang) {
   return [...new Set([blueprint.appName, ...english.map(titleCase), words.appFallbackName])].slice(0, 3);
 }
 
-function buildQuestion(topic, { blueprint, lang, known, text }) {
+function buildQuestion(topic, { blueprint, lang, known, text, unspecified = false }) {
   const words = WORDS[lang] || WORDS.en;
   if (topic === 'kind') {
-    return { id: 'kind', topic: 'kind', text: words.kind, options: [...topicOptions(lang), words.dontKnow] };
+    // A business is asked which business it is; a site, which kind of site it is.
+    return {
+      id: 'kind',
+      topic: 'kind',
+      text: unspecified ? words.businessKind : words.kind,
+      options: [...(unspecified ? businessOptions(lang) : topicOptions(lang)), words.dontKnow],
+    };
   }
   const choices = blueprint.id === 'website' ? nameOptions(text) : appNameChoices(blueprint, lang);
   return {
@@ -148,14 +159,14 @@ export function nextQuestion(mission) {
   const state = initInterview(mission);
   if (state.done) return null;
   if (state.current) return state.current;
-  const { blueprint, lang, known, text } = knownsOf(mission);
+  const { blueprint, lang, known, text, unspecified } = knownsOf(mission);
   const asked = new Set(state.asked || []);
-  const remaining = topicsFor(blueprint.id).filter((topic) => !known[topic] && !asked.has(topic));
+  const remaining = topicsFor(blueprint.id, unspecified).filter((topic) => !known[topic] && !asked.has(topic));
   if (!remaining.length || (state.turns || []).length >= MAX_QUESTIONS) {
     state.done = true;
     return null;
   }
-  return buildQuestion(remaining[0], { blueprint, lang, known, text });
+  return buildQuestion(remaining[0], { blueprint, lang, known, text, unspecified });
 }
 
 /**
@@ -170,7 +181,7 @@ export async function nextQuestionFor(mission, { provider = null } = {}) {
   const question = nextQuestion(mission);
   if (!question || !hasProvider(provider)) return question;
   try {
-    const { blueprint, lang, known } = knownsOf(mission);
+    const { blueprint, lang, known, unspecified } = knownsOf(mission);
     const words = WORDS[lang] || WORDS.en;
     const askedBefore = (state.turns || []).map((turn, index) => `${index + 1}. ${turn.question} -> ${turn.answer}`);
     const result = await completeJson({
@@ -184,7 +195,7 @@ export async function nextQuestionFor(mission, { provider = null } = {}) {
       user: `Founder request: ${mission.prompt}\nLanguage: ${lang === 'fa' ? 'Persian' : 'English'}\n` +
         `The factory will build: ${blueprint.name}\nAlready known: ${JSON.stringify(known)}\n` +
         `Asked so far:\n${askedBefore.join('\n') || '(none)'}\n` +
-        `Ask now about: ${question.topic === 'kind' ? 'which kind of site' : 'the name'} — for example "${question.text}" ` +
+        `Ask now about: ${question.topic === 'kind' ? (unspecified ? 'which business it is' : 'which kind of site') : 'the name'} — for example "${question.text}" ` +
         `with options such as ${question.options.slice(0, 3).join(' / ')}`,
     });
     const clean = (value, max = 120) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);

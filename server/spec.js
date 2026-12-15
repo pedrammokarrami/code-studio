@@ -1,6 +1,6 @@
 import { fallbackBlueprint, selectBlueprint } from './blueprints/index.js';
 import { domainOf } from './blueprints/website/index.js';
-import { approvalWords } from './venture.js';
+import { approvalWords, goalFor } from './venture.js';
 
 /**
  * The product specification.
@@ -69,8 +69,12 @@ export function specFor(mission) {
     ? (mission.pathways.pathways || []).find((item) => item.id === mission.pathways.judge?.winner)
     : null;
 
+  // What the venture said before the founder named the business is not the
+  // vision any more: once the answer names it, the goal for it is written here.
+  const stated = venture?.facts?.unspecified ? '' : venture?.goal;
   const vision =
-    (fa ? pathway?.concept || venture?.goal : pathway?.concept || venture?.goal) ||
+    (fa ? pathway?.concept || stated : pathway?.concept || stated) ||
+    goalFor(blueprint, domain, lang) ||
     (fa
       ? `یک ${subject} که نیاز اصلی درخواست را برطرف کند و روی هر صفحه‌ای درست کار کند.`
       : `A ${subject} that answers the core of the request and works on every screen.`);

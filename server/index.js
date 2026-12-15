@@ -62,15 +62,25 @@ const preview = createPreviewManager({
 // A site mission builds nothing locally: it publishes to the live server. Its
 // published site is opened for the preview as soon as the plan names it, so
 // the pane is live the moment a page shows the mission, whatever its tasks
-// went on to do.
-const sitePreviews = new Set();
+// went on to do. A built project is started here too, the moment its build can
+// be verified: the site runs on the server whether a page is open or not.
+const openedPreviews = new Set();
 store.onEvent(({ missionId, event }) => {
-  if (!['plan', 'progress', 'error'].includes(event?.type)) return;
-  if (sitePreviews.has(missionId)) return;
+  if (openedPreviews.has(missionId)) return;
+  const type = event?.type;
+  if (!['plan', 'progress', 'error', 'task', 'evidence', 'integration', 'check', 'audit', 'phase'].includes(type)) return;
   const mission = store.get(missionId);
   if (!mission) return;
-  if (!Object.values(mission.tasks || {}).some((task) => task.generator === 'site')) return;
-  sitePreviews.add(missionId);
+  const tasks = Object.values(mission.tasks || {});
+  if (tasks.some((task) => task.generator === 'site')) {
+    if (!['plan', 'progress', 'error'].includes(type)) return;
+    openedPreviews.add(missionId);
+    preview.open(mission).catch(() => {});
+    return;
+  }
+  if (!['VERIFYING', 'COMPLETED', 'FAILED', 'BLOCKED'].includes(mission.status)) return;
+  if (!tasks.some((task) => task.status === 'COMPLETED')) return;
+  openedPreviews.add(missionId);
   preview.open(mission).catch(() => {});
 });
 

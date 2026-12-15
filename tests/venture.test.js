@@ -4,6 +4,7 @@ import { selectBlueprint } from '../server/blueprints/index.js';
 import {
   analyseVenture,
   approvalWords,
+  asksForBusiness,
   publicVenture,
   readApprovalDecision,
   scoreOpportunity,
@@ -76,6 +77,33 @@ test('a weak idea gets a pushback and waits for the founder instead of changing 
   assert.match(ventureBrief(mission), /differentiated direction/);
   mission.venture.approval.decision = 'keep';
   assert.match(ventureBrief(mission), /original idea/);
+});
+
+test('a request to start a business is not turned into an invented product (regression)', async () => {
+  const prompt = 'یه بیزینس واسم راه بنداز';
+  assert.equal(asksForBusiness(prompt), true);
+  assert.equal(asksForBusiness('یک سایت کافه با اسم کافه رز بساز'), false);
+  assert.equal(asksForBusiness('یک برنامه برای پیگیری کارهای روزانهٔ تیم بساز'), false);
+  assert.equal(asksForBusiness('Build a business dashboard for invoices'), false);
+
+  const venture = await analyseVenture({ prompt, blueprint: null, evidence: { query: '', offline: true, sources: [] } });
+  assert.equal(venture.facts.unspecified, true);
+  assert.equal(venture.scores, null, 'a score was given for a business nobody named');
+  assert.equal(venture.verdict, 'unclear');
+  assert.equal(venture.approval.required, false);
+  assert.equal(venture.pushback, null);
+  assert.deepEqual(venture.differentiation, []);
+  assert.match(venture.goal, /یه بیزینس واسم راه بنداز/);
+  assert.match(venture.goal, /نگفتی/);
+
+  const [message] = ventureMessages(venture);
+  assert.equal(ventureMessages(venture).length, 1);
+  assert.match(message, /هنوز نگفتی چه چیزی باید ساخته شود/);
+  assert.match(message, /بازار و رقیب را بررسی نکردم/);
+  // No records app, no fake competitors and no score for a request that named none.
+  assert.ok(!/ثبت و پیگیری/.test(message));
+  assert.ok(!/امتیاز فرصت/.test(message));
+  assert.ok(!/ActivityWatch|پروژه در گیت‌هاب/.test(message));
 });
 
 test('a strong, specific idea asks no approval and goes straight on', async () => {

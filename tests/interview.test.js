@@ -114,6 +114,30 @@ test('an application is asked only its name, and nothing when the request alread
   assert.equal(nextQuestion(named), null);
 });
 
+test('a request to start a business is asked which business first (regression)', () => {
+  const mission = { prompt: 'یه بیزینس واسم راه بنداز' };
+  initInterview(mission);
+  const first = nextQuestion(mission);
+  assert.equal(first.id, 'kind');
+  assert.equal(first.text, WORDS.fa.businessKind);
+  assert.ok(first.options.includes('کافه'));
+  assert.ok(first.options.includes('فروشگاه'));
+  assert.ok(first.options.includes(WORDS.fa.dontKnow));
+  assert.ok(!first.options.includes('پیش‌بینی ورزشی'));
+  mission.interview.current = first;
+  receiveAnswer(mission, `1. ${first.text} → کافه`);
+
+  // The business the founder picked decides the next question: its site name.
+  const second = nextQuestion(mission);
+  assert.equal(second.id, 'name');
+  assert.equal(second.text, WORDS.fa.siteName);
+  assert.ok(second.options.includes('کافه ما'));
+  mission.interview.current = second;
+  receiveAnswer(mission, `1. ${second.text} → کافه رز`);
+  assert.equal(nextQuestion(mission), null);
+  assert.equal(mission.interview.done, true);
+});
+
 test('the idea the founder gave at the approval gate is known, so its kind is never asked (regression)', () => {
   // The founder's own words answered the venture's approval question, not the
   // request: the site is for the ice cream shop they named, and the interview

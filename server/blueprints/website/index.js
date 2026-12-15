@@ -603,6 +603,14 @@ export function topicOptions(lang = 'en') {
   return Object.keys(TOPICS).map((id) => TOPICS[id][lang] || TOPICS[id].en);
 }
 
+// The kinds of business a site can be built for: a betting tips page is not one.
+const BUSINESS_KINDS = ['shop', 'cafe', 'restaurant', 'sports', 'studio', 'movies'];
+
+/** The kinds of business the factory can build a site for, in the asked language. */
+export function businessOptions(lang = 'en') {
+  return BUSINESS_KINDS.map((id) => TOPICS[id][lang] || TOPICS[id].en);
+}
+
 /** The name of one site kind (domain) in the asked language. */
 export function topicLabel(domain, lang = 'en') {
   const entry = TOPICS[domain];
