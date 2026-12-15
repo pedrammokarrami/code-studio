@@ -45,12 +45,31 @@ Caller: `Factory.execute()` → `venturePhase(mission, settings)` before `clarif
 `mission.venture.approval.decision == null`; `planPhase` uses
 `briefFor(mission) + ventureBrief(mission)`.
 
+## Founder Interview — `server/interview.js` (implemented)
+
+```js
+initInterview(mission)            // creates mission.interview = { lang, introPosted, asked: [],
+                                  //   turns: [], current: null, done: false, acknowledged: false }
+knownsOf(mission)                 // { text, blueprint, lang, domain, known: { kind?, name? } }
+nextQuestion(mission)             // sync: the next { id, topic, text, options } or null (marks done)
+nextQuestionFor(mission, { provider })  // async: same topic, model-worded when an endpoint exists
+receiveAnswer(mission, text)      // records the answer to state.current:
+                                  //   { turn: { id, topic, question, answer, source, at }, message }
+interviewIntro(lang)              // the one opening line, in the founder's language
+WORDS                             // the interview's own plain words per language (incl. dontKnow)
+```
+
+Caller: `Factory.interviewPhase` (after `venturePhase`, before `planPhase`); messages handler in
+`server/index.js` routes a reply to `receiveAnswer` while `mission.interview.current` exists;
+`briefFor(mission)` appends the turns to the request as `N. question → answer`; the chat option
+card renders `mission.interview.current` (exposed in `publicMission.interview`).
+
 ## Scheduler phases (the spine)
 
 ```
 execute(mission, run)
   ├─ venturePhase       status VENTURING → mission.venture → chat → wait if approval required
-  ├─ clarifyPhase       status CLARIFYING → mission.clarify → chat → wait for the reply
+  ├─ interviewPhase     status CLARIFYING → one question → wait → next question → done
   ├─ planPhase          mission.blueprint/modules/tasks/variables/planning
   ├─ researchPhase      mission.research
   ├─ buildPhase         mission.tasks[*] + agentRuns

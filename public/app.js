@@ -161,7 +161,7 @@ function renderMessages() {
 
 let askSignature = '';
 
-/** The questions the chat card shows: an approval of the venture's direction, or the clarify questions. */
+/** The question the chat card shows: an approval of the venture's direction, or the founder interview's next one. */
 function pendingQuestions(mission) {
   if (!mission) return [];
   const approval = mission.venture?.approval;
@@ -169,12 +169,17 @@ function pendingQuestions(mission) {
     const options = [approval.acceptLabel, approval.keepLabel].filter(Boolean);
     if (options.length) return [{ id: 'approval', text: approval.question, options }];
   }
+  const current = mission.interview?.current;
+  if (current?.text && (current.options || []).length) return [current];
+  // A mission from before the interview still carries its one-shot questions.
   if (mission.status === 'CLARIFYING' && mission.clarify?.questions?.length) return mission.clarify.questions;
   return [];
 }
 
 function questionsKey(mission, questions) {
-  return `${mission?.id || ''}:${questions.map((question) => `${question.id}:${question.text}`).join('|')}`;
+  return `${mission?.id || ''}:${questions
+    .map((question) => `${question.id}:${question.text}:${(question.options || []).join(',')}`)
+    .join('|')}`;
 }
 
 function renderAsk() {

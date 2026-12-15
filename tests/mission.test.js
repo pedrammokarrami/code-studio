@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { loadConfig } from '../server/config.js';
+import { receiveAnswer } from '../server/interview.js';
 import { Factory } from '../server/scheduler.js';
 import { Store } from '../server/store.js';
 
@@ -34,18 +35,15 @@ test('a mission is planned, built, integrated, verified and reported', async (t)
 
   await factory.start(mission);
 
-  // With no model endpoint no question is asked in advance: the mission starts
-  // from the request as it is. When a model wrote questions, they are answered here.
+  // The founder interview asks one question at a time; answer it like the chat does.
   if (mission.status === 'CLARIFYING') {
-    const asked = mission.chat[mission.chat.length - 1];
-    assert.equal(asked.role, 'factory');
-    assert.ok(mission.clarify.questions.length >= 1, 'the mission asked no questions');
-    for (const question of mission.clarify.questions) {
-      assert.ok(question.options.length >= 2, `${question.id} has no options to pick`);
-    }
-    const answer = 'Projects with owners and due dates, sign-in with accounts, an admin dashboard.';
-    mission.clarify = { ...(mission.clarify || {}), answers: [answer] };
-    store.addMessage(mission, 'user', answer);
+    assert.ok(mission.interview?.current, 'the interview asked no question');
+    const question = mission.interview.current;
+    assert.ok(question.options.length >= 2, `${question.id} has no options to pick`);
+    const answerText = `1. ${question.text} → ${question.options[0]}`;
+    const outcome = receiveAnswer(mission, answerText);
+    assert.equal(outcome.turn.source, 'founder');
+    store.addMessage(mission, 'user', answerText);
     await store.save(mission);
     await factory.start(mission);
   }

@@ -1,5 +1,6 @@
 import { AgentUnavailableError, executeTask } from './agents/index.js';
-import { asksQuestions, briefFor, briefMessage, clarifyFor } from './clarify.js';
+import { asksQuestions, briefFor, briefMessage } from './clarify.js';
+import { initInterview, interviewIntro, nextQuestionFor } from './interview.js';
 import { planMission } from './planner.js';
 import { discover } from './research.js';
 import { reviewVenture, ventureBrief, ventureMessages } from './venture.js';
@@ -146,29 +147,11 @@ export class Factory {
         await this.venturePhase(mission, settings);
       }
       if (mission.venture?.approval?.required && mission.venture.approval.decision == null) return;
-      // The model writes the questions this exact request needs; with no
-      // endpoint nothing is asked and the mission starts from the request.
-      if (asksQuestions(mission) && !(mission.clarify?.answers || []).length) {
-        const asked = await clarifyFor(mission.prompt, { provider: settings.provider });
-        if (asked.questions.length) {
-          await this.clarifyPhase(mission, asked);
-          return;
-        }
-        if (asked.error) {
-          // The endpoint was set but did not answer: the chat says so, then the
-          // mission is built from the request as it is.
-          this.store.addMessage(
-            mission,
-            'factory',
-            `The model endpoint did not write questions (${asked.error}), so I build from your request as it is.`,
-          );
-          await this.store.save(mission);
-        }
-      }
-      if ((mission.clarify?.answers || []).length && !mission.clarify.acknowledged) {
-        mission.clarify.acknowledged = true;
-        this.store.addMessage(mission, 'factory', briefMessage(mission));
-        await this.store.save(mission);
+      // The founder interview: one question at a time, chosen from what the
+      // request still leaves open; the answers live in the mission's memory.
+      if (asksQuestions(mission)) {
+        const waiting = await this.interviewPhase(mission, settings);
+        if (waiting) return;
       }
       const planned = await this.planPhase(mission, settings);
       if (!planned) return;
@@ -206,22 +189,36 @@ export class Factory {
     });
   }
 
-  /** Ask the questions the model wrote for this request and wait: a reply starts the build. */
-  async clarifyPhase(mission, asked) {
-    mission.status = 'CLARIFYING';
-    mission.phase = 'clarify';
-    mission.clarify = {
-      lang: asked.lang,
-      intro: asked.intro,
-      questions: asked.questions,
-      // 'ai' when the model wrote them; never a fixed list in its place.
-      source: asked.source,
-      model: asked.model || null,
-      answers: mission.clarify?.answers || [],
-    };
-    this.store.addMessage(mission, 'factory', asked.intro);
+  /**
+   * The founder interview: the next unknown asked as one question with options,
+   * the founder's reply recorded, the next question chosen from the answer —
+   * and no question once enough is known.
+   */
+  async interviewPhase(mission, settings) {
+    const state = initInterview(mission);
+    let question = state.current;
+    if (!question) question = await nextQuestionFor(mission, { provider: settings.provider });
+    if (question) {
+      mission.status = 'CLARIFYING';
+      mission.phase = 'clarify';
+      if (!state.introPosted) {
+        state.introPosted = true;
+        this.store.addMessage(mission, 'factory', interviewIntro(state.lang));
+      }
+      state.current = question;
+      await this.store.save(mission);
+      this.store.emit(mission.id, { type: 'question', question: question.id });
+      return true;
+    }
+    // Enough is known: the interview closes and the founder hears it once.
+    state.done = true;
+    state.current = null;
+    if ((state.turns || []).length && !state.acknowledged) {
+      state.acknowledged = true;
+      this.store.addMessage(mission, 'factory', briefMessage(mission));
+    }
     await this.store.save(mission);
-    this.store.emit(mission.id, { type: 'phase', phase: 'clarify' });
+    return false;
   }
 
   async planPhase(mission, settings) {

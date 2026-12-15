@@ -19,6 +19,7 @@ import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile, sendFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
 import { handleIntent, parseIntent } from './chat/router.js';
+import { receiveAnswer } from './interview.js';
 import { publicVenture, readApprovalDecision } from './venture.js';
 import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, which } from './util.js';
 
@@ -156,6 +157,21 @@ function publicMission(mission) {
     preview: preview.status(mission),
     // The Venture Brain's analysis and — for a weak idea — the approval it waits on.
     venture: publicVenture(mission.venture),
+    // The founder interview: the one question it waits on and what it has heard.
+    interview: mission.interview
+      ? {
+          lang: mission.interview.lang || 'en',
+          done: Boolean(mission.interview.done),
+          current: mission.interview.current || null,
+          turns: (mission.interview.turns || []).map(({ id, question, answer, source, at }) => ({
+            id,
+            question,
+            answer,
+            source,
+            at,
+          })),
+        }
+      : null,
     // The questions the mission waits on, with their options, while clarifying.
     clarify: mission.clarify
       ? {
@@ -579,6 +595,11 @@ async function handleApi(req, res, url) {
             answer: text,
             decidedAt: new Date().toISOString(),
           };
+          await store.save(mission);
+        } else if (mission.interview?.current) {
+          // One answer to the founder interview: recorded, the next question follows.
+          const outcome = receiveAnswer(mission, text);
+          if (outcome?.message) store.addMessage(mission, 'factory', outcome.message);
           await store.save(mission);
         } else if (mission.status === 'CLARIFYING' || mission.phase === 'clarify') {
           // The answers to the factory's questions: the build starts from them.

@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { getBlueprint } from '../server/blueprints/index.js';
+import { initInterview, knownsOf, nextQuestion, receiveAnswer, WORDS } from '../server/interview.js';
+
+test('what the request already says is never asked', () => {
+  const mission = { prompt: 'یک سایت ورزشی به اسم باشگاه آفتاب بساز' };
+  const { known } = knownsOf(mission);
+  assert.equal(known.kind, 'sports');
+  assert.equal(known.name, 'باشگاه آفتاب');
+  initInterview(mission);
+  assert.equal(nextQuestion(mission), null, 'a question was asked although everything is known');
+  assert.equal(mission.interview.done, true);
+  assert.equal(mission.interview.turns.length, 0);
+
+  // The extracted name is the one the built site will carry.
+  const variables = getBlueprint('website').variables(mission.prompt);
+  assert.equal(variables.SITE_NAME, 'باشگاه آفتاب');
+});
+
+test('a generic site request is asked its kind, then its name for that kind', () => {
+  const mission = { prompt: 'یک سایت می‌خوام' };
+  initInterview(mission);
+
+  const first = nextQuestion(mission);
+  assert.equal(first.id, 'kind');
+  assert.ok(first.options.includes('کافه'));
+  assert.ok(first.options.includes('فروشگاه'));
+  assert.ok(first.options.includes(WORDS.fa.dontKnow));
+  mission.interview.current = first;
+  const firstAnswer = receiveAnswer(mission, `1. ${first.text} → کافه`);
+  assert.equal(firstAnswer.turn.answer, 'کافه');
+  assert.equal(firstAnswer.turn.source, 'founder');
+  assert.equal(firstAnswer.message, null);
+
+  // The answer decides the next question: café names now, not shop names.
+  const second = nextQuestion(mission);
+  assert.equal(second.id, 'name');
+  assert.ok(second.options.includes('کافه ما'));
+  assert.ok(!second.options.includes('فروشگاه من'));
+  mission.interview.current = second;
+  receiveAnswer(mission, `1. ${second.text} → کافه رز`);
+
+  assert.equal(nextQuestion(mission), null);
+  assert.equal(mission.interview.done, true);
+  assert.deepEqual(mission.interview.asked, ['kind', 'name']);
+  assert.equal(mission.interview.turns.length, 2);
+  assert.equal(mission.interview.turns[1].answer, 'کافه رز');
+});
+
+test('when the founder does not know, the interview suggests a name for the site', () => {
+  const mission = { prompt: 'یک فروشگاه اینترنتی معمولی بساز' };
+  initInterview(mission);
+  const question = nextQuestion(mission);
+  assert.equal(question.id, 'name', 'the shop kind is known from the request');
+  mission.interview.current = question;
+  const outcome = receiveAnswer(mission, WORDS.fa.dontKnow);
+  assert.equal(outcome.turn.source, 'suggested');
+  assert.equal(outcome.turn.answer, 'فروشگاه من');
+  assert.match(outcome.message, /پیشنهاد من/);
+  assert.equal(nextQuestion(mission), null);
+});
+
+test('an unknown kind of site is suggested from the check already done for the request', () => {
+  const mission = {
+    prompt: 'یک سایت می‌خوام',
+    venture: {
+      goal: 'یک سایت برای معرفی کار',
+      differentiation: ['هر شب یک انتخاب برای هر حال‌وهوا', 'سینمای خانگی با فیلم‌های کلاسیک'],
+    },
+  };
+  initInterview(mission);
+  const question = nextQuestion(mission);
+  assert.equal(question.id, 'kind');
+  mission.interview.current = question;
+  const outcome = receiveAnswer(mission, WORDS.fa.dontKnow);
+  assert.equal(outcome.turn.source, 'suggested');
+  assert.equal(outcome.turn.answer, 'فیلم و سریال');
+  assert.match(outcome.message, /پیشنهاد من/);
+
+  // The suggested kind decides the names offered next.
+  const next = nextQuestion(mission);
+  assert.equal(next.id, 'name');
+  assert.ok(next.options.includes('فیلم‌بین'));
+});
+
+test('a question is never asked twice, even when the answer was not one of its options', () => {
+  const mission = { prompt: 'یک سایت می‌خوام' };
+  initInterview(mission);
+  const first = nextQuestion(mission);
+  mission.interview.current = first;
+  receiveAnswer(mission, 'یک چیز خاص برای خودم');
+  assert.deepEqual(mission.interview.asked, ['kind']);
+  const second = nextQuestion(mission);
+  assert.notEqual(second.id, 'kind');
+  assert.equal(second.id, 'name');
+});
+
+test('an application is asked only its name, and nothing when the request already gives it', () => {
+  const mission = { prompt: 'Build a task tracker for a small studio team' };
+  initInterview(mission);
+  const question = nextQuestion(mission);
+  assert.equal(question.id, 'name');
+  assert.equal(question.options[0], 'TaskFlow');
+  assert.ok(question.options.includes(WORDS.en.dontKnow));
+  mission.interview.current = question;
+  receiveAnswer(mission, `1. ${question.text} → Workboard`);
+  assert.equal(nextQuestion(mission), null);
+  assert.equal(mission.interview.done, true);
+
+  const named = { prompt: 'Build a task tracker named Workboard for a small studio team' };
+  assert.equal(knownsOf(named).known.name, 'Workboard');
+  initInterview(named);
+  assert.equal(nextQuestion(named), null);
+});

@@ -20,9 +20,11 @@ server/index.js ── store.createMission ── factory.start(mission)
          6. mission.venture = { … } → snapshot + event              │
                      │                                               │
                      ▼                                               │
-        CLARIFY (server/clarify.js)                                  │
-         one/two questions with options (model or factory)           │
-         WAIT for the picks ──────────────────────────────────────── ┤
+        FOUNDER INTERVIEW (server/interview.js)                       │
+         one question at a time: the next unknown with options         │
+         WAIT for the answer ───────────────────────────────────────────┤
+         record it in mission.interview → next question from the answer│
+         done once enough is known (or after three questions)         │
                      │                                               │
                      ▼                                               │
         PLAN (server/planner.js + blueprints)                        │

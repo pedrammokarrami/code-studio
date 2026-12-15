@@ -1,7 +1,7 @@
 import { completeJson, hasProvider } from './agents/llm.js';
 import { fallbackBlueprint, selectBlueprint } from './blueprints/index.js';
 import { isSiteMission } from './planner.js';
-import { domainOf } from './blueprints/website/index.js';
+import { domainOf, nameOptions, topicOptions } from './blueprints/website/index.js';
 
 /**
  * The questions asked before anything is built.
@@ -12,8 +12,11 @@ import { domainOf } from './blueprints/website/index.js';
  * of the request, asking only what changes what gets built and that the request
  * does not already answer.
  *
- * With no endpoint nothing is asked: the mission is built from the request as it
- * is, so no fixed question ever stands in for the model.
+ * With no endpoint — or when the endpoint fails — the factory works the
+ * questions out itself, again at that moment and from this request: the gaps the
+ * project really has (the kind of site the request leaves open, the name only
+ * the user knows), with the options taken from the blueprint that is about to
+ * build it.
  *
  * The answers travel with the prompt into planning, research and the build.
  */
@@ -101,17 +104,64 @@ function questionBrief(prompt, blueprint) {
   return { lang, text: lines.join('\n') };
 }
 
+// The few plain words the factory's own questions are made of, in each language.
+const OWN = {
+  fa: { name: 'اسمش را چه بگذارم؟', topic: 'چه سایتی می‌خواهی؟', appName: 'برنامهٔ من' },
+  en: { name: 'What should its name be?', topic: 'What kind of site do you want?', appName: 'My App' },
+};
+
+function titleCase(value = '') {
+  return String(value)
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
+/**
+ * The questions the factory works out itself, when no model wrote them: only
+ * the gaps this project really has — the kind of site the request left open,
+ * and the name only the user knows — with the options taken from the blueprint
+ * that is about to build it.
+ */
+export function ownQuestions(prompt, blueprint = null) {
+  const lang = persian(prompt) ? 'fa' : 'en';
+  const words = OWN[lang];
+  const chosen = blueprint || selectBlueprint(prompt).blueprint || fallbackBlueprint;
+  const questions = [];
+  if (chosen.id === 'website') {
+    if (domainOf(prompt) === 'generic') {
+      questions.push({ id: 'topic', text: words.topic, options: topicOptions(lang) });
+    }
+    questions.push({ id: 'name', text: words.name, options: nameOptions(prompt) });
+  } else {
+    // An application is named from the words of its own blueprint.
+    const english = (chosen.keywords || []).filter((keyword) => /^[a-z][a-z -]*$/i.test(keyword));
+    const names = [chosen.appName, ...english.map(titleCase), words.appName];
+    questions.push({ id: 'name', text: words.name, options: [...new Set(names)].slice(0, 3) });
+  }
+  return {
+    lang,
+    blueprint: chosen.id,
+    source: 'factory',
+    model: null,
+    intro: introFor(questions.length, WORDS[lang]),
+    questions,
+  };
+}
+
 /**
  * The questions for this mission at this moment. With a model endpoint
  * connected the model writes them for this exact request; with none (or when the
- * endpoint fails) nothing is asked and the mission starts from the request.
+ * endpoint fails) the factory works them out itself from the request and the
+ * blueprint it is about to build.
  */
 export async function clarifyFor(prompt, { provider } = {}) {
   const lang = persian(prompt) ? 'fa' : 'en';
   const blueprint = selectBlueprint(prompt).blueprint || fallbackBlueprint;
   const quiet = { lang, blueprint: blueprint.id, source: 'none', model: null, intro: '', questions: [] };
   if (!asksQuestions({ prompt })) return quiet;
-  if (!hasProvider(provider)) return quiet;
+  if (!hasProvider(provider)) return ownQuestions(prompt, blueprint);
   try {
     const brief = questionBrief(prompt, blueprint);
     const result = await completeJson({
@@ -123,7 +173,9 @@ export async function clarifyFor(prompt, { provider } = {}) {
       user: brief.text,
     });
     const questions = cleanQuestions(result);
-    if (!questions.length) return { ...quiet, error: 'the endpoint answered without usable questions' };
+    if (!questions.length) {
+      return { ...ownQuestions(prompt, blueprint), error: 'the endpoint answered without usable questions' };
+    }
     return {
       lang,
       blueprint: blueprint.id,
@@ -133,9 +185,9 @@ export async function clarifyFor(prompt, { provider } = {}) {
       questions,
     };
   } catch (error) {
-    // A failing endpoint never holds up the mission: it starts from the request
-    // and the chat says why no question was written.
-    return { ...quiet, error: String(error?.message || 'the endpoint did not answer') };
+    // A failing endpoint never holds up the mission: the factory's own questions
+    // are asked instead, and the chat says why the model's were not written.
+    return { ...ownQuestions(prompt, blueprint), error: String(error?.message || 'the endpoint did not answer') };
   }
 }
 
@@ -146,7 +198,11 @@ export function asksQuestions(mission) {
 
 /** The request as it is built: what the user asked, and what they answered. */
 export function briefFor(mission) {
-  const answers = mission?.clarify?.answers || [];
+  const interview = mission?.interview?.turns || [];
+  const answers = [
+    ...(mission?.clarify?.answers || []),
+    ...interview.map((turn, index) => `${index + 1}. ${turn.question} → ${turn.answer}`),
+  ];
   if (!answers.length) return String(mission?.prompt || '');
   return `${mission.prompt}\n\nWhat the user asked for:\n${answers.join('\n')}`;
 }

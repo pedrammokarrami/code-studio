@@ -51,11 +51,32 @@ With a model endpoint connected the narrative (goal, ideas, reasons, proposal) i
 model from the same evidence; with none, the factory writes it from its own vocabulary. The scores
 are always computed from the evidence.
 
+## Founder Interview — implemented (roadmap v1 of the interview engine)
+
+`server/interview.js`, called by `Factory.interviewPhase` right after the Venture Brain:
+
+1. **Extracts what the request already says** — the kind of site (from the request and the
+   venture brief) and a name given inside the sentence (“به اسم کافه رز”, “named Workboard”) are
+   known facts and are never asked about.
+2. **Asks one decision-relevant unknown at a time** — the site kind when the request leaves it
+   open, then the name; an application is asked only its name. Every question carries options and
+   a “I don't know — suggest one” option.
+3. **Records each answer in mission memory** (`mission.interview`: turns, asked ids, the current
+   question, done flag) — the answer stops a topic from ever being asked again.
+4. **Chooses the next question from the previous answer** — the kind of site picked decides which
+   names are offered next.
+5. **Researches and suggests when the founder does not know** — the suggestion comes from the check
+   already done for the request (the venture analysis / the domain's own names) and is said in the
+   chat, then becomes the answer.
+6. **Ends once enough is known** — no question when nothing is open; a capacity of three questions
+   at most; one closing line, then planning.
+7. **With a model endpoint** the question wording and options are model-written on the topic the
+   interview chose (never a repeat); a failing endpoint leaves the factory's own wording.
+
 ## Planned engines and where they attach
 
 | Engine | Module | Attach point | Snapshot field |
 | --- | --- | --- | --- |
-| Founder Interview Engine | `server/clarify.js` (evolve) | between Venture and plan, replaces the one-shot clarify | `mission.clarify` + `mission.interview` |
 | Product pathways (ALPHA/BETA/GAMMA) + judge | `server/venture/pathways.js` | after the interview, before the spec | `mission.venture.decision` |
 | Product Architect / Specification | `server/spec.js` | output read by `planPhase` | `mission.spec` |
 | Technical research & reuse | `server/research.js` (extend) | `researchPhase` | `mission.research` |

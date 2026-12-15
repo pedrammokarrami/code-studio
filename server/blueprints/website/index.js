@@ -343,6 +343,58 @@ const PAKS = {
       ],
     },
   },
+  movies: {
+    fa: {
+      name: 'فیلم‌بین',
+      tagline: 'هر شب یک فیلم خوب',
+      eyebrow: 'سینما در خانه',
+      title: 'فیلم و سریال، هر شب یکی',
+      text: 'فهرست دست‌چین‌شده از فیلم‌های خوب با خلاصه، امتیاز و حال‌وهوا — بدون تبلیغ و اتلاف وقت.',
+      cta: 'دیدن فیلم‌ها',
+      navItems: 'فیلم‌ها',
+      itemsTitle: 'پیشنهاد این هفته',
+      itemsLead: 'چند تا برای امشب.',
+      aboutTitle: 'درباره فیلم‌بین',
+      aboutText:
+        'ما فهرست‌های کوتاه و دست‌چین‌شده از فیلم و سریال می‌سازیم؛ برای هر کدام یک جمله می‌نویسیم که بدانی امشب چه حال‌وهوایی دارد.',
+      contactTitle: 'تماس با ما',
+      contact: ['تلفن: ۰۲۱-۱۲۳۴۵۶۷۸', 'ایمیل: hello@example.com', 'نشانی: تهران، خیابان نمونه، پلاک ۱۰', 'ساعت کاری: هر روز ۹ تا ۲۳'],
+      add: 'افزودن به فهرست',
+      items: [
+        ['🎬', 'درام کلاسیک', 'آرام و تماشایی · ۲ ساعت', 'امتیاز ۸٫۸'],
+        ['🍿', 'کمدی شب جمعه', 'خنده‌دار و سبک · ۹۵ دقیقه', 'امتیاز ۷٫۹'],
+        ['🚀', 'علمی‌تخیلی', 'دنیای آینده · ۲ ساعت', 'امتیاز ۸٫۴'],
+        ['🕵️', 'جنایی و معمایی', 'پر از پیچ · ۱۱۰ دقیقه', 'امتیاز ۸٫۱'],
+        ['💞', 'عاشقانه', 'داستان دو نفر · ۱۰۰ دقیقه', 'امتیاز ۷٫۶'],
+        ['🧸', 'انیمیشن خانوادگی', 'برای همهٔ سن‌ها · ۹۰ دقیقه', 'امتیاز ۸٫۰'],
+      ],
+    },
+    en: {
+      name: 'Film Club',
+      tagline: 'A good film every night',
+      eyebrow: 'Cinema at home',
+      title: 'Films and series, one for tonight',
+      text: 'A short hand-picked list of good films with a note, a rating and a mood — no ads, nothing to scroll past.',
+      cta: 'See the films',
+      navItems: 'Films',
+      itemsTitle: 'Picks for this week',
+      itemsLead: 'A few for tonight.',
+      aboutTitle: 'About Film Club',
+      aboutText:
+        'We keep short, hand-picked lists of films and series, with one line on each so you know what kind of evening it is.',
+      contactTitle: 'Contact us',
+      contact: ['Phone: +1 555 0100', 'Email: hello@example.com', 'Address: 10 Market Street', 'Open: every day, 9am to 11pm'],
+      add: 'Add to list',
+      items: [
+        ['🎬', 'Classic drama', 'Quiet and beautiful · 2h', 'rated 8.8'],
+        ['🍿', 'Friday comedy', 'Fun and light · 95m', 'rated 7.9'],
+        ['🚀', 'Science fiction', 'A future world · 2h', 'rated 8.4'],
+        ['🕵️', 'Crime and mystery', 'Full of turns · 110m', 'rated 8.1'],
+        ['💞', 'Romance', 'A story of two · 100m', 'rated 7.6'],
+        ['🧸', 'Family animation', 'For every age · 90m', 'rated 8.0'],
+      ],
+    },
+  },
   generic: {
     fa: {
       name: 'سایت من',
@@ -396,11 +448,119 @@ const PAKS = {
 };
 
 const WORDS = {
-  fa: { navAbout: 'درباره', navContact: 'تماس', cart: 'سبد', menu: 'منو', secondary: 'تماس با ما', added: 'به سبد اضافه شد', description: 'سایت شخصی و معرفی خدمات' },
-  en: { navAbout: 'About', navContact: 'Contact', cart: 'Cart', menu: 'Menu', secondary: 'Get in touch', added: 'added to cart', description: 'A clear one-page website' },
+  fa: {
+    navAbout: 'درباره',
+    navContact: 'تماس',
+    cart: 'سبد خرید',
+    menu: 'منو',
+    secondary: 'تماس با ما',
+    added: 'به سبد اضافه شد',
+    description: 'سایت شخصی و معرفی خدمات',
+    skip: 'رفتن به محتوای اصلی',
+    theme: 'روشن یا تیره',
+    top: 'بازگشت به بالا',
+    close: 'بستن',
+    cartTitle: 'سبد خرید',
+    cartEmpty: 'هنوز چیزی به سبد اضافه نکرده‌ای.',
+    remove: 'حذف',
+    itemsLabel: 'قلم',
+    highlights: ['کیفیت خوب', 'قیمت منصفانه', 'پشتیبانی صمیمی'],
+    stats: [
+      ['۷/۷', 'روز هفته پاسخگو'],
+      ['۲۴', 'ساعت پاسخ‌گویی'],
+      ['۴٫۹', 'میانگین امتیاز'],
+      ['۱۰۰٪', 'رضایت مشتری'],
+    ],
+  },
+  en: {
+    navAbout: 'About',
+    navContact: 'Contact',
+    cart: 'Cart',
+    menu: 'Menu',
+    secondary: 'Get in touch',
+    added: 'added to cart',
+    description: 'A clear one-page website',
+    skip: 'Skip to content',
+    theme: 'Toggle light and dark',
+    top: 'Back to top',
+    close: 'Close',
+    cartTitle: 'Your cart',
+    cartEmpty: 'Nothing in the cart yet.',
+    remove: 'Remove',
+    itemsLabel: 'items',
+    highlights: ['Good quality', 'Fair prices', 'Friendly service'],
+    stats: [
+      ['7/7', 'days a week open'],
+      ['24h', 'to answer you'],
+      ['4.9', 'average rating'],
+      ['100%', 'happy customers'],
+    ],
+  },
 };
 
-/** Which kind of place the request names: shop, cafe, restaurant, studio, sports, betting, generic. */
+const FONTS = {
+  fa: 'https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap',
+  en: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap',
+};
+
+/** A small line icon, drawn here: the page carries no icon font and no image request. */
+function icon(name) {
+  const paths = {
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/>',
+    mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    cart: '<circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h2.5l2.2 12.2a1.8 1.8 0 0 0 1.8 1.5h9.6a1.8 1.8 0 0 0 1.8-1.4L21.5 7H6"/>',
+    up: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+  };
+  return `<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || ''}</svg>`;
+}
+
+/** The contact lines, each with its own icon and a working tel:/mailto: link. */
+function contactHtml(lines) {
+  return lines
+    .map((line) => {
+      let kind = 'clock';
+      let text = line;
+      let href = null;
+      const email = line.match(/[\w.+-]+@[\w-]+\.[\w.-]+/);
+      if (email) {
+        kind = 'mail';
+        href = `mailto:${email[0]}`;
+      } else if (/(تلفن|phone|tel)/i.test(line)) {
+        kind = 'phone';
+        const digits = line
+          .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+          .replace(/[^\d+]/g, '');
+        if (digits.length >= 4) href = `tel:${digits}`;
+      } else if (/(نشانی|address)/i.test(line)) {
+        kind = 'pin';
+      }
+      const body = href
+        ? `<a href="${href}">${text.replace(/^[^:：]*[:：]\s*/, '')}</a>`
+        : text;
+      return `<li class="contact-item"><span class="contact-icon">${icon(kind)}</span><span class="contact-text">${body}</span></li>`;
+    })
+    .join('\n            ');
+}
+
+function highlightsHtml(words) {
+  return words.highlights
+    .map((label) => `<li class="highlight">${icon('check')}<span>${label}</span></li>`)
+    .join('\n            ');
+}
+
+function statsHtml(words) {
+  return words.stats
+    .map(
+      ([value, label]) =>
+        `<div class="stat"><strong>${value}</strong><span>${label}</span></div>`,
+    )
+    .join('\n            ');
+}
+
+/** Which kind of place the request names: shop, cafe, restaurant, studio, sports, betting, movies, generic. */
 export function domainOf(prompt = '') {
   const text = String(prompt || '').toLowerCase();
   const has = (...words) => words.some((word) => text.includes(word));
@@ -409,36 +569,103 @@ export function domainOf(prompt = '') {
   if (has('فروش', 'shop', 'store', 'sell', 'boutique', 'market')) return 'shop';
   // A betting tips page: odds and predictions are written, and no money moves.
   if (has('شرط', 'پیش‌بینی', 'پیش بینی', 'پیشبینی', 'پیش بین', 'شانس', 'betting', 'sportsbook', 'odds', 'prediction', 'casino')) return 'betting';
+  if (has('فیلم', 'سریال', 'سینما', 'movie', 'film', 'cinema', 'series')) return 'movies';
   if (has('ورزش', 'باشگاه', 'بدنسازی', 'یوگا', 'پیلاتس', 'شنا', 'sport', 'gym', 'fitness', 'yoga', 'pilates', 'workout', 'football', 'soccer')) return 'sports';
   if (has('استودیو', 'آژانس', 'شرکت', 'نمونه کار', 'نمونه‌کار', 'studio', 'agency', 'portfolio', 'company')) return 'studio';
   return 'generic';
 }
 
+// The names a site of each domain is offered when the user is asked its name.
+const ALT_NAMES = {
+  shop: { fa: ['بازار آفتاب', 'کالای خوب'], en: ['Sun Market', 'Good Goods'] },
+  cafe: { fa: ['کافه رز', 'کافه نارنج'], en: ['Rose Cafe', 'Orange Cup'] },
+  restaurant: { fa: ['رستوران خانه', 'سفرهٔ سبز'], en: ['Home Table', 'Green Table'] },
+  betting: { fa: ['شانس برتر', 'پیش‌بینی امروز'], en: ['Top Odds', 'Daily Tips'] },
+  movies: { fa: ['شب فیلم', 'سینمای خانه'], en: ['Cinema Night', 'Watchlist'] },
+  sports: { fa: ['باشگاه آفتاب', 'تن‌آسا'], en: ['Sun Club', 'Move Well'] },
+  studio: { fa: ['استودیو آفتاب', 'کارگاه ایده'], en: ['Sun Studio', 'Idea Works'] },
+  generic: { fa: ['آفتاب', 'سپیدار'], en: ['Sunrise', 'Maple'] },
+};
+
+// What each kind of site is called when the user is asked to pick one.
+const TOPICS = {
+  shop: { fa: 'فروشگاه', en: 'Shop' },
+  cafe: { fa: 'کافه', en: 'Cafe' },
+  restaurant: { fa: 'رستوران', en: 'Restaurant' },
+  sports: { fa: 'باشگاه ورزشی', en: 'Sports club' },
+  studio: { fa: 'استودیو', en: 'Studio' },
+  betting: { fa: 'پیش‌بینی ورزشی', en: 'Betting tips' },
+  movies: { fa: 'فیلم و سریال', en: 'Film and series' },
+};
+
+/** The kinds of site this blueprint really writes, in the asked language. */
+export function topicOptions(lang = 'en') {
+  return Object.keys(TOPICS).map((id) => TOPICS[id][lang] || TOPICS[id].en);
+}
+
+/** The name of one site kind (domain) in the asked language. */
+export function topicLabel(domain, lang = 'en') {
+  const entry = TOPICS[domain];
+  if (!entry) return TOPICS.generic[lang] || TOPICS.generic.en;
+  return entry[lang] || entry.en;
+}
+
+/** The names offered for the request, the one its domain would carry first. */
+export function nameOptions(prompt = '') {
+  const text = String(prompt || '');
+  const lang = /[\u0600-\u06FF]/.test(text) ? 'fa' : 'en';
+  const domain = domainOf(text);
+  const names = [PAKS[domain][lang].name, ...(ALT_NAMES[domain]?.[lang] || [])];
+  return [...new Set(names)].slice(0, 3);
+}
+
 function itemsHtml(pak) {
   return pak.items
     .map(
-      ([icon, name, text, price]) => `<article class="card">
-            <span class="card-icon" aria-hidden="true">${icon}</span>
-            <h3>${name}</h3>
-            <p>${text}</p>
-            <div class="card-foot">
-              <span class="price">${price || ''}</span>
-              <button class="btn small add" type="button" data-add="${name}">${pak.add}</button>
-            </div>
-          </article>`,
+      ([glyph, name, text, price]) => `<article class="card">
+              <span class="card-glyph" aria-hidden="true">${glyph}</span>
+              <div class="card-body">
+                <h3>${name}</h3>
+                <p>${text}</p>
+              </div>
+              <div class="card-foot">
+                <span class="price">${price || ''}</span>
+                <button class="add" type="button" data-add="${name}">
+                  ${icon('cart')}
+                  <span>${pak.add}</span>
+                </button>
+              </div>
+            </article>`,
     )
-    .join('\n          ');
+    .join('\n            ');
 }
 
-/** The name the user gave when asked, when they gave one. */
-function siteNameFrom(text) {
-  // “نام: کافه رز” from a typed reply, or “1. نام برند …؟ → کافه رز” from a pick.
+// Words that end a name written inside a sentence (“… به اسم باشگاه آفتاب بساز”).
+const NAME_BREAK = new Set(['برای', 'با', 'که', 'تا', 'و', 'در', 'از', 'for', 'with', 'that', 'which', 'to', 'in', 'on', 'and']);
+const NAME_TAIL = new Set(['بساز', 'بسازید', 'بسازش', 'درست', 'کن', 'کنید', 'میخوام', 'میخواهم', 'می‌خوام', 'می‌خواهم', 'لطفا', 'لطفاً', 'build', 'make', 'create', 'please']);
+
+function cleanName(value, max = 40) {
+  // The name is written into the page and into the server's own strings, so a
+  // quote or a markup character never survives it.
+  const words = String(value || '').replace(/[`'"\\<>]/g, '').trim().split(/\s+/).filter(Boolean);
+  const cut = words.findIndex((word, index) => index > 0 && NAME_BREAK.has(word.toLowerCase()));
+  const kept = cut > 0 ? words.slice(0, cut) : [...words];
+  while (kept.length > 1 && NAME_TAIL.has(kept[kept.length - 1].toLowerCase())) kept.pop();
+  return kept.join(' ').replace(/[.،,؟?!]+$/, '').trim().slice(0, max);
+}
+
+/**
+ * The name the user gave, when they gave one: “نام: کافه رز” from a typed
+ * reply, “1. نام برند …؟ → کافه رز” from a pick, or “به اسم کافه رز” inside the
+ * request itself.
+ */
+export function siteNameFrom(text) {
   const labeled = String(text || '').match(
     /(?:^|\n)\s*(?:\d+\.\s*)?(?:name|site name|brand|نام|اسم|برند)[^\n:：→]{0,60}?[:：→]\s*([^\n]{1,40})/i,
   );
-  // The name is written into the page and into the server's own strings, so a
-  // quote or a markup character never survives it.
-  return labeled ? labeled[1].replace(/[`'"\\<>]/g, '').trim() : '';
+  const named = String(text || '').match(/(?:به\s*اسم|به\s*نام|با\s*اسم|با\s*نام|named|called)\s+([^\n،,.]{1,40})/i);
+  const picked = labeled || named;
+  return picked ? cleanName(picked[1], 40) : '';
 }
 
 /** Every token the website's files carry, from the words of the request. */
@@ -471,7 +698,25 @@ export function variablesFor(prompt = '') {
     ABOUT_TITLE: pak.aboutTitle,
     ABOUT_TEXT: pak.aboutText,
     CONTACT_TITLE: pak.contactTitle,
-    CONTACT: pak.contact.map((line) => `<li>${line}</li>`).join('\n          '),
+    CONTACT: contactHtml(pak.contact),
+    SKIP: words.skip,
+    THEME_LABEL: words.theme,
+    TOP_LABEL: words.top,
+    CLOSE_LABEL: words.close,
+    CART_TITLE: words.cartTitle,
+    CART_EMPTY: words.cartEmpty,
+    REMOVE_LABEL: words.remove,
+    ITEMS_LABEL: words.itemsLabel,
+    FONT_URL: FONTS[lang],
+    HIGHLIGHTS: highlightsHtml(words),
+    STATS: statsHtml(words),
+    SCHEMA: JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name,
+      description: `${name} — ${pak.tagline}`,
+      inLanguage: lang,
+    }).replace(/</g, '\\u003c'),
   };
 }
 
@@ -573,20 +818,24 @@ export default {
       id: 'page',
       module: 'site',
       title: 'The website itself',
-      objective: 'Write the page the request asked for: its own words and items in its own language, the hero, the grid of what it offers, an about and a contact section, and the cart that stays in the browser.',
-      files: ['public/index.html', 'public/styles.css', 'public/app.js', 'tests/page.test.js'],
+      objective: 'Write the page the request asked for: its own words and items in its own language — a semantic, accessible, right-to-left-ready page with a hero, a grid of what it offers, about and contact, a cart panel that stays in the browser, a light and dark theme, line icons drawn in place and its own structured data.',
+      files: ['public/index.html', 'public/styles.css', 'public/app.js', 'public/favicon.svg', 'tests/page.test.js'],
       tests: ['tests/page.test.js'],
       packages: [],
       references: [
-        { name: 'MDN: prefers-color-scheme', url: 'https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme', reason: 'System light and dark appearance without a theme toggle.' },
+        { name: 'MDN: prefers-color-scheme', url: 'https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme', reason: 'System light and dark appearance, with the toggle remembered.' },
         { name: 'MDN: dir', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/dir', reason: 'Right-to-left layout for a Persian request.' },
+        { name: 'schema.org WebSite', url: 'https://schema.org/WebSite', reason: 'Structured data the page carries for search and sharing.' },
+        { name: 'Google Fonts', url: 'https://fonts.google.com/', reason: 'Vazirmatn for Persian, Inter for English, with the system stack as the fallback.' },
       ],
       acceptance: [
-        'The page is served at / and names the site it was asked for',
+        'The page is served at / with a title, a description and its structured data',
         'The language and direction follow the request',
+        'The header keeps the brand, the nav, the theme switch and the cart, and the nav collapses on a small screen',
         'Every item the page offers is on it and can be added to the cart',
-        'The cart survives a reload and is shown in the header',
-        'The stylesheet is served as text/css and the bundle parses (node --check)',
+        'The cart opens as a panel, counts its items, and survives a reload',
+        'The light and dark themes are one set of design tokens, switched by the system or the button',
+        'The stylesheet is served as text/css, the icon as image/svg+xml, and the bundle parses',
       ],
       complexity: 3,
       agentRole: 'coding',
