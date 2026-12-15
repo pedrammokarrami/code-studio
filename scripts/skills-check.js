@@ -82,21 +82,6 @@ try {
       continue;
     }
 
-    // The skills are read from the pinned commit's tree, not from the branch it moved to.
-    // `ls-tree` pathspecs are prefix-matched, so the glob magic names the nested files
-    // and a plain listing is the fallback for a tree that spells the path otherwise.
-    const tree = await runCommand('git', ['ls-tree', '-r', '--name-only', pack.commit, '--', ':(glob)**/SKILL.md', 'SKILL.md'], {
-      cwd: dir,
-      timeoutMs: 120_000,
-      env: GIT_ENV,
-    });
-    entry.commands.push(tree);
-    if (tree.exitCode !== 0) {
-      entry.reason = `git ls-tree exited ${tree.exitCode}`;
-      console.log(`[skills] ${pack.id} FAIL - ${entry.reason}`);
-      continue;
-    }
-
     const skillNames = (output) =>
       output
         .split('\n')
@@ -104,17 +89,39 @@ try {
         .filter((line) => line.endsWith('SKILL.md'))
         .map((line) => path.basename(path.dirname(line)));
 
-    entry.skills = skillNames(tree.output);
-    if (!entry.skills.length) {
-      // The whole tree, filtered here: the evidence from the tree, not an assumption.
-      const listing = await runCommand('git', ['ls-tree', '-r', '--name-only', pack.commit], {
+    // The skills are read from the pinned commit's tree, not from the branch it moved to.
+    // `ls-tree` pathspecs are prefixes only, so the tree is listed one top-level folder
+    // at a time and the SKILL.md paths are read from what it lists.
+    const roots = await runCommand('git', ['ls-tree', pack.commit], { cwd: dir, timeoutMs: 120_000, env: GIT_ENV });
+    entry.commands.push(roots);
+    if (roots.exitCode !== 0) {
+      entry.reason = `git ls-tree exited ${roots.exitCode}`;
+      console.log(`[skills] ${pack.id} FAIL - ${entry.reason}`);
+      continue;
+    }
+
+    entry.skills = skillNames(roots.output);
+    const folders = roots.output
+      .split('\n')
+      .map((line) => line.split('\t'))
+      .filter((fields) => fields.length === 2 && /^040000 tree/.test(fields[0].trim()))
+      .map((fields) => fields[1].trim())
+      .slice(0, 60);
+
+    for (const folder of folders) {
+      const tree = await runCommand('git', ['ls-tree', '-r', '--name-only', pack.commit, '--', folder], {
         cwd: dir,
         timeoutMs: 120_000,
         env: GIT_ENV,
       });
-      entry.commands.push(listing);
-      entry.skills = listing.exitCode === 0 ? skillNames(listing.output) : [];
+      if (tree.exitCode !== 0) continue;
+      const found = skillNames(tree.output);
+      // Only the folders that carry a skill are kept as evidence.
+      if (found.length) entry.commands.push(tree);
+      entry.skills.push(...found);
     }
+    entry.skills = [...new Set(entry.skills)].sort();
+
     if (!entry.skills.length) {
       entry.reason = 'the pinned commit carries no SKILL.md';
       console.log(`[skills] ${pack.id} FAIL - ${entry.reason}`);
