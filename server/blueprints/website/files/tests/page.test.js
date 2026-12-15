@@ -38,6 +38,25 @@ test('the page is served at / with the site it was asked for', async (t) => {
   assert.ok(!/\{\{[A-Z_]+\}\}/.test(html), 'a sentence of the page was left unfilled');
 });
 
+test('the page carries what a finished site has: meta, icon, fonts, structured data and a skip link', async (t) => {
+  const app = await start();
+  t.after(() => stop(app.server));
+  const html = await (await fetch(`${app.base}/`)).text();
+  assert.match(html, /<meta name="description" content="[^"]+"/);
+  assert.match(html, /<meta property="og:title" content="[^"]+"/);
+  assert.match(html, /<link rel="icon" href="\/favicon\.svg"/);
+  assert.match(html, /fonts\.googleapis\.com/);
+  assert.match(html, /<script type="application\/ld\+json">\{"@context":"https:\/\/schema\.org"/);
+  assert.match(html, /class="skip-link"/);
+  assert.match(html, /id="theme"/);
+  assert.match(html, /id="cart-panel"/);
+  assert.match(html, /id="to-top"/);
+
+  const icon = await fetch(`${app.base}/favicon.svg`);
+  assert.equal(icon.status, 200);
+  assert.match(icon.headers.get('content-type') || '', /image\/svg\+xml/);
+});
+
 test('every item the site offers is on the page and can be added to the cart', async (t) => {
   const app = await start();
   t.after(() => stop(app.server));
@@ -53,6 +72,12 @@ test('the stylesheet and the bundle are served and the bundle parses', async (t)
   const css = await fetch(`${app.base}/styles.css`);
   assert.equal(css.status, 200);
   assert.match(css.headers.get('content-type') || '', /text\/css/);
+  const sheet = await css.text();
+  // One set of tokens for both themes, and motion that can be turned off.
+  assert.match(sheet, /prefers-color-scheme: dark/);
+  assert.match(sheet, /\[data-theme="dark"\]/);
+  assert.match(sheet, /prefers-reduced-motion/);
+  assert.match(sheet, /:focus-visible/);
   const js = await fetch(`${app.base}/app.js`);
   assert.equal(js.status, 200);
   assert.match(js.headers.get('content-type') || '', /javascript/);

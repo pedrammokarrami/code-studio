@@ -5,65 +5,128 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="{{SITE_DESCRIPTION}}" />
+    <meta name="theme-color" content="#0b0d14" />
     <title>{{SITE_NAME}} — {{SITE_TAGLINE}}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="{{SITE_NAME}} — {{SITE_TAGLINE}}" />
+    <meta property="og:description" content="{{SITE_DESCRIPTION}}" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="{{FONT_URL}}" />
     <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">{{SCHEMA}}</script>
   </head>
   <body>
-    <header class="top" id="top">
-      <a class="brand" href="#top">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span>{{SITE_NAME}}</span>
-      </a>
-      <nav class="nav" id="nav" aria-label="{{MENU_LABEL}}">
-        <a href="#items">{{NAV_ITEMS}}</a>
-        <a href="#about">{{NAV_ABOUT}}</a>
-        <a href="#contact">{{NAV_CONTACT}}</a>
-      </nav>
-      <div class="top-actions">
-        <button class="cart" id="cart" type="button" aria-label="{{CART_LABEL}}">
-          {{CART_LABEL}} <span class="cart-count" id="cart-count">0</span>
-        </button>
-        <button class="menu-btn" id="menu" type="button" aria-label="{{MENU_LABEL}}" aria-expanded="false">☰</button>
+    <a class="skip-link" href="#main">{{SKIP}}</a>
+
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">{{SITE_NAME}}</span>
+        </a>
+        <nav class="nav" id="nav" aria-label="{{MENU_LABEL}}">
+          <a href="#items">{{NAV_ITEMS}}</a>
+          <a href="#about">{{NAV_ABOUT}}</a>
+          <a href="#contact">{{NAV_CONTACT}}</a>
+        </nav>
+        <div class="header-actions">
+          <button class="icon-btn" id="theme" type="button" aria-label="{{THEME_LABEL}}" title="{{THEME_LABEL}}">
+            <svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>
+            <svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          </button>
+          <button class="cart-btn" id="cart" type="button" aria-label="{{CART_LABEL}}">
+            <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h2.5l2.2 12.2a1.8 1.8 0 0 0 1.8 1.5h9.6a1.8 1.8 0 0 0 1.8-1.4L21.5 7H6"/></svg>
+            <span class="cart-count" id="cart-count" aria-live="polite">0</span>
+          </button>
+          <button class="icon-btn menu-btn" id="menu" type="button" aria-label="{{MENU_LABEL}}" aria-expanded="false" aria-controls="nav">
+            <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+        </div>
       </div>
     </header>
 
-    <main>
+    <main id="main">
       <section class="hero">
-        <p class="eyebrow">{{HERO_EYEBROW}}</p>
-        <h1>{{HERO_TITLE}}</h1>
-        <p class="lead">{{HERO_TEXT}}</p>
-        <div class="hero-actions">
-          <a class="btn" href="#items">{{HERO_CTA}}</a>
-          <a class="btn ghost" href="#contact">{{HERO_SECONDARY}}</a>
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="container hero-inner">
+          <p class="eyebrow">{{HERO_EYEBROW}}</p>
+          <h1>{{HERO_TITLE}}</h1>
+          <p class="lead">{{HERO_TEXT}}</p>
+          <div class="hero-actions">
+            <a class="button" href="#items">{{HERO_CTA}}</a>
+            <a class="button ghost" href="#contact">{{HERO_SECONDARY}}</a>
+          </div>
+          <ul class="highlights">
+            {{HIGHLIGHTS}}
+          </ul>
         </div>
       </section>
 
       <section class="section" id="items">
-        <h2>{{ITEMS_TITLE}}</h2>
-        <p class="section-lead">{{ITEMS_LEAD}}</p>
-        <div class="grid">
-          {{ITEMS}}
+        <div class="container">
+          <div class="section-head">
+            <h2>{{ITEMS_TITLE}}</h2>
+            <p class="section-lead">{{ITEMS_LEAD}}</p>
+          </div>
+          <div class="grid">
+            {{ITEMS}}
+          </div>
         </div>
       </section>
 
-      <section class="section about" id="about">
-        <h2>{{ABOUT_TITLE}}</h2>
-        <p>{{ABOUT_TEXT}}</p>
+      <section class="section" id="about">
+        <div class="container about-inner">
+          <div class="about-copy">
+            <h2>{{ABOUT_TITLE}}</h2>
+            <p>{{ABOUT_TEXT}}</p>
+          </div>
+          <div class="stats">
+            {{STATS}}
+          </div>
+        </div>
       </section>
 
-      <section class="section contact" id="contact">
-        <h2>{{CONTACT_TITLE}}</h2>
-        <ul class="contact-list">
-          {{CONTACT}}
-        </ul>
+      <section class="section" id="contact">
+        <div class="container">
+          <div class="section-head">
+            <h2>{{CONTACT_TITLE}}</h2>
+          </div>
+          <ul class="contact-list">
+            {{CONTACT}}
+          </ul>
+        </div>
       </section>
     </main>
 
-    <footer class="foot">
-      <span>© <span id="year">2026</span> {{SITE_NAME}}</span>
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="brand small">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>{{SITE_NAME}}</span>
+        </span>
+        <span>© <span id="year">2026</span> {{SITE_NAME}}</span>
+      </div>
     </footer>
 
-    <div class="toast" id="toast" role="status" hidden></div>
+    <div class="cart-backdrop" id="cart-backdrop" hidden></div>
+    <aside class="cart-panel" id="cart-panel" hidden aria-label="{{CART_TITLE}}">
+      <header class="cart-head">
+        <h2>{{CART_TITLE}}</h2>
+        <button class="icon-btn" id="cart-close" type="button" aria-label="{{CLOSE_LABEL}}">✕</button>
+      </header>
+      <div class="cart-body">
+        <p class="cart-empty" id="cart-empty">{{CART_EMPTY}}</p>
+        <ul class="cart-list" id="cart-list"></ul>
+      </div>
+    </aside>
+
+    <button class="to-top" id="to-top" type="button" aria-label="{{TOP_LABEL}}" title="{{TOP_LABEL}}" hidden>
+      <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+    </button>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <script src="/app.js" defer></script>
   </body>
 </html>

@@ -22,12 +22,24 @@ async function stubProvider(reply) {
   };
 }
 
-test('with no model endpoint nothing is asked in advance: the mission starts as it is', async () => {
+test('with no model endpoint the factory works its own questions out for this request', async () => {
   const asked = await clarifyFor('برای شرط بندی سایت میخوام', { provider: { baseUrl: '', model: '', apiKey: '' } });
-  assert.equal(asked.source, 'none');
-  assert.deepEqual(asked.questions, []);
+  assert.equal(asked.source, 'factory');
   assert.equal(asked.blueprint, 'website');
-  assert.equal(asked.intro, '');
+  assert.ok(asked.questions.length >= 1);
+  assert.match(asked.intro, /سؤال/);
+  for (const question of asked.questions) {
+    assert.ok(question.options.length >= 2, `${question.id} has no options`);
+  }
+  // The request names the kind of site, so only its name is asked — offered from that kind.
+  assert.deepEqual(asked.questions.map((question) => question.id), ['name']);
+  assert.ok(asked.questions[0].options.includes('شرط‌نامه'));
+
+  // A site whose kind the request leaves open asks its kind as well.
+  const open = await clarifyFor('یک سایت میخوام', { provider: { baseUrl: '', model: '', apiKey: '' } });
+  assert.deepEqual(open.questions.map((question) => question.id), ['topic', 'name']);
+  assert.ok(open.questions[0].options.includes('فروشگاه'));
+  assert.equal(new Set(open.questions[1].options).size, open.questions[1].options.length, 'an option is repeated');
 });
 
 test('a site mission on the server goes ahead without questions', () => {
@@ -57,7 +69,7 @@ test('the answers travel with the request into the brief', () => {
   const brief = briefFor(mission);
   assert.match(brief, /یک سایت بساز/);
   assert.match(brief, /کافه رز/);
-  assert.match(briefMessage(mission), /پاسخ/);
+  assert.match(briefMessage(mission), /ممنون/);
   assert.equal(briefFor({ prompt: 'a prompt' }), 'a prompt');
 });
 
@@ -98,24 +110,24 @@ test('a connected model writes the questions for this exact request', async (t) 
   assert.match(sent, /Persian/);
 });
 
-test('a failing endpoint asks nothing, holds nothing, and says why', async (t) => {
+test('a failing endpoint falls back to the factory’s own questions and says why', async (t) => {
   const stub = await stubProvider({ status: 500, body: { error: 'down' } });
   t.after(() => stub.close());
   const asked = await clarifyFor('برای شرط بندی سایت میخوام', { provider: stub.provider });
-  assert.equal(asked.source, 'none');
-  assert.deepEqual(asked.questions, []);
+  assert.equal(asked.source, 'factory');
+  assert.ok(asked.questions.length >= 1, 'the mission asked nothing when the endpoint failed');
   assert.match(asked.error, /Provider answered 500/);
 });
 
-test('an answer with no usable question is reported, not silently dropped', async (t) => {
+test('an answer with no usable question falls back and reports it, not silently', async (t) => {
   const stub = await stubProvider({
     status: 200,
     body: { choices: [{ message: { content: '{"questions": [{"text": "Too few", "options": ["one"]}]}' } }] },
   });
   t.after(() => stub.close());
   const asked = await clarifyFor('برای شرط بندی سایت میخوام', { provider: stub.provider });
-  assert.equal(asked.source, 'none');
-  assert.deepEqual(asked.questions, []);
+  assert.equal(asked.source, 'factory');
+  assert.ok(asked.questions.length >= 1);
   assert.match(asked.error, /without usable questions/);
 });
 
