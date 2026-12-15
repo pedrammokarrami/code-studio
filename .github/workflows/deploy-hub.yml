@@ -663,7 +663,7 @@ jobs:
           grep -q '"markdown"' live-ask.json || { echo 'the coach gave no answer' >&2; exit 1; }
           echo 'the coach answers'
 
-      - name: The coach reads its code from its own repository
+      - name: The coach on 8080 reads its code from its own repository
         run: |
           set -euo pipefail
           ssh_run() {
@@ -883,7 +883,7 @@ jobs:
             || { echo 'the conversation is served as no script' >&2; exit 1; }
           echo 'the AI core writes its conversation into the page'
 
-      - name: The coach reads its code from its own repository
+      - name: The coach on 8095 reads its code from its own repository
         run: |
           set -euo pipefail
           ssh_run() {
@@ -901,6 +901,9 @@ jobs:
           # A fresh clone has no .env: the example carries every default, and an
           # existing .env (with the server's own values) is never overwritten.
           ssh_run "cd /opt/aigameria-adk-backend && ([ -f .env ] || cp .env.example .env)"
+          # A container that still holds 8095 is put away first, so the one that
+          # is rebuilt here is the one the route answers from.
+          ssh_run "docker ps -aq --filter publish=8095 | xargs -r docker rm -f; fuser -k 8095/tcp 2>/dev/null || true"
           if ! ssh_run "cd /opt/aigameria-adk-backend && docker compose up -d --build"; then
             echo 'the coach did not build from its repository' >&2
             exit 1
