@@ -166,6 +166,23 @@ const server = http.createServer(async (req, res) => {
     }
     return reply(res, 200, { ok: true, wallet: wallets.get(mail) || null });
   }
+  // The game the account page keeps in this repository, served as this site
+  // serves it: its own page at /level/ and its files beside it.
+  if (url.pathname === '/level/' || url.pathname === '/level/index.html') {
+    const html = await fsp.readFile(path.join(appRoot, 'site', 'account', 'level', 'index.html'), 'utf8');
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    return res.end(html);
+  }
+  if (url.pathname.startsWith('/level/')) {
+    const ext = path.extname(url.pathname).toLowerCase();
+    const kinds = { '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
+    if (kinds[ext]) {
+      const name = path.basename(decodeURIComponent(url.pathname));
+      const body = await fsp.readFile(path.join(appRoot, 'site', 'account', 'level', name));
+      res.writeHead(200, { 'content-type': kinds[ext], 'cache-control': 'no-store' });
+      return res.end(body);
+    }
+  }
   // The room a game card opens is the site's own page, served here as it is.
   if (url.pathname === '/coach/' || url.pathname === '/coach') {
     const html = await fsp.readFile(path.join(appRoot, 'site', 'coach', 'index.html'), 'utf8');
@@ -307,8 +324,8 @@ try {
     };
   });
   record(
-    'game: the free game is embedded as its own page',
-    level.tag === 'IFRAME' && level.src === 'https://atiqur-rahman-pro.github.io/claude-bandicoot/',
+    'game: the free game is embedded as its own page, served from this site',
+    level.tag === 'IFRAME' && level.src === '/level/index.html',
     `${level.tag} ${level.src}`,
   );
   record('game: it is named with its author and its licence', /Atiqur Rahman/.test(level.title) && /MIT/.test(level.title), level.title);
@@ -352,12 +369,29 @@ try {
   await waitForChip('your profile: @player1');
   record('reload: the session is restored from the token', (await chipText()) === 'YOUR PROFILE: @PLAYER1', await chipText());
 
+  // The free game saves its own record under its own key: a run of 1,450 points
+  // is on the device, as the game itself would leave it.
+  await page.evaluate(() => {
+    localStorage.setItem('cb_scores', JSON.stringify([
+      { name: 'Player', score: 1450 },
+      { name: 'Player', score: 320 },
+    ]));
+  });
+
   // 5. The signed-in screen is the island profile: the ten avatars, the wallet,
   //    the password and the way out, and nothing else.
   await account().click();
   await page.waitForSelector('#ag-profile');
   await page.locator('#ag-profile .ps-play').scrollIntoViewIfNeeded();
   await page.waitForSelector('#ag-profile .ps-frame', { timeout: 30_000 });
+  await page.waitForFunction(
+    () => {
+      const frame = document.querySelector('#ag-profile .ps-frame');
+      return !!(frame && frame.contentWindow && frame.contentWindow.THREE);
+    },
+    null,
+    { timeout: 30_000 },
+  );
   const profile = await page.evaluate(() => {
     const panel = document.getElementById('ag-profile');
     const heads = [...panel.querySelectorAll('.ps-head > span')].map((node) => node.textContent);
@@ -367,6 +401,8 @@ try {
     const passwordHead = [...panel.querySelectorAll('.ps-head > span')].find((node) => node.textContent === 'Password');
     const rect = frame ? frame.getBoundingClientRect() : { width: 0, height: 0 };
     const boxRect = box ? box.getBoundingClientRect() : { width: 0, height: 0 };
+    const inside = frame && frame.contentWindow ? frame.contentWindow : null;
+    const doc = frame && frame.contentDocument ? frame.contentDocument : null;
     return {
       heads,
       tiles: panel.querySelectorAll('.ps-tile').length,
@@ -383,6 +419,16 @@ try {
       under: !!(passwordHead && box && (passwordHead.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING)),
       extra: panel.querySelectorAll('.cp-item, .cp-slot, .cp-dock, .cp-readout').length,
       gone: /Linked game accounts|Two-step verification|Reduce motion|Email address/i.test(panel.textContent || ''),
+      best: panel.querySelector('.ps-best')?.textContent || '',
+      fullBtn: !!panel.querySelector('.ps-fullbtn'),
+      play: inside && doc ? {
+        same: inside.location.origin === window.location.origin,
+        title: doc.title,
+        start: !!doc.getElementById('start-screen'),
+        three: !!doc.querySelector('script[src="./three.min.js"]'),
+        threeLoaded: !!inside.THREE,
+        scores: doc.documentElement.innerHTML.includes('cb_scores'),
+      } : null,
     };
   });
   record(
@@ -399,14 +445,61 @@ try {
   record('profile: no box of the old shell is left', profile.extra === 0 && !profile.gone, `${profile.extra} old box(es)`);
   record(
     'profile: the game is its own frame in the page, and it is loaded',
-    profile.game === 'IFRAME' && profile.src === 'https://atiqur-rahman-pro.github.io/claude-bandicoot/' && profile.face && profile.name.length > 0 && profile.full,
+    profile.game === 'IFRAME' && profile.src === '/level/index.html' && profile.face && profile.name.length > 0 && profile.full,
     `${profile.game} ${profile.src}, face ${profile.face}, fills its frame ${profile.full}`,
   );
+  record(
+    'profile: the game is the copy this site serves, with its own Three.js and its own record',
+    !!profile.play && profile.play.same && /Claude Bandicoot/.test(profile.play.title) &&
+      profile.play.start && profile.play.three && profile.play.threeLoaded && profile.play.scores,
+    profile.play ? `${profile.play.title} · start ${profile.play.start} · three ${profile.play.threeLoaded}` : 'the frame has no page',
+  );
+  record(
+    'profile: the record the game saved is shown on the profile',
+    /Record\s+1,450 pts/i.test(profile.best),
+    profile.best,
+  );
+  record('profile: the frame has its own full screen button', profile.fullBtn, 'the button is on the frame');
   record(
     'profile: the page covers what is behind it, and the game is under the password',
     profile.clear && profile.under,
     `page opaque ${profile.clear}, game under the password ${profile.under}`,
   );
+
+  // The full screen button fills the box, and tapping it again puts it back.
+  await page.locator('#ag-profile .ps-fullbtn').click();
+  await page.waitForFunction(
+    () => {
+      const box = document.querySelector('#ag-profile .ps-play');
+      return !!box && (document.fullscreenElement === box || box.classList.contains('ps-full'));
+    },
+    null,
+    { timeout: 10_000 },
+  );
+  const fullOn = await page.evaluate(() => {
+    const box = document.querySelector('#ag-profile .ps-play');
+    const rect = box.getBoundingClientRect();
+    return {
+      mode: document.fullscreenElement === box ? 'native' : 'viewport',
+      covers: Math.round(rect.width) === window.innerWidth && Math.round(rect.height) === window.innerHeight,
+      label: box.querySelector('.ps-fullbtn')?.textContent || '',
+    };
+  });
+  record(
+    'full screen: the game fills the screen, and the button says how to leave',
+    fullOn.covers && /Exit full screen/i.test(fullOn.label),
+    `${fullOn.mode}, covers ${fullOn.covers}, button ${fullOn.label}`,
+  );
+  await page.locator('#ag-profile .ps-fullbtn').click();
+  await page.waitForFunction(
+    () => {
+      const box = document.querySelector('#ag-profile .ps-play');
+      return !!box && document.fullscreenElement !== box && !box.classList.contains('ps-full');
+    },
+    null,
+    { timeout: 10_000 },
+  );
+  record('full screen: the button puts the game back in the page', true, 'back in its 16:9 frame');
 
   // The player picks one of the ten: it is the avatar from then on.
   await page.locator('#ag-profile .ps-tile[aria-label="Spartan"]').click();

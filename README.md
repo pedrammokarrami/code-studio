@@ -112,9 +112,13 @@ The Code Studio blueprint, with the status of every requirement, is in
   The game behind the card (and behind the profile) is not drawn here: it is
   [Atiqur Rahman's **Claude Bandicoot 2.0**](https://github.com/atiqur-rahman-pro/claude-bandicoot),
   a free 3D browser platformer (Three.js, WebGL, touch controls, a Wumpa/Aku Aku HUD, crates and a
-  Cortex boss) under the MIT licence, and its own page — `https://atiqur-rahman-pro.github.io/claude-bandicoot/` —
-  is embedded as it is in `<iframe id="ag-level">`, so nothing of it is copied here and nothing of it is
-  changed. A browser with no network cannot load another page, so this repository's own pixel level (the
+  Cortex boss) under the MIT licence. Its own page, its licence, its Three.js library and its art are
+  kept as they are in `site/account/level/` and served by this site at `/level/`: the page loads
+  `<iframe src="/level/index.html">` (the sign in screen as `ag-level`, the profile in its own 16:9
+  frame), so the game plays on this site's own origin and the record it keeps on the device under
+  `cb_scores` is the record the profile shows (`Record 1,450 pts`). The only change to its copy is
+  that `index.html` loads `./three.min.js`, the file kept beside it, instead of a CDN. A browser
+  with no network cannot load another page, so this repository's own pixel level (the
   islander drawn as fourteen by sixteen pixels and built into the tab's icon, red dirt under a purple jungle,
   crates, fruit and a spin, the record under `aigameria.record` and the crates under `aigameria.crates`)
   takes its place then, and only then.
@@ -135,8 +139,10 @@ The Code Studio blueprint, with the status of every requirement, is in
   level's own band are gone, and the old island menu, 1:1 centre slot and controls dock stay gone with them.
   `Back to the game` closes it, and so does Escape. The profile is one screen of its own, not two
   pages over each other: the account cards come first (the avatar, the ten avatars, the wallet and the
-  password), the game comes under them in its own 16:9 frame (`Play`, loaded when it is in view and
-  full screen when it is opened so), and `Sign out` is the last row. The sign in card still opens on the
+  password), the game comes under them in its own 16:9 frame (`Play`, loaded when it is in view, with
+  its record from the game's own `cb_scores` above it and a `Full screen` button that takes the box
+  full screen — natively where a browser allows it, over the viewport where it does not, as iPhone
+  Safari does not), and `Sign out` is the last row. The sign in card still opens on the
   game behind it, full screen.
 - Every account may add one foreign wallet (a crypto wallet), for the site to use and for what the site pays
   out; the page shows it the way a phone's wallet does, with the address and the dollars next to it, read

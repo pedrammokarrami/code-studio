@@ -126,6 +126,18 @@ jobs:
                    cp -a $TARGET/js/account.js /root/code-studio-backups/account.js.$stamp 2>/dev/null || true;
                    ls -t /root/code-studio-backups | head -1"
           send site/account/account.js "$TARGET/js/account.js"
+          # The free game is kept in this repository and served from this site:
+          # its page, its licence, its Three.js and its art go to /level/ as
+          # they are, so the game plays on this site's own origin and its
+          # record (cb_scores) is the record the profile reads.
+          send_to() {
+            base64 -w0 "$1" | ssh_run "base64 -d > '$2'"
+          }
+          ssh_run "mkdir -p $TARGET/level"
+          for asset in site/account/level/*; do
+            send_to "$asset" "$TARGET/level/$(basename "$asset")"
+          done
+          ssh_run "ls -l $TARGET/level"
           version=$(md5sum site/account/account.js | cut -c1-8)
           ssh_run "sed -i -E 's|/js/account\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/account.js?v=$version\"|g' $TARGET/index.html &&
                    grep -n 'account\\.js' $TARGET/index.html &&
@@ -158,6 +170,12 @@ jobs:
             || { echo 'the account page reads no wallet' >&2; exit 1; }
           grep -q "control('SPIN', 'ag-spin'" live-account.js \
             || { echo 'the account page has no spin' >&2; exit 1; }
+          grep -q "LEVEL_URL = '/level/index.html'" live-account.js \
+            || { echo 'the live account page does not serve the game from this site' >&2; exit 1; }
+          grep -q 'function levelRecord' live-account.js \
+            || { echo 'the live account page shows no record of the game' >&2; exit 1; }
+          grep -q 'ps-fullbtn' live-account.js \
+            || { echo 'the live account page has no full screen button' >&2; exit 1; }
           # The hub names the page by its hash, so a browser never keeps the
           # page that was there under the same address.
           bust=$(date +%s)
@@ -166,6 +184,25 @@ jobs:
           grep -q "account\\.js?v=$version" live-hub.html \
             || { echo 'the hub does not name the page that was written' >&2; exit 1; }
           echo 'the island account page is live, and the hub names it'
+          # The game's own page and files are served by this site, so the game
+          # plays on this page's origin and the profile reads its record.
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/level/index.html?deploy=$bust" > live-level.html
+          grep -q 'src="./three.min.js"' live-level.html \
+            || { echo 'the game page is not the copy this site serves' >&2; exit 1; }
+          grep -q 'cb_scores' live-level.html \
+            || { echo 'the live game page keeps no record' >&2; exit 1; }
+          for asset in three.min.js \
+            'Jungle%20Environment%20Background.png' \
+            'Wumpa%20Fruit%20UI%20Icon.png' \
+            'Aku%20Aku%20Tribal%20Mask.png' \
+            'Wooden%20Crate%20%26%20TNT%20Box%20Texture.png' \
+            'Title%20Logo.png' 'Hero%20Character%20Art.png'; do
+            curl --http1.1 --retry 3 --retry-all-errors -fsS -o /dev/null \
+              "https://aigameria.com/level/$asset" \
+              || { echo "the game file is not served: $asset" >&2; exit 1; }
+          done
+          echo 'the game is served from this site, with its library and its art'
 
       - name: Write the arena adapter and restart it
         run: |
