@@ -1,4 +1,5 @@
 import { AgentUnavailableError, executeTask } from './agents/index.js';
+import { asksQuestions, briefFor, briefMessage, clarifyFor } from './clarify.js';
 import { planMission } from './planner.js';
 import { discover } from './research.js';
 import { progress, propagateBlocked, readyTasks, validateGraph } from './graph.js';
@@ -137,6 +138,30 @@ export class Factory {
   async execute(mission, run) {
     const settings = await this.settingsFor(mission);
     if (!mission.blueprint || !Object.keys(mission.tasks || {}).length) {
+      // The model writes the questions this exact request needs; with no
+      // endpoint nothing is asked and the mission starts from the request.
+      if (asksQuestions(mission) && !(mission.clarify?.answers || []).length) {
+        const asked = await clarifyFor(mission.prompt, { provider: settings.provider });
+        if (asked.questions.length) {
+          await this.clarifyPhase(mission, asked);
+          return;
+        }
+        if (asked.error) {
+          // The endpoint was set but did not answer: the chat says so, then the
+          // mission is built from the request as it is.
+          this.store.addMessage(
+            mission,
+            'factory',
+            `The model endpoint did not write questions (${asked.error}), so I build from your request as it is.`,
+          );
+          await this.store.save(mission);
+        }
+      }
+      if ((mission.clarify?.answers || []).length && !mission.clarify.acknowledged) {
+        mission.clarify.acknowledged = true;
+        this.store.addMessage(mission, 'factory', briefMessage(mission));
+        await this.store.save(mission);
+      }
       const planned = await this.planPhase(mission, settings);
       if (!planned) return;
     }
@@ -151,6 +176,24 @@ export class Factory {
     await this.reportPhase(mission, verification);
   }
 
+  /** Ask the questions the model wrote for this request and wait: a reply starts the build. */
+  async clarifyPhase(mission, asked) {
+    mission.status = 'CLARIFYING';
+    mission.phase = 'clarify';
+    mission.clarify = {
+      lang: asked.lang,
+      intro: asked.intro,
+      questions: asked.questions,
+      // 'ai' when the model wrote them; never a fixed list in its place.
+      source: asked.source,
+      model: asked.model || null,
+      answers: mission.clarify?.answers || [],
+    };
+    this.store.addMessage(mission, 'factory', asked.intro);
+    await this.store.save(mission);
+    this.store.emit(mission.id, { type: 'phase', phase: 'clarify' });
+  }
+
   async planPhase(mission, settings) {
     mission.status = 'PLANNING';
     mission.phase = 'plan';
@@ -161,7 +204,7 @@ export class Factory {
     let plan;
     try {
       plan = await planMission({
-        prompt: mission.prompt,
+        prompt: briefFor(mission),
         provider: settings.provider,
         lessons: await this.learning.list('aigameria-site'),
       });
@@ -188,6 +231,7 @@ export class Factory {
     mission.planning = {
       blueprint: plan.blueprint?.id || null,
       providerUsed: Boolean(plan.providerUsed),
+      general: Boolean(plan.general),
       selection: plan.selection ? { score: plan.selection.score, hits: plan.selection.hits } : null,
       plannedAt: now(),
     };
@@ -197,14 +241,19 @@ export class Factory {
 
     const tasks = Object.values(plan.tasks);
     const parallelNow = readyTasks(mission);
+    const planNote = plan.general
+      ? 'No architecture I know covers this request and no model provider is connected, so I build the general ' +
+        'web application: real, tested code you can try as soon as its build is done. Connect an OpenAI-compatible ' +
+        'provider and the next mission is planned for its own domain.'
+      : plan.blueprint?.id === 'taskflow'
+        ? 'I reuse a verified reference implementation of a task management architecture instead of writing it from scratch.'
+        : 'I reuse a verified reference implementation of this architecture instead of writing it from scratch.';
     this.store.addMessage(
       mission,
       'factory',
       `Plan ready: ${mission.modules.length} module(s), ${tasks.length} task(s). ` +
         `${parallelNow.length} task(s) can start immediately in parallel; the rest wait for their dependencies. ` +
-        (plan.blueprint?.id === 'taskflow'
-          ? 'I reuse a verified reference implementation of the architecture instead of writing it from scratch.'
-          : 'The architecture was produced by the planning agent.'),
+        planNote,
     );
     this.store.emit(mission.id, { type: 'plan', modules: mission.modules.length, tasks: tasks.length });
     await this.store.save(mission);

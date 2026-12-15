@@ -8,9 +8,11 @@ import { detectDrivers } from './agents/cli.js';
 import { progress } from './graph.js';
 import { Factory, remoteSession } from './scheduler.js';
 import { Store } from './store.js';
+import { createPreviewManager } from './preview.js';
 import { auditRepo, auditSummary } from './assembly/audit.js';
 import { startTelegram, taskLine } from './telegram.js';
 import { TOOLS, runTool, toolCatalogue } from './tools.js';
+import { packCatalogue } from './skills.js';
 import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile, sendFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
@@ -38,6 +40,39 @@ const recovered = store.recoverInFlight();
 if (recovered.length) {
   // Persist the recovery itself, so a second crash cannot resurrect a stale lease.
   for (const mission of store.list()) await store.save(mission);
+}
+
+// The built project itself: a mission that finished is started from its own
+// workspace and served under /preview/<mission>/, so it is shown as it is built.
+const preview = createPreviewManager({
+  workspaces: factory.workspaces,
+  emit: (missionId, event) => store.emit(missionId, event),
+  log: (line) => console.log(line),
+});
+
+// A site mission builds nothing locally: it publishes to the live server. Its
+// published site is opened for the preview as soon as the plan names it, so
+// the pane is live the moment a page shows the mission, whatever its tasks
+// went on to do.
+const sitePreviews = new Set();
+store.onEvent(({ missionId, event }) => {
+  if (!['plan', 'progress', 'error'].includes(event?.type)) return;
+  if (sitePreviews.has(missionId)) return;
+  const mission = store.get(missionId);
+  if (!mission) return;
+  if (!Object.values(mission.tasks || {}).some((task) => task.generator === 'site')) return;
+  sitePreviews.add(missionId);
+  preview.open(mission).catch(() => {});
+});
+
+// The model endpoint in force: what Settings stored, with the environment
+// filling what a publish cannot keep. The key itself is never returned.
+function providerInForce(stored = {}) {
+  const label = stored.label || config.provider.label;
+  const baseUrl = stored.baseUrl || config.provider.baseUrl;
+  const model = stored.model || config.provider.model;
+  const apiKey = stored.apiKey || config.provider.apiKey;
+  return { label, baseUrl, model, hasApiKey: Boolean(apiKey), configured: Boolean(baseUrl && model) };
 }
 
 function send(res, status, payload) {
@@ -114,6 +149,20 @@ function publicMission(mission) {
     agentRuns: mission.agentRuns || [],
     stats: mission.stats,
     progress: progress(mission),
+    // What the project itself is doing, so a reloaded page shows it as it is.
+    preview: preview.status(mission),
+    // The questions the mission waits on, with their options, while clarifying.
+    clarify: mission.clarify
+      ? {
+          lang: mission.clarify.lang || 'en',
+          intro: mission.clarify.intro || '',
+          questions: mission.clarify.questions || [],
+          answers: mission.clarify.answers || [],
+          // 'ai' when the model wrote the questions; never a fixed list in its place.
+          source: mission.clarify.source || 'none',
+          model: mission.clarify.model || null,
+        }
+      : null,
     reportReady: Boolean(mission.report),
     report: mission.report ? { generatedAt: mission.report.generatedAt, numbers: mission.report.numbers, status: mission.report.status } : null,
   };
@@ -291,6 +340,48 @@ async function handleApi(req, res, url) {
     return send(res, status, result);
   }
 
+  // The model endpoint the operator set, asked for one real word: the answer is
+  // the endpoint's own, and a failure says exactly why the endpoint failed.
+  if (method === 'POST' && pathname === '/api/provider/test') {
+    const current = await store.getSettings();
+    const provider = {
+      ...current.provider,
+      baseUrl: current.provider.baseUrl || config.provider.baseUrl,
+      model: current.provider.model || config.provider.model,
+      apiKey: current.provider.apiKey || config.provider.apiKey,
+    };
+    if (!provider.baseUrl || !provider.model) {
+      return send(res, 200, {
+        ok: false,
+        error: 'No model endpoint is set: add its base URL and model in Settings first.',
+      });
+    }
+    try {
+      const { completeJson } = await import('./agents/llm.js');
+      const answer = await completeJson({
+        provider,
+        maxTokens: 120,
+        timeoutMs: 45000,
+        system: 'Answer with JSON only: {"ok": true}.',
+        user: 'Say ok.',
+      });
+      const { _usage, ...rest } = answer;
+      return send(res, 200, {
+        ok: true,
+        model: provider.model,
+        baseUrl: provider.baseUrl,
+        answer: truncate(JSON.stringify(rest), 600),
+      });
+    } catch (error) {
+      return send(res, 200, {
+        ok: false,
+        model: provider.model,
+        baseUrl: provider.baseUrl,
+        error: error.message || 'The endpoint did not answer.',
+      });
+    }
+  }
+
   if (method === 'GET' && pathname === '/api/system') {
     const settings = await store.getSettings();
     const drivers = await detectDrivers();
@@ -303,13 +394,17 @@ async function handleApi(req, res, url) {
       python: await which('python3'),
       // What the factory can run itself: the Replica tools in tools/replica.
       tools: TOOLS.map((tool) => tool.id),
+      // The skill packs the factory carries: pinned to one commit in server/skills.js.
+      skillPacks: packCatalogue().map((pack) => pack.id),
       // The factory learns: how many task specs an earlier mission proved.
       learned: (await factory.learning.list('aigameria-site')).length,
       dataDir: config.dataDir,
       concurrency: settings.concurrency,
       maxRetries: settings.maxRetries,
       agentDriver: settings.agentDriver,
-      provider: store.publicSettings(settings).provider,
+      // The endpoint in force: the stored one, with the environment filling what
+      // a publish cannot keep. The key itself is never returned.
+      provider: providerInForce(settings.provider),
       // A site task runs on this server; the credential itself is never returned.
       remote: {
         host: server.host,
@@ -322,6 +417,7 @@ async function handleApi(req, res, url) {
       blueprints: blueprints.map((blueprint) => ({ id: blueprint.id, name: blueprint.name })),
       missions: missions.length,
       running: missions.filter((mission) => factory.isRunning(mission.id)).length,
+      previews: preview.list(),
       recovered,
       nodeChecks: { platform: process.platform, arch: process.arch, pid: process.pid },
     });
@@ -421,7 +517,14 @@ async function handleApi(req, res, url) {
 
       const finished = ['COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status);
       if (!factory.isRunning(mission.id) && !finished) {
-        store.addMessage(mission, 'factory', 'Resuming from the persisted state.');
+        if (mission.status === 'CLARIFYING' || mission.phase === 'clarify') {
+          // The answers to the factory's questions: the build starts from them.
+          mission.clarify = mission.clarify || { answers: [] };
+          mission.clarify.answers = [...(mission.clarify.answers || []), text];
+          await store.save(mission);
+        } else {
+          store.addMessage(mission, 'factory', 'Resuming from the persisted state.');
+        }
         factory.start(mission);
       } else if (!factory.isRunning(mission.id)) {
         store.addMessage(
@@ -448,6 +551,21 @@ async function handleApi(req, res, url) {
       await store.save(mission);
       factory.start(mission);
       return send(res, 200, { mission: publicMission(mission) });
+    }
+
+    // The project the mission built: started as it declares itself, and shown
+    // from here so the user tries it inside the app, not in a separate tab.
+    if (method === 'GET' && action === '/preview') {
+      return send(res, 200, { preview: preview.status(mission) });
+    }
+
+    if (method === 'POST' && action === '/preview') {
+      return send(res, 202, { preview: await preview.open(mission) });
+    }
+
+    if (method === 'POST' && action === '/preview/stop') {
+      preview.stop(mission.id);
+      return send(res, 200, { preview: preview.status(mission) });
     }
 
     if (method === 'GET' && action === '/report') {
@@ -507,6 +625,19 @@ async function serveStatic(res, pathname) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://localhost');
   try {
+    // The built project itself: /preview/<mission>/… answers from the project's
+    // own server or its own static page, never from this app's files.
+    const previewMatch = url.pathname.match(/^\/preview\/([\w-]+)(\/.*)?$/);
+    if (previewMatch) {
+      const mission = store.get(previewMatch[1]);
+      if (!mission) {
+        res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+        res.end('Mission not found');
+        return;
+      }
+      await preview.handle(mission, req, res, `${previewMatch[2] || '/'}${url.search}`);
+      return;
+    }
     if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
     else await serveStatic(res, url.pathname);
   } catch (error) {
@@ -569,6 +700,8 @@ server.listen(config.port, '0.0.0.0', async () => {
 
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => {
+    // The projects the preview started are stopped with the app that started them.
+    preview.closeAll();
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 5000).unref();
   });

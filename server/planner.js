@@ -1,4 +1,4 @@
-import { capabilitiesOf, renderFiles, selectBlueprint } from './blueprints/index.js';
+import { capabilitiesOf, fallbackBlueprint, renderFiles, selectBlueprint } from './blueprints/index.js';
 import { uid } from './util.js';
 
 function titleCase(value = '') {
@@ -10,9 +10,19 @@ function titleCase(value = '') {
 }
 
 function headline(prompt) {
-  const cleaned = String(prompt).replace(/\s+/g, ' ').trim();
+  // A brief carries the user's request on its first line and their answers
+  // below it: the title names what was asked for, not the answers.
+  const cleaned = String(prompt).split('\n')[0].replace(/\s+/g, ' ').trim();
   const words = cleaned.split(' ').slice(0, 12).join(' ');
   return words.length < cleaned.length ? `${words}…` : words;
+}
+
+/** The name the user picked for an application, when they gave one. */
+function appNameFrom(prompt) {
+  const match = String(prompt || '').match(
+    /(?:^|\n)\s*(?:\d+\.\s*)?(?:name|app name|نام|اسم)[^\n:：→]{0,60}?[:：→]\s*([^\n]{1,30})/i,
+  );
+  return match ? match[1].replace(/[`'"\\<>]/g, '').trim() : '';
 }
 
 export class NeedsProviderError extends Error {
@@ -25,13 +35,12 @@ export class NeedsProviderError extends Error {
 /**
  * Build the execution plan for a mission.
  *
- * With a matching blueprint the plan is deterministic and every task carries its
- * own file contract, test files and acceptance criteria: it can be executed
- * without a model provider and verified with real commands.
+ * Every mission gets a plan it can execute without a model provider: a matching
+ * blueprint is deterministic, and a request no blueprint covers is built as the
+ * factory's general web application — real, tested code, never an empty shell.
  *
- * Without one, the plan is created by the provider (an OpenAI-compatible
- * endpoint); if no provider is configured the mission is blocked with an explicit
- * reason instead of guessing at an architecture.
+ * With a model provider configured, a request that no blueprint covers is
+ * planned by the provider instead, so its architecture is its own domain.
  */
 export async function planMission({ prompt, provider, lessons = [] }) {
   const selection = selectBlueprint(prompt);
@@ -41,16 +50,25 @@ export async function planMission({ prompt, provider, lessons = [] }) {
     return { ...buildSitePlan({ prompt, lessons }), selection, providerUsed: false };
   }
   if (selection.blueprint) {
-    return { ...buildBlueprintPlan({ prompt, blueprint: selection.blueprint }), selection, providerUsed: false };
+    const own = typeof selection.blueprint.variables === 'function' ? selection.blueprint.variables(prompt) : {};
+    // An application is named by the answer the user picked for it.
+    const named = selection.blueprint.id === 'website' ? '' : appNameFrom(prompt);
+    const variables = named ? { ...own, APP_NAME: named } : own;
+    return { ...buildBlueprintPlan({ prompt, blueprint: selection.blueprint, variables }), selection, providerUsed: false };
   }
-  if (!provider?.baseUrl || !provider?.model) {
-    throw new NeedsProviderError(
-      'No blueprint covers this mission yet, and no model provider is connected. ' +
-        'Add an OpenAI-compatible endpoint in Settings and send the mission again.',
-    );
+  if (provider?.baseUrl && provider?.model) {
+    const plan = await planWithProvider({ prompt, provider });
+    return { ...plan, selection, providerUsed: true };
   }
-  const plan = await planWithProvider({ prompt, provider });
-  return { ...plan, selection, providerUsed: true };
+  // Nothing knows this request and no provider is connected: the general web
+  // application is what the factory can build and verify on its own.
+  const plan = buildBlueprintPlan({ prompt, blueprint: fallbackBlueprint });
+  return {
+    ...plan,
+    selection: { blueprint: fallbackBlueprint, score: 0, hits: [] },
+    providerUsed: false,
+    general: true,
+  };
 }
 
 /**
@@ -510,7 +528,7 @@ export function buildSitePlan({ prompt, lessons = [] }) {
   };
 }
 
-export function buildBlueprintPlan({ prompt, blueprint }) {
+export function buildBlueprintPlan({ prompt, blueprint, variables = {} }) {
   const dag = blueprint.dag || {};
   const modules = [];
   for (const capability of blueprint.capabilities) {
@@ -560,7 +578,7 @@ export function buildBlueprintPlan({ prompt, blueprint }) {
   }
 
   return {
-    title: `${blueprint.appName} — ${headline(prompt)}`,
+    title: `${variables.SITE_NAME || variables.APP_NAME || blueprint.appName} — ${headline(prompt)}`,
     blueprint: {
       id: blueprint.id,
       name: blueprint.name,
@@ -570,7 +588,7 @@ export function buildBlueprintPlan({ prompt, blueprint }) {
     },
     modules,
     tasks,
-    variables: { APP_NAME: blueprint.appName, APP_SLUG: blueprint.slug },
+    variables: { APP_NAME: blueprint.appName, APP_SLUG: blueprint.slug, ...variables },
   };
 }
 
@@ -657,8 +675,8 @@ async function planWithProvider({ prompt, provider }) {
 }
 
 /** Generate the files of one blueprint capability, with variables applied. */
-export function generateCapabilityFiles(blueprint, capability) {
-  return renderFiles(blueprint, capability.files, { APP_NAME: blueprint.appName, APP_SLUG: blueprint.slug });
+export function generateCapabilityFiles(blueprint, capability, variables = {}) {
+  return renderFiles(blueprint, capability.files, { APP_NAME: blueprint.appName, APP_SLUG: blueprint.slug, ...variables });
 }
 
 export function rankTasksByLevel(tasks) {

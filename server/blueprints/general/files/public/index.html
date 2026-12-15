@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{{APP_NAME}}</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="shell" id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"></span>
+          <div class="brand-text">
+            <h1>{{APP_NAME}}</h1>
+            <p id="counts" class="sub">loading…</p>
+          </div>
+        </div>
+        <button id="refresh" class="ghost" type="button">Refresh</button>
+      </header>
+
+      <form id="new-item" class="panel">
+        <input id="title" name="title" placeholder="What needs doing?" autocomplete="off" maxlength="120" required />
+        <input id="notes" name="notes" placeholder="Notes (optional)" autocomplete="off" maxlength="2000" />
+        <div class="row">
+          <select id="status" name="status" aria-label="Status">
+            <option value="todo">To do</option>
+            <option value="doing">Doing</option>
+            <option value="done">Done</option>
+          </select>
+          <input id="due" name="due" type="date" aria-label="Due date" />
+          <button class="primary" type="submit">Add</button>
+        </div>
+      </form>
+
+      <div class="toolbar">
+        <input id="search" placeholder="Search title and notes" autocomplete="off" />
+        <select id="filter" aria-label="Filter by status">
+          <option value="">Every status</option>
+          <option value="todo">To do</option>
+          <option value="doing">Doing</option>
+          <option value="done">Done</option>
+        </select>
+      </div>
+
+      <main id="list" class="list" aria-live="polite"></main>
+      <p id="empty" class="empty" hidden>Nothing here yet. Add the first record above.</p>
+      <div id="toast" class="toast" hidden></div>
+    </div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

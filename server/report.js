@@ -42,8 +42,12 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     limitations.push('No server session was stored, so no command ran on the server; only the live routes were measured over https.');
   }
   if (research.unavailableRegistries?.length) limitations.push(`Registries that could not be reached: ${research.unavailableRegistries.join(', ')}.`);
-  if (!mission.planning?.providerUsed && mission.blueprint?.id === 'taskflow') {
-    limitations.push('This mission was built from the factory’s verified blueprint agent; arbitrary architectures need a model provider in Settings.');
+  if (!mission.planning?.providerUsed) {
+    limitations.push(
+      mission.planning?.general
+        ? 'This mission was built as the factory’s general web application: no architecture covered the request and no model provider was connected, so connect one in Settings to plan the next mission for its own domain.'
+        : 'This mission was built from the factory’s verified blueprint agent; arbitrary architectures need a model provider in Settings.',
+    );
   }
   if (!agents.some((agent) => ['openhands', 'goose', 'opencode', 'jcode', 'acp'].includes(agent))) {
     limitations.push('No external coding agent CLI (OpenHands, Goose, OpenCode, JCode, ACP) was used for this mission.');

@@ -13,23 +13,28 @@ The container image needs nothing but Node and git; the app has **no npm depende
 
 ## What the user sees
 
-- A chat. One sentence is enough — no prompts to write, no agents to configure, no terminals.
-- A mission bar with live status, progress and a progress ring.
-- A mission sheet: task tree per module, every task's status, attempt count, commands, exit codes,
-  test counts, files produced and commit.
-- A report sheet: the unified mission report (request, architecture, decomposition, reuse, new code,
-  tests, checks, security, commits, limitations).
-- A files sheet: the integrated project as it exists on the mission branch.
-- Settings: parallel agents, retry budget, coding-agent driver, model provider, research mode, and a
-  "Run factory self-test" button that executes the factory's own suite in the running container and
-  shows the real output.
+- One thing: a chat, and the site it builds, live, in the conversation. There is no menu, no sheet
+  and no toolbar button — the field at the bottom and what was said above it.
+- The chat. One sentence is enough — no prompts to write, no agents to configure, no terminals. The
+  line under the name carries the mission's own status and task count.
+- The site, in the chat itself: once there is one, a card below the messages carries the site's name
+  and state and loads the project exactly as it declares itself (its own `package.json` start
+  script, or its server entry point, or the page it wrote), served at `/preview/<mission>/` the
+  moment its build is done; a project that cannot start shows its own output in that card. A site
+  mission publishes to the live server and builds nothing in the workspace, so its card is the
+  published site itself — the origin its own checks name, read live through `/preview/<mission>/`
+  with its links, redirects and root-path script calls kept inside it — opening as soon as the plan
+  names the site, even while tasks run or when none completed, and reloading as each task finishes.
+- Everything else the API carries (mission detail, report, files, settings) is still served at
+  `/api/`, and the mission's own thread says what happened.
 
 ## How a mission runs
 
 | Phase | What happens | Persisted |
 | --- | --- | --- |
 | intake | the message becomes a mission | mission snapshot + event log |
-| plan | blueprint lookup, otherwise the provider plans an architecture; a task tree with dependencies, file contracts, acceptance criteria and test files | `tasks`, `modules`, `blueprint` |
+| clarify | nothing is pre-written: the configured model endpoint writes the questions at that moment for that exact request — one to three short questions, each with two to five options to tap, in the request's language, asking only what changes what gets built and that the request does not already answer; with no endpoint (or when it fails) nothing is asked and the mission starts from the request as it is; the mission waits for the picks (or a typed reply) and they travel with the prompt | `clarify.questions`, `clarify.answers`, `clarify.source` |
+| plan | blueprint lookup, otherwise a configured provider plans an architecture, otherwise the general web application (`blueprints/general/`) is the plan; a task tree with dependencies, file contracts, acceptance criteria and test files | `tasks`, `modules`, `blueprint` |
 | research | GitHub, npm, PyPI, crates.io and the MCP registry, plus the curated catalogue; licence risk per candidate | `research.findings`, `research.selected`, `research.errors` |
 | build | dependency-aware scheduler dispatches ready tasks up to the concurrency limit; each task gets its own worktree, branch, agent and commit | `tasks[*].status`, history, leases |
 | validate | the task's own tests must pass (`node --test <file>`, real exit codes) before it is merged | `tasks[*].evidence` |
@@ -112,6 +117,12 @@ The Code Studio blueprint, with the status of every requirement, is in
 - Coding is done by the best tool available in the image: the CLI driver in Settings (OpenHands, Goose,
   OpenCode, JCode, ACP), otherwise the provider agent, otherwise the built-in blueprint agent. The factory
   never pretends a missing tool ran.
+- A mission is never BLOCKED because no architecture is known: four verified blueprints
+  (`blueprints/taskflow/` for task management, `blueprints/fitness/` for a workout log — matched in
+  Persian or English —, `blueprints/website/` for a site request: a shop, a cafe, a restaurant or a
+  studio, laid out right to left when the request is Persian, and, for anything else,
+  `blueprints/general/`) cover every request without an API key, and the report says when the general
+  web application stood in for the requested domain.
 - The factory carries the Replica skill pack's own checkers in `tools/replica/` (standard-library Python,
   copied with the pack's licence) and runs them itself: `contrast.py` (WCAG contrast), `imgdiff.py`
   (screenshot diff), `parity.py` (feature parity), `sweep.py` (rebrand sweep), `reviews.py` (feedback
@@ -132,8 +143,12 @@ The Code Studio blueprint, with the status of every requirement, is in
 | POST | `/api/missions/:id/cancel` · `/resume` | Stop after the running tasks / continue |
 | GET | `/api/missions/:id/report` | Structured report with Markdown |
 | GET | `/api/missions/:id/files` · `/file?path=` | The integrated project on the mission branch |
+| POST/GET | `/api/missions/:id/preview` | Start the project it built / read what that project is doing |
+| POST | `/api/missions/:id/preview/stop` | Stop the project the preview started |
+| GET | `/preview/:id/*` | The built project itself: its own server, or its own static page |
 | GET/PUT | `/api/settings` | Pipeline, provider, research mode (the API key is write-only) |
-| GET | `/api/system` | Runtime, git/npm/python, agent drivers, blueprints, carried tools |
+| POST | `/api/provider/test` | Ask the configured model endpoint for one short JSON answer and show its real reply or the real error |
+| GET | `/api/system` | Runtime, git/npm/python, agent drivers, blueprints, the model endpoint in force (never its key), carried tools and skill packs |
 | GET | `/api/tools` | The Replica tools the image carries, and whether each can run |
 | POST | `/api/tools/run` | Run one of them (`id`, `args`): its own output and exit code |
 | POST | `/api/system/self-test` | Runs `node --test tests/` and returns the real output |
@@ -197,3 +212,10 @@ never what it owns: no source code, logos, copy or content of the original.
 
 Both packs are vendored at their repositories' own commit, unmodified: `replica-skill/` and
 `open-seo/` keep their README and LICENSE beside the copies in `.claude/skills/` and `.agents/skills/`.
+
+The pinned catalogue in `server/skills.js` also carries Microsoft's
+[TokenEconomizer](https://github.com/microsoft/TokenEconomizer) (MIT, pinned at `7993da5`): the
+`config`, `microskills`, `repos`, `status` and `toolprune` skills its plugin ships, which report on
+its three mechanisms — micro-skills learned from a repository's earlier sessions, unused tools left
+out of later sessions, and a loop guard that redirects a stuck turn. They are carried as
+instructions and never executed, and `GET /api/system` lists the pack with the other carried packs.

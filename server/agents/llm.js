@@ -53,22 +53,30 @@ async function post(provider, body, { timeoutMs = 180000 } = {}) {
   } catch {
     throw new ProviderError('Provider answered with a body that is not JSON.');
   }
-  const content = payload?.choices?.[0]?.message?.content;
+  const message = payload?.choices?.[0]?.message;
+  // Some endpoints answer with content parts instead of one string.
+  const content = Array.isArray(message?.content)
+    ? message.content.map((part) => (typeof part === 'string' ? part : part?.text || '')).join('')
+    : message?.content;
   if (typeof content !== 'string' || !content.trim()) {
     throw new ProviderError('Provider answered without message content.');
   }
   return { text: content, usage: payload.usage || null };
 }
 
-export async function complete({ provider, system, user, maxTokens = 4000 }) {
+export async function complete({ provider, system, user, maxTokens = 4000, timeoutMs = 180000 }) {
   if (!hasProvider(provider)) throw new ProviderError('No model provider is configured.', { retryable: false });
-  return post(provider, {
-    max_tokens: maxTokens,
-    messages: [
-      { role: 'system', content: system },
-      { role: 'user', content: user },
-    ],
-  });
+  return post(
+    provider,
+    {
+      max_tokens: maxTokens,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+    },
+    { timeoutMs },
+  );
 }
 
 export function extractJson(text) {

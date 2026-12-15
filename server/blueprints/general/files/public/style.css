@@ -1,0 +1,279 @@
+:root {
+  --bg: #f2f4f9;
+  --ink: #131722;
+  --ink-soft: #5b6473;
+  --panel: rgba(255, 255, 255, 0.82);
+  --stroke: rgba(15, 23, 42, 0.1);
+  --accent: #0a84ff;
+  --good: #1f9d55;
+  --warn: #b7791f;
+  --bad: #d92d20;
+  --radius: 18px;
+  --shadow: 0 18px 40px rgba(15, 23, 42, 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #080a10;
+    --ink: #f3f6fb;
+    --ink-soft: #9aa4b8;
+    --panel: rgba(26, 30, 40, 0.78);
+    --stroke: rgba(255, 255, 255, 0.1);
+    --accent: #4aa3ff;
+    --good: #43c88a;
+    --warn: #e2b455;
+    --bad: #ff6b5e;
+    --shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px / 1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+}
+
+.shell {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(150deg, #7dc4ff, var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  flex: none;
+}
+
+.brand-text h1 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.015em;
+}
+
+.sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.panel,
+.toolbar,
+.item {
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: var(--shadow);
+}
+
+.panel {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--stroke);
+  background: rgba(127, 127, 127, 0.08);
+}
+
+.row select,
+.row input,
+.row button {
+  flex: 1 1 120px;
+  width: auto;
+}
+
+button {
+  cursor: pointer;
+  border-radius: 12px;
+  border: 1px solid var(--stroke);
+  background: transparent;
+  padding: 10px 14px;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+.primary {
+  background: linear-gradient(160deg, #4aa3ff, var(--accent));
+  border-color: transparent;
+  color: #fff;
+  font-weight: 600;
+}
+
+.ghost {
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+}
+
+.item {
+  padding: 14px 16px;
+}
+
+.item.done h2 {
+  text-decoration: line-through;
+  color: var(--ink-soft);
+}
+
+.item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.item-head h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  word-break: break-word;
+}
+
+.notes {
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.badge,
+.tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--stroke);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.badge.todo {
+  color: var(--accent);
+}
+
+.badge.doing {
+  color: var(--warn);
+}
+
+.badge.done {
+  color: var(--good);
+}
+
+.tag {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.move {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.move button {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.move button[disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.small {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.empty {
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 13px;
+  padding: 28px 12px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  transform: translateX(-50%);
+  max-width: 88vw;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  text-align: center;
+}

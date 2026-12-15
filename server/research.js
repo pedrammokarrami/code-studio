@@ -140,7 +140,9 @@ async function fetchJson(url, { timeoutMs = 8000, headers = {} } = {}) {
 
 export async function buildQueries(mission) {
   const stops = new Set(['build', 'create', 'complete', 'with', 'that', 'this', 'from', 'into', 'using', 'app', 'application', 'responsive', 'user', 'and', 'for', 'the', 'a', 'of', 'to']);
-  const words = String(mission.prompt)
+  // What the user answered for the factory's questions is part of the request.
+  const answers = mission.clarify?.answers || [];
+  const words = String(answers.length ? `${mission.prompt} ${answers.join(' ')}` : mission.prompt)
     .toLowerCase()
     .replace(/[^a-z0-9\s-]+/g, ' ')
     .split(/\s+/)

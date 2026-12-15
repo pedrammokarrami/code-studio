@@ -36,10 +36,12 @@ test('the catalogue shows the pin and the licence, and nothing secret', () => {
   for (const pack of catalogue) {
     assert.deepEqual(Object.keys(pack).sort(), ['branch', 'commit', 'id', 'license', 'url', 'what']);
   }
-  const json = JSON.stringify(catalogue);
+  // TokenEconomizer carries the word 'token' in its name and id; a secret is a key, not a name.
+  const json = JSON.stringify(catalogue).replace(/tokeneconomizer/gi, '');
   assert.equal(/token|api[_-]?key|secret|password/i.test(json), false, 'the catalogue must not carry a secret');
   assert.equal(packById('superpowers').url, 'https://github.com/obra/superpowers');
   assert.equal(packById('impeccable').license, 'Apache-2.0');
+  assert.equal(packById('tokeneconomizer').license, 'MIT');
   assert.equal(packById('nope'), null);
 });
 

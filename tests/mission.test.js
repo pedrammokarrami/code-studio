@@ -34,6 +34,22 @@ test('a mission is planned, built, integrated, verified and reported', async (t)
 
   await factory.start(mission);
 
+  // With no model endpoint no question is asked in advance: the mission starts
+  // from the request as it is. When a model wrote questions, they are answered here.
+  if (mission.status === 'CLARIFYING') {
+    const asked = mission.chat[mission.chat.length - 1];
+    assert.equal(asked.role, 'factory');
+    assert.ok(mission.clarify.questions.length >= 1, 'the mission asked no questions');
+    for (const question of mission.clarify.questions) {
+      assert.ok(question.options.length >= 2, `${question.id} has no options to pick`);
+    }
+    const answer = 'Projects with owners and due dates, sign-in with accounts, an admin dashboard.';
+    mission.clarify = { ...(mission.clarify || {}), answers: [answer] };
+    store.addMessage(mission, 'user', answer);
+    await store.save(mission);
+    await factory.start(mission);
+  }
+
   assert.equal(mission.status, 'COMPLETED', `mission stopped: ${mission.error || ''}`);
   assert.ok(mission.blueprint, 'no architecture was selected');
   assert.equal(mission.blueprint.id, 'taskflow');

@@ -107,11 +107,16 @@ The full decision record, with licences and rejected candidates, is in `ARCHITEC
 
 ### 4.3 Assembly versus blueprints: the current gap
 
-Today the factory builds one fully wired reference blueprint, the task-management application, which
-the factory ships in `server/blueprints/taskflow/`. Every other mission is planned through a configured
-endpoint, or it is BLOCKED with a clear reason. The Assembly Engine described in section 3.5 of the
-Master Prompt (clone an existing project, inspect it, install it, configure it, run it) is not built.
-That is the largest open item and the core of Code Studio.
+Today the factory builds three fully wired reference blueprints: the task-management application
+(`server/blueprints/taskflow/`), a workout and training log (`server/blueprints/fitness/`, matched in
+Persian and English) and, for every request neither of them nor a provider covers, the general web
+application (`server/blueprints/general/`). A request a blueprint covers is planned from it; a request
+only a configured model endpoint can plan is planned through that endpoint; everything else is built as
+the general web application — real, tested code whose domain is recorded in the report, never a BLOCKED
+mission. No API key is needed for any of the three. The Assembly Engine described in section 3.5 of the
+Master Prompt (clone an existing project, inspect it, install it, configure it, run it) exists for the
+audit endpoint and the demo, and is not wired into missions. That is the largest open item and the core
+of Code Studio.
 
 ### 4.4 Assembly Engine target design
 

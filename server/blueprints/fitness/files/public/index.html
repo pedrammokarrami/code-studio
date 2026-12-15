@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{{APP_NAME}}</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="shell" id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"></span>
+          <div class="brand-text">
+            <h1>{{APP_NAME}}</h1>
+            <p id="counts" class="sub">loading…</p>
+          </div>
+        </div>
+        <button id="refresh" class="ghost" type="button">Refresh</button>
+      </header>
+
+      <form id="new-workout" class="panel">
+        <input
+          id="exercise"
+          name="exercise"
+          placeholder="Exercise — bench press, squat, run…"
+          autocomplete="off"
+          maxlength="60"
+          required
+        />
+        <div class="row">
+          <input id="sets" name="sets" type="number" min="1" max="20" value="3" aria-label="Sets" />
+          <input id="reps" name="reps" type="number" min="1" max="100" value="8" aria-label="Reps" />
+          <input id="weight" name="weight" type="number" min="0" max="500" step="0.5" value="0" aria-label="Weight in kg" />
+        </div>
+        <div class="row">
+          <input id="date" name="date" type="date" aria-label="Date" />
+          <select id="focus" name="focus" aria-label="Focus">
+            <option value="full">Full body</option>
+            <option value="push">Push</option>
+            <option value="pull">Pull</option>
+            <option value="legs">Legs</option>
+            <option value="cardio">Cardio</option>
+          </select>
+          <input id="minutes" name="minutes" type="number" min="0" max="600" value="0" aria-label="Minutes" />
+        </div>
+        <input id="notes" name="notes" placeholder="Notes (optional)" autocomplete="off" maxlength="1000" />
+        <div class="row">
+          <button class="primary" type="submit">Log the work</button>
+        </div>
+      </form>
+
+      <main id="list" class="list" aria-live="polite"></main>
+      <p id="empty" class="empty" hidden>No training logged yet. Log the first set of work above.</p>
+      <div id="toast" class="toast" hidden></div>
+    </div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

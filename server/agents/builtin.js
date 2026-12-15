@@ -27,7 +27,7 @@ export function capabilityFor(mission, taskId) {
 export async function runBlueprintTask({ mission, task, workspaceDir }) {
   const found = capabilityFor(mission, task.id);
   if (!found) throw new AgentError(`No blueprint capability is registered for task ${task.id}.`, { retryable: false });
-  const files = generateCapabilityFiles(found.blueprint, found.capability);
+  const files = generateCapabilityFiles(found.blueprint, found.capability, mission.variables || {});
   const paths = Object.keys(files);
   if (!paths.length) throw new AgentError(`Blueprint capability ${task.id} declares no files.`, { retryable: false });
 
@@ -53,7 +53,7 @@ export async function runBlueprintTask({ mission, task, workspaceDir }) {
 export async function copyBlueprintFiles({ mission, workspaceDir, paths }) {
   const blueprint = getBlueprint(mission.blueprint?.id);
   if (!blueprint) throw new AgentError('No blueprint is available to reuse.', { retryable: false });
-  const files = generateCapabilityFiles(blueprint, { files: paths });
+  const files = generateCapabilityFiles(blueprint, { files: paths }, mission.variables || {});
   for (const relative of Object.keys(files)) {
     const target = safeJoin(workspaceDir, relative);
     if (!target) continue;

@@ -1,57 +1,51 @@
 const $ = (selector) => document.querySelector(selector);
 
 const nodes = {
+  statusDot: $('#status-dot'),
+  statusText: $('#status-text'),
   thread: $('#thread'),
-  bar: $('#mission-bar'),
-  title: $('#mission-title'),
-  meta: $('#mission-meta'),
-  dot: $('#status-dot'),
-  ringValue: $('#ring-value'),
-  ringLabel: $('#ring-label'),
+  messages: $('#messages'),
   input: $('#input'),
   send: $('#send'),
-  hints: $('#hints'),
-  sheet: $('#sheet'),
-  sheetBody: $('#sheet-body'),
-  sheetTitle: $('#sheet-title'),
-  backdrop: $('#sheet-backdrop'),
+  composer: $('#composer'),
   toast: $('#toast'),
-  brandSub: $('#brand-sub'),
-  runner: $('#btn-runner'),
+  siteCard: $('#site-card'),
+  siteDot: $('#site-dot'),
+  siteName: $('#site-name'),
+  siteMeta: $('#site-meta'),
+  siteWait: $('#site-wait'),
+  siteWaitText: $('#site-wait-text'),
+  siteError: $('#site-error'),
+  siteFrame: $('#site-frame'),
+  askCard: $('#ask-card'),
+  askList: $('#ask-list'),
 };
 
 const state = {
   mission: null,
-  missions: [],
-  settings: null,
-  system: null,
-  selfTest: null,
-  stream: null,
-  sheet: null,
   busy: false,
-  error: '',
+  // The site shown in the chat: the mission's preview as the server has it.
+  preview: null,
+  previewAutoFor: null,
+  // The options picked for the questions the mission is waiting on.
+  ask: { missionId: null, chosen: {}, sent: false },
+  stream: null,
   refreshTimer: null,
-  files: null,
-  fileContent: null,
 };
 
 const STATUS_LABEL = {
+  CLARIFYING: 'Waiting for your answers',
   PLANNING: 'Planning',
   RESEARCHING: 'Researching',
   EXECUTING: 'Building',
   INTEGRATING: 'Integrating',
   VERIFYING: 'Verifying',
-  COMPLETED: 'Complete',
+  COMPLETED: 'Live',
   FAILED: 'Stopped',
   BLOCKED: 'Blocked',
   PAUSED: 'Paused',
   CANCELLED: 'Cancelled',
 };
-
-const SUGGESTIONS = [
-  'Build a complete responsive task-management application with user authentication, project management, task assignments, notifications, database and administrative dashboard.',
-  'Build a task tracker for a small studio: projects, assignments, notifications and an admin dashboard.',
-];
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -99,57 +93,51 @@ async function api(path, options = {}) {
   return payload || {};
 }
 
-/* ---------- rendering ---------- */
-
-function setRing(percent) {
-  const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
-  const circumference = 2 * Math.PI * 17;
-  nodes.ringValue.style.strokeDasharray = String(circumference);
-  nodes.ringValue.style.strokeDashoffset = String(circumference * (1 - clamped / 100));
-  nodes.ringLabel.textContent = `${clamped}%`;
+function scrollThread() {
+  nodes.thread.scrollTop = nodes.thread.scrollHeight;
 }
 
-function renderBar() {
+/* ---------- the chat ---------- */
+
+let messagesSignature = '';
+
+function renderHeader() {
   const mission = state.mission;
   if (!mission) {
-    nodes.bar.hidden = true;
-    nodes.brandSub.textContent = 'autonomous · find first, code last';
+    nodes.statusText.textContent = 'say what you want, see it live';
+    nodes.statusDot.className = 'dot';
     return;
   }
-  nodes.bar.hidden = false;
+  const progress = mission.progress || { completed: 0, total: 0 };
   const label = STATUS_LABEL[mission.status] || mission.status;
-  const progress = mission.progress || { completed: 0, total: 0, percent: 0 };
-  nodes.title.textContent = mission.title;
-  nodes.meta.textContent = `${label} · ${progress.completed}/${progress.total} tasks · ${mission.stats?.agentsUsed || 0} agent run(s)`;
-  nodes.dot.className = `status-dot ${
-    ['FAILED', 'BLOCKED'].includes(mission.status) ? 'bad' : mission.status === 'COMPLETED' ? 'good' : mission.running ? 'running' : ''
-  }`;
-  setRing(progress.percent || 0);
-  const finished = ['COMPLETED', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(mission.status);
-  nodes.runner.hidden = finished;
-  nodes.runner.textContent = mission.running ? 'Pause' : 'Resume';
-  nodes.brandSub.textContent = mission.blueprint ? mission.blueprint.name : 'autonomous · find first, code last';
+  const tone = ['FAILED', 'BLOCKED'].includes(mission.status)
+    ? 'bad'
+    : mission.status === 'COMPLETED'
+      ? 'good'
+      : mission.running || mission.status === 'CLARIFYING'
+        ? 'running'
+        : '';
+  nodes.statusText.textContent = progress.total ? `${label} · ${progress.completed}/${progress.total}` : label;
+  nodes.statusDot.className = `dot ${tone}`;
 }
 
-function emptyState() {
-  return `
-    <div class="empty-state">
-      <h1>What should I build?</h1>
-      <p>Describe the software. I plan it, research existing implementations, build it with parallel agents and hand you one tested project.</p>
-      <div class="suggestions">
-        ${SUGGESTIONS.map((text) => `<button class="suggestion" type="button" data-action="suggest" data-text="${escapeHtml(text)}">${escapeHtml(text)}</button>`).join('')}
-      </div>
-    </div>
-  `;
-}
-
-function renderThread() {
+function renderMessages() {
   const mission = state.mission;
   if (!mission) {
-    nodes.thread.innerHTML = emptyState();
+    if (messagesSignature !== 'empty') {
+      messagesSignature = 'empty';
+      nodes.messages.innerHTML = `
+        <div class="empty-state">
+          <h1>What should I build?</h1>
+          <p>Say what you want in one sentence. It is built here and shown live, in this chat.</p>
+        </div>`;
+    }
     return;
   }
-  const bubbles = mission.chat
+  const signature = `${mission.id}:${(mission.chat || []).length}:${mission.running ? 'run' : 'idle'}`;
+  if (signature === messagesSignature) return;
+  messagesSignature = signature;
+  const bubbles = (mission.chat || [])
     .map(
       (message) => `
       <div class="bubble ${message.role === 'user' ? 'user' : 'factory'}">
@@ -158,600 +146,227 @@ function renderThread() {
       </div>`,
     )
     .join('');
-
-  const chips = [];
-  if (mission.research?.status === 'done') {
-    chips.push(`<span class="chip">research: ${(mission.research.findings || []).length} candidate(s), ${(mission.research.selected || []).length} reused</span>`);
-  }
-  const done = (mission.tasks || []).filter((task) => task.status === 'COMPLETED').length;
-  const failed = (mission.tasks || []).filter((task) => ['FAILED', 'BLOCKED'].includes(task.status)).length;
-  if (done) chips.push(`<span class="chip ok">${done} task(s) verified</span>`);
-  if (failed) chips.push(`<span class="chip bad">${failed} task(s) failed or blocked</span>`);
-  if (mission.verification) {
-    const failing = (mission.checks || []).filter((check) => check.exitCode !== 0).length;
-    chips.push(
-      `<span class="chip ${mission.verification.verified ? 'ok' : 'bad'}">checks: ${failing ? `${failing} failing` : 'all passed'} · ${mission.verification.tests?.passed || 0}/${mission.verification.tests?.total || 0} test(s)</span>`,
-    );
-  }
-  if (mission.reportReady) chips.push('<span class="chip">report ready</span>');
-
   const typing = mission.running
     ? `<div class="bubble factory"><span class="typing"><i></i><i></i><i></i></span></div>`
     : '';
-
-  nodes.thread.innerHTML = `${bubbles}${chips.length ? `<div class="chip-row">${chips.join('')}</div>` : ''}${typing}`;
-  nodes.thread.scrollTop = nodes.thread.scrollHeight;
+  nodes.messages.innerHTML = `${bubbles}${typing}`;
+  scrollThread();
 }
 
-function renderHints() {
+/* ---------- the questions, with options to pick ---------- */
+
+let askSignature = '';
+
+function renderAsk() {
   const mission = state.mission;
-  const hints = [];
-  if (!mission) {
-    hints.push('The chat is the only interface you need.');
-  } else {
-    hints.push(`Mission ${mission.id}`);
-    if (mission.blueprint) hints.push(mission.blueprint.stack?.runtime || '');
-    if (mission.planning?.providerUsed) hints.push('planned by provider');
+  const clarify = mission?.clarify;
+  const waiting = Boolean(mission) && mission.status === 'CLARIFYING' && (clarify?.questions || []).length > 0;
+  if (!waiting || state.ask.sent) {
+    nodes.askCard.hidden = true;
+    askSignature = '';
+    return;
   }
-  nodes.hints.innerHTML = hints.filter(Boolean).map((hint) => `<span class="hint-chip">${escapeHtml(hint)}</span>`).join('');
+  if (state.ask.missionId !== mission.id) state.ask = { missionId: mission.id, chosen: {}, sent: false };
+  nodes.askCard.hidden = false;
+  const signature = `${mission.id}:${JSON.stringify(state.ask.chosen)}`;
+  if (signature === askSignature) return;
+  askSignature = signature;
+  nodes.askList.innerHTML = clarify.questions
+    .map(
+      (question, index) => `
+      <div class="ask-item">
+        <p class="ask-text">${index + 1}. ${escapeHtml(question.text)}</p>
+        <div class="ask-options">
+          ${(question.options || [])
+            .map(
+              (option) =>
+                `<button class="option${state.ask.chosen[question.id] === option ? ' chosen' : ''}" type="button" data-action="answer" data-question="${escapeHtml(question.id)}" data-option="${escapeHtml(option)}">${escapeHtml(option)}</button>`,
+            )
+            .join('')}
+        </div>
+      </div>`,
+    )
+    .join('');
+  scrollThread();
+}
+
+function chooseAnswer(questionId, option) {
+  const mission = state.mission;
+  const questions = mission?.clarify?.questions || [];
+  if (!questions.length || state.busy || state.ask.sent || mission.status !== 'CLARIFYING') return;
+  if (state.ask.missionId !== mission.id) state.ask = { missionId: mission.id, chosen: {}, sent: false };
+  state.ask.chosen[questionId] = option;
+  renderAsk();
+  // Every question has its answer: the answers go as one message and the build starts.
+  if (questions.every((question) => state.ask.chosen[question.id])) {
+    const lines = questions.map((question, index) => `${index + 1}. ${question.text} → ${state.ask.chosen[question.id]}`);
+    state.ask.sent = true;
+    nodes.askCard.hidden = true;
+    send(lines.join('\n')).catch((error) => toast(error.message));
+  }
+}
+
+/* ---------- the site, live, in the chat ---------- */
+
+function siteName(view) {
+  if (view?.kind === 'site' && view.origin) {
+    try {
+      return new URL(view.origin).host;
+    } catch {
+      return String(view.origin);
+    }
+  }
+  if (view && state.mission?.title) return state.mission.title;
+  return 'Live site';
+}
+
+function renderSite() {
+  const view = state.preview?.view || null;
+  nodes.siteCard.hidden = !view;
+  if (!view) return;
+  const live = view.state === 'live';
+  const starting = view.state === 'starting';
+  const failed = view.state === 'failed';
+  const tone = live ? 'good' : failed ? 'bad' : starting ? 'running' : '';
+  nodes.siteDot.className = `dot ${tone}`;
+  nodes.siteName.textContent = siteName(view);
+  nodes.siteMeta.textContent = live ? 'live' : failed ? 'not running' : starting ? 'starting…' : '';
+  nodes.siteWait.hidden = !starting;
+  nodes.siteError.hidden = !failed;
+  if (failed) nodes.siteError.textContent = [view.error, view.output].filter(Boolean).join('\n\n') || 'The site did not start.';
+  nodes.siteFrame.hidden = !live;
+}
+
+function showPreviewPage(preview) {
+  const view = preview.view || {};
+  if (view.state === 'live' && view.url) {
+    // The frame is only pointed at a page once, not on every status refresh.
+    if (nodes.siteFrame.dataset.url !== view.url) {
+      nodes.siteFrame.dataset.url = view.url;
+      nodes.siteFrame.src = view.url;
+      scrollThread();
+    }
+    return;
+  }
+  if (nodes.siteFrame.dataset.url) {
+    nodes.siteFrame.dataset.url = '';
+    nodes.siteFrame.src = 'about:blank';
+  }
+}
+
+function applyPreview(preview, view) {
+  const before = preview.view?.state;
+  preview.view = view;
+  showPreviewPage(preview);
+  renderSite();
+  clearTimeout(preview.timer);
+  if (view.state === 'starting') pollPreview(preview);
+  if (view.state !== before) scrollThread();
+}
+
+function pollPreview(preview) {
+  clearTimeout(preview.timer);
+  preview.polls += 1;
+  if (preview.polls > 40) {
+    applyPreview(preview, { ...(preview.view || {}), state: 'failed', error: 'The site did not start within 40 seconds.' });
+    return;
+  }
+  preview.timer = setTimeout(async () => {
+    if (state.preview !== preview) return;
+    try {
+      const data = await api(`/api/missions/${preview.missionId}/preview`);
+      if (state.preview !== preview) return;
+      applyPreview(preview, data.preview);
+    } catch (error) {
+      if (state.preview !== preview) return;
+      applyPreview(preview, { ...(preview.view || {}), state: 'failed', error: error.message });
+    }
+  }, 900);
+}
+
+async function openPreview() {
+  const mission = state.mission;
+  if (!mission) return;
+  if (state.preview?.missionId === mission.id) {
+    renderSite();
+    return;
+  }
+  const preview = { missionId: mission.id, title: mission.title, view: { state: 'starting' }, polls: 0, timer: null };
+  state.preview = preview;
+  applyPreview(preview, preview.view);
+  try {
+    const data = await api(`/api/missions/${mission.id}/preview`, { method: 'POST' });
+    if (state.preview !== preview) return;
+    applyPreview(preview, data.preview);
+  } catch (error) {
+    if (state.preview !== preview) return;
+    applyPreview(preview, { state: 'failed', error: error.message });
+  }
+}
+
+function leavePreview() {
+  if (state.preview) clearTimeout(state.preview.timer);
+  state.preview = null;
+  state.previewAutoFor = null;
+  nodes.siteFrame.dataset.url = '';
+  nodes.siteFrame.src = 'about:blank';
+}
+
+/** A preview the server already opened is shown as it is, without asking. */
+function adoptPreview(mission) {
+  const view = mission?.preview;
+  if (!view?.missionId || view.state === 'closed') return;
+  if (state.preview?.missionId === view.missionId) return;
+  const preview = { missionId: view.missionId, title: mission.title, view, polls: 0, timer: null };
+  state.preview = preview;
+  state.previewAutoFor = view.missionId;
+  applyPreview(preview, view);
+}
+
+function maybeAutoPreview() {
+  const mission = state.mission;
+  if (!mission || state.preview) return;
+  if (state.previewAutoFor === mission.id) return;
+  // A site mission publishes to the live server and builds nothing locally, so
+  // what it published is shown as soon as the plan names it — while its tasks
+  // run and after they end, whatever their outcome.
+  const site = (mission.tasks || []).some((task) => task.generator === 'site');
+  if (site) {
+    if (mission.status === 'PLANNING') return;
+    state.previewAutoFor = mission.id;
+    openPreview().catch(() => {});
+    return;
+  }
+  // The build is done: what was built is shown at once.
+  if (!['VERIFYING', 'COMPLETED', 'FAILED', 'BLOCKED'].includes(mission.status)) return;
+  if (!(mission.progress?.completed > 0)) return;
+  state.previewAutoFor = mission.id;
+  openPreview().catch(() => {});
 }
 
 function render() {
-  renderBar();
-  renderThread();
-  renderHints();
-  if (state.sheet) renderSheet();
+  renderHeader();
+  renderMessages();
+  renderAsk();
+  renderSite();
+  maybeAutoPreview();
 }
 
-/* ---------- markdown (report) ---------- */
-
-function inline(text) {
-  return escapeHtml(text)
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>');
-}
-
-function renderMarkdown(markdown) {
-  const lines = String(markdown || '').split('\n');
-  const out = [];
-  let inTable = false;
-  let inList = false;
-  const closeBlocks = () => {
-    if (inTable) {
-      out.push('</tbody></table>');
-      inTable = false;
-    }
-    if (inList) {
-      out.push('</ul>');
-      inList = false;
-    }
-  };
-  for (const line of lines) {
-    if (!line.trim()) {
-      closeBlocks();
-      continue;
-    }
-    if (/^\|/.test(line)) {
-      const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
-      if (cells.every((cell) => /^-{2,}$/.test(cell) || cell === '')) continue;
-      if (!inTable) {
-        out.push(`<table><thead><tr>${cells.map((cell) => `<th>${inline(cell)}</th>`).join('')}</tr></thead><tbody>`);
-        inTable = true;
-      } else {
-        out.push(`<tr>${cells.map((cell) => `<td>${inline(cell)}</td>`).join('')}</tr>`);
-      }
-      continue;
-    }
-    closeBlocks();
-    const heading = line.match(/^(#{1,3})\s+(.*)$/);
-    if (heading) {
-      const level = heading[1].length;
-      out.push(`<h${level}>${inline(heading[2])}</h${level}>`);
-      continue;
-    }
-    if (/^>\s?/.test(line)) {
-      out.push(`<blockquote>${inline(line.replace(/^>\s?/, ''))}</blockquote>`);
-      continue;
-    }
-    if (/^[-*]\s+/.test(line)) {
-      if (!inList) {
-        out.push('<ul>');
-        inList = true;
-      }
-      out.push(`<li>${inline(line.replace(/^[-*]\s+/, ''))}</li>`);
-      continue;
-    }
-    if (/^---+$/.test(line)) {
-      out.push('<hr />');
-      continue;
-    }
-    out.push(`<p>${inline(line)}</p>`);
-  }
-  closeBlocks();
-  return out.join('\n');
-}
-
-/* ---------- sheets ---------- */
-
-function openSheet(kind, title) {
-  state.sheet = kind;
-  state.sheetTitle = title;
-  nodes.sheet.hidden = false;
-  nodes.backdrop.hidden = false;
-  nodes.sheetTitle.textContent = title;
-  renderSheet();
-  if (kind === 'report' && state.mission) loadReport();
-  if (kind === 'missions') loadMissions();
-  if (kind === 'settings') loadSettings();
-  if (kind === 'files' && state.mission) loadFiles();
-}
-
-function closeSheet() {
-  state.sheet = null;
-  nodes.sheet.hidden = true;
-  nodes.backdrop.hidden = true;
-  nodes.sheetBody.innerHTML = '';
-}
-
-function taskBadge(status) {
-  return `<span class="badge ${status}">${escapeHtml(String(status).toLowerCase())}</span>`;
-}
-
-function evidenceBlock(task) {
-  const evidence = task.evidence;
-  if (!evidence) return '<div class="task-sub">No evidence recorded yet.</div>';
-  const commands = (evidence.commands || [])
-    .map((command) => `${command.command} → exit ${command.exitCode} (${command.durationMs}ms)\n${command.output || ''}`)
-    .join('\n\n');
-  // A site task works on the server: its own commands are shown as they ran there.
-  const serverCommands = evidence.serverCommands || [];
-  const server = serverCommands
-    .map((command) => {
-      const status = command.exitCode === null ? 'not run' : `exit ${command.exitCode} · ${command.ok ? 'PASS' : 'FAIL'}`;
-      return `${command.id} → ${status}${command.expect ? ` (expected ${command.expect})` : ''}\n${command.command}\n${command.output || ''}${command.note ? `\n${command.note}` : ''}`;
-    })
-    .join('\n\n');
-  const serverSummary = serverCommands.length
-    ? ` · ${serverCommands.filter((command) => command.ok).length}/${serverCommands.length} command(s) on the server`
-    : '';
-  // A site task changes the server: every file it wrote there is listed with its backup.
-  const serverPatches = evidence.serverPatches || [];
-  const changes = serverPatches
-    .map((patch) => `${patch.file}\n${patch.action} · ${patch.ok ? 'PASS' : 'FAIL'}${patch.backup ? ` · backup ${patch.backup}` : ''}${patch.note ? `\n${patch.note}` : ''}`)
-    .join('\n\n');
-  const tests = evidence.tests ? `tests ${evidence.tests.passed}/${evidence.tests.total} passed` : 'no tests declared';
-  return `
-    <div class="task-sub">
-      ${escapeHtml(evidence.agent || 'agent')} · ${escapeHtml(tests)} ·
-      ${evidence.verified ? 'verified' : 'not verified'} ·
-      ${evidence.filesChanged || (evidence.files || []).length} file(s)
-      ${evidence.commit ? `· commit ${escapeHtml(String(evidence.commit).slice(0, 10))}` : ''}${escapeHtml(serverSummary)}
-    </div>
-    ${
-      serverPatches.length
-        ? `<details class="evidence">
-      <summary>Changes on the server (${serverPatches.filter((patch) => patch.ok).length}/${serverPatches.length} applied)</summary>
-      <pre>${escapeHtml(changes)}</pre>
-    </details>`
-        : ''
-    }
-    ${
-      serverCommands.length
-        ? `<details class="evidence">
-      <summary>Commands on the server (${serverCommands.filter((command) => command.ok).length}/${serverCommands.length} passed)</summary>
-      <pre>${escapeHtml(server)}</pre>
-    </details>`
-        : ''
-    }
-    <details class="evidence">
-      <summary>Commands and output</summary>
-      <pre>${escapeHtml(commands || 'none')}</pre>
-    </details>
-    <details class="evidence">
-      <summary>Files produced</summary>
-      <pre>${escapeHtml((evidence.files || []).map((file) => `${file.path} (${file.lines || 0} lines)`).join('\n') || 'none')}</pre>
-    </details>
-  `;
-}
-
-function missionSheet() {
-  const mission = state.mission;
-  if (!mission) return '<div class="empty">No mission selected.</div>';
-  const progress = mission.progress || {};
-  const modules = mission.modules || [];
-  const tasksByModule = (moduleId) => (mission.tasks || []).filter((task) => task.moduleId === moduleId);
-  const research = mission.research;
-  const integrations = mission.integrations || [];
-
-  return `
-    <section class="section">
-      <h3>Overview</h3>
-      <dl class="kv">
-        <dt>Status</dt><dd>${escapeHtml(mission.status)} · ${escapeHtml(mission.phase)}</dd>
-        <dt>Progress</dt><dd>${progress.completed || 0} / ${progress.total || 0} tasks (${progress.percent || 0}%)</dd>
-        <dt>Architecture</dt><dd>${escapeHtml(mission.blueprint?.name || 'not planned yet')}</dd>
-        <dt>Runtime</dt><dd>${escapeHtml(mission.blueprint?.stack?.runtime || '—')}</dd>
-        <dt>Dependencies</dt><dd>${escapeHtml((mission.blueprint?.stack?.dependencies || []).join(', ') || 'none')}</dd>
-        <dt>Agents</dt><dd>${mission.agentRuns?.length || 0} run(s) · retries ${mission.stats?.retries || 0}</dd>
-        <dt>Integration</dt><dd>${integrations.filter((entry) => entry.status === 'merged').length} merged branch(es)</dd>
-        ${mission.error ? `<dt>Error</dt><dd>${escapeHtml(mission.error)}</dd>` : ''}
-      </dl>
-      <div class="row" style="margin-top:12px">
-        <button class="ghost-btn" type="button" data-action="open-files">Open project files</button>
-        <button class="ghost-btn" type="button" data-action="open-report">Open report</button>
-      </div>
-    </section>
-
-    <section class="section">
-      <h3>Task tree</h3>
-      ${modules
-        .map((module) => {
-          const tasks = tasksByModule(module.id);
-          if (!tasks.length) return '';
-          return `
-            <div style="margin-bottom:14px">
-              <div class="task-sub" style="margin-bottom:6px">${escapeHtml(module.name)}</div>
-              <div class="task-list">
-                ${tasks
-                  .map(
-                    (task) => `
-                  <div class="task-item">
-                    <div class="task-head">
-                      <span class="task-name">${escapeHtml(task.title)}</span>
-                      ${taskBadge(task.status)}
-                    </div>
-                    <div class="task-sub">${escapeHtml(task.id)} · level ${task.level} · depends on ${escapeHtml((task.deps || []).join(', ') || '—')} · complexity ${task.complexity}${task.attempts ? ` · attempts ${task.attempts}` : ''}</div>
-                    ${task.note ? `<div class="task-sub">${escapeHtml(task.note)}</div>` : ''}
-                    ${task.subtasks?.length ? `<div class="task-sub">${task.subtasks.filter((subtask) => subtask.status !== 'pending').length}/${task.subtasks.length} acceptance checks cleared</div>` : ''}
-                    ${evidenceBlock(task)}
-                  </div>`,
-                  )
-                  .join('')}
-              </div>
-            </div>`;
-        })
-        .join('') || '<div class="task-sub">No tasks yet.</div>'}
-    </section>
-
-    <section class="section">
-      <h3>Research</h3>
-      ${
-        research
-          ? `
-        <div class="task-sub" style="margin-bottom:8px">
-          ${escapeHtml((research.queries || []).join(' · '))} — ${research.network ? 'live registries' : 'offline mode'}
-        </div>
-        <div class="list">
-          ${(research.findings || [])
-            .slice(0, 12)
-            .map(
-              (item) => `<div class="list-item">
-                ${escapeHtml(item.name)} <span class="badge">${escapeHtml(item.source)}</span>
-                <div class="meta">${escapeHtml(item.license || 'unknown licence')} · ${escapeHtml(item.licenseRisk || '')}</div>
-                <div class="meta"><a href="${escapeHtml(item.url || '#')}" target="_blank" rel="noreferrer">${escapeHtml(item.url || '')}</a></div>
-              </div>`,
-            )
-            .join('') || '<div class="task-sub">No live candidates were returned; see the curated catalogue in the report.</div>'}
-        </div>`
-          : '<div class="task-sub">Research has not started.</div>'
-      }
-    </section>
-
-    <section class="section">
-      <h3>Integration and checks</h3>
-      <div class="task-list">
-        ${integrations
-          .slice(-8)
-          .map(
-            (entry) => `<div class="task-item">
-              <div class="task-head">
-                <span class="task-name">${escapeHtml(entry.taskId)}</span>
-                ${taskBadge(entry.status === 'merged' ? 'COMPLETED' : 'FAILED')}
-              </div>
-              <div class="task-sub">${escapeHtml(entry.commit ? String(entry.commit).slice(0, 12) : 'no commit')}${entry.conflicts?.length ? ` · conflicts: ${escapeHtml(entry.conflicts.join(', '))}` : ''}</div>
-            </div>`,
-          )
-          .join('') || '<div class="task-sub">Nothing merged yet.</div>'}
-      </div>
-      <div class="task-list" style="margin-top:10px">
-        ${(mission.checks || [])
-          .map(
-            (check) => `<div class="task-item">
-              <div class="task-head">
-                <span class="task-name">${escapeHtml(check.name)}</span>
-                ${taskBadge(check.exitCode === 0 ? 'COMPLETED' : 'FAILED')}
-              </div>
-              <div class="task-sub">${escapeHtml(check.command)}</div>
-              <details class="evidence"><summary>Output</summary><pre>${escapeHtml(check.output || '')}</pre></details>
-            </div>`,
-          )
-          .join('') || '<div class="task-sub">Checks run after the build phase.</div>'}
-      </div>
-    </section>
-  `;
-}
-
-function settingsSheet() {
-  const settings = state.settings || { provider: {}, concurrency: 3, maxRetries: 2 };
-  const system = state.system || {};
-  const drivers = system.drivers || [];
-  const options = ['auto', 'builtin', ...drivers.map((driver) => driver.id)];
-  return `
-    <section class="section">
-      <h3>Pipeline</h3>
-      <form id="settings-form">
-        <div class="field">
-          <label for="concurrency">Parallel agents (1–8)</label>
-          <input id="concurrency" name="concurrency" type="number" min="1" max="8" value="${settings.concurrency ?? 3}" />
-          <small>Each agent works in its own git worktree, so parallel tasks never edit the same directory.</small>
-        </div>
-        <div class="field">
-          <label for="maxRetries">Retries per failing task (0–6)</label>
-          <input id="maxRetries" name="maxRetries" type="number" min="0" max="6" value="${settings.maxRetries ?? 2}" />
-        </div>
-        <div class="field">
-          <label for="agentDriver">Coding agent</label>
-          <select id="agentDriver" name="agentDriver">
-            ${options
-              .map((id) => {
-                const driver = drivers.find((item) => item.id === id);
-                const suffix = driver ? (driver.installed ? ' — installed' : ' — not installed') : '';
-                return `<option value="${id}" ${settings.agentDriver === id ? 'selected' : ''}>${escapeHtml(id + suffix)}</option>`;
-              })
-              .join('')}
-          </select>
-          <small>auto uses the built-in blueprint agent for blueprint tasks and the provider agent for planned tasks. External CLIs must be installed in the image.</small>
-        </div>
-        <div class="field">
-          <label for="baseUrl">Model provider base URL</label>
-          <input id="baseUrl" name="baseUrl" placeholder="https://your-provider/v1" value="${escapeHtml(settings.provider?.baseUrl || '')}" />
-          <small>Any OpenAI-compatible chat-completions endpoint. Leave empty to use the built-in agents only.</small>
-        </div>
-        <div class="field">
-          <label for="model">Model</label>
-          <input id="model" name="model" placeholder="model name" value="${escapeHtml(settings.provider?.model || '')}" />
-        </div>
-        <div class="field">
-          <label for="apiKey">API key ${settings.provider?.hasApiKey ? '(stored)' : ''}</label>
-          <input id="apiKey" name="apiKey" type="password" placeholder="${settings.provider?.hasApiKey ? 'keep the stored key' : 'optional'}" autocomplete="off" />
-          <small>The key never leaves the server and is never returned to this page.</small>
-        </div>
-        <div class="field">
-          <label for="researchOffline">Research</label>
-          <select id="researchOffline" name="researchOffline">
-            <option value="false" ${settings.researchOffline ? '' : 'selected'}>Search live registries</option>
-            <option value="true" ${settings.researchOffline ? 'selected' : ''}>Offline (curated catalogue only)</option>
-          </select>
-        </div>
-        <div class="row">
-          <button class="primary-btn" type="submit">Save settings</button>
-          <button class="ghost-btn" type="button" data-action="self-test">Run factory self-test</button>
-        </div>
-      </form>
-      ${state.selfTest ? selfTestBlock() : ''}
-    </section>
-    <section class="section">
-      <h3>Remote Linux server</h3>
-      <form id="remote-form">
-        <div class="field">
-          <label for="remoteHost">Host or IP address</label>
-          <input id="remoteHost" name="host" value="${escapeHtml(settings.remote?.host || '')}" placeholder="192.168.1.20" />
-        </div>
-        <div class="field">
-          <label for="remoteUser">User name</label>
-          <input id="remoteUser" name="user" value="${escapeHtml(settings.remote?.user || '')}" placeholder="root" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label for="remotePort">SSH port</label>
-          <input id="remotePort" name="port" type="number" min="1" max="65535" value="${settings.remote?.port || 22}" />
-        </div>
-        <div class="field">
-          <label for="remotePassword">Password ${settings.remote?.hasPassword ? '(stored — leave empty to keep it)' : ''}</label>
-          <input id="remotePassword" name="password" type="password" autocomplete="new-password" placeholder="SSH password, stored on the server only" />
-          <small>Change it on the server after the first login. It is sent to sshpass through the environment, never in a command or a log.</small>
-        </div>
-        <div class="field">
-          <label for="remoteKey">Private key ${settings.remote?.hasKey ? '(stored — leave empty to keep it)' : ''}</label>
-          <textarea id="remoteKey" name="key" placeholder="Paste the private key. It is stored on the server and never shown again."></textarea>
-          <small>The key only lives in this app's settings file, never in a log or in this page.</small>
-        </div>
-        <div class="row">
-          <button class="primary-btn" type="submit">Save remote server</button>
-          <button class="ghost-btn" type="button" data-action="test-ssh">Test SSH connection</button>
-        </div>
-      </form>
-      ${
-        state.sshTest
-          ? `<div class="task-item" style="margin-top:12px">
-              <div class="task-head">
-                <span class="task-name">SSH connection</span>
-                ${taskBadge(state.sshTest.running ? 'RUNNING' : state.sshTest.ok ? 'COMPLETED' : 'FAILED')}
-              </div>
-              <div class="task-sub">${escapeHtml(state.sshTest.command || '')}${
-                state.sshTest.exitCode !== undefined && state.sshTest.exitCode !== null ? ` · exit ${state.sshTest.exitCode}` : ''
-              }</div>
-              ${state.sshTest.reason ? `<div class="task-sub">${escapeHtml(state.sshTest.reason)}</div>` : ''}
-              <details class="evidence"><summary>Output</summary><pre>${escapeHtml(state.sshTest.output || '')}</pre></details>
-            </div>`
-          : ''
-      }
-      ${
-        state.remoteRun
-          ? `<div class="task-item" style="margin-top:12px">
-              <div class="task-head">
-                <span class="task-name">Server command</span>
-                ${taskBadge(state.remoteRun.running ? 'RUNNING' : state.remoteRun.ok ? 'COMPLETED' : 'FAILED')}
-              </div>
-              <div class="task-sub">${escapeHtml(state.remoteRun.command || '')}${
-                state.remoteRun.exitCode !== undefined && state.remoteRun.exitCode !== null ? ` · exit ${state.remoteRun.exitCode}` : ''
-              }</div>
-              ${state.remoteRun.reason ? `<div class="task-sub">${escapeHtml(state.remoteRun.reason)}</div>` : ''}
-              <details class="evidence" open><summary>Output</summary><pre>${escapeHtml(state.remoteRun.output || '')}</pre></details>
-            </div>`
-          : ''
-      }
-      <form id="remote-command-form" style="margin-top:14px">
-        <div class="field">
-          <label for="remoteCommand">Run a command on the server</label>
-          <input id="remoteCommand" name="command" placeholder="ls -la /var/www" autocomplete="off" spellcheck="false" />
-          <small>Nothing is installed or changed by this box; it only reads what you ask and shows the real output.</small>
-        </div>
-        <div class="row"><button class="primary-btn" type="submit">Run on server</button></div>
-      </form>
-    </section>
-    <section class="section">
-      <h3>Runtime</h3>
-      <dl class="kv">
-        <dt>Node</dt><dd>${escapeHtml(system.node || '—')}</dd>
-        <dt>git</dt><dd>${system.git ? 'available' : 'missing — workspaces fall back to directories'}</dd>
-        <dt>npm</dt><dd>${system.npm ? 'available' : 'missing'}</dd>
-        <dt>Missions</dt><dd>${system.missions ?? 0} · running ${system.running ?? 0}</dd>
-        <dt>Data</dt><dd>${escapeHtml(system.dataDir || '')}</dd>
-        <dt>Blueprints</dt><dd>${escapeHtml((system.blueprints || []).map((blueprint) => blueprint.id).join(', ') || 'none')}</dd>
-        <dt>Providers</dt><dd>${escapeHtml((drivers || []).map((driver) => `${driver.id}${driver.installed ? ' ✓' : ' ✗'}`).join(' · ') || 'none')}</dd>
-      </dl>
-    </section>
-  `;
-}
-
-function selfTestBlock() {
-  const result = state.selfTest;
-  return `
-    <div class="task-item" style="margin-top:12px">
-      <div class="task-head">
-        <span class="task-name">Factory self-test</span>
-        ${taskBadge(result.exitCode === 0 ? 'COMPLETED' : 'FAILED')}
-      </div>
-      <div class="task-sub">${result.counts?.passed || 0} passed · ${result.counts?.failed || 0} failed · ${Math.round((result.durationMs || 0) / 100) / 10}s</div>
-      <details class="evidence"><summary>Output</summary><pre>${escapeHtml(result.output || '')}</pre></details>
-    </div>
-  `;
-}
-
-function missionsSheet() {
-  if (!state.missions.length) return '<div class="empty">No missions yet.</div>';
-  return `<div class="list">${state.missions
-    .map(
-      (mission) => `<div class="list-item" data-action="open-mission" data-id="${mission.id}">
-        <div class="task-head">
-          <span class="task-name">${escapeHtml(mission.title)}</span>
-          <span class="badge ${mission.status}">${escapeHtml((STATUS_LABEL[mission.status] || mission.status).toLowerCase())}</span>
-        </div>
-        <div class="meta">${mission.progress.completed}/${mission.progress.total} tasks · ${escapeHtml(mission.blueprint || 'no architecture')} · ${timeOf(mission.createdAt)}</div>
-      </div>`,
-    )
-    .join('')}</div>`;
-}
-
-function filesSheet() {
-  const files = state.files;
-  if (!files) return '<div class="empty"><span class="spin"></span> Reading the workspace…</div>';
-  if (state.fileContent) {
-    return `
-      <div class="row" style="margin-bottom:10px">
-        <button class="ghost-btn" type="button" data-action="close-file">Back</button>
-        <span class="task-sub">${escapeHtml(state.fileContent.path)}</span>
-      </div>
-      <pre>${escapeHtml(state.fileContent.contents)}</pre>
-    `;
-  }
-  return `<div class="list">${files
-    .map(
-      (file) => `<div class="list-item" ${file.type === 'file' ? `data-action="open-file" data-path="${escapeHtml(file.path)}"` : ''}>
-        ${escapeHtml(file.path)}
-        <div class="meta">${file.type === 'file' ? `${file.size || 0} bytes` : 'folder'}</div>
-      </div>`,
-    )
-    .join('')}</div>`;
-}
-
-function reportSheet() {
-  if (!state.report) return '<div class="empty"><span class="spin"></span> Loading the report…</div>';
-  return `<div class="report">${renderMarkdown(state.report.markdown || '')}</div>`;
-}
-
-function renderSheet() {
-  if (!state.sheet) return;
-  nodes.sheetTitle.textContent = state.sheetTitle || 'Mission';
-  const body = {
-    mission: missionSheet,
-    settings: settingsSheet,
-    missions: missionsSheet,
-    files: filesSheet,
-    report: reportSheet,
-  }[state.sheet];
-  nodes.sheetBody.innerHTML = body ? body() : '';
-}
-
-/* ---------- data ---------- */
+/* ---------- missions ---------- */
 
 function scheduleRefresh() {
   clearTimeout(state.refreshTimer);
   state.refreshTimer = setTimeout(() => {
     if (state.mission) refreshMission(state.mission.id).catch(() => {});
-  }, 400);
+  }, 350);
 }
 
 async function refreshMission(id) {
   const data = await api(`/api/missions/${id}`);
   if (!state.mission || state.mission.id !== id) return;
   state.mission = data.mission;
+  adoptPreview(data.mission);
   render();
-}
-
-async function loadMissions() {
-  const data = await api('/api/missions');
-  state.missions = data.missions;
-  if (state.sheet === 'missions') renderSheet();
-}
-
-async function loadSettings() {
-  const [settings, system] = await Promise.all([api('/api/settings'), api('/api/system')]);
-  state.settings = settings.settings;
-  state.system = system;
-  if (state.sheet === 'settings') renderSheet();
-}
-
-async function loadReport() {
-  if (!state.mission) return;
-  try {
-    const data = await api(`/api/missions/${state.mission.id}/report`);
-    state.report = data.report;
-  } catch {
-    // No final report yet is not a dead end: say where the mission really is.
-    const mission = state.mission;
-    const failed = (mission?.tasks || []).filter((task) => ['FAILED', 'BLOCKED'].includes(task.status)).length;
-    state.report = {
-      markdown: mission
-        ? [
-            '# Mission report',
-            `There is no final report yet: the mission is **${mission.status}** in phase \`${mission.phase}\`.`,
-            `- Progress: ${mission.progress.completed} / ${mission.progress.total} tasks (${mission.progress.percent}%)`,
-            `- Running now: ${mission.running ? 'yes' : 'no'}`,
-            failed ? `- ${failed} task(s) failed or blocked; their commands are in the mission sheet.` : '',
-            mission.error ? `- Stopped because: ${mission.error}` : '',
-            'The unified report is written when the mission finishes.',
-          ]
-            .filter(Boolean)
-            .join('\n')
-        : 'This mission has no report yet.',
-    };
-  }
-  if (state.sheet === 'report') renderSheet();
-}
-
-async function loadFiles() {
-  state.files = null;
-  state.fileContent = null;
-  if (state.sheet === 'files') renderSheet();
-  try {
-    const data = await api(`/api/missions/${state.mission.id}/files`);
-    state.files = data.files;
-  } catch (error) {
-    state.files = [];
-    toast(error.message);
-  }
-  if (state.sheet === 'files') renderSheet();
 }
 
 function connectStream(id) {
@@ -767,25 +382,43 @@ function connectStream(id) {
       return;
     }
     if (payload.type === 'snapshot') {
+      if (payload.mission?.id !== id) return;
       state.mission = payload.mission;
+      adoptPreview(payload.mission);
       render();
       return;
     }
     if (payload.type === 'chat') {
-      if (state.mission) {
-        state.mission.chat = [...state.mission.chat, payload.message];
-        renderThread();
+      if (state.mission && state.mission.id === id) {
+        state.mission.chat = [...(state.mission.chat || []), payload.message];
+        renderMessages();
       }
       return;
     }
     if (payload.type === 'mission') {
-      if (state.mission) {
+      if (state.mission && state.mission.id === id) {
+        const before = state.mission.progress?.completed || 0;
         state.mission.status = payload.mission.status;
         state.mission.phase = payload.mission.phase;
         state.mission.progress = payload.mission.progress;
-        renderBar();
+        renderHeader();
+        // A published site moves as its tasks finish: the frame follows it.
+        if (state.preview?.view?.state === 'live' && (payload.mission.progress?.completed || 0) > before) {
+          nodes.siteFrame.src = state.preview.view.url;
+        }
       }
       scheduleRefresh();
+      return;
+    }
+    if (payload.type === 'preview') {
+      const incoming = payload.preview;
+      if (!incoming?.missionId) return;
+      if (state.preview && incoming.missionId === state.preview.missionId) {
+        applyPreview(state.preview, incoming);
+      } else if (state.mission?.id === incoming.missionId && incoming.state !== 'closed') {
+        // The server opened this mission's site on its own: show it at once.
+        adoptPreview({ preview: incoming, title: state.mission.title });
+      }
       return;
     }
     scheduleRefresh();
@@ -796,10 +429,12 @@ function connectStream(id) {
 }
 
 async function openMission(id) {
-  closeSheet();
+  if (state.mission?.id !== id) leavePreview();
   const data = await api(`/api/missions/${id}`);
   state.mission = data.mission;
-  state.report = null;
+  messagesSignature = '';
+  state.ask = { missionId: null, chosen: {}, sent: false };
+  adoptPreview(data.mission);
   if (state.stream) state.stream.close();
   connectStream(id);
   render();
@@ -808,16 +443,23 @@ async function openMission(id) {
 async function send(text) {
   const prompt = String(text || '').trim();
   if (!prompt || state.busy) return;
+  const finished = Boolean(state.mission) && ['COMPLETED', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(state.mission.status);
+  // A new request needs a sentence; an answer to the factory's questions can be a word.
+  if ((!state.mission || finished) && prompt.length < 12) {
+    toast('A few more words, so I know what to build.');
+    return;
+  }
   state.busy = true;
   nodes.send.disabled = true;
   nodes.input.value = '';
   nodes.input.style.height = 'auto';
   try {
-    const finished =
-      state.mission && ['COMPLETED', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(state.mission.status);
     if (!state.mission || finished) {
+      leavePreview();
       const data = await api('/api/missions', { method: 'POST', body: { prompt } });
       state.mission = data.mission;
+      messagesSignature = '';
+      if (state.stream) state.stream.close();
       connectStream(data.mission.id);
       render();
     } else {
@@ -837,142 +479,24 @@ async function send(text) {
 /* ---------- events ---------- */
 
 document.addEventListener('submit', (event) => {
-  const form = event.target;
-  if (form.id === 'composer') {
+  if (event.target.id === 'composer') {
     event.preventDefault();
     send(nodes.input.value);
-    return;
-  }
-  if (form.id === 'remote-command-form') {
-    event.preventDefault();
-    const command = String(document.getElementById('remoteCommand')?.value || '').trim();
-    if (!command) return;
-    api('/api/remote/run', { method: 'POST', body: { command } })
-      .then((result) => {
-        state.remoteRun = result;
-        renderSheet();
-      })
-      .catch((error) => {
-        state.remoteRun = { ok: false, command, output: error.message };
-        renderSheet();
-      });
-    return;
-  }
-  if (form.id === 'remote-form') {
-    event.preventDefault();
-    // Read the fields by id: a number input must keep exactly what was typed.
-    const field = (id) => String(document.getElementById(id)?.value ?? '');
-    api('/api/settings', {
-      method: 'PUT',
-      body: {
-        remote: {
-          host: field('remoteHost').trim(),
-          user: field('remoteUser').trim(),
-          port: Number(field('remotePort')) || 22,
-          password: field('remotePassword'),
-          key: field('remoteKey'),
-        },
-      },
-    })
-      .then(() => {
-        rememberRemote({
-          host: field('remoteHost').trim(),
-          user: field('remoteUser').trim(),
-          port: Number(field('remotePort')) || 22,
-          password: field('remotePassword'),
-        });
-        toast('Remote server saved');
-        return loadSettings();
-      })
-      .catch((error) => toast(error.message));
-    return;
-  }
-  if (form.id === 'settings-form') {
-    event.preventDefault();
-    const data = new FormData(form);
-    api('/api/settings', {
-      method: 'PUT',
-      body: {
-        concurrency: Number(data.get('concurrency')),
-        maxRetries: Number(data.get('maxRetries')),
-        agentDriver: data.get('agentDriver'),
-        researchOffline: data.get('researchOffline') === 'true',
-        provider: {
-          label: state.settings?.provider?.label || 'OpenAI-compatible endpoint',
-          baseUrl: data.get('baseUrl'),
-          model: data.get('model'),
-          apiKey: data.get('apiKey'),
-        },
-      },
-    })
-      .then(() => {
-        toast('Settings saved');
-        return loadSettings();
-      })
-      .catch((error) => toast(error.message));
   }
 });
 
 document.addEventListener('click', (event) => {
-  const trigger = event.target.closest('[data-action]');
-  if (nodes.backdrop === event.target) {
-    closeSheet();
+  const answer = event.target.closest('[data-action="answer"]');
+  if (answer) {
+    chooseAnswer(answer.dataset.question, answer.dataset.option);
     return;
   }
+  const trigger = event.target.closest('[data-action="send"]');
   if (!trigger) return;
-  const action = trigger.dataset.action;
-  const run = (fn) => Promise.resolve(fn()).catch((error) => toast(error.message));
-  switch (action) {
-    case 'send-mission':
-      run(() => send(nodes.input.value));
-      break;
-    case 'suggest':
-      run(() => send(trigger.dataset.text));
-      break;
-    case 'open-mission':
-      run(() => openMission(trigger.dataset.id));
-      break;
-    case 'open-files':
-      openSheet('files', 'Project files');
-      break;
-    case 'open-report':
-      openSheet('report', 'Mission report');
-      break;
-    case 'close-file':
-      state.fileContent = null;
-      renderSheet();
-      break;
-    case 'open-file':
-      run(async () => {
-        const data = await api(`/api/missions/${state.mission.id}/file?path=${encodeURIComponent(trigger.dataset.path)}`);
-        state.fileContent = data;
-        renderSheet();
-      });
-      break;
-    case 'test-ssh':
-      run(async () => {
-        state.sshTest = { running: true, command: 'ssh', output: 'Connecting…' };
-        renderSheet();
-        state.sshTest = await api('/api/remote/test', { method: 'POST' });
-        renderSheet();
-        toast(state.sshTest.ok ? 'SSH connected' : 'SSH did not connect — see the output');
-      });
-      break;
-    case 'self-test':
-      run(async () => {
-        state.selfTest = { running: true, counts: {}, output: 'Running node --test tests/ …', durationMs: 0 };
-        renderSheet();
-        state.selfTest = await api('/api/system/self-test', { method: 'POST' });
-        renderSheet();
-        toast(state.selfTest.exitCode === 0 ? 'Self-test passed' : 'Self-test failed');
-      });
-      break;
-    default:
-      break;
-  }
+  Promise.resolve(send(nodes.input.value)).catch((error) => toast(error.message));
 });
 
-$('#composer').addEventListener('keydown', (event) => {
+nodes.composer.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault();
     send(nodes.input.value);
@@ -984,90 +508,15 @@ nodes.input.addEventListener('input', () => {
   nodes.input.style.height = `${Math.min(nodes.input.scrollHeight, 132)}px`;
 });
 
-$('#btn-missions').addEventListener('click', () => openSheet('missions', 'Missions'));
-$('#btn-settings').addEventListener('click', () => openSheet('settings', 'Settings'));
-$('#btn-report').addEventListener('click', () => {
-  if (!state.mission) {
-    toast('No mission yet');
-    return;
-  }
-  openSheet('report', 'Mission report');
-});
-$('#btn-mission').addEventListener('click', () => {
-  if (!state.mission) return;
-  openSheet('mission', state.mission.title);
-});
-$('#sheet-close').addEventListener('click', closeSheet);
-nodes.runner.addEventListener('click', () => {
-  const mission = state.mission;
-  if (!mission) return;
-  const run = async () => {
-    if (mission.running) {
-      await api(`/api/missions/${mission.id}/cancel`, { method: 'POST' });
-      toast('Cancelling after the running tasks finish');
-    } else if (['COMPLETED', 'FAILED', 'BLOCKED'].includes(mission.status)) {
-      openSheet('report', 'Mission report');
-      return;
-    } else {
-      await api(`/api/missions/${mission.id}/resume`, { method: 'POST' });
-      toast('Resuming');
-    }
-    scheduleRefresh();
-  };
-  run().catch((error) => toast(error.message));
-});
-
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && state.sheet) closeSheet();
-});
-
-/* ---------- remote server memory ----------
- * A new deployment starts with an empty data directory, so the saved SSH target
- * would be lost on every publish. The browser keeps the last target and puts it
- * back the first time the app sees an empty one. The password stays on this
- * device and on the server, and is never put into the page.
- */
-const REMOTE_KEY = 'codeStudio.remote';
-
-function rememberRemote(values) {
-  try {
-    if (!values.host) return;
-    localStorage.setItem(REMOTE_KEY, JSON.stringify(values));
-  } catch {
-    /* private mode: keep it in memory only */
-  }
-}
-
-function rememberedRemote() {
-  try {
-    return JSON.parse(localStorage.getItem(REMOTE_KEY) || 'null');
-  } catch {
-    return null;
-  }
-}
-
-async function restoreRemote() {
-  const saved = rememberedRemote();
-  if (!saved || !saved.host || !saved.user) return false;
-  const current = await api('/api/settings');
-  if (current.settings?.remote?.host) return false;
-  await api('/api/settings', { method: 'PUT', body: { remote: saved } });
-  toast('Remote server restored');
-  return true;
-}
-
 /* ---------- boot ---------- */
 
 (async () => {
   try {
-    await restoreRemote().catch(() => {});
     const data = await api('/api/missions');
-    state.missions = data.missions;
-    if (data.missions.length) {
+    if (data.missions?.length) {
       await openMission(data.missions[0].id);
     } else {
       render();
-      loadSettings().catch(() => {});
     }
   } catch (error) {
     toast(error.message);

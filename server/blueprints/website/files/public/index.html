@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="{{SITE_LANG}}" dir="{{SITE_DIR}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="{{SITE_DESCRIPTION}}" />
+    <title>{{SITE_NAME}} — {{SITE_TAGLINE}}</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top" id="top">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>{{SITE_NAME}}</span>
+      </a>
+      <nav class="nav" id="nav" aria-label="{{MENU_LABEL}}">
+        <a href="#items">{{NAV_ITEMS}}</a>
+        <a href="#about">{{NAV_ABOUT}}</a>
+        <a href="#contact">{{NAV_CONTACT}}</a>
+      </nav>
+      <div class="top-actions">
+        <button class="cart" id="cart" type="button" aria-label="{{CART_LABEL}}">
+          {{CART_LABEL}} <span class="cart-count" id="cart-count">0</span>
+        </button>
+        <button class="menu-btn" id="menu" type="button" aria-label="{{MENU_LABEL}}" aria-expanded="false">☰</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">{{HERO_EYEBROW}}</p>
+        <h1>{{HERO_TITLE}}</h1>
+        <p class="lead">{{HERO_TEXT}}</p>
+        <div class="hero-actions">
+          <a class="btn" href="#items">{{HERO_CTA}}</a>
+          <a class="btn ghost" href="#contact">{{HERO_SECONDARY}}</a>
+        </div>
+      </section>
+
+      <section class="section" id="items">
+        <h2>{{ITEMS_TITLE}}</h2>
+        <p class="section-lead">{{ITEMS_LEAD}}</p>
+        <div class="grid">
+          {{ITEMS}}
+        </div>
+      </section>
+
+      <section class="section about" id="about">
+        <h2>{{ABOUT_TITLE}}</h2>
+        <p>{{ABOUT_TEXT}}</p>
+      </section>
+
+      <section class="section contact" id="contact">
+        <h2>{{CONTACT_TITLE}}</h2>
+        <ul class="contact-list">
+          {{CONTACT}}
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>© <span id="year">2026</span> {{SITE_NAME}}</span>
+    </footer>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

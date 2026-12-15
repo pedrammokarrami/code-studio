@@ -67,6 +67,14 @@ export const SKILL_PACKS = [
     license: 'MIT',
     what: "Jane Street's own agent skills.",
   },
+  {
+    id: 'tokeneconomizer',
+    url: 'https://github.com/microsoft/TokenEconomizer',
+    branch: 'main',
+    commit: '7993da53b42288263e2837c96707a2fc30f90066',
+    license: 'MIT',
+    what: 'Cost control for coding agents: micro-skills that remember how a repository works, unused tools left out of later sessions, and a loop guard that redirects a stuck turn.',
+  },
 ];
 
 /** The licences a pack may carry: a pack with an unknown licence is not carried. */
