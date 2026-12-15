@@ -1,0 +1,16 @@
+# One line per part: id|github repository|branch
+# The server reads each part's code from its own repository, and deploy-hub.yml
+# builds and updates every platform (it is a folder on the server, not a copy).
+ai-core|https://github.com/pedrammokarrami/Aigameria-AI-Core.git|feature/ai-core-morphing
+code-studio|https://github.com/pedrammokarrami/code-studio.git|feature/assembly-engine
+coach|https://github.com/pedrammokarrami/aigameria--backend-v2.git|main
+arena|https://github.com/pedrammokarrami/Aigameria-matches-.git|main
+coach-room|https://github.com/elikhademi68-sketch/Aipetros-Game-Coaching-Room.git|main
+voice|https://github.com/pedrammokarrami/Aigameria-Voice.git|main
+translator|https://github.com/elikhademi68-sketch/universal-game-translator.git|feat/universal-game-translator-ui
+petrosub-web|https://github.com/pedrammokarrami/petrosub-web.git|main
+petros-connection|https://github.com/pedrammokarrami/Petros-connection.git|main
+replica-skill|https://github.com/Jakeschincariol/replica-skill.git|main
+open-seo|https://github.com/every-app/open-seo.git|main
+web|https://github.com/pedrammokarrami/aigameria-v5.git|main
+api|https://github.com/pedrammokarrami/aigameria--backend-v2.git|main

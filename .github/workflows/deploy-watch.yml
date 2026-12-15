@@ -1,0 +1,69 @@
+name: watch every part
+
+# Every part of Aigameria has its own GitHub repository, and the server reads
+# that part from it. This workflow only asks one question every fifteen minutes:
+# has the head of any part's repository moved since the server read it? If it
+# has, it starts the deploy (deploy-hub.yml), which needs one approval. Nothing
+# is read from a local folder anywhere.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: watch-parts
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: read the head of every part's repository
+    runs-on: ubuntu-latest
+    env:
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Which part moved?
+        id: moved
+        run: |
+          set -euo pipefail
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo "parts=" >> "$GITHUB_OUTPUT"
+            echo 'The SSH_PASSWORD secret is empty: nothing is read.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          moved=''
+          while IFS='|' read -r id repo branch; do
+            case "$id" in ''|\#*) continue ;; esac
+            sha=$(git ls-remote "$repo" "$branch" | head -1 | cut -f1 || true)
+            if [ -z "$sha" ]; then
+              echo "$id: no answer from $repo $branch"
+              continue
+            fi
+            read_at=$(ssh_run "cat /opt/aigameria/parts/$id/ACTIVE 2>/dev/null || true" || true)
+            if [ "$sha" != "$read_at" ]; then
+              echo "$id: moved to ${sha%"${sha#???????}"} (the server read ${read_at:-nothing})"
+              moved="$moved $id"
+            fi
+          done < .github/parts.txt
+          echo "parts=$(echo "$moved" | tr -d ' ')" >> "$GITHUB_OUTPUT"
+          echo "The parts that moved:$moved" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start the deploy when a part moved
+        if: steps.moved.outputs.parts != ''
+        run: |
+          set -euo pipefail
+          echo "moved: ${{ steps.moved.outputs.parts }}"
+          gh workflow run deploy-hub.yml --ref feature/assembly-engine

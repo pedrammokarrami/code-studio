@@ -26,6 +26,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: production
     env:
       HOST: 193.239.84.138
       PORT: '6579'
@@ -823,3 +824,51 @@ jobs:
           grep -q 'markdownHtml' live-core.js \
             || { echo 'the conversation is served as no script' >&2; exit 1; }
           echo 'the AI core writes its conversation into the page'
+
+      - name: The coach reads its code from its own repository
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The coach is aigameria--backend-v2 at its own commit: the server
+          # itself fetches that repository and rebuilds the service from it.
+          ssh_run "mkdir -p /opt/aigameria-adk-backend && cd /opt/aigameria-adk-backend &&
+                   ([ -d .git ] || git init -q) &&
+                   (git remote get-url origin >/dev/null 2>&1 ||
+                    git remote add origin https://github.com/pedrammokarrami/aigameria--backend-v2.git) &&
+                   git fetch --depth 1 origin main &&
+                   git checkout -qf FETCH_HEAD &&
+                   git log -1 --format='the coach is at %h · %s'"
+          if ! ssh_run "cd /opt/aigameria-adk-backend && docker compose up -d --build"; then
+            echo 'the coach did not build from its repository' >&2
+            exit 1
+          fi
+          health=''
+          for attempt in 1 2 3 4 5 6; do
+            if ssh_run "curl -fsS -m 10 http://127.0.0.1:8095/health"; then
+              health='yes'
+              break
+            fi
+            echo "the coach has not answered yet: attempt $attempt"
+            sleep 5
+          done
+          test -n "$health" || { echo 'the coach is not up' >&2; exit 1; }
+          echo 'the coach is up, from its own repository'
+
+      - name: Record the head every part was read at
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # What this deploy read is the head of each part's repository, so the
+          # next watch compares the repository with what the server really read.
+          ssh_run "mkdir -p /opt/aigameria/parts"
+          while IFS='|' read -r id repo branch; do
+            case "$id" in ''|\#*) continue ;; esac
+            sha=$(git ls-remote "$repo" "$branch" | head -1 | cut -f1 || true)
+            [ -n "$sha" ] || continue
+            ssh_run "mkdir -p /opt/aigameria/parts/$id && printf '%s\n' '$sha' > /opt/aigameria/parts/$id/ACTIVE"
+          done < .github/parts.txt
+          ssh_run "ls -l /opt/aigameria/parts/*/ACTIVE | tail -3"
