@@ -38,6 +38,21 @@ The container image needs nothing but Node and git; the app has **no npm depende
 | report | the unified report is written and the mission closes | `report` |
 
 State lives in `data/missions/<id>/mission.json` (atomic snapshot) and `events.jsonl` (append-only log).
+
+### Missions that need no model
+
+Two missions are planned deterministically, task by task, and run over ssh on the server:
+
+- **the site** (`سایت من را منتشر کن`): the live hub, the account page, the coach, the social
+  page, the arena and the wallet service. Every task changes the server, verifies it with a
+  command and measures the public route over https.
+- **the architecture — Aigameria V5** (`ساختار aigameria v5 را روی گیت اجرا کن`,
+  `aigameria v5 architecture`): `T-v5-tree` reads the layout on the server
+  (`/opt/aigameria-v5`) and keeps it in git at `main`, committing only when the tree really
+  changed; `T-v5-law` runs the guard (`npm run arch` → `0 error(s)`), the tests
+  (`node --test` → `# fail 0`) and the syntax check of every module; `T-v5-live` reads the
+  published coach back. The law itself is
+  `.agents/skills/aigameria-architecture/SKILL.md`.
 Workspaces live in `data/workspaces/<id>/`. A browser refresh only re-opens the stream. A server restart
 re-queues tasks that were in flight and auto-resumes the mission from its snapshot.
 
