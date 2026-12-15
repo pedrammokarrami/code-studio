@@ -5,6 +5,8 @@ name: Assembly demo
 
 on:
   workflow_dispatch:
+  # A pull request is assembled before it is merged, not only after it.
+  pull_request:
   push:
     branches: [feature/assembly-engine]
 
