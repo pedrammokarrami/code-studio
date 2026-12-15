@@ -1,0 +1,46 @@
+# Master execution tracker — Code Studio venture OS mission
+
+Every phase is PASS only with evidence. A phase this device cannot prove is NOT TESTED or BLOCKED,
+never green. Development happens on `feature/venture-os`, one commit per phase.
+
+| Phase | Objective | Status | Files | Evidence | Commit | Remaining |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | Deep repository audit | PASS (docs) | `docs/audit/*.md`, this file | Six audit documents written from the actual source: architecture, capabilities, gaps, execution flow, test and security baselines. Code untouched. | see git log `docs: phase 0` | Test suite execution itself is NOT TESTED here (no shell on this device) |
+| 1 | Target architecture design | PENDING | — | — | — | — |
+| 2 | Venture intelligence engine | PENDING | — | — | — | — |
+| 3 | Founder interview engine | PENDING | — | — | — | — |
+| 4 | Product competition engine | PENDING | — | — | — | — |
+| 5 | Product architect & specification | PENDING | — | — | — | — |
+| 6 | Advanced technical research & reuse | PENDING | — | — | — | — |
+| 7 | Dynamic agent workforce | PENDING | — | — | — | — |
+| 8 | Model routing & intelligence | PENDING | — | — | — | — |
+| 9 | Company memory | PENDING | — | — | — | — |
+| 10 | Product quality constitution | PENDING | — | — | — | — |
+| 11 | Autonomous software execution wiring | PENDING | — | — | — | — |
+| 12 | Product evolution & business operations | PENDING | — | — | — | — |
+| 13 | Independent audit & acceptance | PENDING | — | — | — | — |
+| E2E | Ten acceptance scenarios (Section 4) | PENDING | — | — | — | — |
+
+## Environment constraints recorded at PHASE 0
+
+1. **No shell on this device.** `npm test` cannot run here. Test claims for this mission stay
+   NOT TESTED until the suite runs where Node can execute it. The live proofs available here are
+   `publish_preview` (Docker build + server start) and the deployed app's API in the in-app
+   browser.
+2. **Container data is ephemeral.** A publish starts with an empty `data/`; anything that must
+   outlive it lives in the environment or in the repository.
+3. **Uncommitted work from the previous session** (website blueprint quality upgrade, clarify
+   fallback, option-card fixes) is in the working tree on this branch. It is not part of PHASE 0
+   and is not committed by the PHASE 0 commit.
+4. **Founder decisions needed before any irreversible step:** pushing branches, publishing to
+   production, spending on providers, changing the product vision.
+
+## PHASE 0 deliverables
+
+- `docs/audit/CURRENT_ARCHITECTURE.md`
+- `docs/audit/EXISTING_CAPABILITIES.md`
+- `docs/audit/TECHNICAL_GAPS.md`
+- `docs/audit/EXECUTION_FLOW.md`
+- `docs/audit/TEST_BASELINE.md`
+- `docs/audit/SECURITY_BASELINE.md`
+- `docs/MASTER_EXECUTION_TRACKER.md` (this file)
