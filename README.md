@@ -85,12 +85,15 @@ The Code Studio blueprint, with the status of every requirement, is in
   `PRESS START TO CONNECT` / `© 1985-2026 RETRO AUTH INC.` footer, on the same
   `POST /api/v1/users/register-or-session`, `GET /api/v1/users/session?token=`, `aigameria.token` in
   localStorage and guest lock on social and arena.
-  The trail is the page behind the card (and behind the profile): an islander drawn as fourteen by sixteen
-  pixels (orange fur, dark hair, blue jeans, boots) and built into the same pixels for the tab's icon, on red
-  dirt cut through a purple jungle of palms and rocks, with wooden crates, fruit to take, pits to fall into, a
-  spin (`x` or `Shift`) that breaks a crate, and the crates broken kept under `aigameria.crates`. The arrow
-  keys, `W`/`A`/`S`/`D`, a tap on the background and the four buttons (`◀`, `▶`, `SPIN`, `JUMP ▲`) move it,
-  and the HUD carries the fruit, the score, the lives and the record.
+  The game behind the card (and behind the profile) is not drawn here: it is
+  [Atiqur Rahman's **Claude Bandicoot 2.0**](https://github.com/atiqur-rahman-pro/claude-bandicoot),
+  a free 3D browser platformer (Three.js, WebGL, touch controls, a Wumpa/Aku Aku HUD, crates and a
+  Cortex boss) under the MIT licence, and its own page — `https://atiqur-rahman-pro.github.io/claude-bandicoot/` —
+  is embedded as it is in `<iframe id="ag-level">`, so nothing of it is copied here and nothing of it is
+  changed. A browser with no network cannot load another page, so this repository's own pixel level (the
+  islander drawn as fourteen by sixteen pixels and built into the tab's icon, red dirt under a purple jungle,
+  crates, fruit and a spin, the record under `aigameria.record` and the crates under `aigameria.crates`)
+  takes its place then, and only then.
   The sounds are the arcade ones, made from square waves here and never loaded as files: a rise for the jump,
   the crack of a crate, the whirl of the spin, the two notes of a fruit, a fall when the hero dies, the four
   notes of a one-up, and the start jingle.

@@ -74,22 +74,38 @@ test('the bottom-right hub button opens the game subtitle panel', async () => {
   assert.match(source, /id = 'ag-subtitle'/);
 });
 
-test('the background is a playable game with a tiny checked state', async () => {
+test('the background is a free game, embedded as the page it already is', async () => {
   const source = await fsp.readFile(file, 'utf8');
-  assert.match(source, /id = 'ag-game'/, 'the canvas is created');
+  // The game is not drawn here: it is Atiqur Rahman's Claude Bandicoot 2.0, a
+  // free 3D browser platformer whose own page is embedded as it is, so nothing
+  // of it is copied into this repository and nothing of it is changed.
+  assert.match(source, /el\('iframe'\)/, 'the game is an embedded page');
+  assert.match(source, /id = 'ag-level'/, 'it fills the frame under the page');
+  assert.match(source, /atiqur-rahman-pro\.github\.io\/claude-bandicoot/, 'the free game is the one');
+  assert.match(source, /github\.com\/atiqur-rahman-pro\/claude-bandicoot/, 'and its repository is named');
+  assert.match(source, /Atiqur Rahman/, 'the author is named with it');
+  assert.match(source, /\(MIT\)/, 'with the licence it is free under');
+  assert.match(source, /allow', 'autoplay; fullscreen; gamepad'/, 'its own sound and controls are allowed');
+  assert.match(source, /loading', 'lazy'/, 'and it is loaded with the page');
+  // A browser with no network cannot load another page, so the page draws its
+  // own pixel level instead of leaving the screen empty.
+  assert.match(source, /navigator\.onLine === false/, 'the offline case is answered');
+  assert.match(source, /id = 'ag-game'/, 'with the level drawn on a canvas');
   assert.match(source, /getContext\('2d'\)/);
   assert.match(source, /requestAnimationFrame/);
-  assert.match(source, /window\.agGame = /, 'the browser check reads the player');
-  assert.match(source, /jumpPressed/);
-  assert.match(source, /spinPressed/, 'the spin is a move of its own');
-  assert.match(source, /'ag-spin'/, 'with its own control on the page');
-  assert.match(source, /'ag-left'|'ag-jump'/);
-  // The signed-in page opens on the same playable trail, with its own bar.
-  assert.match(source, /function crashHud/, 'the profile carries the record and the crates');
-  assert.match(source, /id = 'ag-crash-hud'/);
-  assert.match(source, /id = 'ag-crates'/);
+  assert.match(source, /function crashHud/, 'and its own bar for the record');
   const profile = source.slice(source.indexOf('if (mode === \'out\')'));
-  assert.match(profile.slice(0, 400), /game\(\)/, 'the trail runs behind the profile');
+  assert.match(profile.slice(0, 400), /level\(true\)/, 'the game runs behind the profile');
+});
+
+test('the sign in card is drawn over the game', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /function level\(profile\)/, 'one function embeds the game');
+  assert.match(source, /function stopLevel/, 'and removes it with the card');
+  assert.match(source, /id = 'ag-card'/, 'the card is over the game');
+  assert.match(source, /id = 'ag-crt'/, 'the CRT layer lies over the page');
+  assert.match(source, /function favicon/, 'the tab wears this page\'s own islander');
+  assert.match(source, /function islander/, 'the offline level is still drawn in pixels');
 });
 
 test('the hub has one account button and the card is the arcade screen', async () => {
@@ -99,7 +115,7 @@ test('the hub has one account button and the card is the arcade screen', async (
   assert.match(source, /function look/, 'the arcade look has a stylesheet of its own');
   assert.match(source, /Press\+Start\+2P/, 'the pixel font is loaded');
   assert.match(source, /id = 'ag-crt'/, 'the CRT layer lies over the page');
-  assert.match(source, /body\.ag-open>#ag-wrap/, 'the level and the card are the whole page');
+  assert.match(source, /body\.ag-open>#ag-wrap/, 'the game and the card are the whole page');
   assert.match(source, /RETRO AUTH INC/, 'the footer is the reference one');
 });
 

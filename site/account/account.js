@@ -21,6 +21,18 @@
   var RECORD_KEY = 'aigameria.record';
   var MONO = 'ui-monospace,"Courier New",monospace';
 
+  // ---- The level: a free game, embedded as the page it already is. ----
+  // The platformer behind the card and behind the profile is not a game drawn
+  // here: it is Atiqur Rahman's "Claude Bandicoot 2.0", a free 3D browser
+  // platformer (Three.js, WebGL, touch controls) whose own page is embedded as
+  // it is. Nothing of the game is copied into this repository and nothing of it
+  // is changed, so its licence stays its own: MIT, in its repository. The
+  // repository is read here and named in the page's credit and in the README.
+  var LEVEL_URL = 'https://atiqur-rahman-pro.github.io/claude-bandicoot/';
+  var LEVEL_REPO = 'https://github.com/atiqur-rahman-pro/claude-bandicoot';
+  var LEVEL_BY = 'Atiqur Rahman';
+  var levelFrame = null;
+
   function load() {
     try {
       token = localStorage.getItem(K) || '';
@@ -295,7 +307,10 @@
       // While the card is open the level and the card are the page; the hub is
       // still there, invisible behind them, so nothing of it shows through.
       'body.ag-open>*{visibility:hidden}',
-      'body.ag-open>#ag-wrap,body.ag-open>#ag-game,body.ag-open>#ag-scene,body.ag-open>#ag-crt,body.ag-open>#ag-left,body.ag-open>#ag-right,body.ag-open>#ag-spin,body.ag-open>#ag-jump,body.ag-open>#ag-crash-hud{visibility:visible}',
+      'body.ag-open>#ag-wrap,body.ag-open>#ag-level,body.ag-open>#ag-game,body.ag-open>#ag-scene,body.ag-open>#ag-crt,body.ag-open>#ag-left,body.ag-open>#ag-right,body.ag-open>#ag-spin,body.ag-open>#ag-jump,body.ag-open>#ag-crash-hud{visibility:visible}',
+      // The game is the page it already is, embedded whole: its own canvas,
+      // camera and lights fill this frame, and the card is over it.
+      '#ag-level{position:fixed;inset:0;z-index:1;width:100%;height:100%;border:0;background:#0b1021}',
       '#ag-game{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1;width:100%;height:100%}',
       '#ag-crt{position:fixed;inset:0;z-index:98;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,rgba(0,0,0,0) 1px 4px),radial-gradient(ellipse at center,rgba(0,0,0,0) 56%,rgba(0,0,0,.6) 100%)}',
       // The profile's cards are read over the trail, so its vignette keeps the
@@ -304,7 +319,10 @@
       // The profile's bar: the record and the crates, above the cards.
       '#ag-crash-hud{position:fixed;z-index:19;top:58px;left:0;right:0;display:flex;justify-content:center;gap:8px;pointer-events:none}',
       '#ag-crash-hud b{border:3px solid ' + C.black + ';background:rgba(20,12,8,.82);color:' + C.gold + ';padding:7px 10px;font:700 8px/1 ' + PIX + ';letter-spacing:0;box-shadow:0 3px 0 rgba(0,0,0,.5);text-shadow:2px 2px 0 ' + C.black + '}',
-      '#ag-wrap{bottom:0;justify-content:flex-start;background:transparent;padding:52px 12px 110px;-webkit-font-smoothing:none}',
+      // The card's sheet is a pane over the game: a tap outside the card, and
+      // every tap on the game itself, reaches the game and not the sheet.
+      '#ag-wrap{bottom:0;justify-content:flex-start;background:transparent;padding:52px 12px 110px;-webkit-font-smoothing:none;pointer-events:none}',
+      '#ag-wrap>*{pointer-events:auto}',
       '#ag-wrap::before{display:none}',
       '#ag-scene{inset:0;height:auto}',
       // The card's own footer carries the arcade lines, so the band's pill is gone.
@@ -467,13 +485,36 @@
     window.location.href = '/social/';
   }
 
-  // ---- The trail: the island level, a platformer on the page's own canvas. ----
-  // The trail runs behind the sign in and behind the profile, so both screens
-  // open on a game the player can play: run, jump, spin, break the crates and
-  // take the fruit. It is drawn here in pixels and it loads nothing.
+  // ---- The level that is played with no network: drawn here in pixels. ----
+  // It is the fallback for the embedded game only (a browser that is offline
+  // cannot load another page), so it is the smaller of the two and never the one
+  // the page shows first. Its record, its bar and its sounds stay beside it.
   var gameApi = null;
   /** The crates the player has broken, kept on the device like the record. */
   var CRATE_KEY = 'aigameria.crates';
+
+  function level(profile) {
+    if (document.getElementById('ag-level') || document.getElementById('ag-game')) return;
+    if (navigator.onLine === false) {
+      game();
+      if (profile) crashHud(sheet); else hud(sheet);
+      return;
+    }
+    var frame = el('iframe');
+    frame.id = 'ag-level';
+    frame.title = 'Claude Bandicoot 2.0, a free 3D platformer by ' + LEVEL_BY + ' (MIT)';
+    frame.src = LEVEL_URL;
+    frame.setAttribute('loading', 'lazy');
+    frame.setAttribute('allow', 'autoplay; fullscreen; gamepad');
+    frame.setAttribute('referrerpolicy', 'no-referrer');
+    document.body.appendChild(frame);
+    levelFrame = frame;
+  }
+
+  function stopLevel() {
+    if (levelFrame && levelFrame.parentElement) levelFrame.parentElement.removeChild(levelFrame);
+    levelFrame = null;
+  }
 
   function stopGame() {
     if (gameApi && gameApi.stop) gameApi.stop();
@@ -875,6 +916,7 @@
     var crt = document.getElementById('ag-crt');
     if (crt && crt.parentElement) crt.parentElement.removeChild(crt);
     document.body.classList.remove('ag-open');
+    stopLevel();
     stopGame();
   }
 
@@ -1161,9 +1203,9 @@
     var s = document.createElement('style');
     s.id = 'ag-profile-style';
     s.textContent = [
-      // The page scrolls over the level: the trail stays behind it, so the cards
-      // wear the island's wood and the hero is still there to play.
-      '#ag-wrap.ag-profile{bottom:0;padding:0;display:block;overflow:auto;background:transparent}',
+      // The profile scrolls over the game: its cards are the page, so the sheet
+      // scrolls here, and the game is the backdrop the cards are read over.
+      '#ag-wrap.ag-profile{bottom:0;padding:0;display:block;overflow:auto;background:transparent;pointer-events:auto}',
       '.ps{--wood:#3a2412;--wood-dark:#231508;--rim:#140c0a;--chip:#7a4a1c;--gold:#ffcf3f;--text:#fdf6e8;--dim:#c3ac8e;--ok:#57d68a;--bad:#ff7b6b;--wumpa:#ff8b1e;position:relative;min-height:100vh;padding:106px 12px 140px;color:var(--text);font-family:ui-monospace,"Courier New",monospace;-webkit-font-smoothing:none}',
       '.ps-bar{position:fixed;z-index:20;top:0;left:0;right:0;border-bottom:4px solid var(--rim);background:linear-gradient(#43260a,#231508);box-shadow:0 4px 0 rgba(0,0,0,.5)}',
       '.ps-bar-in,.ps-main{width:100%;max-width:560px;margin:0 auto}',
@@ -1647,8 +1689,8 @@
     foot.appendChild(back);
     main.appendChild(foot);
 
-    // The page's own record: how long it took to open, and how fast the level
-    // behind it runs, so its speed is a number here and not a feeling.
+    // The page's own record: how long it took to open, and the credit of the
+    // free game behind it, so the game is named where it is played.
     var openedMs = 0;
     try {
       var milestone = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
@@ -1692,8 +1734,8 @@
 
       var level = null;
       try { level = window.agGame && window.agGame.read ? window.agGame.read() : null; } catch (e) { level = null; }
-      footLine.textContent = 'Page ' + openedMs + ' ms' +
-        (level && level.fps ? ' · trail ' + level.fps + ' fps' : '');
+      footLine.textContent = 'Page ' + openedMs + ' ms · game: Claude Bandicoot 2.0 by ' +
+        LEVEL_BY + ' (MIT)' + (level && level.fps ? ' · ' + level.fps + ' fps' : '');
     }
 
     paint();
@@ -1731,23 +1773,21 @@
     sheet = el('div');
     sheet.id = 'ag-wrap';
 
-    // A signed-in player gets the account's own page: the trail runs behind it,
-    // so the page opens on a game the player can play, and its own bar carries
-    // the record and the crates above the cards.
+    // A signed-in player gets the account's own page: the embedded game runs
+    // behind it, so the page opens on the game, and the cards sit over it.
     if (mode === 'out') {
       sheet.className = 'ag-profile';
       // The tube keeps its glow over the cards, and its scan lines stay for the
-      // trail, so the text is read as text.
+      // game, so the text is read as text.
       crt.className = 'ps-soft';
-      crashHud(sheet);
-      game();
+      level(true);
       profileInto(sheet);
       document.body.appendChild(sheet);
       return;
     }
 
-    hud(sheet);
-    game();
+    // The sign in opens on the embedded game, with the card over it.
+    level(false);
 
     var card = el('div');
     card.id = 'ag-card';

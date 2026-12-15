@@ -288,58 +288,37 @@ try {
   record('card: it opens on player authentication', /PLAYER AUTHENTICATION/i.test(title), title);
   const signInShot = await shot('auth-sign-in');
 
-  // 2b. The background is a playable platformer, not a picture behind the card.
-  const painted = await page.evaluate(() => {
-    const canvas = document.getElementById('ag-game');
-    return canvas ? canvas.toDataURL().length : 0;
-  });
-  record('game: the frame is drawn on a canvas', painted > 2000, `${painted} bytes of canvas`);
-  // The level fills the screen behind the card: the canvas covers the viewport,
-  // the sheet over it paints nothing, and the hub is hidden behind both.
+  // 2b. The background is a free game, embedded as the page it already is:
+  //     Atiqur Rahman's "Claude Bandicoot 2.0" (MIT), not a level drawn here.
   const level = await page.evaluate(() => {
-    const canvas = document.getElementById('ag-game');
+    const frame = document.getElementById('ag-level');
     const wrap = document.getElementById('ag-wrap');
     const brand = document.querySelector('header a');
-    const rect = canvas ? canvas.getBoundingClientRect() : { width: 0, height: 0 };
+    const rect = frame ? frame.getBoundingClientRect() : { width: 0, height: 0 };
     return {
+      tag: frame ? frame.tagName : '',
+      src: frame ? String(frame.getAttribute('src') || '') : '',
+      title: frame ? String(frame.getAttribute('title') || '') : '',
+      allow: frame ? String(frame.getAttribute('allow') || '') : '',
       covers: Math.round(rect.width) === window.innerWidth && Math.round(rect.height) === window.innerHeight,
       clear: wrap ? getComputedStyle(wrap).backgroundColor.replace(/\s/g, '') === 'rgba(0,0,0,0)' : false,
       hub: brand ? getComputedStyle(brand).visibility : 'missing',
+      icon: document.querySelector('link#ag-icon[rel="icon"]') ? 'islander' : 'none',
     };
   });
   record(
-    'game: the level fills the screen behind the card',
+    'game: the free game is embedded as its own page',
+    level.tag === 'IFRAME' && level.src === 'https://atiqur-rahman-pro.github.io/claude-bandicoot/',
+    `${level.tag} ${level.src}`,
+  );
+  record('game: it is named with its author and its licence', /Atiqur Rahman/.test(level.title) && /MIT/.test(level.title), level.title);
+  record('game: it may use its own sound and controls', /autoplay/.test(level.allow) && /fullscreen/.test(level.allow), level.allow);
+  record(
+    'game: it fills the screen behind the card',
     level.covers && level.clear && level.hub === 'hidden',
     `covers ${level.covers}, sheet clear ${level.clear}, hub ${level.hub}`,
   );
-  const before = await page.evaluate(() => window.agGame.read());
-  await page.evaluate(() => window.agGame.press('right'));
-  await page.waitForTimeout(700);
-  await page.evaluate(() => window.agGame.release('right'));
-  const moved = await page.evaluate(() => window.agGame.read());
-  record('game: the hero runs to the right', moved.x > before.x + 40, `x ${before.x} then ${moved.x}`);
-  // The top of the page carries one number only: the player's record, in metres.
-  const recordTop = await page.evaluate(() => {
-    const node = document.getElementById('ag-record');
-    const bar = document.getElementById('ag-hud');
-    return {
-      text: node ? node.textContent : '',
-      items: bar ? bar.children.length : 0,
-      kept: localStorage.getItem('aigameria.record'),
-      icon: document.querySelector('link#ag-icon[rel="icon"]') ? 'plumber' : 'none',
-    };
-  });
-  record(
-    'record: the top shows the player record in metres',
-    /^RECORD \d{3} m$/.test(recordTop.text) && Number(recordTop.kept) > 0,
-    `${recordTop.text}, kept ${recordTop.kept}`,
-  );
-  record('record: that number is the only thing in the top bar', recordTop.items === 1, `${recordTop.items} item(s)`);
-  record('icon: the tab wears the plumber', recordTop.icon === 'plumber', recordTop.icon);
-  await page.evaluate(() => window.agGame.press('jump'));
-  await page.waitForTimeout(150);
-  const aired = await page.evaluate(() => window.agGame.read());
-  record('game: the hero jumps', aired.y < moved.y - 10, `y ${moved.y} then ${aired.y}`);
+  record('icon: the tab wears this page\'s own islander', level.icon === 'islander', level.icon);
   const gameShot = await shot('auth-game-background');
 
   // 3. The register tab switches the card, then creating a player registers
@@ -389,8 +368,8 @@ try {
       chain: panel.querySelectorAll('.ps-chain button').length,
       password: /Change password/i.test(panel.textContent || ''),
       signOut: /Sign out/i.test(panel.textContent || ''),
-      game: !!document.getElementById('ag-game'),
-      hud: !!document.getElementById('ag-crash-hud'),
+      game: (document.getElementById('ag-level') || {}).tagName || '',
+      src: String((document.getElementById('ag-level') || {}).src || ''),
       extra: panel.querySelectorAll('.cp-item, .cp-slot, .cp-dock, .cp-readout').length,
       gone: /Linked game accounts|Two-step verification|Reduce motion|Email address/i.test(panel.textContent || ''),
     };
@@ -408,20 +387,10 @@ try {
   record('profile: the wallet asks for one of four chains', profile.chain === 4, `${profile.chain} chains`);
   record('profile: no box of the old shell is left', profile.extra === 0 && !profile.gone, `${profile.extra} old box(es)`);
   record(
-    'profile: the trail is playable behind the page',
-    profile.game && profile.hud && profile.face && profile.name.length > 0,
-    `canvas ${profile.game}, bar ${profile.hud}, face ${profile.face}`,
+    'profile: the same free game runs behind the page',
+    profile.game === 'IFRAME' && profile.src === 'https://atiqur-rahman-pro.github.io/claude-bandicoot/' && profile.face && profile.name.length > 0,
+    `${profile.game} ${profile.src}, face ${profile.face}`,
   );
-
-  // The trail behind the page is a real level: the hero runs, and it says how
-  // fast it runs instead of leaving that to be guessed.
-  const beforeLevel = await page.evaluate(() => window.agGame.read());
-  await page.evaluate(() => window.agGame.press('right'));
-  await page.waitForTimeout(500);
-  await page.evaluate(() => window.agGame.release('right'));
-  const afterLevel = await page.evaluate(() => window.agGame.read());
-  record('profile: the hero runs behind the page', afterLevel.x > beforeLevel.x + 20, `x ${beforeLevel.x} then ${afterLevel.x}`);
-  record('profile: the trail says how fast it runs', afterLevel.fps >= 0, `${afterLevel.fps} fps`);
 
   // The player picks one of the ten: it is the avatar from then on.
   await page.locator('#ag-profile .ps-tile[aria-label="Spartan"]').click();
