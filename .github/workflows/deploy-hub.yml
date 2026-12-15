@@ -840,6 +840,9 @@ jobs:
                    git fetch --depth 1 origin main &&
                    git checkout -qf FETCH_HEAD &&
                    git log -1 --format='the coach is at %h · %s'"
+          # A fresh clone has no .env: the example carries every default, and an
+          # existing .env (with the server's own values) is never overwritten.
+          ssh_run "cd /opt/aigameria-adk-backend && ([ -f .env ] || cp .env.example .env)"
           if ! ssh_run "cd /opt/aigameria-adk-backend && docker compose up -d --build"; then
             echo 'the coach did not build from its repository' >&2
             exit 1
