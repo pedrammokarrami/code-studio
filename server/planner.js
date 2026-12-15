@@ -602,8 +602,8 @@ export function buildArchitecturePlan({ prompt, lessons = [] }) {
         {
           id: 'layout',
           run:
-            "cd /opt/aigameria-v5 && ls -d apps/web apps/studio apps/api packages/arch packages/contracts tests docs .github/workflows | tr '\\n' ' '",
-          expect: 'apps/web apps/studio apps/api',
+            "cd /opt/aigameria-v5 && ls -d apps/web apps/api packages/contracts docs | tr '\\n' ' '",
+          expect: 'apps/web apps/api packages/contracts',
         },
         {
           id: 'git',
@@ -617,24 +617,23 @@ export function buildArchitecturePlan({ prompt, lessons = [] }) {
         },
       ],
     ),
-    'T-v5-law': spec(
-      'T-v5-law',
-      'Run the law and the tests on the server',
-      'The guard reports no error, every test passes and every module parses on the server itself.',
+    'T-v5-syntax': spec(
+      'T-v5-syntax',
+      'Read the page and the coach as they parse',
+      'Every module of the page parses and the coach compiles on the server itself.',
       [],
       [
-        { id: 'guard', run: 'cd /opt/aigameria-v5 && npm run arch 2>&1 | tail -n 1', expect: '0 error(s)' },
         {
-          id: 'tests',
-          run: "cd /opt/aigameria-v5 && node --test --test-reporter=tap tests/*.test.js 2>&1 | grep -E '^# fail'",
-          expect: '# fail 0',
-        },
-        {
-          id: 'parse',
+          id: 'page',
           run:
             'cd /opt/aigameria-v5 && node --check apps/web/src/main.js && ' +
-            'node --check apps/web/src/chat/voice.js && node --check packages/arch/rules.js && echo PARSED',
+            'node --check apps/web/src/chat/voice.js && node --check packages/contracts/index.js && echo PARSED',
           expect: 'PARSED',
+        },
+        {
+          id: 'coach',
+          run: 'cd /opt/aigameria-v5 && python3 -m compileall -q apps/api/app && echo COMPILED',
+          expect: 'COMPILED',
         },
       ],
       ['T-v5-tree'],
@@ -645,13 +644,13 @@ export function buildArchitecturePlan({ prompt, lessons = [] }) {
       'The coach answers through the site after the merge and its health has the ok status.',
       [{ id: 'coach', url: 'https://aigameria.com/aigameria-ai/health', expect: 200 }],
       [{ id: 'coach', run: "curl -fsS -m 20 https://aigameria.com/aigameria-ai/health | grep -c 'status.*ok'", expect: '1' }],
-      ['T-v5-law'],
+      ['T-v5-syntax'],
     ),
   };
 
   lessons.slice(0, 3).forEach((lesson, index) => {
     const id = `T-learned-${index + 1}`;
-    tasks[id] = spec(id, lesson.title, lesson.objective || lesson.title, lesson.checks || [], lesson.commands || [], ['T-v5-law']);
+    tasks[id] = spec(id, lesson.title, lesson.objective || lesson.title, lesson.checks || [], lesson.commands || [], ['T-v5-syntax']);
   });
 
   return {
@@ -660,7 +659,7 @@ export function buildArchitecturePlan({ prompt, lessons = [] }) {
       id: 'aigameria-v5',
       name: 'Aigameria V5 architecture',
       summary:
-        'One repository for the page, the factory and the coach: the guard, the tests and the skill run on the server over ssh, git keeps the repository, and the publish waits for one approval.',
+        'One repository for Aigameria, the page and the coach: the layout and the syntax are read on the server over ssh, git keeps the repository, and the published coach is read back.',
       stack: {
         runtime: 'Node.js over SSH, Python for the coach',
         dependencies: [],

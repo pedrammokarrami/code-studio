@@ -48,11 +48,12 @@ Two missions are planned deterministically, task by task, and run over ssh on th
   command and measures the public route over https.
 - **the architecture — Aigameria V5** (`ساختار aigameria v5 را روی گیت اجرا کن`,
   `aigameria v5 architecture`): `T-v5-tree` reads the layout on the server
-  (`/opt/aigameria-v5`) and keeps it in git at `main`, committing only when the tree really
-  changed; `T-v5-law` runs the guard (`npm run arch` → `0 error(s)`), the tests
-  (`node --test` → `# fail 0`) and the syntax check of every module; `T-v5-live` reads the
-  published coach back. The law itself is
-  `.agents/skills/aigameria-architecture/SKILL.md`.
+  (`/opt/aigameria-v5`: `apps/web`, `apps/api`, `packages/contracts`) and keeps it
+  in git at `main`, committing only when the tree really changed; `T-v5-syntax`
+  reads every module of the page (`node --check`) and compiles the coach
+  (`compileall`); `T-v5-live` reads the published coach back.
+  `code-studio` is its own site and app: Aigameria V5 holds only the page and the
+  coach, and the order is `.agents/skills/aigameria-architecture/SKILL.md`.
 Workspaces live in `data/workspaces/<id>/`. A browser refresh only re-opens the stream. A server restart
 re-queues tasks that were in flight and auto-resumes the mission from its snapshot.
 

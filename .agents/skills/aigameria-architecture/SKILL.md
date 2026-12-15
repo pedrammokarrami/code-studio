@@ -1,122 +1,80 @@
 ---
 name: aigameria-architecture
-description: The law of Aigameria V5 - which app, which layer, which module - and the guard that checks it. Load before writing any code in this project, and whenever a change adds, moves, splits or deletes a file.
+description: The order of Aigameria V5 - the page (apps/web) and the coach (apps/api) in one repository - and the mission of code-studio that runs it. Load before writing code for Aigameria V5.
 ---
 
-# The architecture order
+# The order of Aigameria V5
 
-The law is written twice: in words here, in code in
-`packages/arch/rules.js`. The code wins; this document never disagrees with it.
-When they disagree, the change that fixes them is the change that touches both.
+Aigameria V5 is one repository with two apps: the page (`apps/web`) and the
+coach (`apps/api`), and the contract they share (`packages/contracts`).
+`code-studio` is a separate site and app: it is not one of them. It runs this
+order as the mission `aigameria v5 architecture` (say: «ساختار aigameria v5 را روی
+گیت اجرا کن»).
 
-## 1. Answer three questions before a line of code
+## 1. Three questions before a line of code
 
-- **Which app?** `apps/web` (the Aigameria page), `apps/studio` (the factory),
-  `apps/api` (the gaming coach). A change belongs to one of them, or to
-  `packages/contracts` when it is what two of them agree on, or to
-  `packages/arch` when it is the guard itself.
-- **Which layer?** `web`: the page, `src/chat` (the network), `src/ai` (the
-  core), `src/ui` (the HUD). `studio`: `server` (one concern per file),
-  `server/agents`, `server/assembly`, `server/blueprints`, `site`, `public`,
-  `scripts`, `tests`. `api`: `app` (one concern per file), `app/pipeline.py`,
-  `tests`, `scripts`, `deploy`.
-- **Which module?** One file, named for the one thing it does. If the name
-  needs an "and", it is two files.
-
-If a change does not fit one of those, stop and make the file it does fit
-first. Never put the change in a second place to avoid the first.
+- **Which app?** `apps/web` (the page) or `apps/api` (the coach). What both
+  agree on is `packages/contracts`; nothing else sits at the root.
+- **Which layer?** `web`: the page (`index.html`, `src/main.js`), the network
+  (`src/chat`), the 3D core (`src/ai`), the HUD (`src/ui`). `api`: `app/` (one
+  file per concern), `app/pipeline.py` (the order), `tests/`, `scripts/`,
+  `deploy/`.
+- **Which module?** one file named for the one thing it does. A name that needs
+  an "and" is two files.
 
 ## 2. The map
 
 ```
 apps/web/       index.html  src/main.js  src/chat/  src/ai/  src/ui/  src/styles.css
-apps/studio/    server/index.js  server/*.js  server/agents/  server/assembly/
-                server/blueprints/  public/  site/  scripts/  tests/
 apps/api/       app/main.py  app/*.py  app/pipeline.py  tests/  scripts/  deploy/
-packages/       contracts/  arch/
-tests/          one test file per piece
+packages/       contracts/ (the ask route, request and answer as JSON Schema)
+docs/           MIGRATION.md  REPOSITORY.md
 ```
 
-`apps/studio/site/**` and `apps/studio/server/blueprints/**` are **deliverables**:
-the site is installed on the server under `/js/` and `/css/`, a blueprint is
-copied into a generated project. Nothing in the repository imports them, and the
-guard does not ask for it.
+## 3. The rules
 
-## 3. The rules, and how the guard names them
-
-| The rule | The guard says | Level |
-|---|---|---|
-| One app never imports another; they talk over HTTP | `layer-boundaries` | error |
-| Imports are relative; no `/abs` and no `\` | `portable-paths` | error |
-| Only `apps/web/src/chat` calls `fetch` | `network-in-chat` | error |
-| Each app keeps its entry (`index.html`, `server/index.js`, `app/main.py`) and its `README.md` | `app-entry` | error |
-| No `.env`, no private key, no token in the repository | `no-secrets` | error |
-| `.gitignore` keeps dependencies, builds and secrets out | `gitignore` | error |
-| Every skill keeps its frontmatter | `skill-frontmatter` | error |
-| The copies of this skill are identical | `skill-mirrors` | error |
-| A file stays inside its budget: 450 JS, 650 CSS, 550 Python, 350 HTML | `size-budget` | warn |
-| An import never climbs above the repository | `no-escape` | error |
-| JS is kebab-case, Python is snake_case | `naming` | warn |
-| A module nothing imports is wired in or deleted | `reachability` | warn |
-
-An **error** fails CI and is never merged. A **warn** is the burn-down list: a
-change does not add one, and a change that touches a warned file lowers its
-number.
+| The rule | How it is kept |
+|---|---|
+| One module, one job | a file is named for what it does |
+| No sideways imports | the page reaches the coach over HTTP (`POST /api/v1/ask`, `/api/v1/voice`); an import above the repository is wrong |
+| The network lives in `apps/web/src/chat` | the rest of the page is a view |
+| One route, one row in `packages/contracts` | the two sides change it in the same change |
+| Names: kebab-case in JS/HTML/CSS, snake_case in Python | |
+| No secret, no dependency, no build output | `.env`, a key, `node_modules`, `dist`, `coverage`, `__pycache__` are never committed |
+| Small pieces | 450 lines of JS, 650 of CSS, 550 of Python; a file that grows past is split in a change of its own (see `docs/REPOSITORY.md`) |
 
 ## 4. The recipe for a new module
 
-1. Name it for its one job, in the right layer: `apps/api/app/cache_tiers.py`,
-   `apps/web/src/chat/voice.js`, `apps/studio/server/report.js`.
-2. Write the module, with one export, and the comment that says what it does in
-   the first three lines.
-3. Import it where it belongs. No module exists before its caller.
-4. Write `tests/<name>.test.js` (or `apps/api/tests/test_<name>.py`) in the
-   same change: the one behaviour it promises, and the failure it must survive.
-5. Run the guard and the tests before the commit:
+1. Name it for its one job in its layer: `apps/api/app/cache_tiers.py`,
+   `apps/web/src/chat/voice.js`.
+2. The first three lines say what it does; one export where it can.
+3. Import it where it belongs; no module exists before its caller.
+4. A test for the coach (`apps/api/tests/test_<name>.py`) in the same change.
+5. Run the checks of the app that changed:
 
 ```bash
-npm run arch        # errors: fix them; warnings: do not add one
-npm test            # node --test tests/*.test.js
-cd apps/api && pytest -q tests/     # when the API changed
-node --check apps/web/src/main.js   # when the page changed
+cd apps/api && pytest -q tests          # the coach
+node --check apps/web/src/main.js       # the page, as it parses
 ```
 
-A change that leaves `npm run arch` red is not a change; it is a draft.
-
-## 5. A change, from the first line to the server
+## 5. A change
 
 ```bash
-git switch -c feat/<what-it-does>        # one branch per change
-# small commits, one thought each: feat(web): ..., fix(api): ...
-git push -u origin feat/<what-it-does>   # CI runs: architecture, web, studio, api
+git switch -c feat/<what-it-does>       # one branch per change
+# small commits: feat(web): …, fix(api): …
+git push -u origin feat/<what-it-does>
 ```
 
-- **CI green** is the first approval: nothing is reviewed before it.
-- **Merge to `main`** is the only thing that publishes. The publish run waits
-  for one approval (`environment: production`, one required reviewer), then puts
-  the API and the studio on the VPS and copies the page to its root.
-- **Nothing is done by hand on the server**: no `git pull`, no `docker compose up`
-  typed on the VPS, no file edited there. The server only answers the deploy.
-- A change that cannot be published (the secrets are not set) still merges: the
-  publish run skips and says which secret is missing.
+Merge to `main` only after CI is green. Nothing is done by hand on the server:
+code-studio's mission reads the layout and the syntax on the server at
+`/opt/aigameria-v5`, keeps the tree in git at `main` (committing only when it
+changed) and reads the published coach back.
 
 ## 6. Never
 
-- Never import one app from another, not even for a type.
-- Never call `fetch` outside `apps/web/src/chat` in the page, and outside
-  `apps/api/app/router.py` in the API.
+- Never import one app from the other, not even for a type.
+- Never call `fetch` in the page outside `apps/web/src/chat`, and never reach a
+  model in the coach outside `apps/api/app/router.py`.
 - Never commit `.env`, a key, `node_modules`, `dist`, `build`, `coverage`.
-- Never leave a file nothing imports: wire it in or delete it with its imports
-  and its tests in the same change.
-- Never grow a file over its budget; if a change would, split the file first,
-  in a change of its own.
-- Never edit the copies of this skill one by one: change `apps`' copy and copy it
-  to the other four in the same commit (`.agents` and `.claude`, in the
-  repository and in the project root).
-
-## 7. The report of a change
-
-End with four lines, in the chat: **what changed** (the files), **what the guard
-says** (`npm run arch`: errors and the warnings that moved), **what the tests
-say**, and **what is left** (the next warned file the change made smaller, or the
-one it did not touch). No file list without the rule it serves.
+- Never leave a file nothing imports: wire it in or delete it with its imports.
+- Never put code-studio's files in this repository: it is its own site and app.
