@@ -59,9 +59,10 @@ test('the skills of a checkout are read from its own SKILL.md files', async () =
     await fsp.writeFile(path.join(dir, '.git', 'hooks', 'SKILL.md'), '# not a skill\n');
 
     const skills = await skillFilesOnDisk(dir);
+    // A skill is named by its own folder, which is how an agent addresses it.
     assert.deepEqual(
       skills.map((skill) => skill.name),
-      ['laziest-dev', 'review'],
+      ['ponytail', 'review'],
     );
     assert.deepEqual(
       skills.map((skill) => skill.file),
