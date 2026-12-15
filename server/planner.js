@@ -35,6 +35,11 @@ export class NeedsProviderError extends Error {
  */
 export async function planMission({ prompt, provider, lessons = [] }) {
   const selection = selectBlueprint(prompt);
+  if (isArchitectureMission(prompt)) {
+    // The architecture of Aigameria V5 is measured on the repository's own
+    // guard and tests, on the server, over ssh: no provider needed.
+    return { ...buildArchitecturePlan({ prompt, lessons }), selection, providerUsed: false };
+  }
   if (isSiteMission(prompt)) {
     // A site-completion mission is measured on the live site; no provider needed.
     // What an earlier mission proved is planned again, as its own task.
@@ -545,6 +550,134 @@ export function buildSitePlan({ prompt, lessons = [] }) {
   };
 }
 
+/**
+ * A mission about the architecture of Aigameria V5: the page, the factory and the
+ * coach in one repository, the law its guard checks and the skill that teaches
+ * it. Every task is a command on the server with its own answer; no model
+ * provider is needed and no new app is written.
+ */
+export function isArchitectureMission(prompt) {
+  return /(aigameria[\s-]*v5|(?:ساختار|معماری)[^.]*?(?:aigameria|ریپازیتوری|ریپو|کد)|(?:aigameria|repository|code) architecture|the law of the repository)/i.test(
+    String(prompt || ''),
+  );
+}
+
+export function buildArchitecturePlan({ prompt, lessons = [] }) {
+  const spec = (id, title, objective, checks, commands, deps = []) => ({
+    id,
+    level: 3,
+    moduleId: 'architecture',
+    title,
+    objective,
+    deps,
+    inputs: [],
+    outputs: [],
+    files: [],
+    tests: [],
+    packages: [],
+    references: [],
+    acceptance: [objective],
+    subtasks: [{ id: `${id}.1`, objective, status: 'pending' }],
+    complexity: 1,
+    agentRole: 'remote',
+    status: 'PLANNED',
+    attempts: 0,
+    history: [],
+    evidence: null,
+    branch: null,
+    workspace: null,
+    note: '',
+    lease: null,
+    generator: 'site',
+    remoteSpec: { slug: 'aigameria-v5', checks, commands, patches: [] },
+  });
+
+  const tasks = {
+    'T-v5-tree': spec(
+      'T-v5-tree',
+      'Read the repository on the server and keep it in git',
+      'The three apps and the packages are on the server, in one git repository, and the layout is named as it is.',
+      [],
+      [
+        {
+          id: 'layout',
+          run:
+            "cd /opt/aigameria-v5 && ls -d apps/web apps/studio apps/api packages/arch packages/contracts tests docs .github/workflows | tr '\\n' ' '",
+          expect: 'apps/web apps/studio apps/api',
+        },
+        {
+          id: 'git',
+          run:
+            'cd /opt/aigameria-v5 && ' +
+            '([ -d .git ] || (git init -q && git remote add origin https://github.com/pedrammokarrami/aigameria-v5.git)) && ' +
+            'git checkout -q -B main && git add -A && ' +
+            '(git diff --cached --quiet || git -c user.name=factory -c user.email=factory@localhost commit -qm "chore: the repository as it was merged") && ' +
+            "git log -1 --format='%s'",
+          expect: 'the repository as it was merged',
+        },
+      ],
+    ),
+    'T-v5-law': spec(
+      'T-v5-law',
+      'Run the law and the tests on the server',
+      'The guard reports no error, every test passes and every module parses on the server itself.',
+      [],
+      [
+        { id: 'guard', run: 'cd /opt/aigameria-v5 && npm run arch 2>&1 | tail -n 1', expect: '0 error(s)' },
+        {
+          id: 'tests',
+          run: "cd /opt/aigameria-v5 && node --test --test-reporter=tap tests/*.test.js 2>&1 | grep -E '^# fail'",
+          expect: '# fail 0',
+        },
+        {
+          id: 'parse',
+          run:
+            'cd /opt/aigameria-v5 && node --check apps/web/src/main.js && ' +
+            'node --check apps/web/src/chat/voice.js && node --check packages/arch/rules.js && echo PARSED',
+          expect: 'PARSED',
+        },
+      ],
+      ['T-v5-tree'],
+    ),
+    'T-v5-live': spec(
+      'T-v5-live',
+      'Read the published pieces back',
+      'The coach answers through the site after the merge and its health has the ok status.',
+      [{ id: 'coach', url: 'https://aigameria.com/aigameria-ai/health', expect: 200 }],
+      [{ id: 'coach', run: "curl -fsS -m 20 https://aigameria.com/aigameria-ai/health | grep -c 'status.*ok'", expect: '1' }],
+      ['T-v5-law'],
+    ),
+  };
+
+  lessons.slice(0, 3).forEach((lesson, index) => {
+    const id = `T-learned-${index + 1}`;
+    tasks[id] = spec(id, lesson.title, lesson.objective || lesson.title, lesson.checks || [], lesson.commands || [], ['T-v5-law']);
+  });
+
+  return {
+    title: 'Aigameria V5 — the law of the repository',
+    blueprint: {
+      id: 'aigameria-v5',
+      name: 'Aigameria V5 architecture',
+      summary:
+        'One repository for the page, the factory and the coach: the guard, the tests and the skill run on the server over ssh, git keeps the repository, and the publish waits for one approval.',
+      stack: {
+        runtime: 'Node.js over SSH, Python for the coach',
+        dependencies: [],
+        database: 'none at the root',
+        tests: 'node:test and the guard on the server',
+        ui: 'the existing Aigameria page',
+      },
+      reuse: [
+        { name: 'OpenSSH client', url: 'https://www.openssh.com', license: 'BSD', reason: 'The tasks run over the same ssh client the app already uses.' },
+      ],
+    },
+    modules: [{ id: 'architecture', name: 'Repository', objective: 'One repository, small pieces, one law, one approval to publish' }],
+    tasks,
+    variables: {},
+  };
+}
+
 export function buildBlueprintPlan({ prompt, blueprint }) {
   const dag = blueprint.dag || {};
   const modules = [];
@@ -691,8 +824,7 @@ async function planWithProvider({ prompt, provider }) {
   };
 }
 
-/** Generate the files of one blueprint capability, with variables applied. */
-export function generateCapabilityFiles(blueprint, capability) {
+/** Generate the files of one blueprint capability, with variables applied. */export function generateCapabilityFiles(blueprint, capability) {
   return renderFiles(blueprint, capability.files, { APP_NAME: blueprint.appName, APP_SLUG: blueprint.slug });
 }
 
