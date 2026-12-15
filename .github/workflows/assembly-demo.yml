@@ -5,6 +5,8 @@ name: Assembly demo
 
 on:
   workflow_dispatch:
+  # A pull request is assembled before it is merged, not only after it.
+  pull_request:
   push:
     branches: [feature/assembly-engine]
 
@@ -74,6 +76,13 @@ jobs:
           EVIDENCE_DIR: evidence
         run: node scripts/assemble-demo.js
 
+      # The second pinned candidate is not a server: it is verified by the suite it
+      # declares, installed at the exact pnpm version it pins in packageManager.
+      - name: Assemble the pinned skill candidate and run its own suite
+        env:
+          EVIDENCE_DIR: evidence/archify
+        run: node scripts/assemble-demo.js archify
+
       # The arcade sign in and register of the hub: clicked through in Chromium
       # against a stand-in users API, with screenshots as the evidence.
       - name: Check the player authentication in a browser
@@ -86,6 +95,24 @@ jobs:
           name: assembly-evidence
           path: evidence/
           if-no-files-found: warn
+
+  # The assembly engine's own suite, as its own job: it is offline and takes
+  # seconds, so it reports a result while the long assembly of a candidate is
+  # still running, and a slow candidate cannot keep it red.
+  assembly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test the assembly engine
+        run: node --test tests/assembly.test.js tests/audit.test.js
 
   # One prompt in, one checked result out, measured through the factory's own API.
   mission:
