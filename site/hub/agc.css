@@ -183,7 +183,7 @@
   overflow: hidden;
 }
 
-/* ۱. استایل معرفی بازی (Intro) - شناور، نرم و دعوت‌کننده */
+/* 1. the game card (Intro): floating, soft, an invitation */
 .agc-type-intro .agc-card {
   width: 210px;
   background: linear-gradient(145deg, rgba(30, 41, 59, 0.75), rgba(15, 23, 42, 0.9));
@@ -197,7 +197,7 @@
   color: #38bdf8;
 }
 
-/* ۲. استایل آموزش‌های بازی (Tutorial) - گام‌به‌گام و اسنپ */
+/* 2. the lesson card (Tutorial): a step at a time, snapped */
 .agc-type-tutorial .agc-card {
   width: 195px;
   background: rgba(17, 24, 39, 0.85);
@@ -211,7 +211,7 @@
   color: #34d399;
 }
 
-/* ۳. استایل سوشال و چت (Social) - حبابی، گرم و دوستانه */
+/* 3. the social card (Social): a bubble, warm and friendly */
 .agc-type-social .agc-card {
   width: 225px;
   background: rgba(36, 26, 54, 0.78);
@@ -225,7 +225,7 @@
   color: #d8b4fe;
 }
 
-/* ۴. استایل مسابقات و آرنا (Arena) - تپنده، زنده و رقابتی */
+/* 4. the match card (Arena): pulsing, live and competitive */
 .agc-type-arena .agc-card {
   width: 215px;
   background: linear-gradient(135deg, rgba(45, 22, 16, 0.88), rgba(20, 14, 18, 0.95));
@@ -238,7 +238,7 @@
   color: #fb923c;
 }
 
-/* تغییرات اختصاصی ژانر بازی (Genre Modifiers از سمت API) */
+/* a genre's own accent, from the API's own field */
 .agc-genre-shooter { --genre-accent: #ef4444; }
 .agc-genre-sports { --genre-accent: #0ea5e9; }
 .agc-genre-story { --genre-accent: #eab308; }
@@ -248,7 +248,7 @@
   border-color: color-mix(in srgb, var(--genre-accent) 40%, transparent);
 }
 
-/* کی‌فریم‌های انیمیشن دوستانه و غیرخشک */
+/* the animations: friendly entrances, never stiff */
 @keyframes agcIntroEnter {
   0% { opacity: 0; transform: translateY(16px) scale(0.92); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
