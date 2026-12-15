@@ -22,8 +22,9 @@ commit a token, password or private key.
    menu items, with a loading state, keyboard focus, and a distinct "no results" versus "backend error" state.
 3. **Training cards:** if the result is a training card, its repository reference and API data are shown from
    `https://github.com/elahekhademi75/Aigameria.git`. No hardcoded copy.
-4. **Signed in:** the account's own settings page, modern: the email account and the game accounts linked to
-   it at the top, the password change, the two-step verification and the settings every app has at the bottom.
+4. **Signed in:** the island profile, and nothing else on that page: the avatar chosen from ten game avatars,
+   the wallet (a foreign wallet the player adds, its dollars read live), the password change, and the sign out.
+   The trail is playable behind it, styled as the island platformer the page's sign in already is.
 5. **AIGAMERIA section:** shows exactly the front end of
    `https://github.com/elikhademi68-sketch/universal-game-translator`.
 6. **All copy is English and complete.** No "Your tactical read is ready", no `جستجو کنید...`, no `design.html`,
@@ -58,7 +59,7 @@ commit a token, password or private key.
 | 2 | Guest gating for SOCIAL and ARENA + header sign-in | screenshot of the locked state and the sign-in entry |
 | 3 | Search suggestions at 2 characters (10 items) | request/response recorded, list rendered, loading and error states |
 | 4 | Training card from the training repository | the card's data and repository link visible |
-| 5 | The signed-in account settings page | the account and its game accounts at the top, the security and the app settings under them |
+| 5 | The island profile: ten avatars, the live wallet, the password, the sign out | a screenshot of each, the chosen avatar in `aigameria.avatar`, and the wallet's dollars next to its address; the trail runs behind it |
 | 6 | AIGAMERIA section from `universal-game-translator` | the translator screen renders and works |
 | 7 | English copy, no placeholders, no mock pages | grep finds none; pages removed return 404 |
 | 8 | Responsive pass at 360/390/430 px | measurements and screenshots for each width |

@@ -16,6 +16,23 @@ test('the arcade sign in compiles as a browser script', async () => {
   assert.doesNotThrow(() => new Function(source));
 });
 
+test('the deploy publishes the account page, so a change of it reaches the site', async () => {
+  const workflow = await fsp.readFile(
+    path.join(here, '..', '.github', 'workflows', 'deploy-hub.yml'),
+    'utf8',
+  );
+  // The page was missing from the deploy once: the hub named a hash of a page
+  // from December and the server kept it, so no change of this page was ever
+  // live. The deploy must watch it, send it, name it by its hash and read it.
+  assert.match(workflow, /- 'site\/account\/\*\*'/, 'the page starts the deploy');
+  assert.match(workflow, /node --check site\/account\/account\.js/, 'and it must parse first');
+  assert.match(workflow, /send site\/account\/account\.js "\$TARGET\/js\/account\.js"/, 'it is written to the server');
+  assert.match(workflow, /md5sum site\/account\/account\.js/, 'named by its own hash');
+  assert.match(workflow, /sed -i -E 's\|\\\/js\\\/account/, 'the hub is re-pointed at it');
+  assert.match(workflow, /function islander/, 'and the live page is read back as the island one');
+  assert.match(workflow, /account\.js\?v=\$version/, 'under the hash it was written with');
+});
+
 test('it keeps the users API, the token and the guest lock', async () => {
   const source = await fsp.readFile(file, 'utf8');
   assert.match(source, /code-studio: player authentication/);
@@ -64,7 +81,15 @@ test('the background is a playable game with a tiny checked state', async () => 
   assert.match(source, /requestAnimationFrame/);
   assert.match(source, /window\.agGame = /, 'the browser check reads the player');
   assert.match(source, /jumpPressed/);
+  assert.match(source, /spinPressed/, 'the spin is a move of its own');
+  assert.match(source, /'ag-spin'/, 'with its own control on the page');
   assert.match(source, /'ag-left'|'ag-jump'/);
+  // The signed-in page opens on the same playable trail, with its own bar.
+  assert.match(source, /function crashHud/, 'the profile carries the record and the crates');
+  assert.match(source, /id = 'ag-crash-hud'/);
+  assert.match(source, /id = 'ag-crates'/);
+  const profile = source.slice(source.indexOf('if (mode === \'out\')'));
+  assert.match(profile.slice(0, 400), /game\(\)/, 'the trail runs behind the profile');
 });
 
 test('the hub has one account button and the card is the arcade screen', async () => {
@@ -78,37 +103,45 @@ test('the hub has one account button and the card is the arcade screen', async (
   assert.match(source, /RETRO AUTH INC/, 'the footer is the reference one');
 });
 
-test('the level keeps the record in metres, wears the plumber and sounds arcade', async () => {
+test('the level keeps the record in metres, wears the islander and sounds island', async () => {
   const source = await fsp.readFile(file, 'utf8');
   assert.match(source, /function play\(/, 'the sounds are built here, not loaded');
   assert.match(source, /name === 'jump'/, 'the jump has its own sound');
-  assert.match(source, /name === 'coin'/, 'a coin has its two notes');
+  assert.match(source, /name === 'coin'/, 'the fruit has its two notes');
+  assert.match(source, /name === 'crate'/, 'a crate cracks under the spin');
+  assert.match(source, /name === 'spin'/, 'and the spin has its own whirl');
   assert.match(source, /name === 'hurt'/, 'the fall has its own sound');
   assert.doesNotMatch(source, /beep\(/, 'no plain beep is left');
   assert.match(source, /id = 'ag-record'/, 'the one number at the top is the record');
   assert.match(source, /aigameria\.record/, 'the record stays on the device');
-  assert.match(source, /function favicon/, "the tab wears the plumber");
-  assert.match(source, /function plumber/, 'the hero is drawn in pixels');
+  assert.match(source, /aigameria\.crates/, 'and so do the crates broken');
+  assert.match(source, /function favicon/, 'the tab wears the islander');
+  assert.match(source, /function islander/, 'the hero is drawn in pixels');
+  assert.match(source, /function breakCrate/, 'a crate breaks when it is hit');
 });
 
-test('the signed-in page is the account settings, modern', async () => {
+test('the signed-in page is the island profile: avatars, wallet, password, out', async () => {
   const source = await fsp.readFile(file, 'utf8');
   assert.match(source, /function profileInto/);
   assert.match(source, /id = 'ag-profile'/);
-  assert.match(source, /heading\('Account'\)/, 'the email account comes first');
-  assert.match(source, /'Email address'/, 'with the address that signs in');
-  assert.match(source, /heading\('Linked game accounts'/, 'then the game accounts linked to it');
-  assert.match(source, /Call of Duty: Warzone/);
-  assert.match(source, /Counter-Strike 2/);
-  assert.match(source, /heading\('Security'\)/, 'the security comes under them');
+  assert.match(source, /var AVATARS = \[/, 'the ten avatars are on the page');
+  const avatars = source.match(/id: '(?:islander|ranger|pilot|spartan|racer|ninja|wizard|knight|mechanic|coach)'/g) || [];
+  assert.equal(avatars.length, 10, `${avatars.length} avatars are drawn, not ten`);
+  assert.match(source, /heading\('Avatar'/, 'the avatars come first');
+  assert.match(source, /function avatarSvg/, 'each one is this page\'s own drawing');
+  assert.match(source, /aigameria\.avatar/, 'the chosen one stays on the device');
+  assert.match(source, /heading\('Wallet'/, 'the wallet comes under them');
+  assert.match(source, /API \+ 'wallet'/, 'it is the users API\'s own wallet');
+  assert.match(source, /function walletRead/, 'and it is read live');
+  assert.match(source, /function money/, 'the dollars are the figure, or a dash');
+  assert.match(source, /heading\('Password'/, 'the password comes under the wallet');
   assert.match(source, /'Change password'/, 'with the password change');
-  assert.match(source, /'Two-step verification'/, 'and the two-step verification');
-  assert.match(source, /heading\('App settings'/, 'then the settings every app has');
-  assert.match(source, /'Reduce motion'/);
-  assert.match(source, /function avatarPick/, 'the player picks their own picture');
-  assert.match(source, /aigameria\.avatar/, 'the picture stays on the device');
-  assert.doesNotMatch(source, /Island Menu|Center Stage|center-square-slot/, 'the extra boxes are gone');
-  assert.doesNotMatch(source, /Aigameria-crash-profile|'Crash Profile'/, 'the cloned shell is gone');
+  assert.match(source, /function accountCall/, 'which goes to the API with the token');
+  assert.match(source, /plain\('Sign out'/, 'and the page is left by signing out');
+  assert.doesNotMatch(source, /GAME_ACCOUNTS|Two-step verification|'Reduce motion'/, 'the boxes nobody asked for are gone');
+  assert.doesNotMatch(source, /ps-file|readAsDataURL/, 'no picture is uploaded any more');
+  assert.doesNotMatch(source, /Island Menu|Center Stage|center-square-slot/, 'the extra boxes are still gone');
+  assert.doesNotMatch(source, /Aigameria-crash-profile|'Crash Profile'/, 'the cloned shell is still gone');
   assert.doesNotMatch(source, /crateBlip|Titan\+One/, 'and its crate blips and fonts');
 });
 

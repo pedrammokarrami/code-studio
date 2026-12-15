@@ -57,6 +57,7 @@ server/
   integrator.js   merges with dependency order and conflict reporting
   qa.js           real command evidence, boot smoke test, audits
   report.js       the unified mission report
+  wallets.js      one foreign wallet per account, read in dollars, live (its own service)
 public/           the chat interface
 tests/            node:test suites, including a full end-to-end mission
 ARCHITECTURE.md   the open-source discovery report and design decisions
@@ -73,35 +74,59 @@ The Code Studio blueprint, with the status of every requirement, is in
   own tasks. A mission that did not complete teaches nothing, and one spec is kept once.
 - A site mission publishes the site itself: `T-site-deploy` runs `nginx -t`, reloads nginx and verifies the
   live pages, so a completed mission is live, not just written.
-- The hub's sign in and register are the arcade screen in `site/account/account.js`, after the reference the
+- The hub's sign in and register are the island screen in `site/account/account.js`, after the reference the
   user sent: one account button only, the hub's own avatar at the top right (the card binds it instead of drawing
-  a second control over it), and the whole screen a playable `World 1-1` level under a CRT layer of scan lines
-  and vignette, with one number at the top, the player's own record in metres (`RECORD 012 m`, kept on the
-  device under `aigameria.record` and raised as the hero gets further), the pixel `PRESS START 2P` type, the
-  yellow `PLAYER AUTHENTICATION` title, the `COINS` and `SCORE` line, the `LOGIN` and `REGISTER` tabs with the
-  star, a brick panel with `PLAYER NAME`, `EMAIL`, `PASSWORD`, the red `START GAME (LOGIN)` (or `CREATE PLAYER`)
+  a second control over it), and the whole screen a playable jungle trail under a CRT layer of scan lines and
+  vignette, with one number at the top, the player's own record in metres (`RECORD 012 m`, kept on the device
+  under `aigameria.record` and raised as the hero gets further), the pixel `PRESS START 2P` type, the yellow
+  `PLAYER AUTHENTICATION` title, the `FRUIT` and `SCORE` line, the `LOGIN` and `REGISTER` tabs with the star,
+  a wooden panel with `PLAYER NAME`, `EMAIL`, `PASSWORD`, the red `START GAME (LOGIN)` (or `CREATE PLAYER`)
   button and the pulsing yellow `?` help, `OR`, `CONTINUE WITH GOOGLE`, `CONTINUE AS GUEST`, and the
   `PRESS START TO CONNECT` / `© 1985-2026 RETRO AUTH INC.` footer, on the same
   `POST /api/v1/users/register-or-session`, `GET /api/v1/users/session?token=`, `aigameria.token` in
   localStorage and guest lock on social and arena.
-  The level is the page behind the card: the plumber, drawn as fourteen by sixteen pixels (red cap and shirt,
-  blue overalls, boots) and built into the same pixels for the tab's icon, on orange brick ground with green
-  hills, green pipes, coins to collect and gaps to fall into, moved by the arrow keys, a tap on the background,
-  or the three buttons (`◀`, `▶`, `JUMP ▲`), with coins, score, lives and the record in the HUD.
+  The trail is the page behind the card (and behind the profile): an islander drawn as fourteen by sixteen
+  pixels (orange fur, dark hair, blue jeans, boots) and built into the same pixels for the tab's icon, on red
+  dirt cut through a purple jungle of palms and rocks, with wooden crates, fruit to take, pits to fall into, a
+  spin (`x` or `Shift`) that breaks a crate, and the crates broken kept under `aigameria.crates`. The arrow
+  keys, `W`/`A`/`S`/`D`, a tap on the background and the four buttons (`◀`, `▶`, `SPIN`, `JUMP ▲`) move it,
+  and the HUD carries the fruit, the score, the lives and the record.
   The sounds are the arcade ones, made from square waves here and never loaded as files: a rise for the jump,
-  the two notes of a coin, a fall when the hero dies, the four notes of a one-up, and the start jingle.
-  `scripts/auth-check.js` plays it in Chromium (it runs right and jumps) and CI runs it.
-- A signed-in player gets the account's settings page, modern and in two parts only, with every extra box of
-  the old shell gone. At the top the account the email signs in: its picture (the button opens the device's
-  file picker, and the chosen picture is drawn square at 160 px and kept under `aigameria.avatar.<email>`),
-  its player name and its email address, and `Sign out`; and the game accounts linked to it, one row per game
-  (Call of Duty: Warzone, EA SPORTS FC, Counter-Strike 2, Dota 2, NBA 2K) whose panel takes the player tag and
-  links or unlinks it, kept under `aigameria.links.<email>`. At the bottom its security — `Change password`
-  with its three fields, sent to `POST /api/v1/users/password`, and `Two-step verification` with the six-digit
-  code, sent to `POST /api/v1/users/verification`; a server that has neither route says so in the page instead
-  of the page pretending the change was made — and the settings every app has (`Appearance`, `Sound`,
-  `Reduce motion`), kept under `aigameria.settings`. `Back to the game` closes it, and so does Escape. The
-  level is not on that page.
+  the crack of a crate, the whirl of the spin, the two notes of a fruit, a fall when the hero dies, the four
+  notes of a one-up, and the start jingle.
+  `scripts/auth-check.js` plays it in Chromium (it runs, jumps and turns) and CI runs it.
+- A signed-in player gets the island profile, and the page holds three things and no more: the ten game
+  avatars, the password, the way out — and the wallet. At the top the account the email signs in (its avatar,
+  its player name and its address), then `Avatar` with ten characters (`islander`, `ranger`, `pilot`,
+  `spartan`, `racer`, `ninja`, `wizard`, `knight`, `mechanic`, `coach`), each drawn in twelve pixels by
+  `avatarSvg` — this page's own drawings, never an upload — and the chosen one kept under
+  `aigameria.avatar.<email>`. Then `Wallet`: one of `BTC`, `ETH`, `SOL` or `TRX`, the address, and the
+  dollars it holds read live; then `Password` (`Change password` with its three fields, sent to
+  `POST /api/v1/users/password`; a server without the route says so in the page instead of pretending the
+  change was made); then `Sign out`. The linked game accounts, the two-step form, the app settings and the
+  level's own band are gone, and the old island menu, 1:1 centre slot and controls dock stay gone with them.
+  `Back to the game` closes it, and so does Escape. The trail is still behind it, so the page opens on a game
+  the player can play, and its own bar carries the record and the crates.
+- Every account may add one foreign wallet (a crypto wallet), for the site to use and for what the site pays
+  out; the page shows it the way a phone's wallet does, with the address and the dollars next to it, read
+  live. `server/wallets.js` is that backend: `GET /api/v1/users/wallet?token=` (the wallet, or `null`),
+  `POST /api/v1/users/wallet` (`{token, address, chain}`, 201), `DELETE /api/v1/users/wallet` (`{token}`)
+  and `GET /health`; the session token is checked against `GET /api/v1/users/session?token=` first, so a
+  wallet belongs to the account that signed in and to nobody else. The balance is read from the chain
+  (mempool.space or blockstream.info for Bitcoin, `eth_getBalance` on a public Ethereum node, `getBalance` on
+  a public Solana node, trongrid for Tron) and the dollar price from CoinGecko, then the exchange's ticker;
+  the product is the figure. Nothing is signed, no key is held and no transaction is made: the wallet is
+  watch only. A chain or a price that cannot be read answers `usd: null` with its reason instead of a number,
+  the balance is cached for 45 s and the prices for 60 s (a 30 s page poll is never a rate limit), and the
+  answer carries its own `elapsedMs`.
+  There is one file per account, `<DATA_DIR>/wallets/<sha256(email)>.json`, written atomically and readable
+  by its owner only (`0600`); it holds the address and never the token, so a copy of it opens nothing.
+  `deploy-hub.yml` writes the service to `/opt/aigameria/wallet`, runs it as `aigameria-wallet` on port
+  `8096` with `USERS_API=http://127.0.0.1:8090`, and serves it at `location = /api/v1/users/wallet`;
+  `T-site-auth` writes the same service and checks the route answers `401` to a token that signed nothing
+  in. `tests/wallet-service.test.js` runs the service on a real port with a stand-in users API and
+  stand-in chains, and asserts the dollars, the per-account split, the restart, the absent figures, the
+  cache and the removal.
 - A game card in the hub opens the game's room: the hub leaves its own cards unclickable, so
   `site/account/account.js` catches the click and shows what the game is, from `/api/v1/games` — its name and
   `game_id`, its `SKILL CEILING` rating with a ten-step bar, and its genre, realm and platforms as chips — in a
@@ -193,8 +218,30 @@ and the first `/api/health` read answered `200` with `uptimeSeconds: 19`, so a p
 
 The site publish landed: `T-site-auth` kept `account.js.20261213-001548` in `/root/code-studio-backups`,
 served `site/account/account.js` as `/js/account.js?v=4`, and `https://aigameria.com/js/account.js` now answers
-with the arcade card (its `code-studio: player authentication` marker); `T-site-deploy` reloaded nginx and the
+with the island card (its `code-studio: player authentication` marker); `T-site-deploy` reloaded nginx and the
 live pages answered `200` about 20 seconds after that task started.
+
+## The page and its wallet, measured
+
+The section keeps its own record of speed and accuracy, on both sides, so a claim about either is a number
+that a command prints rather than an impression:
+
+| What | Where it is measured | Budget |
+| --- | --- | --- |
+| The page compiles as a browser script | `node --test tests/site-auth.test.js` (`new Function`) | no syntax error |
+| The page is clicked through in Chromium | `node scripts/auth-check.js evidence/auth` | every check `PASS` |
+| The level's frame rate | `window.agGame.read().fps`, on the profile's own footer (`Page 38 ms · trail 59 fps`) | 50 fps or more on a phone |
+| The page's own opening | the profile's footer, `Page <n> ms`, from `performance.now()` to the first paint | 120 ms or less |
+| A wallet answer | `elapsedMs` in every answer of `server/wallets.js` | 60 ms or less when it is cached |
+| A cached read | `tests/wallet-service.test.js` (`the second read is served from the cache`) | 60 ms or less |
+| The dollars are right | the same suite: 2 BTC at a price of 60,000 is `120000` | exact |
+| No figure is invented | the same suite, with the chain down and with the price down | `usd: null` and a reason |
+
+The accuracy of the page is checked by the browser (`scripts/auth-check.js`: the ten avatars, the chosen one,
+the wallet's dollars, the password, the sign out and the trail behind the page), and the accuracy of the
+backend by the suite (`tests/wallet-service.test.js`: the dollars, the per-account split, a restart, an absent
+figure, the cache and the removal). Nothing above is a claim about a measured run in this repository: the two
+commands print the numbers, and the budgets are what a pass means.
 
 Not claimed: any external coding-agent CLI (OpenHands, Goose, OpenCode, JCode, ACP) is exercised only when
 it is installed in the image; provider-backed planning needs a configured endpoint; longer browser E2E runs

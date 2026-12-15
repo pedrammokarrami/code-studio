@@ -351,15 +351,17 @@ export function buildSitePlan({ prompt, lessons = [] }) {
         { id: 'password', run: "grep -c 'def _password_matches' /opt/aigameria/backend-aigameria/app/user_routes.py", expect: '1' },
       ],
     ),
-    // The arcade player authentication: the file is taken from this public
-    // repository, so the design in site/account is what the hub serves.
+    // The island player page: the file is taken from this public repository, so
+    // the design in site/account is what the hub serves, and the wallet route it
+    // reads is the site's own service.
     'T-site-auth': spec(
       'T-site-auth',
-      'Players sign in with the arcade card',
-      'The hub serves the arcade sign in and register from this repository, and the users API still answers under it.',
+      'Players sign in with the island card and keep a wallet',
+      'The hub serves the island page from this repository, the users API and the wallet route answer under it, and the wallet service keeps one wallet for every account.',
       [
         { id: 'account', url: 'https://aigameria.com/js/account.js', expect: 200 },
         { id: 'session', url: 'https://aigameria.com/api/v1/users/session?token=probe', expect: 401 },
+        { id: 'wallet', url: 'https://aigameria.com/api/v1/users/wallet?token=probe', expect: 401 },
       ],
       [
         {
@@ -379,6 +381,34 @@ export function buildSitePlan({ prompt, lessons = [] }) {
           expect: '1',
         },
         {
+          // The wallet is its own service: its file is written and parsed before
+          // anything is started, so a page never calls a service that cannot run.
+          id: 'wallet',
+          run:
+            'mkdir -p /opt/aigameria/wallet/app && ' +
+            "curl -fsS --max-time 20 -o /opt/aigameria/wallet/app/wallets.js " +
+            "'https://raw.githubusercontent.com/pedrammokarrami/code-studio/feature/assembly-engine/server/wallets.js' && " +
+            "curl -fsS --max-time 20 -o /opt/aigameria/wallet/app/util.js " +
+            "'https://raw.githubusercontent.com/pedrammokarrami/code-studio/feature/assembly-engine/server/util.js' && " +
+            'node --check /opt/aigameria/wallet/app/wallets.js && echo WALLET',
+          expect: 'WALLET',
+        },
+        {
+          // The unit runs it beside the site, on its own port: a publish of the
+          // factory or of the hub never takes the wallets of the accounts with it.
+          id: 'wallet-unit',
+          run:
+            "printf '%s\\n' '[Unit]' 'Description=Aigameria wallets' 'After=network.target' '' " +
+            "'[Service]' 'WorkingDirectory=/opt/aigameria/wallet' 'Environment=PORT=8096' " +
+            "'Environment=USERS_API=http://127.0.0.1:8090' 'Environment=DATA_DIR=/opt/aigameria/wallet/data' " +
+            "'ExecStart=/usr/bin/node /opt/aigameria/wallet/app/wallets.js' 'Restart=always' 'RestartSec=2' '' " +
+            "'[Install]' 'WantedBy=multi-user.target' > /etc/systemd/system/aigameria-wallet.service && " +
+            'mkdir -p /opt/aigameria/wallet/data/wallets && chmod 700 /opt/aigameria/wallet/data && ' +
+            'systemctl daemon-reload && systemctl enable --now aigameria-wallet && sleep 1 && ' +
+            'curl -fsS http://127.0.0.1:8096/health | grep -c aigameria-wallets',
+          expect: '1',
+        },
+        {
           // The version is the file's own hash, so a new file is never served
           // from a cache and the same file is never bumped twice.
           id: 'tag',
@@ -391,6 +421,11 @@ export function buildSitePlan({ prompt, lessons = [] }) {
         {
           id: 'served',
           run: "curl -s --max-time 10 https://aigameria.com/js/account.js | grep -c 'ag-game'",
+          expect: '1',
+        },
+        {
+          id: 'wallet-page',
+          run: "curl -s --max-time 10 https://aigameria.com/js/account.js | grep -c 'walletRead'",
           expect: '1',
         },
       ],

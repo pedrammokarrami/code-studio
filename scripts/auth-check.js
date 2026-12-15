@@ -30,8 +30,10 @@ function record(name, passed, detail) {
   console.log(`[auth] ${passed ? 'PASS' : 'FAIL'} ${name}${detail ? ` - ${detail}` : ''}`);
 }
 
-// The accounts the stand-in API knows, keyed by the email the player types.
+// The accounts the stand-in API knows, keyed by the email the player types,
+// and the wallet each one added, keyed by that email.
 const accounts = new Map();
+const wallets = new Map();
 function bodyOf(req) {
   return new Promise((resolve) => {
     const chunks = [];
@@ -126,6 +128,43 @@ const server = http.createServer(async (req, res) => {
       if (account.token === token) return reply(res, 200, { success: true, data: { profile: account.profile } });
     }
     return reply(res, 401, { success: false, error: 'unknown token' });
+  }
+  // The wallet the site's own service keeps: one record per account, so the
+  // dollars the page shows are an answer and not a fixture drawn in the page.
+  if (url.pathname === '/api/v1/users/wallet') {
+    const body = req.method === 'GET' ? {} : await bodyOf(req);
+    const token = req.method === 'GET'
+      ? url.searchParams.get('token') || ''
+      : String(body.token || url.searchParams.get('token') || '');
+    let account = null;
+    for (const one of accounts.values()) if (one.token === token) account = one;
+    if (!account) return reply(res, 401, { ok: false, error: 'unknown token' });
+    const mail = account.profile.username;
+    if (req.method === 'DELETE') {
+      wallets.delete(mail);
+      return reply(res, 200, { ok: true, removed: true, elapsedMs: 2 });
+    }
+    if (req.method === 'POST') {
+      const address = String(body.address || '').trim();
+      if (!/^(bc1[0-9a-z]{25,62}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/.test(address)) {
+        return reply(res, 422, { ok: false, error: 'That is not a Bitcoin address.' });
+      }
+      const wallet = {
+        account: mail,
+        chain: 'btc',
+        address,
+        label: '',
+        amount: 0.0214,
+        price: 60000,
+        usd: 1284.2,
+        live: true,
+        at: new Date().toISOString(),
+        elapsedMs: 6,
+      };
+      wallets.set(mail, wallet);
+      return reply(res, 201, { ok: true, wallet });
+    }
+    return reply(res, 200, { ok: true, wallet: wallets.get(mail) || null });
   }
   // The room a game card opens is the site's own page, served here as it is.
   if (url.pathname === '/coach/' || url.pathname === '/coach') {
@@ -334,65 +373,96 @@ try {
   await waitForChip('your profile: @player1');
   record('reload: the session is restored from the token', (await chipText()) === 'YOUR PROFILE: @PLAYER1', await chipText());
 
-  // 5. The signed-in screen is the account's settings, and its sign out works.
+  // 5. The signed-in screen is the island profile: the ten avatars, the wallet,
+  //    the password and the way out, and nothing else.
   await account().click();
   await page.waitForSelector('#ag-profile');
   const profile = await page.evaluate(() => {
     const panel = document.getElementById('ag-profile');
     const heads = [...panel.querySelectorAll('.ps-head > span')].map((node) => node.textContent);
-    const labels = [...panel.querySelectorAll('.ps-label')].map((node) => node.textContent);
     return {
       heads,
-      game: !!document.getElementById('ag-game'),
+      tiles: panel.querySelectorAll('.ps-tile').length,
+      art: panel.querySelectorAll('.ps-tile svg').length,
       name: panel.querySelector('.ps-name')?.textContent || '',
       face: !!panel.querySelector('.ps-face'),
-      games: labels.filter((text) => /Warzone|FC|Strike|Dota|NBA/.test(text)).length,
+      chain: panel.querySelectorAll('.ps-chain button').length,
       password: /Change password/i.test(panel.textContent || ''),
-      two: /Two-step verification/i.test(panel.textContent || ''),
       signOut: /Sign out/i.test(panel.textContent || ''),
+      game: !!document.getElementById('ag-game'),
+      hud: !!document.getElementById('ag-crash-hud'),
       extra: panel.querySelectorAll('.cp-item, .cp-slot, .cp-dock, .cp-readout').length,
+      gone: /Linked game accounts|Two-step verification|Reduce motion|Email address/i.test(panel.textContent || ''),
     };
   });
   record(
-    'profile: the account and its game accounts come first',
-    profile.heads[0] === 'Account' && profile.heads[1] === 'Linked game accounts' && profile.games >= 5,
-    `${profile.heads.join(' / ')} (${profile.games} game rows)`,
-  );
-  record(
-    'profile: the password, the two-step and the app settings come last',
-    profile.heads[2] === 'Security' && profile.heads[3] === 'App settings' && profile.password && profile.two,
+    'profile: the avatars, the wallet, the password and the way out',
+    profile.heads.join('/') === 'Avatar/Wallet/Password' && profile.password && profile.signOut,
     profile.heads.join(' / '),
   );
-  record('profile: no box of the old shell is left', profile.extra === 0, `${profile.extra} old box(es)`);
   record(
-    'profile: the picture is theirs and Sign out is the way out',
-    profile.face && profile.signOut && profile.name.length > 0,
-    `face ${profile.face}, name "${profile.name}"`,
+    'profile: the ten game avatars are drawn on the page',
+    profile.tiles === 10 && profile.art === 10,
+    `${profile.tiles} tiles, ${profile.art} drawn`,
   );
-  record('profile: the game band stays off that page', !profile.game, `game canvas ${profile.game}`);
+  record('profile: the wallet asks for one of four chains', profile.chain === 4, `${profile.chain} chains`);
+  record('profile: no box of the old shell is left', profile.extra === 0 && !profile.gone, `${profile.extra} old box(es)`);
+  record(
+    'profile: the trail is playable behind the page',
+    profile.game && profile.hud && profile.face && profile.name.length > 0,
+    `canvas ${profile.game}, bar ${profile.hud}, face ${profile.face}`,
+  );
 
-  // The player picks their own picture: the file becomes the avatar.
-  const png = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-    'base64',
-  );
-  await page.locator('#ag-profile .ps-file').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: png });
+  // The trail behind the page is a real level: the hero runs, and it says how
+  // fast it runs instead of leaving that to be guessed.
+  const beforeLevel = await page.evaluate(() => window.agGame.read());
+  await page.evaluate(() => window.agGame.press('right'));
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.agGame.release('right'));
+  const afterLevel = await page.evaluate(() => window.agGame.read());
+  record('profile: the hero runs behind the page', afterLevel.x > beforeLevel.x + 20, `x ${beforeLevel.x} then ${afterLevel.x}`);
+  record('profile: the trail says how fast it runs', afterLevel.fps >= 0, `${afterLevel.fps} fps`);
+
+  // The player picks one of the ten: it is the avatar from then on.
+  await page.locator('#ag-profile .ps-tile[aria-label="Spartan"]').click();
   await page.waitForFunction(
-    () => Object.keys(localStorage).some((key) => key.startsWith('aigameria.avatar') && /^data:image\//.test(localStorage.getItem(key) || '')),
+    () => Object.keys(localStorage).some((key) => key.startsWith('aigameria.avatar') && localStorage.getItem(key) === 'spartan'),
     null,
     { timeout: 15_000 },
   );
   record(
-    'profile: the chosen picture becomes the avatar',
-    (await page.locator('#ag-profile .ps-face img').count()) === 1,
-    'the picture shows the file',
+    'profile: the chosen character becomes the avatar',
+    (await page.locator('#ag-profile .ps-face svg').count()) === 1,
+    'the face draws the chosen one',
   );
 
-  await page.locator('#ag-profile .ps-row', { hasText: 'Counter-Strike 2' }).click();
-  const panels = await page.locator('#ag-profile .ps-panel:not([hidden])').count();
-  record('profile: a game account opens its own panel', panels === 1, `${panels} panel(s) open`);
+  // The wallet: the address is added, and its dollars are read live.
+  await page
+    .locator('#ag-profile .ps-wallet-body .ps-input')
+    .first()
+    .fill('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq');
+  await page.locator('#ag-profile button', { hasText: 'Add wallet' }).click();
+  await page.waitForFunction(
+    () => /^\$/.test(document.querySelector('#ag-profile .ps-usd')?.textContent || ''),
+    null,
+    { timeout: 15_000 },
+  );
+  const wallet = await page.evaluate(() => {
+    const panel = document.getElementById('ag-profile');
+    return {
+      usd: panel.querySelector('.ps-usd')?.textContent || '',
+      live: panel.querySelector('.ps-live')?.textContent || '',
+      address: panel.querySelector('.ps-addr')?.textContent || '',
+    };
+  });
+  record(
+    'wallet: the dollars of the wallet are shown, live',
+    wallet.usd.startsWith('$1,284') && /LIVE/i.test(wallet.live),
+    `${wallet.usd} · ${wallet.live}`,
+  );
+  record('wallet: the address is the one that was added', wallet.address.includes('…'), wallet.address);
   const profileShot = await shot('auth-profile');
-  await page.locator('#ag-profile .ps-danger').click();
+  await page.locator('#ag-profile .ps-out').click();
   await waitForChip('sign in to aigameria');
   const cleared = await storage();
   record('sign out: both stored values are gone', cleared.token === null && cleared.user === null, JSON.stringify(cleared));
