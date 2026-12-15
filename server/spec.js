@@ -1,5 +1,6 @@
 import { fallbackBlueprint, selectBlueprint } from './blueprints/index.js';
 import { domainOf } from './blueprints/website/index.js';
+import { approvalWords } from './venture.js';
 
 /**
  * The product specification.
@@ -21,6 +22,8 @@ function persian(text) {
 export function requestTextOf(mission) {
   return [
     mission?.prompt || '',
+    // The idea the founder gave at the approval gate is part of the request.
+    approvalWords(mission),
     ...(mission?.clarify?.answers || []),
     ...(mission?.interview?.turns || []).map((turn) => turn.answer),
   ]

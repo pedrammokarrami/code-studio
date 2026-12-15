@@ -36,6 +36,11 @@ publicVenture(venture) -> null | { lang, goal, verdict, source, model, overall, 
 // The founder's reply to the approval question: only a clear acceptance changes direction.
 readApprovalDecision(text, approval) -> 'accept' | 'keep'
 
+// What the founder said themselves at the gate: the idea they kept in their own
+// words, or the direction they accepted (a picked option is never their idea).
+// Part of the founder's request wherever the request is read.
+approvalWords(mission) -> string
+
 // The approved (or kept) direction, appended to the planning brief.
 ventureBrief(mission) -> string
 ```
@@ -61,8 +66,10 @@ WORDS                             // the interview's own plain words per languag
 
 Caller: `Factory.interviewPhase` (after `venturePhase`, before `planPhase`); messages handler in
 `server/index.js` routes a reply to `receiveAnswer` while `mission.interview.current` exists;
-`briefFor(mission)` appends the turns to the request as `N. question → answer`; the chat option
-card renders `mission.interview.current` (exposed in `publicMission.interview`).
+`briefFor(mission)` appends the founder's words from the approval gate, then the turns as
+`N. question → answer`; the chat option card renders `mission.interview.current` (exposed in
+`publicMission.interview`). `knownsOf` reads `approvalWords(mission)` first, so the idea the
+founder answered the gate with is known and never asked again.
 
 ## Product pathways — `server/pathways.js` (implemented)
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
 import { asksQuestions, briefFor, briefMessage, clarifyFor, cleanQuestions } from '../server/clarify.js';
+import { variablesFor } from '../server/blueprints/website/index.js';
 
 /** A stand-in for an OpenAI-compatible endpoint: it answers what the test says. */
 async function stubProvider(reply) {
@@ -71,6 +72,42 @@ test('the answers travel with the request into the brief', () => {
   assert.match(brief, /کافه رز/);
   assert.match(briefMessage(mission), /ممنون/);
   assert.equal(briefFor({ prompt: 'a prompt' }), 'a prompt');
+});
+
+test('the idea the founder gave at the approval gate travels into the brief (regression)', () => {
+  const mission = {
+    prompt: 'سایت بزام بزن',
+    venture: {
+      approval: {
+        required: true,
+        question: 'چطور ادامه بدهم؟',
+        acceptLabel: 'مسیر متمایز را بساز',
+        keepLabel: 'همین ایدهٔ خودم را بساز',
+        decision: 'keep',
+        answer: 'من بستنی فروشی بلدم',
+      },
+    },
+  };
+  const brief = briefFor(mission);
+  assert.match(brief, /سایت بزام بزن/);
+  assert.match(brief, /من بستنی فروشی بلدم/);
+  // The blueprint that builds it reads the idea too: a shop, not an unknown site.
+  assert.equal(variablesFor(brief).SITE_NAME, 'فروشگاه من');
+
+  // A picked option is the factory's wording and never enters the brief as an idea.
+  const picked = {
+    prompt: 'سایت بزام بزن',
+    venture: {
+      approval: {
+        required: true,
+        question: 'چطور ادامه بدهم؟',
+        keepLabel: 'همین ایدهٔ خودم را بساز',
+        decision: 'keep',
+        answer: '1. چطور ادامه بدهم؟ → همین ایدهٔ خودم را بساز',
+      },
+    },
+  };
+  assert.equal(briefFor(picked), 'سایت بزام بزن');
 });
 
 test('a connected model writes the questions for this exact request', async (t) => {

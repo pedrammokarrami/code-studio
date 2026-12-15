@@ -2,6 +2,7 @@ import { completeJson, hasProvider } from './agents/llm.js';
 import { fallbackBlueprint, selectBlueprint } from './blueprints/index.js';
 import { isSiteMission } from './planner.js';
 import { domainOf, nameOptions, topicOptions } from './blueprints/website/index.js';
+import { approvalWords } from './venture.js';
 
 /**
  * The questions asked before anything is built.
@@ -199,7 +200,19 @@ export function asksQuestions(mission) {
 /** The request as it is built: what the user asked, and what they answered. */
 export function briefFor(mission) {
   const interview = mission?.interview?.turns || [];
+  const approval = mission?.venture?.approval;
+  // What the founder said at the approval gate belongs to the request, so the
+  // plan, the spec and the blueprint read the idea they actually gave.
+  const said = approvalWords(mission);
+  const gate = !said
+    ? []
+    : approval?.decision === 'accept'
+      ? [`The founder accepted this direction: ${said}`]
+      : approval?.question
+        ? [`${approval.question} → ${said}`]
+        : [said];
   const answers = [
+    ...gate,
     ...(mission?.clarify?.answers || []),
     ...interview.map((turn, index) => `${index + 1}. ${turn.question} → ${turn.answer}`),
   ];

@@ -114,6 +114,36 @@ END_TO_END_ACCEPTANCE.md and ADVERSARIAL_TEST_REPORT.md.
   back `baseUrl: ""`, `model: ""`; `hasApiKey` stays `true` because the deployment supplies a
   provider key in its environment).
 
+## Addendum — F11: the idea the founder gave at the approval gate (follow-up fix)
+
+Found live on the deployed build: mission `msn_26ee074ddd10`, prompt «سایت بزام بزن». The founder
+answered the venture gate with their own idea, «من بستنی فروشی بلدم». That reply was stored only in
+`venture.approval.answer`, never read by the interview, so the interview asked «چه سایتی می‌خواهی؟»
+with the factory's list of kinds although the founder had just named a shop.
+
+Fix: `approvalWords(mission)` in `server/venture.js` — the idea kept in the founder's own words, or
+the direction accepted (a picked option is the factory's wording and is dropped). It is now read by
+`knownsOf` (interview), `briefFor` (planning/spec/blueprints), `spec.requestTextOf` (also read by
+`probe.js`) and `pathways.requestText`; `ventureBrief` carries the kept words into the planning
+prompt.
+
+| # | Build | Files | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 11 | After F11 | clarify, interview, spec, venture | 28 | 28 | 0 | 0 | 2136 ms |
+| 12 | After F11 | pathways, planner, probe, quality, workforce | 31 | 31 | 0 | 0 | 1913 ms |
+| 13 | After F11 | architecture-mission, memory, mission, report | 13 | 13 | 0 | 0 | 28365 ms |
+
+Live check of F11 on the same deployed build (fresh mission `msn_9bf64720fc34`, prompt
+«یک فروشگاه اینترنتی معمولی بساز»):
+
+- venture gate asked (`approval.required: true`, «چطور ادامه بدهم؟»); reply «من بستنی فروشی بلدم» →
+  `decision: "keep"`, `answer: "من بستنی فروشی بلدم"`.
+- `interview.current` after the reply: `{ id: "name", topic: "name", text: "اسم سایت چه باشد؟",
+  options: ["فروشگاه من", "بازار آفتاب", "کالای خوب", "نمی‌دانم، پیشنهاد بده"] }` — the kind question
+  was not asked again because the founder's own words named a shop.
+- A request that really leaves the kind open (`msn_e8c52674dd87`, prompt «سایت بزام بزن», no gate
+  asked) still asks «چه سایتی می‌خواهی؟» — that question is unchanged where it belongs.
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.

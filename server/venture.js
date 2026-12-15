@@ -687,6 +687,40 @@ export function readApprovalDecision(text, approval = {}) {
   return 'keep';
 }
 
+// Words that answer the approval question itself and carry no idea of their own.
+const PLAIN_REPLY =
+  'بله|آره|باشه|موافقم|قبول|بپذیر|نه|خیر|ادامه|adopt|yes|yep|ok(?:ay)?|sure|approve|approved|accept|accepted|keep|kept|no|nope|continue';
+const PLAIN_ONLY = new RegExp(`^(${PLAIN_REPLY})[.،!؟?!]*$`, 'i');
+// “نه، بستنی فروشی” — the plain word comes first and the idea after it.
+const PLAIN_LEAD = new RegExp(`^(${PLAIN_REPLY})(?![a-z0-9])[\\s،,.:：-]+(.+)$`, 'i');
+
+// What the founder wrote themselves: a picked option is the factory's wording.
+function ownWords(approval) {
+  const raw = String(approval?.answer || '').trim();
+  if (!raw) return '';
+  if ([approval.acceptLabel, approval.keepLabel].some((label) => label && raw.includes(label))) return '';
+  const arrow = raw.lastIndexOf('→');
+  let value = (arrow >= 0 ? raw.slice(arrow + 1) : raw).trim();
+  if (PLAIN_ONLY.test(value)) return '';
+  const rest = value.match(PLAIN_LEAD);
+  if (rest) value = rest[2];
+  return value.replace(/[.،!؟?!]+$/, '').trim();
+}
+
+/**
+ * What the founder said at the approval gate: the idea they kept, in their own
+ * words, or the direction they accepted.
+ */
+export function approvalWords(mission) {
+  const approval = mission?.venture?.approval;
+  if (!approval || approval.decision == null) return '';
+  const words = ownWords(approval);
+  if (approval.decision === 'accept') {
+    return [String(approval.proposal || '').trim(), words].filter(Boolean).join('\n');
+  }
+  return words;
+}
+
 /** The approved (or kept) direction, carried into the planning brief. */
 export function ventureBrief(mission) {
   const venture = mission?.venture;
@@ -695,7 +729,10 @@ export function ventureBrief(mission) {
     return `\n\nVenture decision — the founder approved this differentiated direction:\n${venture.approval.proposal}`;
   }
   if (venture.approval.decision === 'keep') {
-    return '\n\nThe founder kept their original idea as it is.';
+    const words = approvalWords(mission);
+    return words
+      ? `\n\nThe founder kept their original idea and said it in their own words:\n${words}`
+      : '\n\nThe founder kept their original idea as it is.';
   }
   return '';
 }

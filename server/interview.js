@@ -2,6 +2,7 @@ import { completeJson, hasProvider } from './agents/llm.js';
 import { fallbackBlueprint, selectBlueprint } from './blueprints/index.js';
 import { domainOf, nameOptions, siteNameFrom, topicLabel, topicOptions } from './blueprints/website/index.js';
 import { appNameFrom } from './planner.js';
+import { approvalWords } from './venture.js';
 
 /**
  * The Founder Interview.
@@ -92,7 +93,10 @@ function answersText(mission) {
  */
 export function knownsOf(mission) {
   const legacy = mission?.clarify?.answers || [];
-  const text = [mission.prompt || '', ...legacy, answersText(mission)].join('\n');
+  // What the founder said at the approval gate is part of the request: the idea
+  // they kept, or the direction they accepted, is already known and never asked.
+  const said = approvalWords(mission);
+  const text = [mission.prompt || '', ...(said ? [said] : []), ...legacy, answersText(mission)].join('\n');
   const blueprint = selectBlueprint(text).blueprint || fallbackBlueprint;
   const lang = persian(mission.prompt) ? 'fa' : 'en';
   const domain = domainOf(text);

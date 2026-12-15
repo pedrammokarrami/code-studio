@@ -113,3 +113,53 @@ test('an application is asked only its name, and nothing when the request alread
   initInterview(named);
   assert.equal(nextQuestion(named), null);
 });
+
+test('the idea the founder gave at the approval gate is known, so its kind is never asked (regression)', () => {
+  // The founder's own words answered the venture's approval question, not the
+  // request: the site is for the ice cream shop they named, and the interview
+  // must not ask its kind again with the factory's list of kinds.
+  const mission = {
+    prompt: 'سایت بزام بزن',
+    venture: {
+      lang: 'fa',
+      approval: {
+        required: true,
+        question: 'چطور ادامه بدهم؟',
+        acceptLabel: 'مسیر متمایز را بساز',
+        keepLabel: 'همین ایدهٔ خودم را بساز',
+        proposal: 'یک موضوع مشخص را انتخاب کن و همان را کامل بپوشان',
+        decision: 'keep',
+        answer: 'من بستنی فروشی بلدم',
+      },
+    },
+  };
+  assert.equal(knownsOf(mission).known.kind, 'shop');
+  initInterview(mission);
+  const question = nextQuestion(mission);
+  assert.equal(question.id, 'name', 'the kind was asked although the founder said it at the gate');
+  assert.equal(question.text, WORDS.fa.siteName);
+  assert.equal(question.options[0], 'فروشگاه من');
+  assert.ok(!question.options.includes('کافه'));
+  mission.interview.current = question;
+  receiveAnswer(mission, `1. ${question.text} → بستنی رز`);
+  assert.equal(nextQuestion(mission), null);
+});
+
+test('a picked approval option is the factory’s wording, not the founder’s idea', () => {
+  const mission = {
+    prompt: 'یک سایت می‌خوام',
+    venture: {
+      approval: {
+        required: true,
+        question: 'چطور ادامه بدهم؟',
+        acceptLabel: 'مسیر متمایز را بساز',
+        keepLabel: 'همین ایدهٔ خودم را بساز',
+        decision: 'keep',
+        answer: '1. چطور ادامه بدهم؟ → همین ایدهٔ خودم را بساز',
+      },
+    },
+  };
+  assert.equal(knownsOf(mission).known.kind, undefined);
+  initInterview(mission);
+  assert.equal(nextQuestion(mission).id, 'kind');
+});

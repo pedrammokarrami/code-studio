@@ -3,6 +3,7 @@ import test from 'node:test';
 import { selectBlueprint } from '../server/blueprints/index.js';
 import {
   analyseVenture,
+  approvalWords,
   publicVenture,
   readApprovalDecision,
   scoreOpportunity,
@@ -134,6 +135,33 @@ test('the founder’s reply is read conservatively: only a clear acceptance chan
   assert.equal(readApprovalDecision('بله', approval), 'accept');
   assert.equal(readApprovalDecision('نه', approval), 'keep');
   assert.equal(readApprovalDecision('something else entirely', approval), 'keep');
+});
+
+test('what the founder said at the approval gate is kept as their own words (regression)', () => {
+  const approval = {
+    required: true,
+    question: 'چطور ادامه بدهم؟',
+    acceptLabel: 'مسیر متمایز را بساز',
+    keepLabel: 'همین ایدهٔ خودم را بساز',
+    proposal: 'یک موضوع مشخص را انتخاب کن و همان را کامل بپوشان',
+  };
+  const kept = { ...approval, decision: 'keep', answer: 'من بستنی فروشی بلدم' };
+  assert.equal(approvalWords({ venture: { approval: kept } }), 'من بستنی فروشی بلدم');
+  assert.match(ventureBrief({ venture: { approval: kept } }), /بستنی فروشی/);
+
+  // A picked option is the factory's wording, and a plain reply carries no idea.
+  const picked = { ...kept, answer: `1. ${approval.question} → ${approval.keepLabel}` };
+  assert.equal(approvalWords({ venture: { approval: picked } }), '');
+  assert.equal(approvalWords({ venture: { approval: { ...kept, answer: 'نه' } } }), '');
+  assert.equal(approvalWords({ venture: { approval: { ...kept, answer: 'بله' } } }), '');
+
+  // An accepted direction is the venture's proposal the founder chose.
+  const accepted = { ...approval, decision: 'accept', answer: 'بله' };
+  assert.equal(approvalWords({ venture: { approval: accepted } }), approval.proposal);
+
+  // Nothing is said before the founder decides, or when no gate was asked.
+  assert.equal(approvalWords({ venture: { approval: { ...kept, decision: null } } }), '');
+  assert.equal(approvalWords({ prompt: 'x' }), '');
 });
 
 test('an application is not “generic” just because it is not a website (regression)', async () => {
