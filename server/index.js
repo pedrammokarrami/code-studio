@@ -508,12 +508,26 @@ async function handleApi(req, res, url) {
   if (method === 'POST' && pathname === '/api/system/self-test') {
     // collectTestFiles answers paths relative to the directory it is given, so the
     // runner gets 'tests/x.test.js' while running from the application root.
-    const testFiles = (await collectTestFiles(path.join(appRoot, 'tests'))).map((file) => path.join('tests', file));
+    const allFiles = (await collectTestFiles(path.join(appRoot, 'tests'))).map((file) => path.join('tests', file));
+    // An optional body { files: ['tests/x.test.js'] } runs only those files of the
+    // suite, so a long suite can be read one part at a time; no body runs all.
+    let testFiles = allFiles;
+    try {
+      const body = await readBody(req);
+      if (Array.isArray(body?.files) && body.files.length) {
+        const wanted = new Set(body.files.map((file) => String(file).replace(/^\.\//, '')));
+        testFiles = allFiles.filter((file) => wanted.has(file));
+        if (!testFiles.length) return send(res, 400, { error: `No test file matched: ${[...wanted].join(', ')}` });
+      }
+    } catch {
+      // A missing or unreadable body runs the whole suite, as before.
+    }
     const result = testFiles.length
       ? await runCommand(process.execPath, ['--test', ...testFiles], { cwd: appRoot, timeoutMs: 600_000 })
       : { command: 'node --test', exitCode: 1, durationMs: 0, output: 'No test files were found in the image.' };
     return send(res, 200, {
       command: result.command,
+      files: testFiles,
       exitCode: result.exitCode,
       durationMs: result.durationMs,
       counts: parseTestCounts(result.output),

@@ -47,11 +47,11 @@ async function probeOne(item, { sandbox, query }) {
 
   const install = await runCommand('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', item.name], {
     cwd: dir,
-    timeoutMs: 90000,
+    timeoutMs: 30000,
   });
   evidence.install = { ok: install.exitCode === 0, exitCode: install.exitCode, output: truncate(install.output, 300) };
   if (!evidence.install.ok) {
-    evidence.reason = `did not install (exit ${install.exitCode})`;
+    evidence.reason = install.timedOut ? 'did not install (timed out after 30 s)' : `did not install (exit ${install.exitCode})`;
     return evidence;
   }
 
@@ -59,7 +59,7 @@ async function probeOne(item, { sandbox, query }) {
   const load = await runCommand(
     process.execPath,
     ['--input-type=module', '-e', `await import(${JSON.stringify(item.name)}); console.log('loaded')`],
-    { cwd: dir, timeoutMs: 30000 },
+    { cwd: dir, timeoutMs: 15000 },
   );
   evidence.capability = { ok: load.exitCode === 0, exitCode: load.exitCode, output: truncate(load.output, 240) };
 
@@ -88,7 +88,7 @@ async function probeOne(item, { sandbox, query }) {
   }
 
   // Vulnerabilities from a real audit in the sandbox.
-  const audit = await runCommand('npm', ['audit', '--json'], { cwd: dir, timeoutMs: 60000 });
+  const audit = await runCommand('npm', ['audit', '--json'], { cwd: dir, timeoutMs: 25000 });
   try {
     const start = audit.output.indexOf('{');
     const parsed = JSON.parse(start >= 0 ? audit.output.slice(start) : audit.output);

@@ -1,0 +1,123 @@
+# TEST_EVIDENCE — every run that supports a PASS
+
+Date: 2026-12-15 · Branch: `feature/venture-os` · Baseline `e9f99b5` + checkpoint `9da827a`
+Suite: 33 files in `tests/` (`package.json` → `node --test tests/*.test.js`).
+
+## How the tests were really executed
+
+The device has no shell, so the suite ran inside the deployed container (same image as
+production, `node:22-alpine`) through the app's own endpoint:
+
+```
+POST /api/system/self-test                 → node --test tests/*.test.js        (default, unchanged)
+POST /api/system/self-test { files: [...] } → node --test <those files>
+```
+
+Response fields: `command`, `files`, `exitCode`, `durationMs`, `counts`, `passed`, `output`
+(output truncated at 30000 chars). A request with an unknown file returns HTTP 400
+`No test file matched: …`. The `files` filter was added in this validation because the preview
+proxy cuts a single request at about 55 seconds and the whole suite runs longer; the `output`
+is the real stdout/stderr of `node --test`.
+
+Long calls were made from the in-app browser with a named fetch result (`window.__t`) and polled
+— the browser eval itself times out at 10 s — with the mission page open so the container keeps
+its CPU allocation (an open SSE stream).
+
+## Run ledger (real outputs)
+
+| # | Build / state | Files | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Baseline, before any fix | venture, interview, pathways, spec, probe, workforce, memory, quality, clarify, planner | 56 | 52 | 4 | 1 | not recorded |
+| 2 | Baseline, before any fix | graph, store, report, learning, research, chat, tools, skills, audit, preview, telegram, remote, repair, loop | 62 | 62 | 0 | 0 | not recorded |
+| 3 | Baseline, before any fix | wallet-service | not recorded | not recorded | 6 | 1 | not recorded |
+| 4 | After F5 | mission, venture | 10 | 10 | 0 | 0 | 24493 ms |
+| 5 | After F6 | wallet-service, agents, architecture-mission, refurbish | 23 | 23 | 0 | 0 | not recorded |
+| 6 | Ad hoc | firecrawl | 5 | 5 | 0 | 0 | 448 ms |
+| 7 | Baseline, pre-existing | assembly, site-auth | 26 | 23 | 3 | 1 | not recorded |
+| 8 | Baseline, pre-existing | arena-adapter | did not complete | — | — | — | hit HTTP 504 twice at ~55 s |
+| 9 | Final build (after F1–F6, F9, F10) | memory, quality, probe, workforce, spec, clarify, planner, interview, pathways, venture | 58 | 58 | 0 | 0 | 4679 ms |
+| 10 | Final build | self-test with `{files:["tests/does-not-exist.test.js"]}` | — | — | — | HTTP 400 | `No test file matched: tests/does-not-exist.test.js` |
+
+Runs 1 and 9 are the same ten files; the count grew from 56 to 58 because two regression tests
+were added in this mission (one in `tests/planner.test.js`, one in `tests/venture.test.js`) and
+the four baseline failures F1–F4 are gone.
+
+### The four baseline failures (run 1), exact messages
+
+- `tests/pathways.test.js` — “a model writes the pathways and a separate call judges them”:
+  expected winner `gamma`, got `alpha` → F1.
+- `tests/planner.test.js` — “an application carries the name the user picked for it”:
+  `+ 'TaskFlow' - 'Workboard'` → F2.
+- `tests/spec.test.js` — “the specification carries every section…”:
+  `persona is missing` → F3 (test read an object as a string).
+- `tests/venture.test.js` — “the founder’s reply is read conservatively”:
+  `'keep' !== 'accept'` for «بله» → F4.
+
+### Pre-existing failures, exact state
+
+- `tests/site-auth.test.js` (run 7, 3 of 26): test “the deploy publishes the account page, so a
+  change of it reaches the site” fails with `the hub is re-pointed at it` (deploy-workflow
+  assertions written for an older workflow shape). Not fixed, not weakened → **FAIL (pre-existing)**.
+- `tests/arena-adapter.test.js` (run 8): never completes inside the container; two attempts were
+  cut at ~55 s by the proxy (HTTP 504). Not fixed → **FAIL (hang, pre-existing)**, its test count
+  is not included in any total.
+
+### Coverage of the 33 files
+
+- Completed with all tests green: 31 files (run 9: 10, run 2: 14, run 5: 4, run 6: 1,
+  `assembly` in run 7: 1, `mission` in run 4: 1 — after the fixes; run 1's four failing files are
+  inside run 9's set and are green there).
+- Completed with failures: 1 file (`tests/site-auth.test.js`, 3 failing tests).
+- Not completed: 1 file (`tests/arena-adapter.test.js`).
+- Counted precisely: run 9 (10 files, 58 tests) + run 2 (14 files, 62) + run 5 (4 files, 23) +
+  run 6 (1 file, 5) + run 7 (2 files, 26: 23 pass / 3 fail) + run 4's `mission.test.js` alone
+  (2 tests; `venture.test.js`'s 8 are already inside run 9) = **32 files, 176 tests, 173 passed,
+  3 failed**. Adding `arena-adapter.test.js` completes the 33-file list (not completed).
+- Whole suite in one request: **NOT TESTED** as a single run (proxy 55 s cut). The same 33 files
+  were covered by the batches above on the same image.
+
+## Unit evidence per fixed defect
+
+| Defect | Evidence after fix |
+| --- | --- |
+| F1 pathways judge | `tests/pathways.test.js` in run 9 (58/58) |
+| F2 name from interview line | `tests/planner.test.js` in run 9, incl. new English site-name assertion |
+| F3 spec sections | `tests/spec.test.js` in run 9 (all 12 sections still required) |
+| F4 Persian acceptance | `tests/venture.test.js` in run 9 |
+| F5 app not generic | `tests/venture.test.js` new regression + `tests/mission.test.js` run 4 (10/10, 24493 ms) |
+| F6 wallet test helper | run 5 (23/23, incl. wallet-service) |
+| F9 probe timeouts | live missions on B2/B3 (probe returned a specific rejection/accepted reason, no stall) |
+| F10 planning input | `tests/planner.test.js` new regression in run 9; live B2 mission planned `general-app` |
+
+## Live evidence (deployed preview build)
+
+All reads were `GET /api/missions/<id>` on the deployed server; raw excerpts are quoted in
+END_TO_END_ACCEPTANCE.md and ADVERSARIAL_TEST_REPORT.md.
+
+| Mission | Build | Result |
+| --- | --- | --- |
+| A `msn_0c2f069d217a` (fa café site) | B1 | 3/3 tasks, audit passed 99/79, siteName «کافه رز», interview turns [] |
+| B `msn_376db771bf4e` (fa tracker) | B2 | 3/3 tasks, audit passed 99/74, memory 9, pathways beta 105/107/93 — but blueprint `website` (F10) → FAIL |
+| B2 `msn_9b88f791617d` (fa tracker, fresh) | B3 | approval gate → keep; interview name Tracker; blueprint `general-app`; 5/5 tasks; 18/18 tests; audit passed 95/72; memory 9 |
+| C `msn_26e98482ca72` (en task management, dead provider) | B3 | 8/8 tasks; 34/34 tests; audit passed 95/72; memory 7; preview live 200; pathways judge alpha 82/80/77; probe accepted `@descope/node-sdk` |
+
+## Endpoint checks recorded
+
+- `GET /api/missions/msn_26e98482ca72/file?path=../../../../etc/passwd` → 404 `File not found`.
+- `POST /api/tools/run {id:"sweep",args:["../../etc/passwd"]}` → 400 `An argument cannot climb out
+  of the project ("../../etc/passwd").`
+- `POST /api/tools/run {id:"sweep",args:["/etc/passwd"]}` → 400 `Use a path inside the project, not
+  the absolute path "/etc/passwd".`
+- `POST /api/system/self-test {files:["tests/does-not-exist.test.js"]}` → 400 `No test file
+  matched: tests/does-not-exist.test.js`.
+- `PUT /api/settings {provider:{baseUrl:"",model:"",apiKey:""}}` → provider reset (settings read
+  back `baseUrl: ""`, `model: ""`; `hasApiKey` stays `true` because the deployment supplies a
+  provider key in its environment).
+
+## What this evidence does not cover
+
+- The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.
+- `tests/arena-adapter.test.js` — never completes (pre-existing).
+- A real container restart mid-mission — NOT TESTED live (`tests/store.test.js` covers recovery at
+  the unit level).
+- Live SSRF/prompt-injection probes — NOT TESTED (see ADVERSARIAL_TEST_REPORT.md).

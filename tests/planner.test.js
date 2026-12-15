@@ -136,6 +136,9 @@ test('a request for a site builds that site, in the language it was asked in', a
   assert.equal(named.SITE_NAME, 'کافه رز');
   const picked = blueprint.variables('یک سایت فروشگاهی بساز\n\nWhat the user asked for:\n1. نام برند یا سایتت چیست؟ → بازار آفتاب');
   assert.equal(picked.SITE_NAME, 'بازار آفتاب');
+  // The English interview phrasing carries the name too (regression: it was missed).
+  const englishPick = blueprint.variables('build a website for my cafe\n\nWhat the user asked for:\n1. What should the site be called? → Rose Cafe');
+  assert.equal(englishPick.SITE_NAME, 'Rose Cafe');
 });
 
 test('a request for a sports site builds the site, not the workout log app', async () => {
@@ -164,6 +167,14 @@ test('a betting site builds the betting tips page, with no kind question and no 
   assert.match(page['public/index.html'], /بالای ۱۸ سال/);
   // The page says what it is: a tips page with no money taken or moved.
   assert.match(page['public/index.html'], /پول نمی.گیرد/);
+});
+
+test('generated brief text never flips the blueprint the founder’s request chose (regression)', async () => {
+  const request = 'یک برنامه برای پیگیری کارهای روزانهٔ تیم کوچک بساز';
+  const planningPrompt = `${request}\n\nProduct specification:\nVision: یک صفحهٔ ساده\nPersona: کاربر بازدیدکنندهٔ سایت — goal`;
+  const plan = await planMission({ prompt: planningPrompt, context: { request } });
+  assert.notEqual(plan.blueprint.id, 'website');
+  assert.equal(plan.blueprint.id, 'general-app');
 });
 
 test('an application carries the name the user picked for it', async () => {

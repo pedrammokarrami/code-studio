@@ -31,8 +31,10 @@ function cleanAppName(value, max = 30) {
 
 /** The name the user gave for an application, when they gave one. */
 export function appNameFrom(prompt) {
+  // “نام: کافه رز” from a typed reply, or “1. What should its name be? → Workboard”
+  // from a pick, wherever the word name sits on the line.
   const match = String(prompt || '').match(
-    /(?:^|\n)\s*(?:\d+\.\s*)?(?:name|app name|نام|اسم)[^\n:：→]{0,60}?[:：→]\s*([^\n]{1,30})/i,
+    /(?:name|app name|named|called|نام|اسم)[^\n:：→]{0,60}?[:：→]\s*([^\n]{1,30})/i,
   );
   const named = String(prompt || '').match(/(?:به\s*اسم|به\s*نام|با\s*اسم|با\s*نام|named|called)\s+([^\n،,.]{1,30})/i);
   const picked = match || named;
@@ -57,23 +59,27 @@ export class NeedsProviderError extends Error {
  * planned by the provider instead, so its architecture is its own domain.
  */
 export async function planMission({ prompt, provider, lessons = [], context = {} }) {
-  const selection = selectBlueprint(prompt);
-  if (isArchitectureMission(prompt)) {
+  // What blueprint fits is decided from the founder's own words and answers —
+  // never from the generated venture/pathway/spec text, whose wording (for
+  // example a persona that says "site visitor") must not flip the choice.
+  const request = String(context.request || prompt || '');
+  const selection = selectBlueprint(request);
+  if (isArchitectureMission(request)) {
     // The architecture of Aigameria V5 is measured on the repository's own
     // guard and tests, on the server, over ssh: no provider needed.
-    return { ...buildArchitecturePlan({ prompt, lessons }), selection, providerUsed: false };
+    return { ...buildArchitecturePlan({ prompt: request, lessons }), selection, providerUsed: false };
   }
-  if (isSiteMission(prompt)) {
+  if (isSiteMission(request)) {
     // A site-completion mission is measured on the live site; no provider needed.
     // What an earlier mission proved is planned again, as its own task.
-    return { ...buildSitePlan({ prompt, lessons }), selection, providerUsed: false };
+    return { ...buildSitePlan({ prompt: request, lessons }), selection, providerUsed: false };
   }
   if (selection.blueprint) {
-    const own = typeof selection.blueprint.variables === 'function' ? selection.blueprint.variables(prompt) : {};
+    const own = typeof selection.blueprint.variables === 'function' ? selection.blueprint.variables(request) : {};
     // An application is named by the answer the user picked for it.
-    const named = selection.blueprint.id === 'website' ? '' : appNameFrom(prompt);
+    const named = selection.blueprint.id === 'website' ? '' : appNameFrom(request);
     const variables = named ? { ...own, APP_NAME: named } : own;
-    return { ...buildBlueprintPlan({ prompt, blueprint: selection.blueprint, variables }), selection, providerUsed: false };
+    return { ...buildBlueprintPlan({ prompt: request, blueprint: selection.blueprint, variables }), selection, providerUsed: false };
   }
   if (provider?.baseUrl && provider?.model) {
     const plan = await planWithProvider({ prompt, provider, context });
@@ -81,7 +87,7 @@ export async function planMission({ prompt, provider, lessons = [], context = {}
   }
   // Nothing knows this request and no provider is connected: the general web
   // application is what the factory can build and verify on its own.
-  const plan = buildBlueprintPlan({ prompt, blueprint: fallbackBlueprint });
+  const plan = buildBlueprintPlan({ prompt: request, blueprint: fallbackBlueprint });
   return {
     ...plan,
     selection: { blueprint: fallbackBlueprint, score: 0, hits: [] },

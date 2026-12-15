@@ -329,7 +329,8 @@ export class Factory {
         prompt: `${briefFor(mission)}${ventureBrief(mission)}${pathwayBrief(mission)}${specBrief(mission)}`,
         provider: settings.provider,
         lessons: await this.learning.list('aigameria-site'),
-        context: { memory: digest, technical: probeBrief(mission) },
+        // The blueprint is chosen from the founder's own words, not the generated briefs.
+        context: { memory: digest, technical: probeBrief(mission), request: briefFor(mission) },
       });
     } catch (error) {
       if (error.name === 'NeedsProviderError') {

@@ -13,7 +13,9 @@ test('the specification carries every section the build reads, in the founder’
   assert.equal(spec.lang, 'fa');
   assert.equal(spec.blueprint, 'website');
   for (const key of ['vision', 'requirements', 'persona', 'journeys', 'features', 'nonFunctional', 'ux', 'architecture', 'dataModel', 'apiContracts', 'security', 'acceptance']) {
-    assert.ok(spec[key] && (typeof spec[key] === 'string' ? spec[key].length > 4 : spec[key].length > 0), `${key} is missing`);
+    const value = spec[key];
+    const filled = typeof value === 'string' ? value.length > 4 : Boolean(value && Object.keys(value).length > 0);
+    assert.ok(filled, `${key} is missing`);
   }
   assert.ok(spec.features.length >= 3);
   assert.ok(spec.acceptance.length >= 3);

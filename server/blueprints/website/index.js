@@ -661,7 +661,7 @@ function cleanName(value, max = 40) {
  */
 export function siteNameFrom(text) {
   const labeled = String(text || '').match(
-    /(?:^|\n)\s*(?:\d+\.\s*)?(?:name|site name|brand|نام|اسم|برند)[^\n:：→]{0,60}?[:：→]\s*([^\n]{1,40})/i,
+    /(?:site name|name|brand|named|called|نام|اسم|برند)[^\n:：→]{0,60}?[:：→]\s*([^\n]{1,40})/i,
   );
   const named = String(text || '').match(/(?:به\s*اسم|به\s*نام|با\s*اسم|با\s*نام|named|called)\s+([^\n،,.]{1,40})/i);
   const picked = labeled || named;

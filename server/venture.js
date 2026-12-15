@@ -203,11 +203,12 @@ export function scoreOpportunity({ prompt = '', blueprint = null, evidence = { s
 
   const tasks = (blueprint?.capabilities || []).length || 3;
   const text = String(prompt || '');
-  const generic =
-    /(معمولی|معمول|ساده|همه چیز|همه‌چیز|generic|ordinary|basic|simple|any)/i.test(text) ||
-    domain === 'generic' ||
-    !blueprint ||
-    blueprint.id === 'general-app';
+  // “Generic” is about the idea, not the website domain: an application blueprint
+  // (task tracking, workout log) is a concrete product, and its prompt has no
+  // website domain to match.
+  const genericWords = /(معمولی|معمول|ساده|همه چیز|همه‌چیز|generic|ordinary|basic|simple)/i.test(text);
+  const appBlueprint = Boolean(blueprint) && !['website', 'general-app'].includes(blueprint.id);
+  const generic = genericWords || (!appBlueprint && (domain === 'generic' || !blueprint || blueprint.id === 'general-app'));
   const niche = /(تخصصی|خاص|فقط|ویژه|niche|only|special)/i.test(text);
 
   const searchWorked = Boolean(gh?.ok || npm?.ok || hn?.ok || wiki?.ok);
@@ -679,7 +680,8 @@ export function readApprovalDecision(text, approval = {}) {
   if (approval.acceptLabel && value.includes(approval.acceptLabel)) return 'accept';
   if (approval.keepLabel && value.includes(approval.keepLabel)) return 'keep';
   const cleaned = value.replace(/^\s*\d+\.\s*/, '').trim();
-  if (/^(بله|آره|باشه|موافقم|قبول|بپذیر|adopt|yes|yep|ok|okay|sure|approve|approved|accept|accepted)\b/i.test(cleaned)) {
+  // No \b after the word: Persian letters are not \w, so a boundary never matched them.
+  if (/^(بله|آره|باشه|موافقم|قبول|بپذیر|adopt|yes|yep|ok(?:ay)?|sure|approve|approved|accept|accepted)(?![a-z0-9])/i.test(cleaned)) {
     return 'accept';
   }
   return 'keep';

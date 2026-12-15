@@ -136,6 +136,17 @@ test('the founder’s reply is read conservatively: only a clear acceptance chan
   assert.equal(readApprovalDecision('something else entirely', approval), 'keep');
 });
 
+test('an application is not “generic” just because it is not a website (regression)', async () => {
+  const prompt =
+    'Build a complete responsive task-management application with user authentication, project management, task assignments, notifications, database and administrative dashboard.';
+  const blueprint = selectBlueprint(prompt).blueprint;
+  assert.equal(blueprint.id, 'taskflow');
+  const venture = await analyseVenture({ prompt, blueprint, evidence: { query: '', offline: true, sources: [] } });
+  assert.equal(venture.facts.generic, false);
+  assert.notEqual(venture.verdict, 'weak');
+  assert.equal(venture.approval.required, false);
+});
+
 test('the snapshot keeps every decision and the API sees the evidence totals', async () => {
   const venture = await analyseVenture({
     prompt: GENERIC_SHOP,

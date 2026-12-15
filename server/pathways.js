@@ -371,6 +371,8 @@ export async function runPathways(mission, { provider = null } = {}) {
   if (written) {
     judge = {
       ...judge,
+      // The judge's own pick stands over the deterministic pre-score.
+      winner: written.winner,
       reasons: written.reasons,
       weaknesses: { ...textOf.weaknesses, ...(written.weaknesses || {}) },
       source: 'model',
