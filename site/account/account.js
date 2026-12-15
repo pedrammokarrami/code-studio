@@ -307,18 +307,15 @@
       // While the card is open the level and the card are the page; the hub is
       // still there, invisible behind them, so nothing of it shows through.
       'body.ag-open>*{visibility:hidden}',
-      'body.ag-open>#ag-wrap,body.ag-open>#ag-level,body.ag-open>#ag-game,body.ag-open>#ag-scene,body.ag-open>#ag-crt,body.ag-open>#ag-left,body.ag-open>#ag-right,body.ag-open>#ag-spin,body.ag-open>#ag-jump,body.ag-open>#ag-crash-hud{visibility:visible}',
+      'body.ag-open>#ag-wrap,body.ag-open>#ag-level,body.ag-open>#ag-game,body.ag-open>#ag-scene,body.ag-open>#ag-crt,body.ag-open>#ag-left,body.ag-open>#ag-right,body.ag-open>#ag-spin,body.ag-open>#ag-jump{visibility:visible}',
       // The game is the page it already is, embedded whole: its own canvas,
       // camera and lights fill this frame, and the card is over it.
       '#ag-level{position:fixed;inset:0;z-index:1;width:100%;height:100%;border:0;background:#0b1021}',
       '#ag-game{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1;width:100%;height:100%}',
       '#ag-crt{position:fixed;inset:0;z-index:98;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,rgba(0,0,0,0) 1px 4px),radial-gradient(ellipse at center,rgba(0,0,0,0) 56%,rgba(0,0,0,.6) 100%)}',
-      // The profile's cards are read over the trail, so its vignette keeps the
-      // glow of the tube and the scan lines stay for the game itself.
+      // The profile's tube keeps its glow over the page, without scan lines, so
+      // the text is read as text and the page is one screen.
       '#ag-crt.ps-soft{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 62%,rgba(0,0,0,.5) 100%)}',
-      // The profile's bar: the record and the crates, above the cards.
-      '#ag-crash-hud{position:fixed;z-index:19;top:58px;left:0;right:0;display:flex;justify-content:center;gap:8px;pointer-events:none}',
-      '#ag-crash-hud b{border:3px solid ' + C.black + ';background:rgba(20,12,8,.82);color:' + C.gold + ';padding:7px 10px;font:700 8px/1 ' + PIX + ';letter-spacing:0;box-shadow:0 3px 0 rgba(0,0,0,.5);text-shadow:2px 2px 0 ' + C.black + '}',
       // The card's sheet is a pane over the game: a tap outside the card, and
       // every tap on the game itself, reaches the game and not the sheet.
       '#ag-wrap{bottom:0;justify-content:flex-start;background:transparent;padding:52px 12px 110px;-webkit-font-smoothing:none;pointer-events:none}',
@@ -493,11 +490,14 @@
   /** The crates the player has broken, kept on the device like the record. */
   var CRATE_KEY = 'aigameria.crates';
 
-  function level(profile) {
+  // The level of the sign in screen: the free game, its own page, full screen
+  // behind the card. The profile has the same game instead of it, in the page's
+  // own frame at the bottom, below the account's cards.
+  function level() {
     if (document.getElementById('ag-level') || document.getElementById('ag-game')) return;
     if (navigator.onLine === false) {
       game();
-      if (profile) crashHud(sheet); else hud(sheet);
+      hud(sheet);
       return;
     }
     var frame = el('iframe');
@@ -516,10 +516,48 @@
     levelFrame = null;
   }
 
+  // A game in the page's own frame: it is loaded when the frame is seen, so the
+  // account above it is drawn first and the game arrives after. The frame is the
+  // game's own page as it is, and nothing of it is copied here.
+  function levelFrameInto(box) {
+    var frame = null;
+    function load() {
+      if (navigator.onLine === false) {
+        box.textContent = '';
+        var offline = el('p', 'ps-msg ps-bad', 'The game needs one load from the network. Reconnect and tap Load game.');
+        var retry = el('button', 'ps-btn', 'Load game');
+        retry.type = 'button';
+        retry.onclick = function () { load(); };
+        box.appendChild(offline);
+        box.appendChild(retry);
+        return;
+      }
+      box.textContent = '';
+      if (!frame) {
+        frame = el('iframe');
+        frame.className = 'ps-frame';
+        frame.title = 'Claude Bandicoot 2.0, a free 3D platformer by ' + LEVEL_BY + ' (MIT)';
+        frame.setAttribute('allow', 'autoplay; fullscreen; gamepad');
+        frame.setAttribute('referrerpolicy', 'no-referrer');
+        frame.src = LEVEL_URL;
+      }
+      box.appendChild(frame);
+    }
+    if (!window.IntersectionObserver) { load(); return; }
+    var watcher = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i += 1) {
+        if (!entries[i].isIntersecting) continue;
+        watcher.disconnect();
+        load();
+      }
+    }, { rootMargin: '240px' });
+    watcher.observe(box);
+  }
+
   function stopGame() {
     if (gameApi && gameApi.stop) gameApi.stop();
     gameApi = null;
-    var ids = ['ag-game', 'ag-scene', 'ag-left', 'ag-right', 'ag-spin', 'ag-jump', 'ag-crash-hud'];
+    var ids = ['ag-game', 'ag-scene', 'ag-left', 'ag-right', 'ag-spin', 'ag-jump'];
     for (var i = 0; i < ids.length; i += 1) {
       var node = document.getElementById(ids[i]);
       if (node && node.parentElement) node.parentElement.removeChild(node);
@@ -930,19 +968,6 @@
     container.appendChild(bar);
   }
 
-  // The profile's own bar: the same record, and the crates the trail broke.
-  function crashHud(container) {
-    var bar = el('div');
-    bar.id = 'ag-crash-hud';
-    var record = el('b', '', 'RECORD ' + pad(best(), 3) + ' m');
-    record.id = 'ag-record';
-    var crates = el('b', '', 'CRATES ×' + pad(cratesBest(), 2));
-    crates.id = 'ag-crates';
-    bar.appendChild(record);
-    bar.appendChild(crates);
-    container.appendChild(bar);
-  }
-
   function field(name, icon, input) {
     var wrap = el('label', 'field');
     var label = el('span', 'name', name);
@@ -1203,10 +1228,10 @@
     var s = document.createElement('style');
     s.id = 'ag-profile-style';
     s.textContent = [
-      // The profile scrolls over the game: its cards are the page, so the sheet
-      // scrolls here, and the game is the backdrop the cards are read over.
-      '#ag-wrap.ag-profile{bottom:0;padding:0;display:block;overflow:auto;background:transparent;pointer-events:auto}',
-      '.ps{--wood:#3a2412;--wood-dark:#231508;--rim:#140c0a;--chip:#7a4a1c;--gold:#ffcf3f;--text:#fdf6e8;--dim:#c3ac8e;--ok:#57d68a;--bad:#ff7b6b;--wumpa:#ff8b1e;position:relative;min-height:100vh;padding:106px 12px 140px;color:var(--text);font-family:ui-monospace,"Courier New",monospace;-webkit-font-smoothing:none}',
+      // The profile is one page of its own: it scrolls itself, it covers the
+      // hub behind it, and the game is played in its own frame inside it.
+      '#ag-wrap.ag-profile{bottom:0;padding:0;display:block;overflow:auto;background:#0b1021;pointer-events:auto}',
+      '.ps{--wood:#3a2412;--wood-dark:#231508;--rim:#140c0a;--chip:#7a4a1c;--gold:#ffcf3f;--text:#fdf6e8;--dim:#c3ac8e;--ok:#57d68a;--bad:#ff7b6b;--wumpa:#ff8b1e;position:relative;min-height:100vh;padding:calc(92px + env(safe-area-inset-top,0px)) 12px 44px;color:var(--text);font-family:ui-monospace,"Courier New",monospace;-webkit-font-smoothing:none;background:radial-gradient(120% 60% at 50% 0%,#173026 0%,#0b1620 55%,#0b1021 100%)}',
       '.ps-bar{position:fixed;z-index:20;top:0;left:0;right:0;border-bottom:4px solid var(--rim);background:linear-gradient(#43260a,#231508);box-shadow:0 4px 0 rgba(0,0,0,.5)}',
       '.ps-bar-in,.ps-main{width:100%;max-width:560px;margin:0 auto}',
       '.ps-bar-in{display:flex;align-items:center;gap:10px;padding:9px 12px}',
@@ -1275,6 +1300,14 @@
       '.ps-line{margin:0;padding:12px 3px 0;font-size:11px;line-height:1.6;color:var(--dim)}',
       '.ps-foot{padding:22px 0 0;text-align:center;color:#9a8467;font-size:10px;line-height:1.7}',
       '.ps-out{width:100%;margin:20px 0 0}',
+      // The game's own frame in the page: 16:9 on a phone, and its own size
+      // when the phone is on its side, so the whole level is in view.
+      '.ps-play{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;aspect-ratio:16/9;padding:0;overflow:hidden;border:4px solid var(--rim);border-radius:10px;background:#0b1021;box-shadow:inset 0 0 0 3px #2f8f4e}',
+      '.ps-play .ps-frame{display:block;width:100%;height:100%;border:0;background:#0b1021}',
+      '.ps-play .ps-msg{margin:0;padding:0 16px;text-align:center}',
+      '.ps-play .ps-btn{min-height:44px;padding:0 18px}',
+      '.ps-play:fullscreen{aspect-ratio:auto;width:100vw;height:100vh;border:0;border-radius:0;box-shadow:none}',
+      '@media (max-height:520px) and (orientation:landscape){.ps-play{aspect-ratio:auto;height:88vh}}',
       '@media (prefers-reduced-motion:reduce){.ps *{transition:none!important;animation:none!important}}',
     ].join('\n');
     document.head.appendChild(s);
@@ -1679,6 +1712,15 @@
         });
     };
 
+    // ---- The game: the free game is played here, in the page's own frame. ----
+    // The page is one screen: the account above (its avatars, its wallet and its
+    // password) and the game below them, in its own 16:9 frame, so nothing of
+    // the game is drawn behind the cards and nothing overlaps them.
+    var plays = heading('Play', 'Claude Bandicoot 2.0 · MIT');
+    var playBox = el('div', 'ps-play');
+    plays.appendChild(playBox);
+    levelFrameInto(playBox);
+
     // The sign out, then the way back: the two ends of the page.
     main.appendChild(signOut);
 
@@ -1780,14 +1822,13 @@
       // The tube keeps its glow over the cards, and its scan lines stay for the
       // game, so the text is read as text.
       crt.className = 'ps-soft';
-      level(true);
       profileInto(sheet);
       document.body.appendChild(sheet);
       return;
     }
 
     // The sign in opens on the embedded game, with the card over it.
-    level(false);
+    level();
 
     var card = el('div');
     card.id = 'ag-card';

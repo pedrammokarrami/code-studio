@@ -112,7 +112,8 @@ The Code Studio blueprint, with the status of every requirement, is in
   The sounds are the arcade ones, made from square waves here and never loaded as files: a rise for the jump,
   the crack of a crate, the whirl of the spin, the two notes of a fruit, a fall when the hero dies, the four
   notes of a one-up, and the start jingle.
-  `scripts/auth-check.js` plays it in Chromium (it runs, jumps and turns) and CI runs it.
+  `scripts/auth-check.js` opens it in Chromium (the sign in, the ten avatars, the wallet and the game's
+  frame) and CI runs it.
 - A signed-in player gets the island profile, and the page holds three things and no more: the ten game
   avatars, the password, the way out — and the wallet. At the top the account the email signs in (its avatar,
   its player name and its address), then `Avatar` with ten characters (`islander`, `ranger`, `pilot`,
@@ -123,8 +124,11 @@ The Code Studio blueprint, with the status of every requirement, is in
   `POST /api/v1/users/password`; a server without the route says so in the page instead of pretending the
   change was made); then `Sign out`. The linked game accounts, the two-step form, the app settings and the
   level's own band are gone, and the old island menu, 1:1 centre slot and controls dock stay gone with them.
-  `Back to the game` closes it, and so does Escape. The trail is still behind it, so the page opens on a game
-  the player can play, and its own bar carries the record and the crates.
+  `Back to the game` closes it, and so does Escape. The profile is one screen of its own, not two
+  pages over each other: the account cards come first (the avatar, the ten avatars, the wallet and the
+  password), the game comes under them in its own 16:9 frame (`Play`, loaded when it is in view and
+  full screen when it is opened so), and `Sign out` is the last row. The sign in card still opens on the
+  game behind it, full screen.
 - Every account may add one foreign wallet (a crypto wallet), for the site to use and for what the site pays
   out; the page shows it the way a phone's wallet does, with the address and the dollars next to it, read
   live. `server/wallets.js` is that backend: `GET /api/v1/users/wallet?token=` (the wallet, or `null`),
@@ -248,8 +252,7 @@ that a command prints rather than an impression:
 | --- | --- | --- |
 | The page compiles as a browser script | `node --test tests/site-auth.test.js` (`new Function`) | no syntax error |
 | The page is clicked through in Chromium | `node scripts/auth-check.js evidence/auth` | every check `PASS` |
-| The level's frame rate | `window.agGame.read().fps`, on the profile's own footer (`Page 38 ms · trail 59 fps`) | 50 fps or more on a phone |
-| The page's own opening | the profile's footer, `Page <n> ms`, from `performance.now()` to the first paint | 120 ms or less |
+| The profile's own opening | the profile's footer, `Page <n> ms`, from `performance.now()` to the first paint | 120 ms or less |
 | A wallet answer | `elapsedMs` in every answer of `server/wallets.js` | 60 ms or less when it is cached |
 | A cached read | `tests/wallet-service.test.js` (`the second read is served from the cache`) | 60 ms or less |
 | The dollars are right | the same suite: 2 BTC at a price of 60,000 is `120000` | exact |

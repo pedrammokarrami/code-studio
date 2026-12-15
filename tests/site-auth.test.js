@@ -93,14 +93,31 @@ test('the background is a free game, embedded as the page it already is', async 
   assert.match(source, /id = 'ag-game'/, 'with the level drawn on a canvas');
   assert.match(source, /getContext\('2d'\)/);
   assert.match(source, /requestAnimationFrame/);
-  assert.match(source, /function crashHud/, 'and its own bar for the record');
+  assert.match(source, /function hud/, 'and its own bar for the record');
   const profile = source.slice(source.indexOf('if (mode === \'out\')'));
-  assert.match(profile.slice(0, 400), /level\(true\)/, 'the game runs behind the profile');
+  assert.match(profile.slice(0, 400), /profileInto/, 'the profile is the one page of that screen');
+  assert.doesNotMatch(profile.slice(0, 400), /level\(/, 'and the full screen game is not behind it');
+});
+
+test('the profile page is one screen: the account and the game in its frame', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /function levelFrameInto/, 'the game has a frame of its own');
+  assert.match(source, /class = 'ps-frame'|className = 'ps-frame'/, 'the frame is the page\'s own box');
+  assert.match(source, /IntersectionObserver/, 'and it loads when it is seen');
+  assert.match(source, /heading\('Play'/, 'the game is the last card, below the account');
+  assert.match(source, /\.ps-play\{[^}]*aspect-ratio:16\/9/, 'its frame is 16:9');
+  assert.match(source, /\.ps-play:fullscreen/, 'and it can be played full screen');
+  // The game is no longer drawn behind the cards, so nothing overlaps them.
+  assert.doesNotMatch(source, /id = 'ag-crash-hud'/, 'the bar over the cards is gone');
+  assert.match(source, /#ag-wrap\.ag-profile\{[^}]*background:#0b1021/, 'the page covers what is behind it');
+  const play = source.indexOf("heading('Play'");
+  const out = source.indexOf("main.appendChild(signOut)");
+  assert.ok(play > 0 && out > play, 'the game is under the password and above Sign out');
 });
 
 test('the sign in card is drawn over the game', async () => {
   const source = await fsp.readFile(file, 'utf8');
-  assert.match(source, /function level\(profile\)/, 'one function embeds the game');
+  assert.match(source, /function level\(\)/, 'one function embeds the game');
   assert.match(source, /function stopLevel/, 'and removes it with the card');
   assert.match(source, /id = 'ag-card'/, 'the card is over the game');
   assert.match(source, /id = 'ag-crt'/, 'the CRT layer lies over the page');

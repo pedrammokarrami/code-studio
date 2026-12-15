@@ -356,9 +356,17 @@ try {
   //    the password and the way out, and nothing else.
   await account().click();
   await page.waitForSelector('#ag-profile');
+  await page.locator('#ag-profile .ps-play').scrollIntoViewIfNeeded();
+  await page.waitForSelector('#ag-profile .ps-frame', { timeout: 30_000 });
   const profile = await page.evaluate(() => {
     const panel = document.getElementById('ag-profile');
     const heads = [...panel.querySelectorAll('.ps-head > span')].map((node) => node.textContent);
+    const frame = panel.querySelector('.ps-frame');
+    const box = panel.querySelector('.ps-play');
+    const page = panel.querySelector('.ps');
+    const passwordHead = [...panel.querySelectorAll('.ps-head > span')].find((node) => node.textContent === 'Password');
+    const rect = frame ? frame.getBoundingClientRect() : { width: 0, height: 0 };
+    const boxRect = box ? box.getBoundingClientRect() : { width: 0, height: 0 };
     return {
       heads,
       tiles: panel.querySelectorAll('.ps-tile').length,
@@ -368,15 +376,18 @@ try {
       chain: panel.querySelectorAll('.ps-chain button').length,
       password: /Change password/i.test(panel.textContent || ''),
       signOut: /Sign out/i.test(panel.textContent || ''),
-      game: (document.getElementById('ag-level') || {}).tagName || '',
-      src: String((document.getElementById('ag-level') || {}).src || ''),
+      game: frame ? frame.tagName : '',
+      src: frame ? String(frame.getAttribute('src') || '') : '',
+      full: rect.width > 200 && Math.round(rect.width) === Math.round(boxRect.width),
+      clear: page ? getComputedStyle(page).backgroundImage !== 'none' : false,
+      under: !!(passwordHead && box && (passwordHead.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING)),
       extra: panel.querySelectorAll('.cp-item, .cp-slot, .cp-dock, .cp-readout').length,
       gone: /Linked game accounts|Two-step verification|Reduce motion|Email address/i.test(panel.textContent || ''),
     };
   });
   record(
-    'profile: the avatars, the wallet, the password and the way out',
-    profile.heads.join('/') === 'Avatar/Wallet/Password' && profile.password && profile.signOut,
+    'profile: the avatars, the wallet, the password, the game and the way out',
+    profile.heads.join('/') === 'Avatar/Wallet/Password/Play' && profile.password && profile.signOut,
     profile.heads.join(' / '),
   );
   record(
@@ -387,9 +398,14 @@ try {
   record('profile: the wallet asks for one of four chains', profile.chain === 4, `${profile.chain} chains`);
   record('profile: no box of the old shell is left', profile.extra === 0 && !profile.gone, `${profile.extra} old box(es)`);
   record(
-    'profile: the same free game runs behind the page',
-    profile.game === 'IFRAME' && profile.src === 'https://atiqur-rahman-pro.github.io/claude-bandicoot/' && profile.face && profile.name.length > 0,
-    `${profile.game} ${profile.src}, face ${profile.face}`,
+    'profile: the game is its own frame in the page, and it is loaded',
+    profile.game === 'IFRAME' && profile.src === 'https://atiqur-rahman-pro.github.io/claude-bandicoot/' && profile.face && profile.name.length > 0 && profile.full,
+    `${profile.game} ${profile.src}, face ${profile.face}, fills its frame ${profile.full}`,
+  );
+  record(
+    'profile: the page covers what is behind it, and the game is under the password',
+    profile.clear && profile.under,
+    `page opaque ${profile.clear}, game under the password ${profile.under}`,
   );
 
   // The player picks one of the ten: it is the avatar from then on.
