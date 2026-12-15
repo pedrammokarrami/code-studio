@@ -110,7 +110,7 @@ export async function auditRepo({ url, commit, workspace, log = () => {} }) {
         stage(report, 'install', 'FAIL', { reason: `exited ${installed.exitCode}` });
         report.whatIsBroken.push('dependencies did not install');
       }
-      const built = await build(workspace, plan.manager);
+      const built = await build(workspace, plan);
       record('build', built);
       if (built.exitCode === 0) {
         stage(report, 'build', 'PASS');

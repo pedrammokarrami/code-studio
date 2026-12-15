@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { runCommand, truncate } from '../util.js';
-import { TOOL_ENV } from './install.js';
+import { scriptCommand, TOOL_ENV } from './install.js';
 
 /**
  * Build and run a downloaded project, then prove it answers over HTTP.
@@ -9,9 +9,9 @@ import { TOOL_ENV } from './install.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function build(dir, manager) {
-  const args = manager === 'yarn' ? ['build'] : ['run', 'build'];
-  return runCommand(manager, args, { cwd: dir, timeoutMs: 900_000, env: TOOL_ENV });
+export function build(dir, plan) {
+  const command = scriptCommand(plan, 'build');
+  return runCommand(command.manager, command.args, { cwd: dir, timeoutMs: 900_000, env: TOOL_ENV });
 }
 
 async function fetchPage(url) {
@@ -46,9 +46,9 @@ function signalGroup(child, signal) {
  * Start the project's own `start` script on `port`, wait for it to answer,
  * check each path, then stop it. `paths` items: { path, expect? (RegExp) }.
  */
-export async function startAndProbe({ dir, manager, port, paths, startTimeoutMs = 180_000, afterReady = null }) {
-  const args = manager === 'yarn' ? ['start', '-p', String(port)] : ['run', 'start', '--', '-p', String(port)];
-  const child = spawn(manager, args, {
+export async function startAndProbe({ dir, plan, port, paths, startTimeoutMs = 180_000, afterReady = null }) {
+  const command = scriptCommand(plan, 'start', ['-p', String(port)]);
+  const child = spawn(command.manager, command.args, {
     cwd: dir,
     env: { ...process.env, ...TOOL_ENV, PORT: String(port) },
     stdio: ['ignore', 'pipe', 'pipe'],
