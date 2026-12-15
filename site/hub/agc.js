@@ -21,11 +21,72 @@
   var FEED_MS = 60000;
   var AGAIN_MS = 20000;
 
+  /* The sheet is the page's own words, in the language the page is in: an
+     English hub says "Suggestions", never a Persian word among its English. */
+  var SPEECH = {
+    en: {
+      dir: 'ltr',
+      sections: {
+        intro: 'Games and what to play',
+        tutorial: 'Lessons and tips',
+        social: 'Rooms and social',
+        arena: 'Matches and arenas',
+      },
+      sheet: 'Suggestions',
+      close: 'Close the suggestions',
+      online: ' online',
+      messageOne: 'message',
+      messageMany: 'messages',
+      lobby: 'Join the lobby',
+      guess: 'guess',
+      guessHint: 'Tap this to see the results',
+      itemOne: 'item',
+      itemMany: 'items',
+      empty: 'Nothing was found for this search.',
+      thinking: 'Analysing…',
+      count: function (count) {
+        return count + ' ' + (count === 1 ? 'item' : 'items');
+      },
+      plural: function (count, one, many) {
+        return count + ' ' + (count === 1 ? one : many);
+      },
+    },
+    fa: {
+      dir: 'rtl',
+      sections: {
+        intro: 'معرفی و بازی‌های پیشنهادی',
+        tutorial: 'آموزش‌ها و ترفندها',
+        social: 'گفتگوها و سوشال',
+        arena: 'مسابقات و آرناهای فعال',
+      },
+      sheet: 'پیشنهادها',
+      close: 'بستن پیشنهادها',
+      online: ' آنلاین',
+      messageOne: 'پیام',
+      messageMany: 'پیام',
+      lobby: 'ورود به لابی',
+      guess: 'حدس',
+      guessHint: 'برای دیدن نتایج این را لمس کن',
+      itemOne: 'مورد',
+      itemMany: 'مورد',
+      empty: 'چیزی برای این جست‌وجو پیدا نشد.',
+      thinking: 'در حال تحلیل…',
+      count: function (count) {
+        return count + ' مورد';
+      },
+      plural: function (count, one, many) {
+        return count + ' ' + (count === 1 ? one : many);
+      },
+    },
+  };
+  var pageLanguage = String(document.documentElement.lang || '').trim().toLowerCase();
+  var say = SPEECH[pageLanguage.slice(0, 2)] || SPEECH.en;
+
   var SECTION_META = {
-    intro: { title: 'معرفی و بازی‌های پیشنهادی', className: 'agc-type-intro' },
-    tutorial: { title: 'آموزش‌ها و ترفندها', className: 'agc-type-tutorial' },
-    social: { title: 'گفتگوها و سوشال', className: 'agc-type-social' },
-    arena: { title: 'مسابقات و آرناهای فعال', className: 'agc-type-arena' }
+    intro: { title: say.sections.intro, className: 'agc-type-intro' },
+    tutorial: { title: say.sections.tutorial, className: 'agc-type-tutorial' },
+    social: { title: say.sections.social, className: 'agc-type-social' },
+    arena: { title: say.sections.arena, className: 'agc-type-arena' },
   };
   var ORDER = ['intro', 'tutorial', 'social', 'arena'];
   var GENRES = ['shooter', 'sports', 'story', 'strategy'];
@@ -291,19 +352,19 @@
     sheet.id = 'agc-sheet';
     sheet.setAttribute('role', 'dialog');
     sheet.setAttribute('aria-modal', 'false');
-    sheet.setAttribute('aria-label', 'پیشنهادها');
+    sheet.setAttribute('aria-label', say.sheet);
     var bar = el('div', 'agc-bar');
-    bar.appendChild(el('span', 'agc-bar-title', 'پیشنهادها'));
+    bar.appendChild(el('span', 'agc-bar-title', say.sheet));
     var close = el('button', 'agc-close', '\u2715');
     close.type = 'button';
-    close.setAttribute('aria-label', 'بستن پیشنهادها');
+    close.setAttribute('aria-label', say.close);
     close.addEventListener('click', hide);
     bar.appendChild(close);
     sheet.appendChild(bar);
     var scroll = el('div', 'agc-scroll');
     root = el('div', 'agc-wrapper');
     root.id = 'aigameria-dynamic-collection';
-    root.setAttribute('dir', 'rtl');
+    root.setAttribute('dir', say.dir);
     scroll.appendChild(root);
     sheet.appendChild(scroll);
     document.body.appendChild(sheet);
@@ -415,9 +476,9 @@
       return {
         game_id: room.game_id,
         layer: 'social',
-        badge: live ? live + ' آنلاین' : plural(messages, 'پیام', 'پیام'),
+        badge: live ? live + say.online : say.plural(messages, say.messageOne, say.messageMany),
         title: room.room_name || room.room_id || '',
-        snippet: room.last_message || 'ورود به لابی',
+        snippet: room.last_message || say.lobby,
         href: '/social/'
       };
     });
@@ -454,10 +515,10 @@
       out.intro.push({
         id: String(hit.game_id || ''),
         genre: (gameOf(hit) || {}).realm || '',
-        badge: 'حدس',
+        badge: say.guess,
         named: true,
         title: hit.title,
-        subtitle: 'برای دیدن نتایج این را لمس کن'
+        subtitle: say.guessHint
       });
     });
 
@@ -472,7 +533,14 @@
       var layer = String(hit.layer || '').trim().toLowerCase();
       var mark = game ? words(game.realm) : words(layer);
       var line = String(hit.snippet || '');
-      if (!line && game) line = [words(game.realm), words(game.genre)].filter(Boolean).join(' \u00b7 ');
+      // A genre named twice is named once: "sports · sports" says nothing.
+      if (!line && game) {
+        line = [words(game.realm), words(game.genre)]
+          .filter(function (one, at, all) {
+            return one && all.indexOf(one) === at;
+          })
+          .join(' \u00b7 ');
+      }
 
       var card = { id: id, genre: genre, badge: mark, title: title, subtitle: line };
       if (layer === 'game' || layer === 'games') {
@@ -560,7 +628,7 @@
       var section = el('section', 'agc-section ' + meta.className);
       var head = el('div', 'agc-section-header');
       head.appendChild(el('h3', 'agc-section-title', meta.title));
-      head.appendChild(el('span', 'agc-section-count', items.length + ' مورد'));
+      head.appendChild(el('span', 'agc-section-count', say.count(items.length)));
       section.appendChild(head);
       var track = el('div', 'agc-scroll-track');
       items.forEach(function (item, place) { track.appendChild(card(item, type, place)); });
@@ -568,7 +636,7 @@
       box.appendChild(section);
     });
     if (!box.childNodes.length) {
-      box.appendChild(el('p', 'agc-empty', 'چیزی برای این جست‌وجو پیدا نشد.'));
+      box.appendChild(el('p', 'agc-empty', say.empty));
     }
   }
 
@@ -642,7 +710,7 @@
 
   function thinking() {
     look().classList.add('is-open');
-    root.replaceChildren(el('p', 'agc-empty', 'در حال تحلیل…'));
+    root.replaceChildren(el('p', 'agc-empty', say.thinking));
     filmOn();
   }
 

@@ -17,6 +17,15 @@
   var WIKI_API = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*';
   var STATE_KEY = 'aigameria.room';
 
+  /* The room's own door in the page it is drawn in: an English site says
+     "Coach room", never a Persian word among its English. */
+  var SPEECH = {
+    en: { room: 'Coach room', close: 'Close the coach room' },
+    fa: { room: 'اتاق مربی', close: 'بستن اتاق مربی' },
+  };
+  var pageLanguage = String(document.documentElement.lang || '').trim().toLowerCase();
+  var say = SPEECH[pageLanguage.slice(0, 2)] || SPEECH.en;
+
   var drawer = null;
   var frame = null;
   var scrim = null;
@@ -184,19 +193,19 @@
     drawer = el('aside', 'coach-drawer');
     drawer.id = 'coach-drawer';
     drawer.setAttribute('role', 'dialog');
-    drawer.setAttribute('aria-label', 'اتاق مربی');
+    drawer.setAttribute('aria-label', say.room);
     var head = el('div', 'coach-drawer-head');
-    var title = el('span', 'coach-drawer-title', 'اتاق مربی');
+    var title = el('span', 'coach-drawer-title', say.room);
     var shut = el('button', 'coach-drawer-close', '✕');
     shut.type = 'button';
-    shut.setAttribute('aria-label', 'بستن اتاق مربی');
+    shut.setAttribute('aria-label', say.close);
     shut.addEventListener('click', close);
     head.appendChild(title);
     head.appendChild(shut);
 
     frame = document.createElement('iframe');
     frame.className = 'coach-frame';
-    frame.title = 'اتاق مربی';
+    frame.title = say.room;
     frame.loading = 'lazy';
 
     drawer.appendChild(head);
@@ -245,14 +254,14 @@
     drawer.classList.add('is-open');
     document.body.classList.add('coach-room-on');
     if (!opener) {
-      opener = el('button', 'coach-open', 'اتاق مربی');
+      opener = el('button', 'coach-open', say.room);
       opener.type = 'button';
       opener.addEventListener('click', function () {
         open();
       });
       document.body.appendChild(opener);
     }
-    opener.textContent = game ? 'اتاق ' + game : 'اتاق مربی';
+    opener.textContent = game ? say.room + ': ' + game : say.room;
   }
 
   function close() {
