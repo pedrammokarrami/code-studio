@@ -83,7 +83,9 @@ try {
     }
 
     // The skills are read from the pinned commit's tree, not from the branch it moved to.
-    const tree = await runCommand('git', ['ls-tree', '-r', '--name-only', pack.commit, '--', 'SKILL.md', '*/SKILL.md'], {
+    // `ls-tree` pathspecs are prefix-matched, so the glob magic names the nested files
+    // and a plain listing is the fallback for a tree that spells the path otherwise.
+    const tree = await runCommand('git', ['ls-tree', '-r', '--name-only', pack.commit, '--', ':(glob)**/SKILL.md', 'SKILL.md'], {
       cwd: dir,
       timeoutMs: 120_000,
       env: GIT_ENV,
@@ -95,11 +97,24 @@ try {
       continue;
     }
 
-    entry.skills = tree.output
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line.endsWith('SKILL.md'))
-      .map((line) => path.basename(path.dirname(line)));
+    const skillNames = (output) =>
+      output
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.endsWith('SKILL.md'))
+        .map((line) => path.basename(path.dirname(line)));
+
+    entry.skills = skillNames(tree.output);
+    if (!entry.skills.length) {
+      // The whole tree, filtered here: the evidence from the tree, not an assumption.
+      const listing = await runCommand('git', ['ls-tree', '-r', '--name-only', pack.commit], {
+        cwd: dir,
+        timeoutMs: 120_000,
+        env: GIT_ENV,
+      });
+      entry.commands.push(listing);
+      entry.skills = listing.exitCode === 0 ? skillNames(listing.output) : [];
+    }
     if (!entry.skills.length) {
       entry.reason = 'the pinned commit carries no SKILL.md';
       console.log(`[skills] ${pack.id} FAIL - ${entry.reason}`);
