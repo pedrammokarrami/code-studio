@@ -534,13 +534,11 @@
       var mark = game ? words(game.realm) : words(layer);
       var line = String(hit.snippet || '');
       // A genre named twice is named once: "sports · sports" says nothing.
-      if (!line && game) {
-        line = [words(game.realm), words(game.genre)]
-          .filter(function (one, at, all) {
-            return one && all.indexOf(one) === at;
-          })
-          .join(' \u00b7 ');
-      }
+      line = (line ? line.split(' \u00b7 ') : [words(game && game.realm), words(game && game.genre)])
+        .filter(function (one, at, all) {
+          return one && all.indexOf(one) === at;
+        })
+        .join(' \u00b7 ');
 
       var card = { id: id, genre: genre, badge: mark, title: title, subtitle: line };
       if (layer === 'game' || layer === 'games') {
