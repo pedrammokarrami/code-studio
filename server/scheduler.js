@@ -2,6 +2,7 @@ import { AgentUnavailableError, executeTask } from './agents/index.js';
 import { asksQuestions, briefFor, briefMessage, clarifyFor } from './clarify.js';
 import { planMission } from './planner.js';
 import { discover } from './research.js';
+import { reviewVenture, ventureBrief, ventureMessages } from './venture.js';
 import { progress, propagateBlocked, readyTasks, validateGraph } from './graph.js';
 import { integrationSummary, mergeCompletedTasks, pendingMerges } from './integrator.js';
 import { runChecks, verifyTask } from './qa.js';
@@ -138,6 +139,13 @@ export class Factory {
   async execute(mission, run) {
     const settings = await this.settingsFor(mission);
     if (!mission.blueprint || !Object.keys(mission.tasks || {}).length) {
+      // The Venture Brain first: the real goal, the market, the competitors, the
+      // score and the ways to stand apart — before any question or plan. A weak
+      // idea waits for the founder before its direction is changed.
+      if (asksQuestions(mission) && !mission.venture) {
+        await this.venturePhase(mission, settings);
+      }
+      if (mission.venture?.approval?.required && mission.venture.approval.decision == null) return;
       // The model writes the questions this exact request needs; with no
       // endpoint nothing is asked and the mission starts from the request.
       if (asksQuestions(mission) && !(mission.clarify?.answers || []).length) {
@@ -176,6 +184,28 @@ export class Factory {
     await this.reportPhase(mission, verification);
   }
 
+  /** Judge the idea and the market before anything is asked or planned. */
+  async venturePhase(mission, settings) {
+    mission.status = 'VENTURING';
+    mission.phase = 'venture';
+    await this.store.save(mission);
+    this.store.emit(mission.id, { type: 'phase', phase: 'venture' });
+    const analysis = await reviewVenture(mission.prompt, {
+      provider: settings.provider,
+      githubToken: settings.githubToken,
+      offline: Boolean(settings.researchOffline),
+    });
+    mission.venture = analysis;
+    for (const text of ventureMessages(analysis)) this.store.addMessage(mission, 'factory', text);
+    await this.store.save(mission);
+    this.store.emit(mission.id, {
+      type: 'venture',
+      verdict: analysis.verdict,
+      overall: analysis.scores?.overall ?? null,
+      approval: Boolean(analysis.approval?.required),
+    });
+  }
+
   /** Ask the questions the model wrote for this request and wait: a reply starts the build. */
   async clarifyPhase(mission, asked) {
     mission.status = 'CLARIFYING';
@@ -204,7 +234,7 @@ export class Factory {
     let plan;
     try {
       plan = await planMission({
-        prompt: briefFor(mission),
+        prompt: `${briefFor(mission)}${ventureBrief(mission)}`,
         provider: settings.provider,
         lessons: await this.learning.list('aigameria-site'),
       });

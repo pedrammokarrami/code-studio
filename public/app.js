@@ -27,13 +27,14 @@ const state = {
   // The site shown in the chat: the mission's preview as the server has it.
   preview: null,
   previewAutoFor: null,
-  // The options picked for the questions the mission is waiting on.
-  ask: { missionId: null, chosen: {}, sent: false },
+  // The options picked for the questions (or the approval) the mission waits on.
+  ask: { missionId: null, key: '', chosen: {}, sent: false },
   stream: null,
   refreshTimer: null,
 };
 
 const STATUS_LABEL = {
+  VENTURING: 'Checking the idea',
   CLARIFYING: 'Waiting for your answers',
   PLANNING: 'Planning',
   RESEARCHING: 'Researching',
@@ -109,12 +110,15 @@ function renderHeader() {
     return;
   }
   const progress = mission.progress || { completed: 0, total: 0 };
-  const label = STATUS_LABEL[mission.status] || mission.status;
+  const approvalPending = Boolean(mission.venture?.approval?.required && mission.venture.approval.decision == null);
+  const label = approvalPending
+    ? 'Waiting for your approval'
+    : STATUS_LABEL[mission.status] || mission.status;
   const tone = ['FAILED', 'BLOCKED'].includes(mission.status)
     ? 'bad'
     : mission.status === 'COMPLETED'
       ? 'good'
-      : mission.running || mission.status === 'CLARIFYING'
+      : mission.running || mission.status === 'CLARIFYING' || mission.status === 'VENTURING'
         ? 'running'
         : '';
   nodes.statusText.textContent = progress.total ? `${label} · ${progress.completed}/${progress.total}` : label;
@@ -153,25 +157,44 @@ function renderMessages() {
   scrollThread();
 }
 
-/* ---------- the questions, with options to pick ---------- */
+/* ---------- what the mission is waiting to hear, with options to pick ---------- */
 
 let askSignature = '';
 
+/** The questions the chat card shows: an approval of the venture's direction, or the clarify questions. */
+function pendingQuestions(mission) {
+  if (!mission) return [];
+  const approval = mission.venture?.approval;
+  if (approval?.required && approval.decision == null && approval.question) {
+    const options = [approval.acceptLabel, approval.keepLabel].filter(Boolean);
+    if (options.length) return [{ id: 'approval', text: approval.question, options }];
+  }
+  if (mission.status === 'CLARIFYING' && mission.clarify?.questions?.length) return mission.clarify.questions;
+  return [];
+}
+
+function questionsKey(mission, questions) {
+  return `${mission?.id || ''}:${questions.map((question) => `${question.id}:${question.text}`).join('|')}`;
+}
+
 function renderAsk() {
   const mission = state.mission;
-  const clarify = mission?.clarify;
-  const waiting = Boolean(mission) && mission.status === 'CLARIFYING' && (clarify?.questions || []).length > 0;
-  if (!waiting || state.ask.sent) {
+  const questions = pendingQuestions(mission);
+  const key = questionsKey(mission, questions);
+  if (state.ask.missionId !== (mission?.id || null) || state.ask.key !== key) {
+    state.ask = { missionId: mission?.id || null, key, chosen: {}, sent: false };
+    askSignature = '';
+  }
+  if (!questions.length || state.ask.sent) {
     nodes.askCard.hidden = true;
     askSignature = '';
     return;
   }
-  if (state.ask.missionId !== mission.id) state.ask = { missionId: mission.id, chosen: {}, sent: false };
   nodes.askCard.hidden = false;
-  const signature = `${mission.id}:${JSON.stringify(state.ask.chosen)}`;
+  const signature = `${key}:${JSON.stringify(state.ask.chosen)}`;
   if (signature === askSignature) return;
   askSignature = signature;
-  nodes.askList.innerHTML = clarify.questions
+  nodes.askList.innerHTML = questions
     .map(
       (question, index) => `
       <div class="ask-item">
@@ -192,12 +215,15 @@ function renderAsk() {
 
 function chooseAnswer(questionId, option) {
   const mission = state.mission;
-  const questions = mission?.clarify?.questions || [];
-  if (!questions.length || state.busy || state.ask.sent || mission.status !== 'CLARIFYING') return;
-  if (state.ask.missionId !== mission.id) state.ask = { missionId: mission.id, chosen: {}, sent: false };
+  const questions = pendingQuestions(mission);
+  if (!questions.length || state.busy || state.ask.sent) return;
+  const key = questionsKey(mission, questions);
+  if (state.ask.missionId !== mission.id || state.ask.key !== key) {
+    state.ask = { missionId: mission.id, key, chosen: {}, sent: false };
+  }
   state.ask.chosen[questionId] = option;
   renderAsk();
-  // Every question has its answer: the answers go as one message and the build starts.
+  // Every question has its answer: the answers go as one message and the work goes on.
   if (questions.every((question) => state.ask.chosen[question.id])) {
     const lines = questions.map((question, index) => `${index + 1}. ${question.text} → ${state.ask.chosen[question.id]}`);
     state.ask.sent = true;
@@ -433,7 +459,7 @@ async function openMission(id) {
   const data = await api(`/api/missions/${id}`);
   state.mission = data.mission;
   messagesSignature = '';
-  state.ask = { missionId: null, chosen: {}, sent: false };
+  state.ask = { missionId: null, key: '', chosen: {}, sent: false };
   adoptPreview(data.mission);
   if (state.stream) state.stream.close();
   connectStream(id);

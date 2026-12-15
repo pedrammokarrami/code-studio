@@ -145,6 +145,53 @@ export function buildReport({ mission, verification, gitLog, stats }) {
 
   const commitRows = (gitLog?.commits || []).map((commit) => [commit.sha?.slice(0, 10), commit.subject, commit.date]);
 
+  // The Venture Brain's record: the goal, the score with its sources and the
+  // founder's decision, kept in the mission snapshot and shown in the report.
+  const venture = mission.venture || null;
+  const ventureLines = [];
+  if (venture) {
+    ventureLines.push('## Venture analysis', '');
+    ventureLines.push(`- Goal: ${venture.goal}`);
+    ventureLines.push(`- Opportunity score: ${venture.scores?.overall ?? '—'}/100 — ${venture.verdict}`);
+    ventureLines.push(
+      `- Scores: value ${venture.scores?.value ?? '—'} · market ${venture.scores?.market ?? '—'} · competitive room ${venture.scores?.competition ?? '—'} · differentiation ${venture.scores?.differentiation ?? '—'} · feasibility ${venture.scores?.feasibility ?? '—'} · cost ${venture.scores?.cost ?? '—'} · time ${venture.scores?.time ?? '—'}`,
+    );
+    ventureLines.push(`- Written by: ${venture.source === 'model' ? `model ${venture.model || ''}` : 'the factory'} · language: ${venture.lang}`);
+    ventureLines.push('');
+    ventureLines.push('### Sources consulted', '');
+    const sourceRows = (venture.evidence?.sources || []).map((item) => [
+      item.label,
+      item.ok ? 'yes' : `no (${item.error || 'unreachable'})`,
+      item.total ?? '—',
+      (item.items || [])
+        .slice(0, 2)
+        .map((entry) => entry.url || entry.name)
+        .join(' · ')
+        .slice(0, 220),
+    ]);
+    ventureLines.push(
+      sourceRows.length
+        ? table(['Source', 'Reached', 'Found', 'Top items'], sourceRows)
+        : 'No external source was consulted (research was offline or unreachable).',
+    );
+    ventureLines.push('');
+    ventureLines.push('### Ways to differentiate', '');
+    ventureLines.push((venture.differentiation || []).map((idea) => `- ${idea}`).join('\n') || '- none recorded');
+    ventureLines.push('');
+    if (venture.pushback) {
+      ventureLines.push('### Pushback', '');
+      for (const reason of venture.pushback.reasons || []) ventureLines.push(`- ${reason}`);
+      if (venture.pushback.proposal) ventureLines.push(`- Proposed direction: ${venture.pushback.proposal}`);
+      ventureLines.push('');
+    }
+    ventureLines.push(
+      venture.approval?.required
+        ? `Founder's decision on the proposed direction: **${venture.approval.decision || 'pending'}**${venture.approval.answer ? ` — “${String(venture.approval.answer).slice(0, 160)}”` : ''}`
+        : 'The idea was not flagged as weak, so no direction change was proposed.',
+    );
+    ventureLines.push('');
+  }
+
   const decisionRows = [
     ['Reuse the runtime’s standard library', 'HTTP server, crypto, file system and test runner come from Node.js', 'No framework, ORM or session library to maintain or audit'],
     ['Reuse a verified blueprint instead of generating an architecture', 'Every capability of the blueprint has passing acceptance tests', 'Deterministic, reviewable code with real evidence'],
@@ -160,6 +207,7 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     '',
     `> ${mission.prompt.replace(/\n/g, '\n> ')}`,
     '',
+    ...ventureLines,
     '## Final architecture',
     '',
     architecture,
@@ -272,6 +320,7 @@ export function buildReport({ mission, verification, gitLog, stats }) {
       note: task.note || '',
     })),
     agents: agentRuns,
+    venture,
     reused: research.selected || [],
     candidates: (research.findings || []).slice(0, 25),
     checks: mission.checks || [],

@@ -295,7 +295,7 @@ export class Store {
           recovered.push({ mission: mission.id, task: task.id });
         }
       }
-      if (['EXECUTING', 'INTEGRATING', 'VERIFYING', 'RESEARCHING', 'PLANNING'].includes(mission.status)) {
+      if (['EXECUTING', 'INTEGRATING', 'VERIFYING', 'RESEARCHING', 'PLANNING', 'VENTURING'].includes(mission.status)) {
         mission.status = 'PAUSED';
         mission.phase = mission.phase === 'intake' ? 'intake' : mission.phase;
         mission.error = mission.error || 'Server restarted while the mission was running. It resumes from its persisted state.';

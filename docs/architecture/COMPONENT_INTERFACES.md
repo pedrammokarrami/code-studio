@@ -1,0 +1,90 @@
+# Component interfaces
+
+The contracts between the existing factory and the new engines. Every module is plain ESM, Node's
+standard library only, and returns plain JSON that goes into the mission snapshot.
+
+## Venture Brain — `server/venture.js` (implemented)
+
+```js
+// Terms the public sources are asked for, in English, from any language of request.
+searchTerms(prompt, blueprint) -> "movie streaming films"
+
+// Real sources; a source that fails is kept as { ok: false, error }.
+gatherEvidence(query, { githubToken, offline, timeoutMs })
+  -> { query, offline, sources: [
+        { id: 'github'|'npm'|'hackernews'|'wikipedia', label, ok, total, items: [{ name|title, url, … }] }
+     ] }
+
+// Deterministic scores from the evidence facts (no invented numbers).
+scoreOpportunity({ prompt, blueprint, evidence })
+  -> { domain, scores: { value, market, competition, differentiation,
+                         feasibility, cost, time, overall }, verdict, facts }
+
+// The whole analysis: evidence + scores + goal + ideas + pushback + approval gate.
+reviewVenture(prompt, { provider, githubToken, offline }) -> mission.venture
+
+// The chat messages, in the founder's language.
+ventureMessages(venture) -> string[]   // [analysis] or [analysis, pushback + question]
+
+// What the API shows of it.
+publicVenture(venture) -> null | { lang, goal, verdict, source, model, overall, scores,
+                                   differentiation, pushback,
+                                   approval: { required, question, acceptLabel, keepLabel,
+                                               proposal, decision, answer, decidedAt },
+                                   evidence: [{ id, label, ok, total, error }] }
+
+// The founder's reply to the approval question: only a clear acceptance changes direction.
+readApprovalDecision(text, approval) -> 'accept' | 'keep'
+
+// The approved (or kept) direction, appended to the planning brief.
+ventureBrief(mission) -> string
+```
+
+Caller: `Factory.execute()` → `venturePhase(mission, settings)` before `clarifyPhase` and
+`planPhase`; `POST /api/missions/:id/messages` records the approval decision while
+`mission.venture.approval.decision == null`; `planPhase` uses
+`briefFor(mission) + ventureBrief(mission)`.
+
+## Scheduler phases (the spine)
+
+```
+execute(mission, run)
+  ├─ venturePhase       status VENTURING → mission.venture → chat → wait if approval required
+  ├─ clarifyPhase       status CLARIFYING → mission.clarify → chat → wait for the reply
+  ├─ planPhase          mission.blueprint/modules/tasks/variables/planning
+  ├─ researchPhase      mission.research
+  ├─ buildPhase         mission.tasks[*] + agentRuns
+  ├─ integratePhase     mission.integrations
+  ├─ verifyPhase        mission.checks + mission.verification
+  └─ reportPhase        mission.report
+```
+
+Each phase is re-entrant: a paused or recovered mission re-enters `execute()` and skips what is
+already persisted (`mission.venture`, `mission.clarify.answers`, `mission.blueprint`, …).
+
+## Store — `server/store.js`
+
+- `get(id)`, `save(mission)` (atomic snapshot + `type:'mission'` event), `emit(id, event)`,
+  `subscribe(id, listener)`, `onEvent(listener)`, `recoverInFlight()`.
+- `recoverInFlight` pauses missions found in `PLANNING`, `RESEARCHING`, `EXECUTING`,
+  `INTEGRATING`, `VERIFYING`, `VENTURING`.
+
+## HTTP API (server/index.js) — additions from the Venture Brain
+
+- `GET /api/missions/:id` → `mission.venture` (publicVenture shape), `mission.clarify`, …
+- `POST /api/missions/:id/messages` → when `mission.venture.approval.required` and no decision yet,
+  the text is recorded as `approval.answer` + `approval.decision` and the factory continues.
+- No new routes were added; the chat stays the only interface.
+
+## Preview, QA, report (unchanged contracts, extended data)
+
+- `qa.verifyTask` / `qa.runChecks` — real commands, exit codes, test counts.
+- `report.buildReport({ mission, verification, gitLog, stats })` — now also renders
+  `## Venture analysis` (goal, scores, sources table with links, differentiation, pushback,
+  founder decision) and returns `venture` in the JSON.
+
+## Agent layer (planned hooks)
+
+- `agents.executeTask({ mission, task, settings, provider, workspaceDir })` is the single seam the
+  Dynamic Workforce and the Model Router plug into; both keep the existing return shape
+  (`{ agent, summary, files, commands, usage }`).

@@ -33,7 +33,8 @@ The container image needs nothing but Node and git; the app has **no npm depende
 | Phase | What happens | Persisted |
 | --- | --- | --- |
 | intake | the message becomes a mission | mission snapshot + event log |
-| clarify | nothing is pre-written: the configured model endpoint writes the questions at that moment for that exact request — one to three short questions, each with two to five options to tap, in the request's language, asking only what changes what gets built and that the request does not already answer; with no endpoint (or when it fails) nothing is asked and the mission starts from the request as it is; the mission waits for the picks (or a typed reply) and they travel with the prompt | `clarify.questions`, `clarify.answers`, `clarify.source` |
+| venture | the Venture Brain judges the idea before anything is planned: it states the real goal in one paragraph, researches the market and the competitors over real public sources (GitHub, npm, Hacker News, Wikipedia — every source kept with its links, a failed source recorded as failed), scores the opportunity with the basis of every score kept as evidence (customer value, market, competitive room, differentiation, feasibility, cost, time, overall), names two or three ways to differentiate, and pushes back with reasons when the idea is weak — proposing one differentiated direction and waiting for the founder, because the vision is never changed without approval; with a model endpoint the narrative is model-written from the same evidence and the scores are still computed from it; every decision stays in the snapshot and the report carries a Venture section with its sources | `venture` (`goal`, `scores`, `facts`, `evidence`, `differentiation`, `pushback`, `approval`) |
+| clarify | nothing is pre-written: the configured model endpoint writes the questions at that moment for that exact request — one to three short questions, each with two to five options to tap, in the request's language, asking only what changes what gets built and that the request does not already answer; with no endpoint (or when it fails) the factory works its own questions out at that moment from the request and the blueprint it is about to build — the kind of site the request left open, the name only the user knows — with the options taken from that blueprint's own vocabulary; the mission waits for the picks (or a typed reply) and they travel with the prompt | `clarify.questions`, `clarify.answers`, `clarify.source` |
 | plan | blueprint lookup, otherwise a configured provider plans an architecture, otherwise the general web application (`blueprints/general/`) is the plan; a task tree with dependencies, file contracts, acceptance criteria and test files | `tasks`, `modules`, `blueprint` |
 | research | GitHub, npm, PyPI, crates.io and the MCP registry, plus the curated catalogue; licence risk per candidate | `research.findings`, `research.selected`, `research.errors` |
 | build | dependency-aware scheduler dispatches ready tasks up to the concurrency limit; each task gets its own worktree, branch, agent and commit | `tasks[*].status`, history, leases |
@@ -185,10 +186,13 @@ The Code Studio blueprint, with the status of every requirement, is in
 - Coding is done by the best tool available in the image: the CLI driver in Settings (OpenHands, Goose,
   OpenCode, JCode, ACP), otherwise the provider agent, otherwise the built-in blueprint agent. The factory
   never pretends a missing tool ran.
-- A mission is never BLOCKED because no architecture is known: four verified blueprints
+- A mission is never BLOCKED because no architecture is known: five verified blueprints
   (`blueprints/taskflow/` for task management, `blueprints/fitness/` for a workout log — matched in
-  Persian or English —, `blueprints/website/` for a site request: a shop, a cafe, a restaurant or a
-  studio, laid out right to left when the request is Persian, and, for anything else,
+  Persian or English —, `blueprints/website/` for a site request, laid out right to left when the
+  request is Persian: a semantic, accessible page with its own meta and structured data, a light and
+  dark theme from one set of tokens, Vazirmatn or Inter from Google Fonts with the system stack as
+  fallback, line icons drawn in place, a cart panel kept in the browser, a skip link and reduced
+  motion honoured, `blueprints/site-audit/` for an audit of a live site, and, for anything else,
   `blueprints/general/`) cover every request without an API key, and the report says when the general
   web application stood in for the requested domain.
 - The factory carries the Replica skill pack's own checkers in `tools/replica/` (standard-library Python,

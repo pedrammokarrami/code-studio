@@ -19,6 +19,7 @@ import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile, sendFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
 import { handleIntent, parseIntent } from './chat/router.js';
+import { publicVenture, readApprovalDecision } from './venture.js';
 import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, which } from './util.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -153,6 +154,8 @@ function publicMission(mission) {
     progress: progress(mission),
     // What the project itself is doing, so a reloaded page shows it as it is.
     preview: preview.status(mission),
+    // The Venture Brain's analysis and — for a weak idea — the approval it waits on.
+    venture: publicVenture(mission.venture),
     // The questions the mission waits on, with their options, while clarifying.
     clarify: mission.clarify
       ? {
@@ -566,7 +569,18 @@ async function handleApi(req, res, url) {
 
       const finished = ['COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status);
       if (!factory.isRunning(mission.id) && !finished) {
-        if (mission.status === 'CLARIFYING' || mission.phase === 'clarify') {
+        const approval = mission.venture?.approval;
+        if (approval?.required && approval.decision == null) {
+          // The founder's answer to the Venture Brain: only a clear acceptance
+          // changes the direction; anything else keeps the founder's own idea.
+          mission.venture.approval = {
+            ...approval,
+            decision: readApprovalDecision(text, approval),
+            answer: text,
+            decidedAt: new Date().toISOString(),
+          };
+          await store.save(mission);
+        } else if (mission.status === 'CLARIFYING' || mission.phase === 'clarify') {
           // The answers to the factory's questions: the build starts from them.
           mission.clarify = mission.clarify || { answers: [] };
           mission.clarify.answers = [...(mission.clarify.answers || []), text];

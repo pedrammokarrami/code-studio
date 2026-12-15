@@ -6,8 +6,8 @@ never green. Development happens on `feature/venture-os`, one commit per phase.
 | Phase | Objective | Status | Files | Evidence | Commit | Remaining |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | Deep repository audit | PASS (docs) | `docs/audit/*.md`, this file | Six audit documents written from the actual source: architecture, capabilities, gaps, execution flow, test and security baselines. Code untouched. | see git log `docs: phase 0` | Test suite execution itself is NOT TESTED here (no shell on this device) |
-| 1 | Target architecture design | PENDING | — | — | — | — |
-| 2 | Venture intelligence engine | PENDING | — | — | — | — |
+| 1 | Target architecture design | PASS (docs) | `docs/architecture/*.md` | Six architecture documents: target architecture, component interfaces, data flow, agent organisation, memory architecture, security model — each naming the existing file it attaches to. | see git log `docs: the target architecture` | — |
+| 2 | Venture intelligence engine | IN PROGRESS (v1 done) | `server/venture.js`, `server/scheduler.js`, `server/index.js`, `server/report.js`, `public/app.js`, `tests/venture.test.js` | v1: idea understanding, real market/competitor/demand research (GitHub, npm, Hacker News, Wikipedia), evidence-based scoring of 7 criteria with basis, goal paragraph, 2–3 ways to differentiate, pushback with reasons for a weak idea, founder approval gate (never changes the vision alone), decision recorded in `mission.venture` and the report, chat in the founder's language, model-written narrative when an endpoint exists. Unit tests written — NOT TESTED here (no shell). | see git log `feat: the venture brain` | business model design, GTM strategy, product evolution loop (later phases); running `npm test` where Node can run |
 | 3 | Founder interview engine | PENDING | — | — | — | — |
 | 4 | Product competition engine | PENDING | — | — | — | — |
 | 5 | Product architect & specification | PENDING | — | — | — | — |
