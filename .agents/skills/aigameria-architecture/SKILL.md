@@ -70,6 +70,12 @@ code-studio's mission reads the layout and the syntax on the server at
 `/opt/aigameria-v5`, keeps the tree in git at `main` (committing only when it
 changed) and reads the published coach back.
 
+A change to anything that runs on the server — in `code-studio` itself or in any
+other part's repository — follows `code-studio/docs/UPDATES.md`: the server reads
+each part from its own GitHub repository (`.github/parts.txt`), `deploy-watch.yml`
+starts `deploy-hub.yml` when a repository moved, and every platform is rebuilt
+after one approval in `production`.
+
 ## 6. Never
 
 - Never import one app from the other, not even for a type.

@@ -39,6 +39,14 @@ The container image needs nothing but Node and git; the app has **no npm depende
 
 State lives in `data/missions/<id>/mission.json` (atomic snapshot) and `events.jsonl` (append-only log).
 
+### How a part of Aigameria is updated
+
+Every part of the site is read by the server from its own GitHub repository
+(listed in `.github/parts.txt`); a change in that repository deploys every
+platform after one approval. The exact steps, for a person or an agent, are in
+[docs/UPDATES.md](./docs/UPDATES.md): read it before a change that reaches
+the server.
+
 ### Missions that need no model
 
 Two missions are planned deterministically, task by task, and run over ssh on the server:

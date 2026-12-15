@@ -21,17 +21,20 @@
   var RECORD_KEY = 'aigameria.record';
   var MONO = 'ui-monospace,"Courier New",monospace';
 
-  // ---- The level: a free game, embedded as the page it already is. ----
-  // The platformer behind the card and behind the profile is not a game drawn
-  // here: it is Atiqur Rahman's "Claude Bandicoot 2.0", a free 3D browser
-  // platformer (Three.js, WebGL, touch controls) whose own page is embedded as
-  // it is. Nothing of the game is copied into this repository and nothing of it
-  // is changed, so its licence stays its own: MIT, in its repository. The
-  // repository is read here and named in the page's credit and in the README.
-  var LEVEL_URL = 'https://atiqur-rahman-pro.github.io/claude-bandicoot/';
+  // ---- The level: a free game, kept in this repository and served by it. ----
+  // The platformer behind the card and behind the profile is not drawn here:
+  // it is Atiqur Rahman's "Claude Bandicoot 2.0", a free 3D browser
+  // platformer (Three.js, WebGL, touch controls), whose own page and files are
+  // kept as they are under site/account/level and served by this site at
+  // /level/. Its licence stays with it: MIT, in its repository and in the
+  // LICENSE beside its page. Nothing of it is changed, so its credit stays in
+  // the page and in the README. Being on this site's own origin, the record it
+  // keeps on the device (cb_scores) is the record the profile reads.
+  var LEVEL_URL = '/level/index.html';
   var LEVEL_REPO = 'https://github.com/atiqur-rahman-pro/claude-bandicoot';
   var LEVEL_BY = 'Atiqur Rahman';
-  var levelFrame = null;
+  var SCORES_KEY = 'cb_scores';
+  var levelFrame = null, playStop = null, profileOff = null;
 
   function load() {
     try {
@@ -65,6 +68,27 @@
 
   function keep(metres) {
     try { localStorage.setItem(RECORD_KEY, String(metres)); } catch (e) { /* a browser with storage off still plays */ }
+  }
+
+  // The free game's own record: it writes its top five runs on the device
+  // under its own key when a run ends. The profile reads the best of them, and
+  // with none yet it says so instead of inventing a number.
+  function levelScores() {
+    try {
+      var list = JSON.parse(localStorage.getItem(SCORES_KEY) || '[]');
+      if (!Array.isArray(list)) return [];
+      return list.filter(function (one) { return one && isFinite(Number(one.score)); });
+    } catch (e) { return []; }
+  }
+
+  function levelRecord() {
+    var list = levelScores();
+    if (!list.length) return null;
+    var top = list[0];
+    for (var i = 1; i < list.length; i += 1) {
+      if (Number(list[i].score) > Number(top.score)) top = list[i];
+    }
+    return { score: Math.max(0, Math.round(Number(top.score) || 0)), name: String(top.name || '') };
   }
 
   // ---- The islander: sixteen rows of fourteen pixels, the hero of the trail. ----
@@ -518,9 +542,78 @@
 
   // A game in the page's own frame: it is loaded when the frame is seen, so the
   // account above it is drawn first and the game arrives after. The frame is the
-  // game's own page as it is, and nothing of it is copied here.
-  function levelFrameInto(box) {
+  // game's own vendored page as it is, served from this site, so the record it
+  // keeps on the device is the record this profile reads. A button on the frame
+  // plays it full screen: the box itself goes full screen where the browser
+  // allows it, and fills the viewport over the page where it does not.
+  function levelFrameInto(box, onFull) {
     var frame = null;
+    var full = el('button', 'ps-btn ps-fullbtn', 'Full screen');
+    full.type = 'button';
+    full.setAttribute('aria-pressed', 'false');
+    full.setAttribute('aria-label', 'Play the game full screen');
+
+    function native() {
+      return document.fullscreenElement === box || document.webkitFullscreenElement === box;
+    }
+    function loose() { return box.className.indexOf('ps-full') !== -1; }
+    function paintFull() {
+      var on = native() || loose();
+      full.textContent = on ? 'Exit full screen' : 'Full screen';
+      full.setAttribute('aria-pressed', on ? 'true' : 'false');
+      full.setAttribute('aria-label', on ? 'Leave full screen' : 'Play the game full screen');
+    }
+    function setFull(on) {
+      if (on) {
+        var ask = box.requestFullscreen || box.webkitRequestFullscreen;
+        if (ask) {
+          try {
+            var done = ask.call(box);
+            if (done && done.catch) {
+              done.catch(function () { box.className = 'ps-play ps-full'; paintFull(); });
+            }
+            paintFull();
+            return;
+          } catch (e) { /* a browser with no full screen for a box fills the viewport instead */ }
+        }
+        box.className = 'ps-play ps-full';
+      } else {
+        box.className = 'ps-play';
+        if (native()) {
+          var leave = document.exitFullscreen || document.webkitExitFullscreen;
+          if (leave) { try { leave.call(document); } catch (e) { /* it is already left */ } }
+        }
+      }
+      paintFull();
+    }
+    full.onclick = function () { setFull(!(native() || loose())); };
+    function changed() {
+      paintFull();
+      if (onFull) onFull();
+    }
+    document.addEventListener('fullscreenchange', changed);
+    document.addEventListener('webkitfullscreenchange', changed);
+    // Escape leaves a viewport-sized game before the profile hears it.
+    function escape(ev) {
+      if (ev.key !== 'Escape' || !loose()) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      box.className = 'ps-play';
+      paintFull();
+      if (onFull) onFull();
+    }
+    window.addEventListener('keydown', escape, true);
+    playStop = function () {
+      document.removeEventListener('fullscreenchange', changed);
+      document.removeEventListener('webkitfullscreenchange', changed);
+      window.removeEventListener('keydown', escape, true);
+      box.className = 'ps-play';
+      if (native()) {
+        var leave = document.exitFullscreen || document.webkitExitFullscreen;
+        if (leave) { try { leave.call(document); } catch (e) { /* it is already left */ } }
+      }
+    };
+
     function load() {
       if (navigator.onLine === false) {
         box.textContent = '';
@@ -542,6 +635,7 @@
         frame.src = LEVEL_URL;
       }
       box.appendChild(frame);
+      box.appendChild(full);
     }
     if (!window.IntersectionObserver) { load(); return; }
     var watcher = new IntersectionObserver(function (entries) {
@@ -949,6 +1043,8 @@
     if (sheet && sheet.parentElement) sheet.parentElement.removeChild(sheet);
     sheet = null;
     if (profileKeys) { window.removeEventListener('keydown', profileKeys); profileKeys = null; }
+    if (profileOff) { profileOff(); profileOff = null; }
+    if (playStop) { playStop(); playStop = null; }
     // The dollars are read while the profile is open, so the reading stops here.
     walletStop();
     var crt = document.getElementById('ag-crt');
@@ -1307,6 +1403,11 @@
       '.ps-play .ps-msg{margin:0;padding:0 16px;text-align:center}',
       '.ps-play .ps-btn{min-height:44px;padding:0 18px}',
       '.ps-play:fullscreen{aspect-ratio:auto;width:100vw;height:100vh;border:0;border-radius:0;box-shadow:none}',
+      // A browser that cannot take a box full screen (iPhone Safari) fills the
+      // viewport with it instead, over the profile and its bar.
+      '.ps-play.ps-full{position:fixed;inset:0;z-index:50;width:100vw;height:100dvh;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:#0b1021}',
+      '.ps-fullbtn{position:absolute;top:10px;right:10px;z-index:2;min-height:34px;padding:0 10px;font-size:7px;font-family:"Press Start 2P","Courier New",monospace}',
+      '.ps-best{margin:0;padding:0 13px 10px}',
       '@media (max-height:520px) and (orientation:landscape){.ps-play{aspect-ratio:auto;height:88vh}}',
       '@media (prefers-reduced-motion:reduce){.ps *{transition:none!important;animation:none!important}}',
     ].join('\n');
@@ -1717,9 +1818,11 @@
     // password) and the game below them, in its own 16:9 frame, so nothing of
     // the game is drawn behind the cards and nothing overlaps them.
     var plays = heading('Play', 'Claude Bandicoot 2.0 · MIT');
+    var playRecord = el('p', 'ps-msg ps-best', '');
+    plays.appendChild(playRecord);
     var playBox = el('div', 'ps-play');
     plays.appendChild(playBox);
-    levelFrameInto(playBox);
+    levelFrameInto(playBox, paint);
 
     // The sign out, then the way back: the two ends of the page.
     main.appendChild(signOut);
@@ -1773,12 +1876,34 @@
 
       paintChain();
       paintWallet();
+      paintRecord();
 
       var level = null;
       try { level = window.agGame && window.agGame.read ? window.agGame.read() : null; } catch (e) { level = null; }
       footLine.textContent = 'Page ' + openedMs + ' ms · game: Claude Bandicoot 2.0 by ' +
         LEVEL_BY + ' (MIT)' + (level && level.fps ? ' · ' + level.fps + ' fps' : '');
     }
+
+    // The game's record on the profile: the best run it saved on this device.
+    function paintRecord() {
+      var top = levelRecord();
+      if (!top) {
+        playRecord.textContent = 'No record yet — a run sets it.';
+        playRecord.className = 'ps-msg ps-best';
+        return;
+      }
+      playRecord.textContent = 'Record ' + top.score.toLocaleString() + ' pts' +
+        (top.name && top.name !== 'Player' ? ' · ' + top.name : '');
+      playRecord.className = 'ps-msg ps-best ps-ok';
+    }
+
+    // The game writes its record from its own frame: the page hears the write
+    // and paints the new record without waiting for the next read.
+    function heard(ev) {
+      if (ev.key === SCORES_KEY || ev.key === null) paint();
+    }
+    window.addEventListener('storage', heard);
+    profileOff = function () { window.removeEventListener('storage', heard); };
 
     paint();
     sheet.appendChild(page);
@@ -1790,6 +1915,7 @@
     walletStop();
     wallet.timer = setInterval(function () {
       walletRead().then(function () { paint(); });
+      paintRecord();
     }, 30000);
   }
 

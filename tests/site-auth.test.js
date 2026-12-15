@@ -74,15 +74,17 @@ test('the bottom-right hub button opens the game subtitle panel', async () => {
   assert.match(source, /id = 'ag-subtitle'/);
 });
 
-test('the background is a free game, embedded as the page it already is', async () => {
+test('the background is a free game, kept in the repository and served from this site', async () => {
   const source = await fsp.readFile(file, 'utf8');
   // The game is not drawn here: it is Atiqur Rahman's Claude Bandicoot 2.0, a
-  // free 3D browser platformer whose own page is embedded as it is, so nothing
-  // of it is copied into this repository and nothing of it is changed.
+  // free 3D browser platformer (MIT) whose own page is kept with its licence
+  // under site/account/level and served from this site at /level/, so the
+  // record it keeps on the device is the record the profile reads.
   assert.match(source, /el\('iframe'\)/, 'the game is an embedded page');
   assert.match(source, /id = 'ag-level'/, 'it fills the frame under the page');
-  assert.match(source, /atiqur-rahman-pro\.github\.io\/claude-bandicoot/, 'the free game is the one');
-  assert.match(source, /github\.com\/atiqur-rahman-pro\/claude-bandicoot/, 'and its repository is named');
+  assert.match(source, /LEVEL_URL = '\/level\/index\.html'/, 'the game is served by this site');
+  assert.doesNotMatch(source, /atiqur-rahman-pro\.github\.io\/claude-bandicoot/, 'not from another host');
+  assert.match(source, /github\.com\/atiqur-rahman-pro\/claude-bandicoot/, 'its repository is named');
   assert.match(source, /Atiqur Rahman/, 'the author is named with it');
   assert.match(source, /\(MIT\)/, 'with the licence it is free under');
   assert.match(source, /allow', 'autoplay; fullscreen; gamepad'/, 'its own sound and controls are allowed');
@@ -99,6 +101,32 @@ test('the background is a free game, embedded as the page it already is', async 
   assert.doesNotMatch(profile.slice(0, 400), /level\(/, 'and the full screen game is not behind it');
 });
 
+test('the game\'s own page is kept here with its licence and its files', async () => {
+  const dir = path.join(here, '..', 'site', 'account', 'level');
+  const page = await fsp.readFile(path.join(dir, 'index.html'), 'utf8');
+  assert.match(page, /<script src="\.\/three\.min\.js"><\/script>/, 'Three.js is the file beside the page, not a CDN');
+  assert.doesNotMatch(page, /cdnjs\.cloudflare\.com/, 'nothing of the game is fetched from another host');
+  assert.match(page, /cb_scores/, 'the game keeps its record under its own key');
+  const assets = [
+    'Jungle Environment Background.png',
+    'Wumpa Fruit UI Icon.png',
+    'Aku Aku Tribal Mask.png',
+    'Wooden Crate & TNT Box Texture.png',
+    'Title Logo.png',
+    'Hero Character Art.png',
+  ];
+  for (const name of assets) {
+    assert.ok(page.includes(name), `${name} is named by the game's page`);
+    const info = await fsp.stat(path.join(dir, name));
+    assert.ok(info.size > 0, `${name} is kept beside it`);
+  }
+  const three = await fsp.stat(path.join(dir, 'three.min.js'));
+  assert.ok(three.size > 100000, `three.js is the library itself (${three.size} bytes)`);
+  const licence = await fsp.readFile(path.join(dir, 'LICENSE'), 'utf8');
+  assert.match(licence, /MIT License/, 'the licence is kept with the game');
+  assert.match(licence, /atiqur rahman/i, 'and names its author');
+});
+
 test('the profile page is one screen: the account and the game in its frame', async () => {
   const source = await fsp.readFile(file, 'utf8');
   assert.match(source, /function levelFrameInto/, 'the game has a frame of its own');
@@ -106,7 +134,12 @@ test('the profile page is one screen: the account and the game in its frame', as
   assert.match(source, /IntersectionObserver/, 'and it loads when it is seen');
   assert.match(source, /heading\('Play'/, 'the game is the last card, below the account');
   assert.match(source, /\.ps-play\{[^}]*aspect-ratio:16\/9/, 'its frame is 16:9');
-  assert.match(source, /\.ps-play:fullscreen/, 'and it can be played full screen');
+  assert.match(source, /\.ps-play:fullscreen/, 'and it goes native full screen');
+  assert.match(source, /\.ps-play\.ps-full\{[^}]*position:fixed/, 'or fills the viewport where a box cannot');
+  assert.match(source, /requestFullscreen/, 'the button asks the browser for full screen');
+  assert.match(source, /\.ps-fullbtn\{/, 'the full screen button is on the frame');
+  assert.match(source, /cb_scores/, 'the game\'s record is read from its own key');
+  assert.match(source, /function levelRecord/, 'and the best run is shown on the profile');
   // The game is no longer drawn behind the cards, so nothing overlaps them.
   assert.doesNotMatch(source, /id = 'ag-crash-hud'/, 'the bar over the cards is gone');
   assert.match(source, /#ag-wrap\.ag-profile\{[^}]*background:#0b1021/, 'the page covers what is behind it');
