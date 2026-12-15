@@ -782,6 +782,24 @@ jobs:
              ls -l /opt/aigameria/wallet/data/wallets | head -3"
           echo 'the wallet is served, and the page reads it live'
 
+      - name: The coach reads its code from its own repository
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The coach on 8080 is aigameria--backend-v2 at its own head: the
+          # server reads that repository, checks every module parses, restarts
+          # the service and asks it to speak.
+          dir=/srv/code-workspace/dispatch-hermes/aigameria-backend-v2
+          ssh_run "cd $dir && ([ -d .git ] || (git init -q && git remote add origin https://github.com/pedrammokarrami/aigameria--backend-v2.git)) && git fetch --depth 1 origin main && git checkout -qf FETCH_HEAD && git log -1 --format='the coach reads %h · %s'"
+          ssh_run "$dir/venv/bin/python -c 'import ast, pathlib; [ast.parse(p.read_text()) for p in pathlib.Path(\"$dir/app\").glob(\"*.py\")]; print(\"PARSED\")'"
+          if ! ssh_run "systemctl restart aigameria-backend && sleep 3 && curl -fsS -m 10 http://127.0.0.1:8080/health"; then
+            echo 'the coach did not come up from its repository' >&2
+            exit 1
+          fi
+          ssh_run "curl -fsS -m 60 -X POST http://127.0.0.1:8080/api/v1/speak -H 'content-type: application/json' -d '{\"text\":\"Hold the angle.\",\"language\":\"en\",\"game\":\"Valorant\"}' | grep -q 'shooter' && echo SPEAKS"
+
       - name: Ask the live coach one game question
         run: |
           set -euo pipefail

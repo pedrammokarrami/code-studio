@@ -337,7 +337,21 @@
           /* the room is an addition, not a requirement */
         }
       }
-      return { text: answer };
+      // The coach says its answer aloud in the voice and the tone of the
+      // game's genre, in the answer's own language: the plan comes from the
+      // coach's own API, never from this page's guess at it.
+      var speech = null;
+      try {
+        speech = await post(
+          ASK.replace(/\/ask$/, '/speak'),
+          { text: answer, language: language, game: game || '', question: asked },
+          ASK_TIMEOUT_MS
+        );
+        if (!speech || !speech.ok) speech = null;
+      } catch (error) {
+        speech = null;
+      }
+      return { text: answer, speech: speech };
     },
   };
 }());
