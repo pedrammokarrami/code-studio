@@ -21,7 +21,11 @@ import { runRepairLoop } from './remote/repair-loop.js';
 import { handleIntent, parseIntent } from './chat/router.js';
 import { receiveAnswer } from './interview.js';
 import { publicPathways } from './pathways.js';
+import { publicProbes } from './probe.js';
+import { publicAudit } from './quality.js';
+import { publicSpec } from './spec.js';
 import { publicVenture, readApprovalDecision } from './venture.js';
+import { publicWorkforce } from './workforce.js';
 import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, which } from './util.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -160,6 +164,13 @@ function publicMission(mission) {
     venture: publicVenture(mission.venture),
     // The product competition: three pathways, the judge's winner and its reasons.
     pathways: publicPathways(mission.pathways),
+    // The specification the build reads, the technical proof and who built what.
+    spec: publicSpec(mission.spec),
+    probes: publicProbes(mission.probes),
+    workforce: publicWorkforce(mission.workforce),
+    // The independent auditor's two scorecards and verdict.
+    audit: publicAudit(mission.audit),
+    memory: mission.memory || null,
     // The founder interview: the one question it waits on and what it has heard.
     interview: mission.interview
       ? {

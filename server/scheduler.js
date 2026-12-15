@@ -1,8 +1,14 @@
 import { AgentUnavailableError, executeTask } from './agents/index.js';
 import { asksQuestions, briefFor, briefMessage } from './clarify.js';
 import { initInterview, interviewIntro, nextQuestionFor } from './interview.js';
+import { createMemory } from './memory.js';
 import { planMission } from './planner.js';
 import { pathwayBrief, pathwayMessages, runPathways } from './pathways.js';
+import { probeBrief, probeMessage, probeTechnical } from './probe.js';
+import { auditMessage, runAudit } from './quality.js';
+import { routeForTask, usageRecord } from './routing.js';
+import { specBrief, specFor, specMessage } from './spec.js';
+import { planWorkforce, workforceMessage } from './workforce.js';
 import { discover } from './research.js';
 import { reviewVenture, ventureBrief, ventureMessages } from './venture.js';
 import { progress, propagateBlocked, readyTasks, validateGraph } from './graph.js';
@@ -100,6 +106,7 @@ export class Factory {
       ...stored.provider,
       baseUrl: stored.provider.baseUrl || this.config.provider.baseUrl,
       model: stored.provider.model || this.config.provider.model,
+      cheapModel: stored.provider.cheapModel || this.config.provider.cheapModel || '',
       apiKey: stored.provider.apiKey || this.config.provider.apiKey,
     };
     return {
@@ -159,6 +166,14 @@ export class Factory {
       if (asksQuestions(mission) && !mission.pathways) {
         await this.pathwaysPhase(mission, settings);
       }
+      // The specification the build reads: the decision written down.
+      if (asksQuestions(mission) && !mission.spec) {
+        await this.specPhase(mission);
+      }
+      // Technical proof: a candidate is installed and run before the plan reads it.
+      if (asksQuestions(mission) && !mission.probes) {
+        await this.probesPhase(mission, settings);
+      }
       const planned = await this.planPhase(mission, settings);
       if (!planned) return;
     }
@@ -170,7 +185,9 @@ export class Factory {
 
     await this.integratePhase(mission, settings);
     const verification = await this.verifyPhase(mission, settings);
+    await this.auditorPhase(mission, settings, verification);
     await this.reportPhase(mission, verification);
+    await this.rememberPhase(mission, settings);
   }
 
   /** Judge the idea and the market before anything is asked or planned. */
@@ -244,6 +261,59 @@ export class Factory {
     });
   }
 
+  /** Write the specification the build reads, from the decision so far. */
+  async specPhase(mission) {
+    const spec = specFor(mission);
+    mission.spec = spec;
+    this.store.addMessage(mission, 'factory', specMessage(spec));
+    await this.store.save(mission);
+    this.store.emit(mission.id, { type: 'spec', vision: spec.vision });
+  }
+
+  /** Prove one candidate for real: install, load, licence, freshness, vulnerabilities. */
+  async probesPhase(mission, settings) {
+    const { base } = await this.workspaces.paths(mission);
+    const probe = await probeTechnical(mission, { settings, sandbox: `${base}/probe` });
+    mission.probes = probe;
+    const message = probeMessage(probe);
+    if (message) this.store.addMessage(mission, 'factory', message);
+    await this.store.save(mission);
+    this.store.emit(mission.id, { type: 'probes', ran: probe.ran, accepted: probe.accepted || [], rejected: probe.rejected || [] });
+  }
+
+  /** The independent auditor scores engineering and product quality and may reject the work. */
+  async auditorPhase(mission, settings, verification) {
+    const dir = (await this.workspaces.ensure(mission)).repo;
+    const audit = await runAudit({
+      mission,
+      verification,
+      dir,
+      provider: settings.provider,
+    });
+    mission.audit = audit;
+    this.store.addMessage(mission, 'factory', auditMessage(audit));
+    await this.store.save(mission);
+    this.store.emit(mission.id, {
+      type: 'audit',
+      verdict: audit.verdict,
+      engineering: audit.scores.engineering,
+      product: audit.scores.product,
+      returnTo: audit.returnTo || null,
+    });
+  }
+
+  /** What this mission taught goes into company memory: six kinds, kept across missions. */
+  async rememberPhase(mission, settings) {
+    try {
+      const memory = createMemory({ dataDir: settings.dataDir });
+      const count = await memory.recordMission(mission);
+      mission.memory = { remembered: count, at: now() };
+      await this.store.save(mission);
+    } catch {
+      // Memory must never break a mission.
+    }
+  }
+
   async planPhase(mission, settings) {
     mission.status = 'PLANNING';
     mission.phase = 'plan';
@@ -253,10 +323,13 @@ export class Factory {
 
     let plan;
     try {
+      const memory = createMemory({ dataDir: settings.dataDir });
+      const digest = await memory.summary({ project: mission.id });
       plan = await planMission({
-        prompt: `${briefFor(mission)}${ventureBrief(mission)}${pathwayBrief(mission)}`,
+        prompt: `${briefFor(mission)}${ventureBrief(mission)}${pathwayBrief(mission)}${specBrief(mission)}`,
         provider: settings.provider,
         lessons: await this.learning.list('aigameria-site'),
+        context: { memory: digest, technical: probeBrief(mission) },
       });
     } catch (error) {
       if (error.name === 'NeedsProviderError') {
@@ -289,6 +362,9 @@ export class Factory {
     const problems = validateGraph(Object.values(plan.tasks));
     if (problems.length) throw new Error(`The plan is not executable: ${problems.join('; ')}`);
 
+    // Every task is dispatched to a role with a responsibility and a quality bar.
+    planWorkforce(mission);
+
     const tasks = Object.values(plan.tasks);
     const parallelNow = readyTasks(mission);
     const planNote = plan.general
@@ -305,6 +381,8 @@ export class Factory {
         `${parallelNow.length} task(s) can start immediately in parallel; the rest wait for their dependencies. ` +
         planNote,
     );
+    const workforceNote = workforceMessage(mission);
+    if (workforceNote) this.store.addMessage(mission, 'factory', workforceNote);
     this.store.emit(mission.id, { type: 'plan', modules: mission.modules.length, tasks: tasks.length });
     await this.store.save(mission);
     return true;
@@ -401,13 +479,22 @@ export class Factory {
       await this.store.save(mission);
       this.store.emit(mission.id, { type: 'task', task: summarizeTask(task) });
 
+      // The model route this task takes: simpler work goes to the cheaper model
+      // when one is configured; its model, tokens, cost and latency are kept.
+      const route = routeForTask(task, settings);
+      const provider = route.model && settings.provider?.model !== route.model
+        ? { ...settings.provider, model: route.model }
+        : settings.provider;
+      const startedAt = Date.now();
       const result = await executeTask({
         mission,
         task,
         settings,
-        provider: settings.provider,
+        provider,
         workspaceDir: workspace.dir,
       });
+      const latencyMs = Date.now() - startedAt;
+      const usage = usageRecord({ route, usage: result.usage, task });
 
       mission.stats.agentsUsed += 1;
       if (result.usage) mission.stats.providerCalls += 1;
@@ -416,6 +503,16 @@ export class Factory {
         {
           taskId: task.id,
           agent: result.agent,
+          role: task.role || null,
+          roleName: task.roleName || null,
+          model: usage.model,
+          tier: usage.tier,
+          route: usage.route,
+          tokens: usage.tokens,
+          cost: usage.cost,
+          latencyMs,
+          fallback: Boolean(result.fallback),
+          fallbackReason: result.fallbackReason || null,
           at: now(),
           files: (result.files || []).length,
           summary: result.summary,
@@ -614,13 +711,16 @@ export class Factory {
 
   async reportPhase(mission, verification) {
     const failedTasks = Object.values(mission.tasks).filter((task) => task.status === 'FAILED' || task.status === 'BLOCKED');
-    const complete = failedTasks.length === 0 && verification.verified;
+    const auditRejected = mission.audit?.verdict === 'rejected';
+    const complete = failedTasks.length === 0 && verification.verified && !auditRejected;
     mission.status = complete ? 'COMPLETED' : failedTasks.some((task) => task.status === 'BLOCKED') ? 'BLOCKED' : 'FAILED';
     mission.error = complete
       ? null
-      : failedTasks.length
-        ? `${failedTasks.length} task(s) did not complete.`
-        : 'The verification phase found failing checks.';
+      : auditRejected && !failedTasks.length
+        ? `The independent auditor rejected the product (engineering ${mission.audit.scores.engineering}/100, product ${mission.audit.scores.product}/100): ${mission.audit.reasons?.[0] || 'see the report'}`
+        : failedTasks.length
+          ? `${failedTasks.length} task(s) did not complete.`
+          : 'The verification phase found failing checks.';
     mission.phase = 'report';
     await this.store.save(mission);
 

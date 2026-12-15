@@ -18,6 +18,7 @@ export function loadConfig(env = process.env) {
       label: env.PROVIDER_LABEL || 'OpenAI-compatible endpoint',
       baseUrl: env.PROVIDER_BASE_URL || '',
       model: env.PROVIDER_MODEL || '',
+      cheapModel: env.PROVIDER_CHEAP_MODEL || '',
       apiKey: env.PROVIDER_API_KEY || '',
     },
     githubToken: env.GITHUB_TOKEN || '',

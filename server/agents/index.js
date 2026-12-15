@@ -269,8 +269,22 @@ export async function executeTask({ mission, task, settings, provider, workspace
   const chosen = settings.agentDriver && settings.agentDriver !== 'auto' ? settings.agentDriver : null;
 
   if (chosen && chosen !== 'builtin') {
-    const result = await runCliAgent({ driverId: chosen, prompt: promptForTask(mission, task), cwd: workspaceDir });
-    return { ...result, files: result.files || [] };
+    try {
+      const result = await runCliAgent({ driverId: chosen, prompt: promptForTask(mission, task), cwd: workspaceDir });
+      return { ...result, files: result.files || [], fallback: false };
+    } catch (error) {
+      // Fallback when the chosen agent fails: a blueprint task can still be done
+      // by the built-in blueprint agent, and the fallback is recorded.
+      if (task.generator !== 'site') {
+        try {
+          const result = await runBlueprintTask({ mission, task, workspaceDir });
+          return { ...result, fallback: true, fallbackReason: String(error?.message || 'the CLI agent failed').slice(0, 200) };
+        } catch {
+          throw error;
+        }
+      }
+      throw error;
+    }
   }
 
   const needsProvider = task.generator === 'provider';
@@ -280,10 +294,20 @@ export async function executeTask({ mission, task, settings, provider, workspace
         'This task was planned by an architecture agent and needs a model provider. Add an OpenAI-compatible endpoint in Settings, then resume the mission.',
       );
     }
-    const result = await generateFiles({ provider, task });
-    const written = await writeFiles(workspaceDir, result.files);
-    return { agent: 'provider', summary: result.summary, files: written, usage: result.usage, commands: [] };
+    try {
+      const result = await generateFiles({ provider, task });
+      const written = await writeFiles(workspaceDir, result.files);
+      return { agent: 'provider', summary: result.summary, files: written, usage: result.usage, commands: [], fallback: false };
+    } catch (error) {
+      // Fallback: a blueprint capability behind this task id still builds real files.
+      try {
+        const result = await runBlueprintTask({ mission, task, workspaceDir });
+        return { ...result, fallback: true, fallbackReason: String(error?.message || 'the provider agent failed').slice(0, 200) };
+      } catch {
+        throw error;
+      }
+    }
   }
 
-  return runBlueprintTask({ mission, task, workspaceDir });
+  return { ...(await runBlueprintTask({ mission, task, workspaceDir })), fallback: false };
 }

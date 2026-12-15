@@ -93,15 +93,30 @@ are always computed from the evidence.
 
 ## Planned engines and where they attach
 
+## Implemented in the company phases
+
+- **Specification** — `server/spec.js` builds the specification from the decision (vision,
+  persona, journeys, features with acceptance, non-functional, UX, architecture, data model, API
+  contracts, security, acceptance criteria) into `mission.spec`; the planner reads `specBrief`.
+- **Technical proof** — `server/probe.js` installs one candidate in a sandbox inside the mission
+  workspace, loads it, reads the licence from the installed manifest and the freshness from the
+  registry, runs a real `npm audit`, keeps the reason for every rejection (`mission.probes`), and
+  the planner reads `probeBrief`.
+- **Workforce and routing** — `server/workforce.js` gives every task a role (responsibility,
+  inputs, outputs, tools, authority, quality bar, links, accountability) in `mission.workforce`;
+  `server/routing.js` classifies each task, routes simple work to `PROVIDER_CHEAP_MODEL` when one
+  is configured, and records model, tier, tokens, cost and latency on every agent run; the agent
+  layer falls back to the built-in blueprint agent and records the fallback.
+- **Company memory** — `server/memory.js` writes six kinds into `data/memory/*.json` with
+  provenance, confidence and history, isolated per project; a compact digest (never the raw
+  history) reaches the planner prompt.
+- **Quality and independent auditor** — `server/quality.js` scans the workspace itself and scores
+  engineering and product quality on two scorecards with a basis per criterion; the auditor runs
+  after verification, can reject the product (it then does not end COMPLETED and is returned to
+  the owning phase), and its scores and reasons go into the report.
+
 | Engine | Module | Attach point | Snapshot field |
 | --- | --- | --- | --- |
-| Product Architect / Specification | `server/spec.js` | output read by `planPhase` | `mission.spec` |
-| Technical research & reuse | `server/research.js` (extend) | `researchPhase` | `mission.research` |
-| Dynamic Workforce | `server/workforce/` | `buildPhase` task dispatch | `mission.workforce`, `mission.agentRuns` |
-| Model Routing | `server/routing/` | inside every provider call | `mission.agentRuns[*].model/cost` |
-| Company Memory | `server/memory/` | start and end of every phase | `data/memory/*.json` |
-| Product Quality System | `server/quality/` | after `verifyPhase` | `mission.quality` |
-| Independent Auditor | `server/auditor.js` | after quality, before report | `mission.audit` |
 | Product Evolution | `server/evolution/` | chat-invoked analyses | `mission.evolution` |
 
 ## Non-negotiables kept from the audit

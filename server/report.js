@@ -230,6 +230,81 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     }
   }
 
+  // The specification the build read.
+  const spec = mission.spec || null;
+  const specLines = [];
+  if (spec) {
+    specLines.push('## Product specification', '');
+    specLines.push(`**Vision:** ${spec.vision}`, '');
+    specLines.push(`- Persona: ${spec.persona?.name} — ${spec.persona?.goal}`);
+    specLines.push(`- Core features: ${(spec.features || []).map((feature) => feature.title).join('; ')}`);
+    specLines.push(`- Architecture: ${spec.architecture?.blueprint} · ${spec.architecture?.runtime} · ${spec.architecture?.database}`);
+    specLines.push(`- API contracts: ${(spec.apiContracts || []).length} · acceptance criteria: ${(spec.acceptance || []).length} (testable)`);
+    specLines.push('');
+  }
+
+  // Technical proof: what was really installed and run, and why the rest was refused.
+  const probes = mission.probes || null;
+  const probeLines = [];
+  if (probes) {
+    probeLines.push('## Technical proof', '');
+    if (!probes.ran) {
+      probeLines.push(`No candidate was installed and run: ${probes.reason || 'not run'}.`, '');
+    } else {
+      probeLines.push(
+        table(
+          ['Candidate', 'Decision', 'Licence', 'Licence risk', 'Last release', 'Vulnerabilities', 'Reason'],
+          (probes.candidates || []).map((candidate) => [
+            candidate.name,
+            candidate.decision,
+            candidate.license || '—',
+            candidate.licenseRisk || '—',
+            candidate.maintenance?.lastRelease ? String(candidate.maintenance.lastRelease).slice(0, 10) : '—',
+            candidate.vulnerabilities
+              ? `${candidate.vulnerabilities.high || 0} high, ${candidate.vulnerabilities.critical || 0} critical, ${candidate.vulnerabilities.total ?? '—'} total`
+              : 'audit unavailable',
+            candidate.reason,
+          ]),
+        ),
+      );
+      probeLines.push('');
+    }
+  }
+
+  // The workforce: which role owned which task.
+  const workforce = mission.workforce || null;
+  const workforceLines = [];
+  if (workforce) {
+    workforceLines.push('## Workforce', '');
+    workforceLines.push(
+      table(
+        ['Task', 'Role', 'Why'],
+        Object.entries(workforce.assignments || {}).map(([taskId, entry]) => [taskId, entry.name, entry.reason]),
+      ),
+    );
+    workforceLines.push('');
+  }
+
+  // The independent auditor: two scorecards with their bases.
+  const audit = mission.audit || null;
+  const auditLines = [];
+  if (audit) {
+    auditLines.push('## Independent audit', '');
+    auditLines.push(
+      `Verdict: **${audit.verdict}**${audit.returnTo ? ` — returned to the owning phase: ${audit.returnTo}` : ''} · engineering **${audit.scores.engineering}/100** · product **${audit.scores.product}/100**`,
+    );
+    auditLines.push('');
+    auditLines.push(
+      table(
+        ['Criterion', 'Score', 'Basis'],
+        Object.keys(audit.criteria || {}).map((key) => [key, audit.criteria[key], audit.bases?.[key] || '']),
+      ),
+    );
+    auditLines.push('');
+    for (const reason of audit.reasons || []) auditLines.push(`- ${reason}`);
+    auditLines.push('');
+  }
+
   const decisionRows = [
     ['Reuse the runtime’s standard library', 'HTTP server, crypto, file system and test runner come from Node.js', 'No framework, ORM or session library to maintain or audit'],
     ['Reuse a verified blueprint instead of generating an architecture', 'Every capability of the blueprint has passing acceptance tests', 'Deterministic, reviewable code with real evidence'],
@@ -247,6 +322,10 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     '',
     ...ventureLines,
     ...pathwayLines,
+    ...specLines,
+    ...probeLines,
+    ...workforceLines,
+    ...auditLines,
     '## Final architecture',
     '',
     architecture,
@@ -361,6 +440,10 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     agents: agentRuns,
     venture,
     pathways,
+    spec,
+    probes,
+    workforce,
+    audit,
     reused: research.selected || [],
     candidates: (research.findings || []).slice(0, 25),
     checks: mission.checks || [],

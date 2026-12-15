@@ -56,7 +56,7 @@ export class NeedsProviderError extends Error {
  * With a model provider configured, a request that no blueprint covers is
  * planned by the provider instead, so its architecture is its own domain.
  */
-export async function planMission({ prompt, provider, lessons = [] }) {
+export async function planMission({ prompt, provider, lessons = [], context = {} }) {
   const selection = selectBlueprint(prompt);
   if (isArchitectureMission(prompt)) {
     // The architecture of Aigameria V5 is measured on the repository's own
@@ -76,7 +76,7 @@ export async function planMission({ prompt, provider, lessons = [] }) {
     return { ...buildBlueprintPlan({ prompt, blueprint: selection.blueprint, variables }), selection, providerUsed: false };
   }
   if (provider?.baseUrl && provider?.model) {
-    const plan = await planWithProvider({ prompt, provider });
+    const plan = await planWithProvider({ prompt, provider, context });
     return { ...plan, selection, providerUsed: true };
   }
   // Nothing knows this request and no provider is connected: the general web
@@ -773,7 +773,7 @@ export function buildBlueprintPlan({ prompt, blueprint, variables = {} }) {
   };
 }
 
-async function planWithProvider({ prompt, provider }) {
+async function planWithProvider({ prompt, provider, context = {} }) {
   const { completeJson } = await import('./agents/llm.js');
   const schema = {
     title: 'short product name',
@@ -793,13 +793,23 @@ async function planWithProvider({ prompt, provider }) {
       },
     ],
   };
+  // What the company already knows and what the technical proof proved are read
+  // by the planner, as a compact digest — never the raw history.
+  const memory = String(context.memory || '').trim();
+  const technical = String(context.technical || '').trim();
+  const contextText = [
+    memory ? `What this company already knows:\n${memory}` : '',
+    technical ? `Technical proof already run:\n${technical}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
   const result = await completeJson({
     provider,
     system:
       'You are the planning agent of an autonomous software factory. Decompose the mission into modules and independently ' +
       'executable tasks. Every task must produce real files and its own automated tests. Prefer reusing existing open-source ' +
       'components over new code. Tasks whose work does not overlap files may run in parallel; express ordering with deps.',
-    user: `Mission: ${prompt}\n\nAnswer with JSON exactly matching this shape:\n${JSON.stringify(schema, null, 2)}`,
+    user: `Mission: ${prompt}\n\n${contextText ? `${contextText}\n\n` : ''}Answer with JSON exactly matching this shape:\n${JSON.stringify(schema, null, 2)}`,
   });
 
   if (!result || !Array.isArray(result.tasks) || !result.tasks.length) {
