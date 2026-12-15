@@ -119,3 +119,19 @@ done
    part on the server and reads its live address back.
 3. Merge, approve, and confirm the new `ACTIVE` file exists on the server
    (`/opt/aigameria/parts/<id>/ACTIVE`).
+
+## 7. The voice of the coach
+
+- `POST /api/v1/voice?lang=fa` — a recording in, the words out (faster-whisper,
+  CPU, model `small` or `AIGAMERIA_STT_MODEL`).
+- `POST /api/v1/speak` — the speech plan of an answer: its genre, its voice,
+  its pace and its pitch (`app/speech.py`).
+- `POST /api/v1/say` — the same, as `audio/mpeg` read by the keyless Edge
+  voice (`edge-tts`), one voice per language and one pace per genre
+  (`app/say.py`).
+- The core plays that mp3 first (unlocked on the first tap) and falls back to
+  the device's own `speechSynthesis` (`src/chat/speech.js`).
+- A greeting ("سلام", "Salam", "hey") is the coach's own answer, in the
+  language it was said in: it is never sent to the web (`app/smalltalk.py`).
+- The microphone speaks Persian unless the page names another language: a
+  language is never kept in the browser from an earlier mistake.
