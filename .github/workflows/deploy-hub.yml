@@ -9,10 +9,13 @@ on:
     branches: [feature/assembly-engine]
     paths:
       - 'site/hub/**'
+      - 'site/account/**'
       - 'site/ai/**'
       - 'site/coach/**'
       - 'site/social/**'
       - 'server/arena-adapter.js'
+      - 'server/wallets.js'
+      - 'server/util.js'
       - '.github/workflows/deploy-hub.yml'
   workflow_dispatch:
 
@@ -101,6 +104,68 @@ jobs:
             "sed -i -E 's|/js/agc\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/agc.js?v=$agc\"|g' $TARGET/index.html &&
              grep -n 'agc.js' $TARGET/index.html"
 
+      - name: Publish the island account page
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          send() {
+            base64 -w0 "$1" | ssh_run "base64 -d > $2"
+          }
+          # The account page was never published from here: the hub's index named
+          # `/js/account.js?v=813af7cd`, a hash of a page from December, and the
+          # server still served that page, so no change of this one ever reached
+          # it. It is now part of the deploy: the script must parse first (a
+          # browser that meets a script it cannot read shows nothing at all), the
+          # page it replaces is kept, and the hub names the new one by its hash.
+          node --check site/account/account.js
+          stamp=$(date -u +%Y%m%d-%H%M%S)
+          ssh_run "mkdir -p /root/code-studio-backups &&
+                   cp -a $TARGET/js/account.js /root/code-studio-backups/account.js.$stamp 2>/dev/null || true;
+                   ls -t /root/code-studio-backups | head -1"
+          send site/account/account.js "$TARGET/js/account.js"
+          version=$(md5sum site/account/account.js | cut -c1-8)
+          ssh_run "sed -i -E 's|/js/account\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/account.js?v=$version\"|g' $TARGET/index.html &&
+                   grep -n 'account\\.js' $TARGET/index.html &&
+                   md5sum $TARGET/js/account.js"
+          echo "the island account page is on the server, named ?v=$version"
+
+      - name: Read the live account page back
+        run: |
+          set -euo pipefail
+          # The page is asked under a fresh address each time: a cache that keeps
+          # the old one is not read as the page that was just written.
+          version=$(md5sum site/account/account.js | cut -c1-8)
+          bust=$(date +%s)
+          for attempt in 1 2 3 4 5 6; do
+            curl --http1.1 --retry 3 --retry-all-errors -fsS \
+              "https://aigameria.com/js/account.js?v=$version&deploy=$bust" > live-account.js || true
+            if grep -q 'code-studio: player authentication' live-account.js; then break; fi
+            echo "the page served is not the one written yet: attempt $attempt"
+            sleep 10
+          done
+          echo '--- the account page that is served now'
+          head -c 300 live-account.js
+          grep -q 'code-studio: player authentication' live-account.js \
+            || { echo 'the account page is not served' >&2; exit 1; }
+          grep -q 'function islander' live-account.js \
+            || { echo 'the account page is not the island one' >&2; exit 1; }
+          grep -q 'function avatarSvg' live-account.js \
+            || { echo 'the account page has no ten avatars' >&2; exit 1; }
+          grep -q 'walletRead' live-account.js \
+            || { echo 'the account page reads no wallet' >&2; exit 1; }
+          grep -q 'control(.SPIN., .ag-spin.' live-account.js \
+            || { echo 'the account page has no spin' >&2; exit 1; }
+          # The hub names the page by its hash, so a browser never keeps the
+          # page that was there under the same address.
+          bust=$(date +%s)
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/?deploy=$bust" > live-hub.html
+          grep -q "account\\.js?v=$version" live-hub.html \
+            || { echo 'the hub does not name the page that was written' >&2; exit 1; }
+          echo 'the island account page is live, and the hub names it'
+
       - name: Write the arena adapter and restart it
         run: |
           set -euo pipefail
@@ -115,6 +180,48 @@ jobs:
                systemctl restart aigameria-arena-adapter &&
                sleep 1 &&
                curl -fsS http://127.0.0.1:8092/health"
+
+      - name: Write the wallet service and restart it
+        run: |
+          set -euo pipefail
+          send() {
+            base64 -w0 "$1" | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "base64 -d > $2"
+          }
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The wallet of an account is its own service: it reads the balance on
+          # the chain and the dollar price from public endpoints, keeps one file
+          # per account under a hash of the email, and holds no key at all. A
+          # parser is run before it is sent, so a page never calls a service that
+          # cannot start.
+          node --check server/wallets.js
+          remote "mkdir -p /opt/aigameria/wallet/app /opt/aigameria/wallet/data/wallets &&
+               chmod 700 /opt/aigameria/wallet/data"
+          send server/wallets.js /opt/aigameria/wallet/app/wallets.js
+          send server/util.js /opt/aigameria/wallet/app/util.js
+          remote "printf '%s\n' \
+            '[Unit]' \
+            'Description=Aigameria wallets: one foreign wallet for every account' \
+            'After=network.target' \
+            '' \
+            '[Service]' \
+            'WorkingDirectory=/opt/aigameria/wallet' \
+            'Environment=PORT=8096' \
+            'Environment=USERS_API=http://127.0.0.1:8090' \
+            'Environment=DATA_DIR=/opt/aigameria/wallet/data' \
+            'ExecStart=/usr/bin/node /opt/aigameria/wallet/app/wallets.js' \
+            'Restart=always' \
+            'RestartSec=2' \
+            '' \
+            '[Install]' \
+            'WantedBy=multi-user.target' \
+            > /etc/systemd/system/aigameria-wallet.service &&
+            systemctl daemon-reload &&
+            systemctl enable --now aigameria-wallet &&
+            systemctl restart aigameria-wallet &&
+            sleep 1 &&
+            curl -fsS http://127.0.0.1:8096/health"
 
       - name: Publish, join and remove one match on the live arena
         run: |
@@ -291,6 +398,13 @@ jobs:
           logo=$(md5sum site/ai/ai-core-logo-cycle.js | cut -c1-8)
           ssh_run "sed -i -E 's|logo-cycle\\.js(\\?v=[A-Za-z0-9]+)?|logo-cycle.js?v=$logo|g' /var/www/aigameria-hub/ai/src/main.js &&
                    grep -n 'logo-cycle' /var/www/aigameria-hub/ai/src/main.js"
+          # The core's page names its own two files by the commit they came
+          # from, so a browser that kept the stylesheet from before never shows
+          # the conversation as it was before either.
+          core=$(git -C ai-core rev-parse --short HEAD)
+          ssh_run "sed -i -E 's|\\./src/styles\\.css(\\?v=[A-Za-z0-9]+)?\"|./src/styles.css?v=$core\"|; s|\\./src/main\\.js(\\?v=[A-Za-z0-9]+)?\"|./src/main.js?v=$core\"|' /var/www/aigameria-hub/ai/index.html &&
+                   grep -n 'src/main.js' /var/www/aigameria-hub/ai/index.html &&
+                   grep -n 'src/styles.css' /var/www/aigameria-hub/ai/index.html"
           # The room's two files are written as they are, and the page names
           # them by their version, so a browser that kept the old page never
           # shows an old room.
@@ -563,6 +677,13 @@ jobs:
             '    proxy_set_header Host translate.googleapis.com;' \
             '    proxy_set_header Origin \"\";' \
             '    proxy_read_timeout 30s;' \
+            '}' \
+            'location = /api/v1/users/wallet {' \
+            '    proxy_pass http://127.0.0.1:8096;' \
+            '    proxy_http_version 1.1;' \
+            '    proxy_set_header Host \$host;' \
+            '    proxy_set_header X-Forwarded-For \$remote_addr;' \
+            '    proxy_read_timeout 30s;' \
             '}' > /etc/nginx/snippets/aigameria-ai.conf &&
             cat /etc/nginx/snippets/aigameria-ai.conf &&
             echo '--- locations that are served now' &&
@@ -584,6 +705,23 @@ jobs:
           ssh_run "systemctl reload nginx"
           echo '--- the coach answers through the site'
           curl -fsS -m 20 "https://aigameria.com/aigameria-ai/health" | head -c 400
+
+      - name: Read the live wallet route back
+        run: |
+          set -euo pipefail
+          # The page asks one route for the wallet of the account that signed in.
+          # A token that signed nothing in is refused, which is the honest answer
+          # a signed-out page gets: it is not an error and it is not a wallet.
+          code=$(curl -s -o live-wallet.json -w '%{http_code}' -m 15 \
+            "https://aigameria.com/api/v1/users/wallet?token=probe")
+          echo "the wallet route answered $code"
+          cat live-wallet.json
+          test "$code" = "401" || { echo 'the wallet route is not served by the site' >&2; exit 1; }
+          # The service behind it is up and says which chains it reads.
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "curl -fsS http://127.0.0.1:8096/health &&
+             ls -l /opt/aigameria/wallet/data/wallets | head -3"
+          echo 'the wallet is served, and the page reads it live'
 
       - name: Ask the live coach one game question
         run: |
@@ -649,3 +787,18 @@ jobs:
           grep -q 'coach-backdrop' live-room.css \
             || { echo 'the room is served as no style' >&2; exit 1; }
           echo 'the AI core loads its room, and the room is served as it was written'
+          # The conversation is part of that page: the core's own stylesheet and
+          # script are read back as the server serves them, so a chat left as plain
+          # words under the core is a failed deploy, not a matter of taste.
+          bust=$(date +%s)
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/src/styles.css?deploy=$bust" > live-core.css
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/src/main.js?deploy=$bust" > live-core.js
+          grep -q 'id="thread"' live-ai.html \
+            || { echo 'the core has no conversation to write into' >&2; exit 1; }
+          grep -q '\.thread' live-core.css \
+            || { echo 'the conversation is served as no style' >&2; exit 1; }
+          grep -q 'markdownHtml' live-core.js \
+            || { echo 'the conversation is served as no script' >&2; exit 1; }
+          echo 'the AI core writes its conversation into the page'
