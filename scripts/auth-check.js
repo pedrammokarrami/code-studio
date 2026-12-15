@@ -30,8 +30,10 @@ function record(name, passed, detail) {
   console.log(`[auth] ${passed ? 'PASS' : 'FAIL'} ${name}${detail ? ` - ${detail}` : ''}`);
 }
 
-// The accounts the stand-in API knows, keyed by the email the player types.
+// The accounts the stand-in API knows, keyed by the email the player types,
+// and the wallet each one added, keyed by that email.
 const accounts = new Map();
+const wallets = new Map();
 function bodyOf(req) {
   return new Promise((resolve) => {
     const chunks = [];
@@ -126,6 +128,60 @@ const server = http.createServer(async (req, res) => {
       if (account.token === token) return reply(res, 200, { success: true, data: { profile: account.profile } });
     }
     return reply(res, 401, { success: false, error: 'unknown token' });
+  }
+  // The wallet the site's own service keeps: one record per account, so the
+  // dollars the page shows are an answer and not a fixture drawn in the page.
+  if (url.pathname === '/api/v1/users/wallet') {
+    const body = req.method === 'GET' ? {} : await bodyOf(req);
+    const token = req.method === 'GET'
+      ? url.searchParams.get('token') || ''
+      : String(body.token || url.searchParams.get('token') || '');
+    let account = null;
+    for (const one of accounts.values()) if (one.token === token) account = one;
+    if (!account) return reply(res, 401, { ok: false, error: 'unknown token' });
+    const mail = account.profile.username;
+    if (req.method === 'DELETE') {
+      wallets.delete(mail);
+      return reply(res, 200, { ok: true, removed: true, elapsedMs: 2 });
+    }
+    if (req.method === 'POST') {
+      const address = String(body.address || '').trim();
+      if (!/^(bc1[0-9a-z]{25,62}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/.test(address)) {
+        return reply(res, 422, { ok: false, error: 'That is not a Bitcoin address.' });
+      }
+      const wallet = {
+        account: mail,
+        chain: 'btc',
+        address,
+        label: '',
+        amount: 0.0214,
+        price: 60000,
+        usd: 1284.2,
+        live: true,
+        at: new Date().toISOString(),
+        elapsedMs: 6,
+      };
+      wallets.set(mail, wallet);
+      return reply(res, 201, { ok: true, wallet });
+    }
+    return reply(res, 200, { ok: true, wallet: wallets.get(mail) || null });
+  }
+  // The game the account page keeps in this repository, served as this site
+  // serves it: its own page at /level/ and its files beside it.
+  if (url.pathname === '/level/' || url.pathname === '/level/index.html') {
+    const html = await fsp.readFile(path.join(appRoot, 'site', 'account', 'level', 'index.html'), 'utf8');
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    return res.end(html);
+  }
+  if (url.pathname.startsWith('/level/')) {
+    const ext = path.extname(url.pathname).toLowerCase();
+    const kinds = { '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
+    if (kinds[ext]) {
+      const name = path.basename(decodeURIComponent(url.pathname));
+      const body = await fsp.readFile(path.join(appRoot, 'site', 'account', 'level', name));
+      res.writeHead(200, { 'content-type': kinds[ext], 'cache-control': 'no-store' });
+      return res.end(body);
+    }
   }
   // The room a game card opens is the site's own page, served here as it is.
   if (url.pathname === '/coach/' || url.pathname === '/coach') {
@@ -249,58 +305,37 @@ try {
   record('card: it opens on player authentication', /PLAYER AUTHENTICATION/i.test(title), title);
   const signInShot = await shot('auth-sign-in');
 
-  // 2b. The background is a playable platformer, not a picture behind the card.
-  const painted = await page.evaluate(() => {
-    const canvas = document.getElementById('ag-game');
-    return canvas ? canvas.toDataURL().length : 0;
-  });
-  record('game: the frame is drawn on a canvas', painted > 2000, `${painted} bytes of canvas`);
-  // The level fills the screen behind the card: the canvas covers the viewport,
-  // the sheet over it paints nothing, and the hub is hidden behind both.
+  // 2b. The background is a free game, embedded as the page it already is:
+  //     Atiqur Rahman's "Claude Bandicoot 2.0" (MIT), not a level drawn here.
   const level = await page.evaluate(() => {
-    const canvas = document.getElementById('ag-game');
+    const frame = document.getElementById('ag-level');
     const wrap = document.getElementById('ag-wrap');
     const brand = document.querySelector('header a');
-    const rect = canvas ? canvas.getBoundingClientRect() : { width: 0, height: 0 };
+    const rect = frame ? frame.getBoundingClientRect() : { width: 0, height: 0 };
     return {
+      tag: frame ? frame.tagName : '',
+      src: frame ? String(frame.getAttribute('src') || '') : '',
+      title: frame ? String(frame.getAttribute('title') || '') : '',
+      allow: frame ? String(frame.getAttribute('allow') || '') : '',
       covers: Math.round(rect.width) === window.innerWidth && Math.round(rect.height) === window.innerHeight,
       clear: wrap ? getComputedStyle(wrap).backgroundColor.replace(/\s/g, '') === 'rgba(0,0,0,0)' : false,
       hub: brand ? getComputedStyle(brand).visibility : 'missing',
+      icon: document.querySelector('link#ag-icon[rel="icon"]') ? 'islander' : 'none',
     };
   });
   record(
-    'game: the level fills the screen behind the card',
+    'game: the free game is embedded as its own page, served from this site',
+    level.tag === 'IFRAME' && level.src === '/level/index.html',
+    `${level.tag} ${level.src}`,
+  );
+  record('game: it is named with its author and its licence', /Atiqur Rahman/.test(level.title) && /MIT/.test(level.title), level.title);
+  record('game: it may use its own sound and controls', /autoplay/.test(level.allow) && /fullscreen/.test(level.allow), level.allow);
+  record(
+    'game: it fills the screen behind the card',
     level.covers && level.clear && level.hub === 'hidden',
     `covers ${level.covers}, sheet clear ${level.clear}, hub ${level.hub}`,
   );
-  const before = await page.evaluate(() => window.agGame.read());
-  await page.evaluate(() => window.agGame.press('right'));
-  await page.waitForTimeout(700);
-  await page.evaluate(() => window.agGame.release('right'));
-  const moved = await page.evaluate(() => window.agGame.read());
-  record('game: the hero runs to the right', moved.x > before.x + 40, `x ${before.x} then ${moved.x}`);
-  // The top of the page carries one number only: the player's record, in metres.
-  const recordTop = await page.evaluate(() => {
-    const node = document.getElementById('ag-record');
-    const bar = document.getElementById('ag-hud');
-    return {
-      text: node ? node.textContent : '',
-      items: bar ? bar.children.length : 0,
-      kept: localStorage.getItem('aigameria.record'),
-      icon: document.querySelector('link#ag-icon[rel="icon"]') ? 'plumber' : 'none',
-    };
-  });
-  record(
-    'record: the top shows the player record in metres',
-    /^RECORD \d{3} m$/.test(recordTop.text) && Number(recordTop.kept) > 0,
-    `${recordTop.text}, kept ${recordTop.kept}`,
-  );
-  record('record: that number is the only thing in the top bar', recordTop.items === 1, `${recordTop.items} item(s)`);
-  record('icon: the tab wears the plumber', recordTop.icon === 'plumber', recordTop.icon);
-  await page.evaluate(() => window.agGame.press('jump'));
-  await page.waitForTimeout(150);
-  const aired = await page.evaluate(() => window.agGame.read());
-  record('game: the hero jumps', aired.y < moved.y - 10, `y ${moved.y} then ${aired.y}`);
+  record('icon: the tab wears this page\'s own islander', level.icon === 'islander', level.icon);
   const gameShot = await shot('auth-game-background');
 
   // 3. The register tab switches the card, then creating a player registers
@@ -334,58 +369,178 @@ try {
   await waitForChip('your profile: @player1');
   record('reload: the session is restored from the token', (await chipText()) === 'YOUR PROFILE: @PLAYER1', await chipText());
 
-  // 5. The signed-in screen is the crash profile page, and its sign out works.
+  // The free game saves its own record under its own key: a run of 1,450 points
+  // is on the device, as the game itself would leave it.
+  await page.evaluate(() => {
+    localStorage.setItem('cb_scores', JSON.stringify([
+      { name: 'Player', score: 1450 },
+      { name: 'Player', score: 320 },
+    ]));
+  });
+
+  // 5. The signed-in screen is the island profile: the ten avatars, the wallet,
+  //    the password and the way out, and nothing else.
   await account().click();
   await page.waitForSelector('#ag-profile');
-  const profile = await page.evaluate(() => ({
-    items: document.querySelectorAll('#ag-profile .cp-item').length,
-    slot: !!document.getElementById('center-square-slot'),
-    sound: /Sound On/i.test(document.querySelector('#ag-profile .cp-actions')?.textContent || ''),
-    game: !!document.getElementById('ag-game'),
-    name: document.querySelector('#ag-profile .cp-name')?.textContent || '',
-    tabs: document.querySelectorAll('#ag-profile .cp-tab, #ag-profile .cp-nav, #ag-profile .cp-mobile-tabs').length,
-    avatar: !!document.querySelector('#ag-profile .cp-avatar'),
-    exit: /Exit Account/i.test(document.querySelector('#ag-profile .cp-exit')?.textContent || ''),
-  }));
-  record(
-    'profile: the signed-in screen is the crash profile page',
-    profile.items === 5 && profile.slot && profile.sound,
-    `${profile.items} items, slot ${profile.slot}, sound ${profile.sound}`,
-  );
-  record(
-    'profile: no top tab bar, the player name instead',
-    profile.tabs === 0 && profile.name.length > 0,
-    `${profile.tabs} tab bar(s), name "${profile.name}"`,
-  );
-  record(
-    'profile: the avatar is theirs and the way out is Exit Account',
-    profile.avatar && profile.exit,
-    `avatar ${profile.avatar}, exit ${profile.exit}`,
-  );
-  record('profile: the game band stays off that page', !profile.game, `game canvas ${profile.game}`);
-
-  // The player picks their own picture: the file becomes the avatar.
-  const png = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-    'base64',
-  );
-  await page.locator('#ag-profile .cp-file').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: png });
+  await page.locator('#ag-profile .ps-play').scrollIntoViewIfNeeded();
+  await page.waitForSelector('#ag-profile .ps-frame', { timeout: 30_000 });
   await page.waitForFunction(
-    () => Object.keys(localStorage).some((key) => key.startsWith('aigameria.avatar') && /^data:image\//.test(localStorage.getItem(key) || '')),
+    () => {
+      const frame = document.querySelector('#ag-profile .ps-frame');
+      return !!(frame && frame.contentWindow && frame.contentWindow.THREE);
+    },
+    null,
+    { timeout: 30_000 },
+  );
+  const profile = await page.evaluate(() => {
+    const panel = document.getElementById('ag-profile');
+    const heads = [...panel.querySelectorAll('.ps-head > span')].map((node) => node.textContent);
+    const frame = panel.querySelector('.ps-frame');
+    const box = panel.querySelector('.ps-play');
+    const page = panel.querySelector('.ps');
+    const passwordHead = [...panel.querySelectorAll('.ps-head > span')].find((node) => node.textContent === 'Password');
+    const rect = frame ? frame.getBoundingClientRect() : { width: 0, height: 0 };
+    const boxRect = box ? box.getBoundingClientRect() : { width: 0, height: 0 };
+    const inside = frame && frame.contentWindow ? frame.contentWindow : null;
+    const doc = frame && frame.contentDocument ? frame.contentDocument : null;
+    return {
+      heads,
+      tiles: panel.querySelectorAll('.ps-tile').length,
+      art: panel.querySelectorAll('.ps-tile svg').length,
+      name: panel.querySelector('.ps-name')?.textContent || '',
+      face: !!panel.querySelector('.ps-face'),
+      chain: panel.querySelectorAll('.ps-chain button').length,
+      password: /Change password/i.test(panel.textContent || ''),
+      signOut: /Sign out/i.test(panel.textContent || ''),
+      game: frame ? frame.tagName : '',
+      src: frame ? String(frame.getAttribute('src') || '') : '',
+      full: rect.width > 200 && Math.round(rect.width) === Math.round(boxRect.width),
+      clear: page ? getComputedStyle(page).backgroundImage !== 'none' : false,
+      under: !!(passwordHead && box && (passwordHead.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING)),
+      extra: panel.querySelectorAll('.cp-item, .cp-slot, .cp-dock, .cp-readout').length,
+      gone: /Linked game accounts|Two-step verification|Reduce motion|Email address/i.test(panel.textContent || ''),
+      best: panel.querySelector('.ps-best')?.textContent || '',
+      fullBtn: !!panel.querySelector('.ps-fullbtn'),
+      play: inside && doc ? {
+        same: inside.location.origin === window.location.origin,
+        title: doc.title,
+        start: !!doc.getElementById('start-screen'),
+        three: !!doc.querySelector('script[src="./three.min.js"]'),
+        threeLoaded: !!inside.THREE,
+        scores: doc.documentElement.innerHTML.includes('cb_scores'),
+      } : null,
+    };
+  });
+  record(
+    'profile: the avatars, the wallet, the password, the game and the way out',
+    profile.heads.join('/') === 'Avatar/Wallet/Password/Play' && profile.password && profile.signOut,
+    profile.heads.join(' / '),
+  );
+  record(
+    'profile: the ten game avatars are drawn on the page',
+    profile.tiles === 10 && profile.art === 10,
+    `${profile.tiles} tiles, ${profile.art} drawn`,
+  );
+  record('profile: the wallet asks for one of four chains', profile.chain === 4, `${profile.chain} chains`);
+  record('profile: no box of the old shell is left', profile.extra === 0 && !profile.gone, `${profile.extra} old box(es)`);
+  record(
+    'profile: the game is its own frame in the page, and it is loaded',
+    profile.game === 'IFRAME' && profile.src === '/level/index.html' && profile.face && profile.name.length > 0 && profile.full,
+    `${profile.game} ${profile.src}, face ${profile.face}, fills its frame ${profile.full}`,
+  );
+  record(
+    'profile: the game is the copy this site serves, with its own Three.js and its own record',
+    !!profile.play && profile.play.same && /Claude Bandicoot/.test(profile.play.title) &&
+      profile.play.start && profile.play.three && profile.play.threeLoaded && profile.play.scores,
+    profile.play ? `${profile.play.title} · start ${profile.play.start} · three ${profile.play.threeLoaded}` : 'the frame has no page',
+  );
+  record(
+    'profile: the record the game saved is shown on the profile',
+    /Record\s+1,450 pts/i.test(profile.best),
+    profile.best,
+  );
+  record('profile: the frame has its own full screen button', profile.fullBtn, 'the button is on the frame');
+  record(
+    'profile: the page covers what is behind it, and the game is under the password',
+    profile.clear && profile.under,
+    `page opaque ${profile.clear}, game under the password ${profile.under}`,
+  );
+
+  // The full screen button fills the box, and tapping it again puts it back.
+  await page.locator('#ag-profile .ps-fullbtn').click();
+  await page.waitForFunction(
+    () => {
+      const box = document.querySelector('#ag-profile .ps-play');
+      return !!box && (document.fullscreenElement === box || box.classList.contains('ps-full'));
+    },
+    null,
+    { timeout: 10_000 },
+  );
+  const fullOn = await page.evaluate(() => {
+    const box = document.querySelector('#ag-profile .ps-play');
+    const rect = box.getBoundingClientRect();
+    return {
+      mode: document.fullscreenElement === box ? 'native' : 'viewport',
+      covers: Math.round(rect.width) === window.innerWidth && Math.round(rect.height) === window.innerHeight,
+      label: box.querySelector('.ps-fullbtn')?.textContent || '',
+    };
+  });
+  record(
+    'full screen: the game fills the screen, and the button says how to leave',
+    fullOn.covers && /Exit full screen/i.test(fullOn.label),
+    `${fullOn.mode}, covers ${fullOn.covers}, button ${fullOn.label}`,
+  );
+  await page.locator('#ag-profile .ps-fullbtn').click();
+  await page.waitForFunction(
+    () => {
+      const box = document.querySelector('#ag-profile .ps-play');
+      return !!box && document.fullscreenElement !== box && !box.classList.contains('ps-full');
+    },
+    null,
+    { timeout: 10_000 },
+  );
+  record('full screen: the button puts the game back in the page', true, 'back in its 16:9 frame');
+
+  // The player picks one of the ten: it is the avatar from then on.
+  await page.locator('#ag-profile .ps-tile[aria-label="Spartan"]').click();
+  await page.waitForFunction(
+    () => Object.keys(localStorage).some((key) => key.startsWith('aigameria.avatar') && localStorage.getItem(key) === 'spartan'),
     null,
     { timeout: 15_000 },
   );
   record(
-    'profile: the chosen picture becomes the avatar',
-    (await page.locator('#ag-profile .cp-avatar img').count()) === 1,
-    'the avatar shows the file',
+    'profile: the chosen character becomes the avatar',
+    (await page.locator('#ag-profile .ps-face svg').count()) === 1,
+    'the face draws the chosen one',
   );
 
-  await page.locator('#ag-profile .cp-item').nth(2).click();
-  const target = (await page.locator('#ag-profile .cp-readout-value').innerText()).trim();
-  record('profile: a menu item becomes the active target', target === 'Searches', target);
+  // The wallet: the address is added, and its dollars are read live.
+  await page
+    .locator('#ag-profile .ps-wallet-body .ps-input')
+    .first()
+    .fill('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq');
+  await page.locator('#ag-profile button', { hasText: 'Add wallet' }).click();
+  await page.waitForFunction(
+    () => /^\$/.test(document.querySelector('#ag-profile .ps-usd')?.textContent || ''),
+    null,
+    { timeout: 15_000 },
+  );
+  const wallet = await page.evaluate(() => {
+    const panel = document.getElementById('ag-profile');
+    return {
+      usd: panel.querySelector('.ps-usd')?.textContent || '',
+      live: panel.querySelector('.ps-live')?.textContent || '',
+      address: panel.querySelector('.ps-addr')?.textContent || '',
+    };
+  });
+  record(
+    'wallet: the dollars of the wallet are shown, live',
+    wallet.usd.startsWith('$1,284') && /LIVE/i.test(wallet.live),
+    `${wallet.usd} · ${wallet.live}`,
+  );
+  record('wallet: the address is the one that was added', wallet.address.includes('…'), wallet.address);
   const profileShot = await shot('auth-profile');
-  await page.getByRole('button', { name: 'Exit Account' }).click();
+  await page.locator('#ag-profile .ps-out').click();
   await waitForChip('sign in to aigameria');
   const cleared = await storage();
   record('sign out: both stored values are gone', cleared.token === null && cleared.user === null, JSON.stringify(cleared));

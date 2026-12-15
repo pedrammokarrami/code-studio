@@ -4,5 +4,7 @@
 data
 evidence
 node_modules
+# The two films the hub's search plays are served by the deploy, never by this image.
+site/hub/media
 *.log
 .DS_Store

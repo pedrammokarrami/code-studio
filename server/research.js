@@ -97,6 +97,20 @@ export const CURATED = [
     kind: 'testing',
     why: 'Built-in test runner: no dependency, no supply chain, real TAP evidence for every task.',
   },
+  {
+    name: 'Firecrawl',
+    url: 'https://github.com/firecrawl/firecrawl',
+    license: 'AGPL-3.0',
+    kind: 'web-data',
+    why: 'Turns the documentation of a reused project into Markdown, so a plan reads the real API before a task is written; its build skills ship in .agents/skills and its scrape route is server/firecrawl.js.',
+  },
+  {
+    name: 'Heretic',
+    url: 'https://github.com/p-e-w/heretic',
+    license: 'AGPL-3.0',
+    kind: 'model-modification',
+    why: 'Refurbishes a model the factory can run without training it: refusal suppression, less slop, less sycophancy. It needs a GPU, so it runs on the server through server/refurbish.js and its skill is .agents/skills/heretic.',
+  },
 ];
 
 const REGISTRIES = [

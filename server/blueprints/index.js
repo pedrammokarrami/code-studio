@@ -1,9 +1,10 @@
 import fitness from './fitness/index.js';
 import general from './general/index.js';
+import siteAudit from './site-audit/index.js';
 import taskflow from './taskflow/index.js';
 import website from './website/index.js';
 
-export const blueprints = [taskflow, fitness, website, general];
+export const blueprints = [taskflow, fitness, website, general, siteAudit];
 
 /** The blueprint that covers a request no other blueprint matches. */
 export const fallbackBlueprint = general;
@@ -39,7 +40,14 @@ export function selectBlueprint(prompt) {
     if (score > best.score) best = { blueprint, score, hits };
   }
   const site = blueprints.find((blueprint) => blueprint.id === 'website');
-  if (site && best.blueprint && best.blueprint.id !== 'website' && SITE_WORDS.some((word) => text.includes(normalize(word)))) {
+  // A site audit names its own blueprint, so the site words do not take it over.
+  if (
+    site &&
+    best.blueprint &&
+    best.blueprint.id !== 'website' &&
+    best.blueprint.id !== 'site-audit' &&
+    SITE_WORDS.some((word) => text.includes(normalize(word)))
+  ) {
     const hits = site.keywords.filter((keyword) => text.includes(normalize(keyword)));
     return { blueprint: site, score: hits.reduce((total, keyword) => total + keyword.split(' ').length, 0), hits };
   }

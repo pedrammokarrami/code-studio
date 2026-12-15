@@ -17,12 +17,22 @@
   var WIKI_API = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*';
   var STATE_KEY = 'aigameria.room';
 
+  /* The room's own door in the page it is drawn in: an English site says
+     "Coach room", never a Persian word among its English. */
+  var SPEECH = {
+    en: { room: 'Coach room', close: 'Close the coach room' },
+    fa: { room: 'اتاق مربی', close: 'بستن اتاق مربی' },
+  };
+  var pageLanguage = String(document.documentElement.lang || '').trim().toLowerCase();
+  var say = SPEECH[pageLanguage.slice(0, 2)] || SPEECH.en;
+
   var drawer = null;
   var frame = null;
   var scrim = null;
   var opener = null;
   var backdrop = null;
   var game = '';
+  var language = 'fa';
   var info = null;
   var ready = false;
   var asked = 0;
@@ -50,7 +60,16 @@
     backdrop.classList.add('is-on');
   }
 
-  /* the game's own art, not its logo: the article's pictures, biggest first */
+  /* A cover or the game's own art is what the room wants behind the core, and
+     not a diagram or a screenshot of a menu. */
+  function score(file) {
+    var line = String(file || '').toLowerCase();
+    if (/cover|box|key art|pack|poster/.test(line)) return 3;
+    if (/art|screenshot|gameplay/.test(line)) return 2;
+    return 1;
+  }
+
+  /* the game's own art, not its logo: the article's pictures, best first */
   function artOf(name) {
     var titles = [name, name + ' (video game)'];
     var chain = null;
@@ -72,6 +91,9 @@
                   /\.(jpe?g|png)$/i.test(file) &&
                   !/logo|icon|wordmark|symbol|emblem|font|map of/i.test(file)
                 );
+              })
+              .sort(function (a, b) {
+                return score(b) - score(a);
               })
               .slice(0, 6);
             if (!files.length) throw new Error('no picture');
@@ -100,6 +122,26 @@
     return chain;
   }
 
+  /* The article Wikipedia finds for a name: a game that is asked about as
+     "FC 27" is a page, and the room needs the article behind the name. */
+  function searchTitle(name) {
+    return fetch(WIKI_API + '&list=search&srlimit=3&srsearch=' + encodeURIComponent(name))
+      .then(function (answer) {
+        return answer.ok ? answer.json() : null;
+      })
+      .then(function (body) {
+        var hits = (body && body.query && body.query.search) || [];
+        for (var i = 0; i < hits.length; i++) {
+          var title = text(hits[i] && hits[i].title);
+          if (title) return title;
+        }
+        return '';
+      })
+      .catch(function () {
+        return '';
+      });
+  }
+
   /* A logo is not the picture the room wants: the game's own art is asked for
      first, and the article's lead picture only stands in when there is none. */
   function isLogo(url) {
@@ -126,7 +168,12 @@
         return artOf(name);
       })
       .then(function (url) {
-        return url || lead;
+        if (url && !isLogo(url)) return url;
+        // The article of the game's own name gave no picture: the one
+        // Wikipedia finds for it is asked, so "FC 27" still has its art.
+        return searchTitle(name).then(function (title) {
+          return title ? artOf(title) : '';
+        });
       })
       .then(function (url) {
         if (!url) return;
@@ -146,19 +193,19 @@
     drawer = el('aside', 'coach-drawer');
     drawer.id = 'coach-drawer';
     drawer.setAttribute('role', 'dialog');
-    drawer.setAttribute('aria-label', 'اتاق مربی');
+    drawer.setAttribute('aria-label', say.room);
     var head = el('div', 'coach-drawer-head');
-    var title = el('span', 'coach-drawer-title', 'اتاق مربی');
+    var title = el('span', 'coach-drawer-title', say.room);
     var shut = el('button', 'coach-drawer-close', '✕');
     shut.type = 'button';
-    shut.setAttribute('aria-label', 'بستن اتاق مربی');
+    shut.setAttribute('aria-label', say.close);
     shut.addEventListener('click', close);
     head.appendChild(title);
     head.appendChild(shut);
 
     frame = document.createElement('iframe');
     frame.className = 'coach-frame';
-    frame.title = 'اتاق مربی';
+    frame.title = say.room;
     frame.loading = 'lazy';
 
     drawer.appendChild(head);
@@ -188,6 +235,9 @@
   function open(withGame, answer) {
     if (withGame) game = text(withGame);
     info = answer || info;
+    // The room is filled in the language the search was typed in.
+    var said = text(info && info.language);
+    if (said) language = said;
     ensure();
     ready = false;
     var url =
@@ -196,20 +246,22 @@
       '?embed=1&game=' +
       encodeURIComponent(game) +
       '&name=' +
-      encodeURIComponent(game);
+      encodeURIComponent(game) +
+      '&language=' +
+      encodeURIComponent(language);
     if (frame.getAttribute('src') !== url) frame.setAttribute('src', url);
     scrim.classList.add('is-on');
     drawer.classList.add('is-open');
     document.body.classList.add('coach-room-on');
     if (!opener) {
-      opener = el('button', 'coach-open', 'اتاق مربی');
+      opener = el('button', 'coach-open', say.room);
       opener.type = 'button';
       opener.addEventListener('click', function () {
         open();
       });
       document.body.appendChild(opener);
     }
-    opener.textContent = game ? 'اتاق ' + game : 'اتاق مربی';
+    opener.textContent = game ? say.room + ': ' + game : say.room;
   }
 
   function close() {
@@ -224,8 +276,10 @@
     var name = text(detail && (detail.game || detail.name));
     if (!name) return;
     game = name;
+    language = text(detail.language) || language;
     info = {
       game: name,
+      language: language,
       text: text(detail.text),
       structured: detail.structured || null,
       sources: detail.sources || null

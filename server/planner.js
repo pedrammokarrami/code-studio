@@ -44,6 +44,11 @@ export class NeedsProviderError extends Error {
  */
 export async function planMission({ prompt, provider, lessons = [] }) {
   const selection = selectBlueprint(prompt);
+  if (isArchitectureMission(prompt)) {
+    // The architecture of Aigameria V5 is measured on the repository's own
+    // guard and tests, on the server, over ssh: no provider needed.
+    return { ...buildArchitecturePlan({ prompt, lessons }), selection, providerUsed: false };
+  }
   if (isSiteMission(prompt)) {
     // A site-completion mission is measured on the live site; no provider needed.
     // What an earlier mission proved is planned again, as its own task.
@@ -369,15 +374,17 @@ export function buildSitePlan({ prompt, lessons = [] }) {
         { id: 'password', run: "grep -c 'def _password_matches' /opt/aigameria/backend-aigameria/app/user_routes.py", expect: '1' },
       ],
     ),
-    // The arcade player authentication: the file is taken from this public
-    // repository, so the design in site/account is what the hub serves.
+    // The island player page: the file is taken from this public repository, so
+    // the design in site/account is what the hub serves, and the wallet route it
+    // reads is the site's own service.
     'T-site-auth': spec(
       'T-site-auth',
-      'Players sign in with the arcade card',
-      'The hub serves the arcade sign in and register from this repository, and the users API still answers under it.',
+      'Players sign in with the island card and keep a wallet',
+      'The hub serves the island page from this repository, the users API and the wallet route answer under it, and the wallet service keeps one wallet for every account.',
       [
         { id: 'account', url: 'https://aigameria.com/js/account.js', expect: 200 },
         { id: 'session', url: 'https://aigameria.com/api/v1/users/session?token=probe', expect: 401 },
+        { id: 'wallet', url: 'https://aigameria.com/api/v1/users/wallet?token=probe', expect: 401 },
       ],
       [
         {
@@ -397,6 +404,34 @@ export function buildSitePlan({ prompt, lessons = [] }) {
           expect: '1',
         },
         {
+          // The wallet is its own service: its file is written and parsed before
+          // anything is started, so a page never calls a service that cannot run.
+          id: 'wallet',
+          run:
+            'mkdir -p /opt/aigameria/wallet/app && ' +
+            "curl -fsS --max-time 20 -o /opt/aigameria/wallet/app/wallets.js " +
+            "'https://raw.githubusercontent.com/pedrammokarrami/code-studio/feature/assembly-engine/server/wallets.js' && " +
+            "curl -fsS --max-time 20 -o /opt/aigameria/wallet/app/util.js " +
+            "'https://raw.githubusercontent.com/pedrammokarrami/code-studio/feature/assembly-engine/server/util.js' && " +
+            'node --check /opt/aigameria/wallet/app/wallets.js && echo WALLET',
+          expect: 'WALLET',
+        },
+        {
+          // The unit runs it beside the site, on its own port: a publish of the
+          // factory or of the hub never takes the wallets of the accounts with it.
+          id: 'wallet-unit',
+          run:
+            "printf '%s\\n' '[Unit]' 'Description=Aigameria wallets' 'After=network.target' '' " +
+            "'[Service]' 'WorkingDirectory=/opt/aigameria/wallet' 'Environment=PORT=8096' " +
+            "'Environment=USERS_API=http://127.0.0.1:8090' 'Environment=DATA_DIR=/opt/aigameria/wallet/data' " +
+            "'ExecStart=/usr/bin/node /opt/aigameria/wallet/app/wallets.js' 'Restart=always' 'RestartSec=2' '' " +
+            "'[Install]' 'WantedBy=multi-user.target' > /etc/systemd/system/aigameria-wallet.service && " +
+            'mkdir -p /opt/aigameria/wallet/data/wallets && chmod 700 /opt/aigameria/wallet/data && ' +
+            'systemctl daemon-reload && systemctl enable --now aigameria-wallet && sleep 1 && ' +
+            'curl -fsS http://127.0.0.1:8096/health | grep -c aigameria-wallets',
+          expect: '1',
+        },
+        {
           // The version is the file's own hash, so a new file is never served
           // from a cache and the same file is never bumped twice.
           id: 'tag',
@@ -409,6 +444,11 @@ export function buildSitePlan({ prompt, lessons = [] }) {
         {
           id: 'served',
           run: "curl -s --max-time 10 https://aigameria.com/js/account.js | grep -c 'ag-game'",
+          expect: '1',
+        },
+        {
+          id: 'wallet-page',
+          run: "curl -s --max-time 10 https://aigameria.com/js/account.js | grep -c 'walletRead'",
           expect: '1',
         },
       ],
@@ -523,6 +563,133 @@ export function buildSitePlan({ prompt, lessons = [] }) {
       ],
     },
     modules: [{ id: 'site', name: 'Live site', objective: 'Keep every public route answering and say what is missing' }],
+    tasks,
+    variables: {},
+  };
+}
+
+/**
+ * A mission about the architecture of Aigameria V5: the page, the factory and the
+ * coach in one repository, the law its guard checks and the skill that teaches
+ * it. Every task is a command on the server with its own answer; no model
+ * provider is needed and no new app is written.
+ */
+export function isArchitectureMission(prompt) {
+  return /(aigameria[\s-]*v5|(?:ساختار|معماری)[^.]*?(?:aigameria|ریپازیتوری|ریپو|کد)|(?:aigameria|repository|code) architecture|the law of the repository)/i.test(
+    String(prompt || ''),
+  );
+}
+
+export function buildArchitecturePlan({ prompt, lessons = [] }) {
+  const spec = (id, title, objective, checks, commands, deps = []) => ({
+    id,
+    level: 3,
+    moduleId: 'architecture',
+    title,
+    objective,
+    deps,
+    inputs: [],
+    outputs: [],
+    files: [],
+    tests: [],
+    packages: [],
+    references: [],
+    acceptance: [objective],
+    subtasks: [{ id: `${id}.1`, objective, status: 'pending' }],
+    complexity: 1,
+    agentRole: 'remote',
+    status: 'PLANNED',
+    attempts: 0,
+    history: [],
+    evidence: null,
+    branch: null,
+    workspace: null,
+    note: '',
+    lease: null,
+    generator: 'site',
+    remoteSpec: { slug: 'aigameria-v5', checks, commands, patches: [] },
+  });
+
+  const tasks = {
+    'T-v5-tree': spec(
+      'T-v5-tree',
+      'Read the repository on the server and keep it in git',
+      'The three apps and the packages are on the server, in one git repository, and the layout is named as it is.',
+      [],
+      [
+        {
+          id: 'layout',
+          run:
+            "cd /opt/aigameria-v5 && ls -d apps/web apps/api packages/contracts docs | tr '\\n' ' '",
+          expect: 'apps/web apps/api packages/contracts',
+        },
+        {
+          id: 'git',
+          run:
+            'cd /opt/aigameria-v5 && ' +
+            '([ -d .git ] || (git init -q && git remote add origin https://github.com/pedrammokarrami/aigameria-v5.git)) && ' +
+            'git checkout -q -B main && git add -A && ' +
+            '(git diff --cached --quiet || git -c user.name=factory -c user.email=factory@localhost commit -qm "chore: the repository as it was merged") && ' +
+            "git log -1 --format='%s'",
+          expect: 'the repository as it was merged',
+        },
+      ],
+    ),
+    'T-v5-syntax': spec(
+      'T-v5-syntax',
+      'Read the page and the coach as they parse',
+      'Every module of the page parses and the coach compiles on the server itself.',
+      [],
+      [
+        {
+          id: 'page',
+          run:
+            'cd /opt/aigameria-v5 && node --check apps/web/src/main.js && ' +
+            'node --check apps/web/src/chat/voice.js && node --check packages/contracts/index.js && echo PARSED',
+          expect: 'PARSED',
+        },
+        {
+          id: 'coach',
+          run: 'cd /opt/aigameria-v5 && python3 -m compileall -q apps/api/app && echo COMPILED',
+          expect: 'COMPILED',
+        },
+      ],
+      ['T-v5-tree'],
+    ),
+    'T-v5-live': spec(
+      'T-v5-live',
+      'Read the published pieces back',
+      'The coach answers through the site after the merge and its health has the ok status.',
+      [{ id: 'coach', url: 'https://aigameria.com/aigameria-ai/health', expect: 200 }],
+      [{ id: 'coach', run: "curl -fsS -m 20 https://aigameria.com/aigameria-ai/health | grep -c 'status.*ok'", expect: '1' }],
+      ['T-v5-syntax'],
+    ),
+  };
+
+  lessons.slice(0, 3).forEach((lesson, index) => {
+    const id = `T-learned-${index + 1}`;
+    tasks[id] = spec(id, lesson.title, lesson.objective || lesson.title, lesson.checks || [], lesson.commands || [], ['T-v5-syntax']);
+  });
+
+  return {
+    title: 'Aigameria V5 — the law of the repository',
+    blueprint: {
+      id: 'aigameria-v5',
+      name: 'Aigameria V5 architecture',
+      summary:
+        'One repository for Aigameria, the page and the coach: the layout and the syntax are read on the server over ssh, git keeps the repository, and the published coach is read back.',
+      stack: {
+        runtime: 'Node.js over SSH, Python for the coach',
+        dependencies: [],
+        database: 'none at the root',
+        tests: 'node:test and the guard on the server',
+        ui: 'the existing Aigameria page',
+      },
+      reuse: [
+        { name: 'OpenSSH client', url: 'https://www.openssh.com', license: 'BSD', reason: 'The tasks run over the same ssh client the app already uses.' },
+      ],
+    },
+    modules: [{ id: 'architecture', name: 'Repository', objective: 'One repository, small pieces, one law, one approval to publish' }],
     tasks,
     variables: {},
   };

@@ -16,6 +16,23 @@ test('the arcade sign in compiles as a browser script', async () => {
   assert.doesNotThrow(() => new Function(source));
 });
 
+test('the deploy publishes the account page, so a change of it reaches the site', async () => {
+  const workflow = await fsp.readFile(
+    path.join(here, '..', '.github', 'workflows', 'deploy-hub.yml'),
+    'utf8',
+  );
+  // The page was missing from the deploy once: the hub named a hash of a page
+  // from December and the server kept it, so no change of this page was ever
+  // live. The deploy must watch it, send it, name it by its hash and read it.
+  assert.match(workflow, /- 'site\/account\/\*\*'/, 'the page starts the deploy');
+  assert.match(workflow, /node --check site\/account\/account\.js/, 'and it must parse first');
+  assert.match(workflow, /send site\/account\/account\.js "\$TARGET\/js\/account\.js"/, 'it is written to the server');
+  assert.match(workflow, /md5sum site\/account\/account\.js/, 'named by its own hash');
+  assert.match(workflow, /sed -i -E 's\|\\\/js\\\/account/, 'the hub is re-pointed at it');
+  assert.match(workflow, /function islander/, 'and the live page is read back as the island one');
+  assert.match(workflow, /account\.js\?v=\$version/, 'under the hash it was written with');
+});
+
 test('it keeps the users API, the token and the guest lock', async () => {
   const source = await fsp.readFile(file, 'utf8');
   assert.match(source, /code-studio: player authentication/);
@@ -57,14 +74,88 @@ test('the bottom-right hub button opens the game subtitle panel', async () => {
   assert.match(source, /id = 'ag-subtitle'/);
 });
 
-test('the background is a playable game with a tiny checked state', async () => {
+test('the background is a free game, kept in the repository and served from this site', async () => {
   const source = await fsp.readFile(file, 'utf8');
-  assert.match(source, /id = 'ag-game'/, 'the canvas is created');
+  // The game is not drawn here: it is Atiqur Rahman's Claude Bandicoot 2.0, a
+  // free 3D browser platformer (MIT) whose own page is kept with its licence
+  // under site/account/level and served from this site at /level/, so the
+  // record it keeps on the device is the record the profile reads.
+  assert.match(source, /el\('iframe'\)/, 'the game is an embedded page');
+  assert.match(source, /id = 'ag-level'/, 'it fills the frame under the page');
+  assert.match(source, /LEVEL_URL = '\/level\/index\.html'/, 'the game is served by this site');
+  assert.doesNotMatch(source, /atiqur-rahman-pro\.github\.io\/claude-bandicoot/, 'not from another host');
+  assert.match(source, /github\.com\/atiqur-rahman-pro\/claude-bandicoot/, 'its repository is named');
+  assert.match(source, /Atiqur Rahman/, 'the author is named with it');
+  assert.match(source, /\(MIT\)/, 'with the licence it is free under');
+  assert.match(source, /allow', 'autoplay; fullscreen; gamepad'/, 'its own sound and controls are allowed');
+  assert.match(source, /loading', 'lazy'/, 'and it is loaded with the page');
+  // A browser with no network cannot load another page, so the page draws its
+  // own pixel level instead of leaving the screen empty.
+  assert.match(source, /navigator\.onLine === false/, 'the offline case is answered');
+  assert.match(source, /id = 'ag-game'/, 'with the level drawn on a canvas');
   assert.match(source, /getContext\('2d'\)/);
   assert.match(source, /requestAnimationFrame/);
-  assert.match(source, /window\.agGame = /, 'the browser check reads the player');
-  assert.match(source, /jumpPressed/);
-  assert.match(source, /'ag-left'|'ag-jump'/);
+  assert.match(source, /function hud/, 'and its own bar for the record');
+  const profile = source.slice(source.indexOf('if (mode === \'out\')'));
+  assert.match(profile.slice(0, 400), /profileInto/, 'the profile is the one page of that screen');
+  assert.doesNotMatch(profile.slice(0, 400), /level\(/, 'and the full screen game is not behind it');
+});
+
+test('the game\'s own page is kept here with its licence and its files', async () => {
+  const dir = path.join(here, '..', 'site', 'account', 'level');
+  const page = await fsp.readFile(path.join(dir, 'index.html'), 'utf8');
+  assert.match(page, /<script src="\.\/three\.min\.js"><\/script>/, 'Three.js is the file beside the page, not a CDN');
+  assert.doesNotMatch(page, /cdnjs\.cloudflare\.com/, 'nothing of the game is fetched from another host');
+  assert.match(page, /cb_scores/, 'the game keeps its record under its own key');
+  const assets = [
+    'Jungle Environment Background.png',
+    'Wumpa Fruit UI Icon.png',
+    'Aku Aku Tribal Mask.png',
+    'Wooden Crate & TNT Box Texture.png',
+    'Title Logo.png',
+    'Hero Character Art.png',
+  ];
+  for (const name of assets) {
+    assert.ok(page.includes(name), `${name} is named by the game's page`);
+    const info = await fsp.stat(path.join(dir, name));
+    assert.ok(info.size > 0, `${name} is kept beside it`);
+  }
+  const three = await fsp.stat(path.join(dir, 'three.min.js'));
+  assert.ok(three.size > 100000, `three.js is the library itself (${three.size} bytes)`);
+  const licence = await fsp.readFile(path.join(dir, 'LICENSE'), 'utf8');
+  assert.match(licence, /MIT License/, 'the licence is kept with the game');
+  assert.match(licence, /atiqur rahman/i, 'and names its author');
+});
+
+test('the profile page is one screen: the account and the game in its frame', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /function levelFrameInto/, 'the game has a frame of its own');
+  assert.match(source, /class = 'ps-frame'|className = 'ps-frame'/, 'the frame is the page\'s own box');
+  assert.match(source, /IntersectionObserver/, 'and it loads when it is seen');
+  assert.match(source, /heading\('Play'/, 'the game is the last card, below the account');
+  assert.match(source, /\.ps-play\{[^}]*aspect-ratio:16\/9/, 'its frame is 16:9');
+  assert.match(source, /\.ps-play:fullscreen/, 'and it goes native full screen');
+  assert.match(source, /\.ps-play\.ps-full\{[^}]*position:fixed/, 'or fills the viewport where a box cannot');
+  assert.match(source, /requestFullscreen/, 'the button asks the browser for full screen');
+  assert.match(source, /\.ps-fullbtn\{/, 'the full screen button is on the frame');
+  assert.match(source, /cb_scores/, 'the game\'s record is read from its own key');
+  assert.match(source, /function levelRecord/, 'and the best run is shown on the profile');
+  // The game is no longer drawn behind the cards, so nothing overlaps them.
+  assert.doesNotMatch(source, /id = 'ag-crash-hud'/, 'the bar over the cards is gone');
+  assert.match(source, /#ag-wrap\.ag-profile\{[^}]*background:#0b1021/, 'the page covers what is behind it');
+  const play = source.indexOf("heading('Play'");
+  const out = source.indexOf("main.appendChild(signOut)");
+  assert.ok(play > 0 && out > play, 'the game is under the password and above Sign out');
+});
+
+test('the sign in card is drawn over the game', async () => {
+  const source = await fsp.readFile(file, 'utf8');
+  assert.match(source, /function level\(\)/, 'one function embeds the game');
+  assert.match(source, /function stopLevel/, 'and removes it with the card');
+  assert.match(source, /id = 'ag-card'/, 'the card is over the game');
+  assert.match(source, /id = 'ag-crt'/, 'the CRT layer lies over the page');
+  assert.match(source, /function favicon/, 'the tab wears this page\'s own islander');
+  assert.match(source, /function islander/, 'the offline level is still drawn in pixels');
 });
 
 test('the hub has one account button and the card is the arcade screen', async () => {
@@ -74,39 +165,50 @@ test('the hub has one account button and the card is the arcade screen', async (
   assert.match(source, /function look/, 'the arcade look has a stylesheet of its own');
   assert.match(source, /Press\+Start\+2P/, 'the pixel font is loaded');
   assert.match(source, /id = 'ag-crt'/, 'the CRT layer lies over the page');
-  assert.match(source, /body\.ag-open>#ag-wrap/, 'the level and the card are the whole page');
+  assert.match(source, /body\.ag-open>#ag-wrap/, 'the game and the card are the whole page');
   assert.match(source, /RETRO AUTH INC/, 'the footer is the reference one');
 });
 
-test('the level keeps the record in metres, wears the plumber and sounds arcade', async () => {
+test('the level keeps the record in metres, wears the islander and sounds island', async () => {
   const source = await fsp.readFile(file, 'utf8');
   assert.match(source, /function play\(/, 'the sounds are built here, not loaded');
   assert.match(source, /name === 'jump'/, 'the jump has its own sound');
-  assert.match(source, /name === 'coin'/, 'a coin has its two notes');
+  assert.match(source, /name === 'coin'/, 'the fruit has its two notes');
+  assert.match(source, /name === 'crate'/, 'a crate cracks under the spin');
+  assert.match(source, /name === 'spin'/, 'and the spin has its own whirl');
   assert.match(source, /name === 'hurt'/, 'the fall has its own sound');
   assert.doesNotMatch(source, /beep\(/, 'no plain beep is left');
   assert.match(source, /id = 'ag-record'/, 'the one number at the top is the record');
   assert.match(source, /aigameria\.record/, 'the record stays on the device');
-  assert.match(source, /function favicon/, "the tab wears the plumber");
-  assert.match(source, /function plumber/, 'the hero is drawn in pixels');
+  assert.match(source, /aigameria\.crates/, 'and so do the crates broken');
+  assert.match(source, /function favicon/, 'the tab wears the islander');
+  assert.match(source, /function islander/, 'the hero is drawn in pixels');
+  assert.match(source, /function breakCrate/, 'a crate breaks when it is hit');
 });
 
-test('the signed-in page is the crash profile shell of its repository', async () => {
+test('the signed-in page is the island profile: avatars, wallet, password, out', async () => {
   const source = await fsp.readFile(file, 'utf8');
-  assert.match(source, /Aigameria-crash-profile/);
-  assert.match(source, /31688517b8b464992d02ca31bc84f1e522ae7bd0/, 'the clone is pinned to the latest commit');
   assert.match(source, /function profileInto/);
   assert.match(source, /id = 'ag-profile'/);
-  assert.match(source, /id = 'center-square-slot'/, 'the 1:1 centre slot is there');
-  assert.match(source, /'Island Menu'/);
-  assert.match(source, /'Crash Profile'/);
-  assert.match(source, /function crateBlip/, 'the crate blips are the repository ones');
-  assert.match(source, /Titan\+One/, 'the repository fonts are loaded');
-  assert.match(source, /'Exit Account'/, 'the way out is Exit Account');
-  assert.match(source, /function avatarPick/, 'the player picks their own picture');
-  assert.match(source, /aigameria\.avatar/, 'the picture stays on the device');
-  assert.match(source, /'cp-name /, 'the player name is in the header');
-  assert.doesNotMatch(source, /cp-mobile-tabs|cp-nav/, 'the top tab bar is gone');
+  assert.match(source, /var AVATARS = \[/, 'the ten avatars are on the page');
+  const avatars = source.match(/id: '(?:islander|ranger|pilot|spartan|racer|ninja|wizard|knight|mechanic|coach)'/g) || [];
+  assert.equal(avatars.length, 10, `${avatars.length} avatars are drawn, not ten`);
+  assert.match(source, /heading\('Avatar'/, 'the avatars come first');
+  assert.match(source, /function avatarSvg/, 'each one is this page\'s own drawing');
+  assert.match(source, /aigameria\.avatar/, 'the chosen one stays on the device');
+  assert.match(source, /heading\('Wallet'/, 'the wallet comes under them');
+  assert.match(source, /API \+ 'wallet'/, 'it is the users API\'s own wallet');
+  assert.match(source, /function walletRead/, 'and it is read live');
+  assert.match(source, /function money/, 'the dollars are the figure, or a dash');
+  assert.match(source, /heading\('Password'/, 'the password comes under the wallet');
+  assert.match(source, /'Change password'/, 'with the password change');
+  assert.match(source, /function accountCall/, 'which goes to the API with the token');
+  assert.match(source, /plain\('Sign out'/, 'and the page is left by signing out');
+  assert.doesNotMatch(source, /GAME_ACCOUNTS|Two-step verification|'Reduce motion'/, 'the boxes nobody asked for are gone');
+  assert.doesNotMatch(source, /ps-file|readAsDataURL/, 'no picture is uploaded any more');
+  assert.doesNotMatch(source, /Island Menu|Center Stage|center-square-slot/, 'the extra boxes are still gone');
+  assert.doesNotMatch(source, /Aigameria-crash-profile|'Crash Profile'/, 'the cloned shell is still gone');
+  assert.doesNotMatch(source, /crateBlip|Titan\+One/, 'and its crate blips and fonts');
 });
 
 test('a game card in the hub opens the game in the coaching room', async () => {

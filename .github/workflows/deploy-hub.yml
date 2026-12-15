@@ -9,9 +9,13 @@ on:
     branches: [feature/assembly-engine]
     paths:
       - 'site/hub/**'
+      - 'site/account/**'
       - 'site/ai/**'
       - 'site/coach/**'
+      - 'site/social/**'
       - 'server/arena-adapter.js'
+      - 'server/wallets.js'
+      - 'server/util.js'
       - '.github/workflows/deploy-hub.yml'
   workflow_dispatch:
 
@@ -22,6 +26,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: production
     env:
       HOST: 193.239.84.138
       PORT: '6579'
@@ -72,11 +77,21 @@ jobs:
           send site/hub/agc.js "$TARGET/js/agc.js"
           send site/hub/hub.css "$TARGET/css/hub.css"
           send site/hub/sw.js "$TARGET/sw.js"
+          # The two films a search plays behind the page: copied as they are,
+          # because the page reads them from its own folder only.
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "mkdir -p $TARGET/media"
+          if [ -f site/hub/media/sport-bg.mp4 ] && [ -f site/hub/media/story-bg.mp4 ]; then
+            sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P "$PORT" \
+              site/hub/media/sport-bg.mp4 site/hub/media/story-bg.mp4 "$SSH_USER@$HOST:$TARGET/media/"
+          else
+            echo 'the two films are not in this branch; the ones served stay'
+          fi
           # The room the AI core slides in is on the hub too: a card under the
           # search keeps the sheet open and the room comes in from the right.
           send site/ai/coach-room.js "$TARGET/js/coach-room.js"
           send site/ai/coach-room.css "$TARGET/css/coach-room.css"
-          room=$(md5sum site/ai/coach-room.js | cut -c1-8)
+          room=$(cat site/ai/coach-room.js site/ai/coach-room.css | md5sum | cut -c1-8)
           sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
             "grep -q 'coach-room.css' $TARGET/index.html ||
                sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"/css/coach-room.css?v=$room\">\n</head>|' $TARGET/index.html;
@@ -89,6 +104,105 @@ jobs:
           sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
             "sed -i -E 's|/js/agc\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/agc.js?v=$agc\"|g' $TARGET/index.html &&
              grep -n 'agc.js' $TARGET/index.html"
+
+      - name: Publish the island account page
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          send() {
+            base64 -w0 "$1" | ssh_run "base64 -d > $2"
+          }
+          # The account page was never published from here: the hub's index named
+          # `/js/account.js?v=813af7cd`, a hash of a page from December, and the
+          # server still served that page, so no change of this one ever reached
+          # it. It is now part of the deploy: the script must parse first (a
+          # browser that meets a script it cannot read shows nothing at all), the
+          # page it replaces is kept, and the hub names the new one by its hash.
+          node --check site/account/account.js
+          stamp=$(date -u +%Y%m%d-%H%M%S)
+          ssh_run "mkdir -p /root/code-studio-backups &&
+                   cp -a $TARGET/js/account.js /root/code-studio-backups/account.js.$stamp 2>/dev/null || true;
+                   ls -t /root/code-studio-backups | head -1"
+          send site/account/account.js "$TARGET/js/account.js"
+          # The free game is kept in this repository and served from this site:
+          # its page, its licence, its Three.js and its art go to /level/ as
+          # they are, so the game plays on this site's own origin and its
+          # record (cb_scores) is the record the profile reads.
+          send_to() {
+            base64 -w0 "$1" | ssh_run "base64 -d > '$2'"
+          }
+          ssh_run "mkdir -p $TARGET/level"
+          for asset in site/account/level/*; do
+            send_to "$asset" "$TARGET/level/$(basename "$asset")"
+          done
+          ssh_run "ls -l $TARGET/level"
+          version=$(md5sum site/account/account.js | cut -c1-8)
+          ssh_run "sed -i -E 's|/js/account\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/account.js?v=$version\"|g' $TARGET/index.html &&
+                   grep -n 'account\\.js' $TARGET/index.html &&
+                   md5sum $TARGET/js/account.js"
+          echo "the island account page is on the server, named ?v=$version"
+
+      - name: Read the live account page back
+        run: |
+          set -euo pipefail
+          # The page is asked under a fresh address each time: a cache that keeps
+          # the old one is not read as the page that was just written.
+          version=$(md5sum site/account/account.js | cut -c1-8)
+          bust=$(date +%s)
+          for attempt in 1 2 3 4 5 6; do
+            curl --http1.1 --retry 3 --retry-all-errors -fsS \
+              "https://aigameria.com/js/account.js?v=$version&deploy=$bust" > live-account.js || true
+            if grep -q 'code-studio: player authentication' live-account.js; then break; fi
+            echo "the page served is not the one written yet: attempt $attempt"
+            sleep 10
+          done
+          echo '--- the account page that is served now'
+          head -c 300 live-account.js
+          grep -q 'code-studio: player authentication' live-account.js \
+            || { echo 'the account page is not served' >&2; exit 1; }
+          grep -q 'function islander' live-account.js \
+            || { echo 'the account page is not the island one' >&2; exit 1; }
+          grep -q 'function avatarSvg' live-account.js \
+            || { echo 'the account page has no ten avatars' >&2; exit 1; }
+          grep -q 'walletRead' live-account.js \
+            || { echo 'the account page reads no wallet' >&2; exit 1; }
+          grep -q "control('SPIN', 'ag-spin'" live-account.js \
+            || { echo 'the account page has no spin' >&2; exit 1; }
+          grep -q "LEVEL_URL = '/level/index.html'" live-account.js \
+            || { echo 'the live account page does not serve the game from this site' >&2; exit 1; }
+          grep -q 'function levelRecord' live-account.js \
+            || { echo 'the live account page shows no record of the game' >&2; exit 1; }
+          grep -q 'ps-fullbtn' live-account.js \
+            || { echo 'the live account page has no full screen button' >&2; exit 1; }
+          # The hub names the page by its hash, so a browser never keeps the
+          # page that was there under the same address.
+          bust=$(date +%s)
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/?deploy=$bust" > live-hub.html
+          grep -q "account\\.js?v=$version" live-hub.html \
+            || { echo 'the hub does not name the page that was written' >&2; exit 1; }
+          echo 'the island account page is live, and the hub names it'
+          # The game's own page and files are served by this site, so the game
+          # plays on this page's origin and the profile reads its record.
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/level/index.html?deploy=$bust" > live-level.html
+          grep -q 'src="./three.min.js"' live-level.html \
+            || { echo 'the game page is not the copy this site serves' >&2; exit 1; }
+          grep -q 'cb_scores' live-level.html \
+            || { echo 'the live game page keeps no record' >&2; exit 1; }
+          for asset in three.min.js \
+            'Jungle%20Environment%20Background.png' \
+            'Wumpa%20Fruit%20UI%20Icon.png' \
+            'Aku%20Aku%20Tribal%20Mask.png' \
+            'Wooden%20Crate%20%26%20TNT%20Box%20Texture.png' \
+            'Title%20Logo.png' 'Hero%20Character%20Art.png'; do
+            curl --http1.1 --retry 3 --retry-all-errors -fsS -o /dev/null \
+              "https://aigameria.com/level/$asset" \
+              || { echo "the game file is not served: $asset" >&2; exit 1; }
+          done
+          echo 'the game is served from this site, with its library and its art'
 
       - name: Write the arena adapter and restart it
         run: |
@@ -104,6 +218,69 @@ jobs:
                systemctl restart aigameria-arena-adapter &&
                sleep 1 &&
                curl -fsS http://127.0.0.1:8092/health"
+
+      - name: Write the wallet service and restart it
+        run: |
+          set -euo pipefail
+          send() {
+            base64 -w0 "$1" | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "base64 -d > $2"
+          }
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The wallet of an account is its own service: it reads the balance on
+          # the chain and the dollar price from public endpoints, keeps one file
+          # per account under a hash of the email, and holds no key at all. A
+          # parser is run before it is sent, so a page never calls a service that
+          # cannot start.
+          node --check server/wallets.js
+          remote "mkdir -p /opt/aigameria/wallet/app /opt/aigameria/wallet/data/wallets &&
+               chmod 700 /opt/aigameria/wallet/data"
+          send server/wallets.js /opt/aigameria/wallet/app/wallets.js
+          send server/util.js /opt/aigameria/wallet/app/util.js
+          # The service is a module: Node reads a `.js` file beside no package
+          # as CommonJS, and the first `import` in it ends the process before
+          # it ever listens. The package says what the two files are.
+          send server/package.json /opt/aigameria/wallet/app/package.json
+          remote "printf '%s\n' \
+            '[Unit]' \
+            'Description=Aigameria wallets: one foreign wallet for every account' \
+            'After=network.target' \
+            '' \
+            '[Service]' \
+            'WorkingDirectory=/opt/aigameria/wallet' \
+            'Environment=PORT=8096' \
+            'Environment=USERS_API=http://127.0.0.1:8090' \
+            'Environment=DATA_DIR=/opt/aigameria/wallet/data' \
+            'ExecStart=/usr/bin/node /opt/aigameria/wallet/app/wallets.js' \
+            'Restart=always' \
+            'RestartSec=2' \
+            '' \
+            '[Install]' \
+            'WantedBy=multi-user.target' \
+            > /etc/systemd/system/aigameria-wallet.service &&
+            systemctl daemon-reload &&
+            systemctl enable aigameria-wallet"
+          # A port that another run left open is freed first, so the service
+          # that is written here is the one the route answers from.
+          remote "systemctl stop aigameria-wallet || true;
+               fuser -k 8096/tcp 2>/dev/null || true;
+               systemctl start aigameria-wallet"
+          health=''
+          for attempt in 1 2 3 4 5 6; do
+            sleep 2
+            if remote "curl -fsS http://127.0.0.1:8096/health"; then
+              health='yes'
+              break
+            fi
+            echo "the wallet service has not answered yet: attempt $attempt"
+          done
+          if [ -z "$health" ]; then
+            echo '--- what holds the wallet port, and what it says' >&2
+            remote "ss -lntp | grep 8096 || true; journalctl -u aigameria-wallet -n 30 --no-pager || true" >&2 || true
+            exit 1
+          fi
+          echo 'the wallet service is up, and it names the chains it reads'
 
       - name: Publish, join and remove one match on the live arena
         run: |
@@ -161,6 +338,19 @@ jobs:
           fi
           ssh_run "cat $remote/sw.js" | grep -q 'aigameria-v9' \
             || { echo 'the service worker keeps its old cache name' >&2; exit 1; }
+          # The film a search plays: the page names it, and both clips are
+          # really on the server rather than only in this repository. A branch
+          # that does not carry the film is not asked for it.
+          if [ -f site/hub/media/sport-bg.mp4 ]; then
+            grep -q 'id="film"' live.html \
+              || { echo 'the search has no film behind the page' >&2; exit 1; }
+            ssh_run "cat $remote/js/agc.js" | grep -q '/media/sport-bg.mp4' \
+              || { echo 'the search plays no film' >&2; exit 1; }
+            ssh_run "cd $remote && test -s media/sport-bg.mp4 && test -s media/story-bg.mp4 && du -b media/*.mp4" \
+              || { echo 'a film the search plays is not on the server' >&2; exit 1; }
+          else
+            echo 'the search film is not in this branch'
+          fi
           echo '--- and the edge serves it'
           bust=$(date +%s)
           code=$(curl -s --http1.1 -o /dev/null -w '%{http_code}' "https://aigameria.com/?deploy=$bust" || true)
@@ -226,8 +416,16 @@ jobs:
           }
           # The AI core is its own repository at its latest commit: the runner
           # clones that commit and copies the files the page loads as they are.
-          git clone --depth 1 --branch feature/ai-core-morphing https://github.com/elahekhademi75/Aigameria.git ai-core
+          git clone --depth 1 --branch feature/ai-core-morphing https://github.com/pedrammokarrami/Aigameria-AI-Core.git ai-core
           git -C ai-core log -1 --format='AI core commit %H · %ad'
+          # The page loads modules, so each is checked as one before it is
+          # sent: a file that does not parse would leave the core with no chat
+          # at all, and the core that is served must stay as it was.
+          cp ai-core/src/main.js /tmp/ai-main.mjs && node --check /tmp/ai-main.mjs
+          cp ai-core/src/chat/aigameria-adapter.js /tmp/ai-adapter-module.mjs &&
+            node --check /tmp/ai-adapter-module.mjs
+          cp site/ai/ai-core-logo-cycle.js /tmp/ai-logo-cycle.mjs &&
+            node --check /tmp/ai-logo-cycle.mjs
           tar czf ai-core.tgz -C ai-core .
           base64 -w0 ai-core.tgz | ssh_run \
             "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
@@ -259,18 +457,59 @@ jobs:
           logo=$(md5sum site/ai/ai-core-logo-cycle.js | cut -c1-8)
           ssh_run "sed -i -E 's|logo-cycle\\.js(\\?v=[A-Za-z0-9]+)?|logo-cycle.js?v=$logo|g' /var/www/aigameria-hub/ai/src/main.js &&
                    grep -n 'logo-cycle' /var/www/aigameria-hub/ai/src/main.js"
+          # The core's page names its own two files by the commit they came
+          # from, so a browser that kept the stylesheet from before never shows
+          # the conversation as it was before either.
+          core=$(git -C ai-core rev-parse --short HEAD)
+          ssh_run "sed -i -E 's|\\./src/styles\\.css(\\?v=[A-Za-z0-9]+)?\"|./src/styles.css?v=$core\"|; s|\\./src/main\\.js(\\?v=[A-Za-z0-9]+)?\"|./src/main.js?v=$core\"|' /var/www/aigameria-hub/ai/index.html &&
+                   grep -n 'src/main.js' /var/www/aigameria-hub/ai/index.html &&
+                   grep -n 'src/styles.css' /var/www/aigameria-hub/ai/index.html"
+          # The room's two files are written as they are, and the page names
+          # them by their version, so a browser that kept the old page never
+          # shows an old room.
+          node --check site/ai/coach-room.js
           base64 -w0 site/ai/coach-room.js | ssh_run \
             "base64 -d > /var/www/aigameria-hub/ai/coach-room.js"
           base64 -w0 site/ai/coach-room.css | ssh_run \
             "base64 -d > /var/www/aigameria-hub/ai/coach-room.css"
-          room=$(md5sum site/ai/coach-room.js | cut -c1-8)
-          ssh_run "grep -q 'coach-room.css' /var/www/aigameria-hub/ai/index.html ||
-                     sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"./coach-room.css\">\n</head>|' /var/www/aigameria-hub/ai/index.html;
-                   grep -q 'coach-room.js' /var/www/aigameria-hub/ai/index.html ||
-                     sed -i 's|</body>|  <script src=\"./coach-room.js\" defer></script>\n</body>|' /var/www/aigameria-hub/ai/index.html;
-                   sed -i -E 's|coach-room\\.(js|css)(\\?v=[A-Za-z0-9]+)?\"|coach-room.\\1?v=$room\"|g' /var/www/aigameria-hub/ai/index.html;
-                   grep -n 'coach-room' /var/www/aigameria-hub/ai/index.html;
-                   grep -c 'showGame' /var/www/aigameria-hub/ai/src/ai/logo-cycle.js"
+          room=$(cat site/ai/coach-room.js site/ai/coach-room.css | md5sum | cut -c1-8)
+          # The page is patched by a script of its own that runs on the server,
+          # so no line of it is ever read by two shells. One line that a shell
+          # read instead of sed once named the room's files "coach-room.1", and
+          # the server answers a name it does not have with the page itself: the
+          # room never loaded, so no company mark and no picture of the game
+          # ever came up. The tags are written again from the page, so a page
+          # that was patched before is never patched twice.
+          cat > room-tags.sh <<'ROOM_TAGS'
+          set -eu
+          # The page and its version come in the environment, so nothing of them
+          # is ever read by a shell as an argument or as a line of the script.
+          page="$ROOM_PAGE"
+          version="$ROOM_VERSION"
+          sed -i '/coach-room/d' "$page"
+          sed -i "s|</head>|  <link rel=\"stylesheet\" href=\"./coach-room.css?v=$version\">\n</head>|" "$page"
+          sed -i "s|</body>|  <script src=\"./coach-room.js?v=$version\" defer></script>\n</body>|" "$page"
+          grep -n 'coach-room' "$page"
+          grep -q "coach-room.css?v=$version\"" "$page"
+          grep -q "coach-room.js?v=$version\"" "$page"
+          test "$(grep -c 'coach-room' "$page")" = 2
+          ROOM_TAGS
+          ssh_run "ROOM_PAGE=/var/www/aigameria-hub/ai/index.html ROOM_VERSION=$room sh" < room-tags.sh
+
+      - name: Build the coach room from its repository
+        run: |
+          set -euo pipefail
+          # The room is not a page written here: it is the repository the user
+          # named, at its latest commit, built the way the site serves it
+          # (`/coach/`), so the room is that project and nothing else.
+          git clone --depth 1 https://github.com/elikhademi68-sketch/Aipetros-Game-Coaching-Room.git coach-src
+          git -C coach-src log -1 --format='coach room commit %H · %ad'
+          cd coach-src
+          npm install --no-audit --no-fund --ignore-scripts
+          npx vite build --base=/coach/
+          tar czf ../coach.tgz -C dist .
+          echo '--- the built coach room'
+          ls dist
 
       - name: Publish the coach room
         run: |
@@ -278,8 +517,6 @@ jobs:
           ssh_run() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          # The room is one page, opened by a card and by the AI core itself.
-          tar czf coach.tgz -C site/coach .
           base64 -w0 coach.tgz | ssh_run \
             "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
              mkdir -p /root/code-studio-backups &&
@@ -289,10 +526,17 @@ jobs:
              mkdir -p /var/www/aigameria-hub/coach &&
              tar xzf /tmp/coach.tgz -C /var/www/aigameria-hub/coach &&
              ls /var/www/aigameria-hub/coach"
-          ssh_run "grep -q 'اتاق مربی' /var/www/aigameria-hub/coach/index.html &&
-                   grep -q 'coach-room-ready' /var/www/aigameria-hub/coach/coach.js &&
-                   ls -l /var/www/aigameria-hub/coach"
-          echo 'the coach room is live'
+          ssh_run "grep -q '/coach/assets/' /var/www/aigameria-hub/coach/index.html &&
+                   ls -l /var/www/aigameria-hub/coach/index.html"
+          # The room reads the game it was opened for from its own address.
+          base64 -w0 site/ai/coach-read-game.js | ssh_run \
+            "base64 -d > /var/www/aigameria-hub/coach/coach-read-game.js"
+          game=$(md5sum site/ai/coach-read-game.js | cut -c1-8)
+          ssh_run "grep -q 'coach-read-game.js' /var/www/aigameria-hub/coach/index.html ||
+                     sed -i 's#</body>#  <script src=\"/coach/coach-read-game.js?v=$game\"></script>\n</body>#' /var/www/aigameria-hub/coach/index.html;
+                   sed -i -E 's#coach-read-game\\.js(\\?v=[A-Za-z0-9]+)?\"#coach-read-game.js?v=$game\"#' /var/www/aigameria-hub/coach/index.html;
+                   grep -n 'coach-read-game' /var/www/aigameria-hub/coach/index.html"
+          echo 'the coach room is the repository, live'
 
       - name: Give the hub the same room
         run: |
@@ -318,6 +562,68 @@ jobs:
                    grep -q 'coach-drawer' /var/www/aigameria-hub/css/coach-room.css &&
                    ls -l /var/www/aigameria-hub/js/coach-room.js /var/www/aigameria-hub/css/coach-room.css"
           echo 'the hub opens the coach room from a card'
+
+      - name: Publish the social page
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          send() {
+            base64 -w0 "$1" | ssh_run "base64 -d > $2"
+          }
+          # The page is its own script, so it must parse before it goes live: a
+          # browser that meets a script it cannot read shows nothing at all.
+          node --check site/social/app.js
+          # The social page is the site's own: three files, copied as they are,
+          # and each is named by its md5 in the page, so a browser that kept
+          # the old page never shows it again.
+          ssh_run "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
+                   mkdir -p /root/code-studio-backups &&
+                   cp -a $TARGET/social /root/code-studio-backups/social-\$stamp 2>/dev/null || true;
+                   mkdir -p $TARGET/social"
+          send site/social/index.html "$TARGET/social/index.html"
+          send site/social/app.css "$TARGET/social/app.css"
+          send site/social/app.js "$TARGET/social/app.js"
+          style=$(md5sum site/social/app.css | cut -c1-8)
+          script=$(md5sum site/social/app.js | cut -c1-8)
+          ssh_run "sed -i -E 's|app\\.css(\\?v=[A-Za-z0-9]+)?\"|app.css?v=$style\"|g;
+                             s|app\\.js(\\?v=[A-Za-z0-9]+)?\"|app.js?v=$script\"|g' $TARGET/social/index.html &&
+                   grep -n 'app\\.css\\|app\\.js' $TARGET/social/index.html"
+
+      - name: Read the live social page back
+        run: |
+          set -euo pipefail
+          # The page is asked for until the one served is the one just written:
+          # a server that keeps the last page for a moment is read again, not
+          # taken for a page that is not there.
+          for attempt in 1 2 3 4 5 6; do
+            bust=$(date +%s)
+            curl --http1.1 --retry 3 --retry-all-errors -fsS \
+              "https://aigameria.com/social/?deploy=$bust" > live-social.html || true
+            if grep -q 'id="dock"' live-social.html; then break; fi
+            echo "the page served is not the one written yet: attempt $attempt"
+            sleep 10
+          done
+          echo '--- the social page that is served now'
+          head -c 400 live-social.html
+          grep -q 'id="dock"' live-social.html || { echo 'the social page is not served' >&2; exit 1; }
+          bust=$(date +%s)
+          style=$(grep -o '/social/app\.css?v=[A-Za-z0-9]*' live-social.html | head -1)
+          script=$(grep -o '/social/app\.js?v=[A-Za-z0-9]*' live-social.html | head -1)
+          test -n "$style" && test -n "$script" || { echo 'the social page points at no file' >&2; exit 1; }
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com${style}&deploy=$bust" > live-social.css
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com${script}&deploy=$bust" > live-social.js
+          # The five sections along the bottom, and every list from the API.
+          grep -q 'grid-template-columns: repeat(5' live-social.css \
+            || { echo 'the social page has no five sections' >&2; exit 1; }
+          grep -q '/api/v1/social/rooms' live-social.js \
+            || { echo 'the social page holds no API room' >&2; exit 1; }
+          grep -q '/ws/social/' live-social.js \
+            || { echo 'the social page holds no socket' >&2; exit 1; }
+          grep -q 'INITIAL_POSTS\|Nova_Strike\|seed' live-social.js \
+            && { echo 'the social page still holds data of its own' >&2; exit 1; }
+          echo 'the social page is live, and every list of it is the API'
 
       - name: Give the coach a context it can answer in
         run: |
@@ -356,6 +662,27 @@ jobs:
           head -c 700 live-ask.json
           grep -q '"markdown"' live-ask.json || { echo 'the coach gave no answer' >&2; exit 1; }
           echo 'the coach answers'
+
+      - name: The coach reads its code from its own repository
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The coach on 8080 is aigameria--backend-v2 at its own head: the
+          # server reads that repository, checks every module parses, restarts
+          # the service and asks it to speak. It runs before anything else
+          # changes that coach, so a fix is on the server first.
+          dir=/srv/code-workspace/dispatch-hermes/aigameria-backend-v2
+          ssh_run "cd $dir && ([ -d .git ] || (git init -q && git remote add origin https://github.com/pedrammokarrami/aigameria--backend-v2.git)) && git fetch --depth 1 origin main && git checkout -qf FETCH_HEAD && git log -1 --format='the coach reads %h · %s'"
+          ssh_run "$dir/venv/bin/python -c 'import ast, pathlib; [ast.parse(p.read_text()) for p in pathlib.Path(\"$dir/app\").glob(\"*.py\")]; print(\"PARSED\")'"
+          ssh_run "$dir/venv/bin/pip install -q 'edge-tts>=6.1,<8.0' 'faster-whisper>=1.0,<2.0' || echo 'the voice packages were not installed'"
+          if ! ssh_run "systemctl restart aigameria-backend && sleep 3 && curl -fsS -m 10 http://127.0.0.1:8080/health"; then
+            echo 'the coach did not come up from its repository' >&2
+            exit 1
+          fi
+          ssh_run "curl -fsS -m 60 -X POST http://127.0.0.1:8080/api/v1/speak -H 'content-type: application/json' -d '{\"text\":\"Hold the angle.\",\"language\":\"en\",\"game\":\"Valorant\"}' | grep -q 'shooter' && echo SPEAKS"
+          ssh_run "curl -fsS -m 30 -X POST http://127.0.0.1:8080/api/v1/say -H 'content-type: application/json' -d '{\"text\":\"سلام، این یک آزمون صدا است.\",\"language\":\"fa\",\"game\":\"Valorant\"}' -o /tmp/say.mp3 -w '%{http_code} %{size_download}\n' && test \$(stat -c%s /tmp/say.mp3) -gt 1000 && echo SAID"
 
       - name: Teach the coach to name the game
         run: |
@@ -430,6 +757,13 @@ jobs:
             '    proxy_set_header Host translate.googleapis.com;' \
             '    proxy_set_header Origin \"\";' \
             '    proxy_read_timeout 30s;' \
+            '}' \
+            'location = /api/v1/users/wallet {' \
+            '    proxy_pass http://127.0.0.1:8096;' \
+            '    proxy_http_version 1.1;' \
+            '    proxy_set_header Host \$host;' \
+            '    proxy_set_header X-Forwarded-For \$remote_addr;' \
+            '    proxy_read_timeout 30s;' \
             '}' > /etc/nginx/snippets/aigameria-ai.conf &&
             cat /etc/nginx/snippets/aigameria-ai.conf &&
             echo '--- locations that are served now' &&
@@ -451,6 +785,23 @@ jobs:
           ssh_run "systemctl reload nginx"
           echo '--- the coach answers through the site'
           curl -fsS -m 20 "https://aigameria.com/aigameria-ai/health" | head -c 400
+
+      - name: Read the live wallet route back
+        run: |
+          set -euo pipefail
+          # The page asks one route for the wallet of the account that signed in.
+          # A token that signed nothing in is refused, which is the honest answer
+          # a signed-out page gets: it is not an error and it is not a wallet.
+          code=$(curl -s -o live-wallet.json -w '%{http_code}' -m 15 \
+            "https://aigameria.com/api/v1/users/wallet?token=probe")
+          echo "the wallet route answered $code"
+          cat live-wallet.json
+          test "$code" = "401" || { echo 'the wallet route is not served by the site' >&2; exit 1; }
+          # The service behind it is up and says which chains it reads.
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "curl -fsS http://127.0.0.1:8096/health &&
+             ls -l /opt/aigameria/wallet/data/wallets | head -3"
+          echo 'the wallet is served, and the page reads it live'
 
       - name: Ask the live coach one game question
         run: |
@@ -476,3 +827,109 @@ jobs:
           printf '%s' "$answer" | grep -q '"sources"' \
             || { echo 'the coach answered with no source' >&2; exit 1; }
           echo 'the AI core answers through the live coach'
+
+
+      - name: Read the AI core's room back
+        run: |
+          set -euo pipefail
+          # The room is what shows the game's company mark and the picture of
+          # the game behind it, so it must be the file the page names, served
+          # as a script: a name the server does not have is answered with the
+          # page itself, and a page read as a script shows no mark at all.
+          for attempt in 1 2 3 4 5 6; do
+            bust=$(date +%s)
+            curl --http1.1 --retry 3 --retry-all-errors -fsS \
+              "https://aigameria.com/ai/?deploy=$bust" > live-ai.html || true
+            if grep -q 'coach-room.js' live-ai.html; then break; fi
+            echo "the AI core served is not the one just written: attempt $attempt"
+            sleep 10
+          done
+          script=$(grep -o '\./coach-room\.js?v=[A-Za-z0-9]*' live-ai.html | head -1)
+          style=$(grep -o '\./coach-room\.css?v=[A-Za-z0-9]*' live-ai.html | head -1)
+          echo "the AI core names its room: $script $style"
+          test -n "$script" || { echo 'the AI core names no room script' >&2; exit 1; }
+          test -n "$style" || { echo 'the AI core names no room style' >&2; exit 1; }
+          if grep -q 'coach-room\.1' live-ai.html; then
+            echo 'the AI core names a file the server does not have' >&2
+            exit 1
+          fi
+          bust=$(date +%s)
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/${script#./}&deploy=$bust" > live-room.js
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/${style#./}&deploy=$bust" > live-room.css
+          test -s live-room.js && test -s live-room.css \
+            || { echo 'the room is not served' >&2; exit 1; }
+          grep -q 'AigameriaRoom' live-room.js \
+            || { echo 'the room is served as no script' >&2; exit 1; }
+          grep -q 'aigameria:game' live-room.js \
+            || { echo 'the room listens for no game' >&2; exit 1; }
+          grep -q 'coach-backdrop' live-room.css \
+            || { echo 'the room is served as no style' >&2; exit 1; }
+          echo 'the AI core loads its room, and the room is served as it was written'
+          # The conversation is part of that page: the core's own stylesheet and
+          # script are read back as the server serves them, so a chat left as plain
+          # words under the core is a failed deploy, not a matter of taste.
+          bust=$(date +%s)
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/src/styles.css?deploy=$bust" > live-core.css
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/src/main.js?deploy=$bust" > live-core.js
+          grep -q 'id="thread"' live-ai.html \
+            || { echo 'the core has no conversation to write into' >&2; exit 1; }
+          grep -q '\.thread' live-core.css \
+            || { echo 'the conversation is served as no style' >&2; exit 1; }
+          grep -q 'markdownHtml' live-core.js \
+            || { echo 'the conversation is served as no script' >&2; exit 1; }
+          echo 'the AI core writes its conversation into the page'
+
+      - name: The coach reads its code from its own repository
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The coach is aigameria--backend-v2 at its own commit: the server
+          # itself fetches that repository and rebuilds the service from it.
+          ssh_run "mkdir -p /opt/aigameria-adk-backend && cd /opt/aigameria-adk-backend &&
+                   ([ -d .git ] || git init -q) &&
+                   (git remote get-url origin >/dev/null 2>&1 ||
+                    git remote add origin https://github.com/pedrammokarrami/aigameria--backend-v2.git) &&
+                   git fetch --depth 1 origin main &&
+                   git checkout -qf FETCH_HEAD &&
+                   git log -1 --format='the coach is at %h · %s'"
+          # A fresh clone has no .env: the example carries every default, and an
+          # existing .env (with the server's own values) is never overwritten.
+          ssh_run "cd /opt/aigameria-adk-backend && ([ -f .env ] || cp .env.example .env)"
+          if ! ssh_run "cd /opt/aigameria-adk-backend && docker compose up -d --build"; then
+            echo 'the coach did not build from its repository' >&2
+            exit 1
+          fi
+          health=''
+          for attempt in 1 2 3 4 5 6; do
+            if ssh_run "curl -fsS -m 10 http://127.0.0.1:8095/health"; then
+              health='yes'
+              break
+            fi
+            echo "the coach has not answered yet: attempt $attempt"
+            sleep 5
+          done
+          test -n "$health" || { echo 'the coach is not up' >&2; exit 1; }
+          echo 'the coach is up, from its own repository'
+
+      - name: Record the head every part was read at
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # What this deploy read is the head of each part's repository, so the
+          # next watch compares the repository with what the server really read.
+          ssh_run "mkdir -p /opt/aigameria/parts"
+          while IFS='|' read -r id repo branch; do
+            case "$id" in ''|\#*) continue ;; esac
+            sha=$(git ls-remote "$repo" "$branch" | head -1 | cut -f1 || true)
+            [ -n "$sha" ] || continue
+            ssh_run "mkdir -p /opt/aigameria/parts/$id && printf '%s\n' '$sha' > /opt/aigameria/parts/$id/ACTIVE"
+          done < .github/parts.txt
+          ssh_run "ls -l /opt/aigameria/parts/*/ACTIVE | tail -3"

@@ -122,10 +122,20 @@ export class LogoCycle {
     this.phase = 'rest';
     this.index = -1;
     this.mark = '';
+    // The mark the page asked for, which waits while the core is busy, and the
+    // frame the core was last busy on, so a mark asked for while it answers
+    // comes back once it is done instead of never being seen.
+    this.wanted = '';
+    this.frame = 0;
+    this.heldAt = -10;
 
     scene.uniforms.uLogoMask.value = this.art.sharpTexture;
     scene.uniforms.uLogoBlur.value = this.art.blurTexture;
     this.writeUniforms(0, 0);
+    // The page shows the mark of the game it detected through this handle.
+    if (typeof window !== 'undefined' && window.AigameriaLogo) {
+      window.AigameriaLogo.instance = this;
+    }
   }
 
   // The mark is up only while a game is being talked about.
@@ -140,12 +150,19 @@ export class LogoCycle {
   // The host page asks for the mark of the game it detected.
   showGame(game) {
     const kind = markFor(game);
-    const index = LOGO_KINDS.indexOf(kind);
-    if (!kind || index < 0) {
+    if (!kind) {
       this.hideMark();
       return false;
     }
-    if (this.index === index && this.phase !== 'rest') return true;
+    this.wanted = kind;
+    const index = LOGO_KINDS.indexOf(kind);
+    if (this.index === index && this.phase === 'show') return true;
+    this.show(kind);
+    return true;
+  }
+
+  show(kind) {
+    const index = LOGO_KINDS.indexOf(kind);
     this.index = index;
     this.mark = kind;
     drawLogo(this.art, kind);
@@ -153,19 +170,25 @@ export class LogoCycle {
     this.scene.setLogoMode(true);
     this.phase = 'show';
     this.onChange?.(LOGO_LABELS[index]);
-    return true;
   }
 
   hideMark() {
+    this.wanted = '';
     if (this.index < 0) {
-      this.phase = 'rest';
+      this.settle();
       return;
     }
     this.phase = 'hide';
   }
 
-  // The core keeps its own shape while it has something else to do.
+  // The core keeps its own shape while it has something else to do. A mark the
+  // page asked for is not thrown away: it comes back when the core is free.
   hold() {
+    this.heldAt = this.frame;
+    this.settle();
+  }
+
+  settle() {
     this.phase = 'rest';
     this.writeUniforms(0, 0);
     this.scene.setLogoMode(false);
@@ -174,11 +197,16 @@ export class LogoCycle {
   }
 
   update(dt) {
+    this.frame += 1;
     if (this.phase === 'hide' && this.cut.value < 0.03) {
       this.phase = 'rest';
       this.index = -1;
       this.scene.setLogoMode(false);
       this.onChange?.(null);
+    }
+    // The answer is in, so the mark of the game it names comes back up.
+    if (this.wanted && this.phase === 'rest' && this.frame - this.heldAt > 1) {
+      this.show(this.wanted);
     }
     const showing = this.phase === 'show';
     const logo = this.spring.step(dt, showing ? 1 : 0);
