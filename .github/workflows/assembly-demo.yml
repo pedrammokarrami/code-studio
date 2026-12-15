@@ -114,6 +114,28 @@ jobs:
       - name: Test the assembly engine
         run: node --test tests/assembly.test.js tests/audit.test.js
 
+  # The skill packs the factory carries: every pin is proved against the pinned
+  # commit's own tree, and nothing from a pack is checked out or executed.
+  skills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test the skill catalogue
+        run: node --test tests/skills.test.js
+
+      - name: Prove every pin carries the skills it is carried for
+        env:
+          EVIDENCE_DIR: evidence/skills
+        run: node scripts/skills-check.js
+
   # One prompt in, one checked result out, measured through the factory's own API.
   mission:
     runs-on: ubuntu-latest
