@@ -136,6 +136,62 @@ export async function scrapePage(url, options = {}) {
   }
 }
 
+/**
+ * Search the web for pages that answer the query. The results are Firecrawl's
+ * own (`data.web`); nothing is filled in when the call fails.
+ */
+export async function searchWeb(query, options = {}) {
+  const config = options.config || firecrawlConfig();
+  const text = String(query || '').trim().slice(0, 500);
+  if (!text) return { kind: 'invalid', ok: false, error: 'A search query is required.' };
+  const timeoutMs = Math.max(5_000, Math.min(60_000, Number(options.timeoutMs) || 45_000));
+  const limit = Math.max(1, Math.min(10, Number(options.limit) || 5));
+  const started = Date.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`${config.baseUrl}/v2/search`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        'user-agent': 'autonomous-software-factory',
+        ...(config.apiKey ? { authorization: `Bearer ${config.apiKey}` } : {}),
+      },
+      body: JSON.stringify({ query: text, limit, sources: [{ type: 'web' }], timeout: timeoutMs }),
+      signal: controller.signal,
+    });
+    const body = await response.text();
+    let json = null;
+    try {
+      json = JSON.parse(body);
+    } catch {
+      json = null;
+    }
+    const durationMs = Date.now() - started;
+    if (!response.ok || !json || json.success === false) {
+      const reason = String(json?.error || truncate(body, 300) || 'empty response');
+      return { kind: 'failed', ok: false, status: response.status, durationMs, error: `Firecrawl search answered ${response.status}: ${reason}` };
+    }
+    const data = json.data && typeof json.data === 'object' ? json.data : {};
+    const rows = Array.isArray(data.web) ? data.web : Array.isArray(json.data) ? json.data : [];
+    const results = rows
+      .map((row) => ({
+        title: String(row?.title || row?.metadata?.title || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+        url: String(row?.url || row?.metadata?.sourceURL || row?.metadata?.url || ''),
+        description: String(row?.description || row?.snippet || '').replace(/\s+/g, ' ').trim().slice(0, 360),
+      }))
+      .filter((row) => /^https?:\/\//i.test(row.url));
+    return { kind: 'done', ok: true, query: text, results, durationMs };
+  } catch (error) {
+    const elapsed = Date.now() - started;
+    const reason = error.name === 'AbortError' ? `it did not answer in ${timeoutMs} ms` : error.message;
+    return { kind: 'failed', ok: false, durationMs: elapsed, error: `Firecrawl was not reached: ${reason}` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** What the factory can call, and which skills teach a project to call it. */
 export function firecrawlStatus(config = firecrawlConfig()) {
   return {
@@ -146,7 +202,7 @@ export function firecrawlStatus(config = firecrawlConfig()) {
     detail: config.keyed
       ? 'Calls are made with FIRECRAWL_API_KEY.'
       : 'Calls are keyless: Firecrawl Cloud answers them at a limited rate.',
-    endpoints: ['POST /v2/scrape (markdown, onlyMainContent, maxAge)'],
+    endpoints: ['POST /v2/search (query → web results)', 'POST /v2/scrape (markdown, onlyMainContent, maxAge)'],
     skills: [
       'firecrawl-build',
       'firecrawl-build-scrape',

@@ -42,6 +42,7 @@ const STATUS_LABEL = {
   INTEGRATING: 'Integrating',
   VERIFYING: 'Verifying',
   COMPLETED: 'Live',
+  ANSWERED: 'Answered',
   FAILED: 'Stopped',
   BLOCKED: 'Blocked',
   PAUSED: 'Paused',
@@ -116,7 +117,7 @@ function renderHeader() {
     : STATUS_LABEL[mission.status] || mission.status;
   const tone = ['FAILED', 'BLOCKED'].includes(mission.status)
     ? 'bad'
-    : mission.status === 'COMPLETED'
+    : mission.status === 'COMPLETED' || mission.status === 'ANSWERED'
       ? 'good'
       : mission.running || mission.status === 'CLARIFYING' || mission.status === 'VENTURING'
         ? 'running'
@@ -132,8 +133,8 @@ function renderMessages() {
       messagesSignature = 'empty';
       nodes.messages.innerHTML = `
         <div class="empty-state">
-          <h1>What should I build?</h1>
-          <p>Say what you want in one sentence. It is built here and shown live, in this chat.</p>
+          <h1>Ask, or say what to build</h1>
+          <p>Ask a question and it is answered here from what the real pages say, or say what you want and it is built and shown live, in this chat.</p>
         </div>`;
     }
     return;
@@ -488,9 +489,16 @@ async function openMission(id) {
 async function send(text) {
   const prompt = String(text || '').trim();
   if (!prompt || state.busy) return;
-  const finished = Boolean(state.mission) && ['COMPLETED', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(state.mission.status);
-  // A new request needs a sentence; an answer to the factory's questions can be a word.
-  if ((!state.mission || finished) && prompt.length < 12) {
+  const finished =
+    Boolean(state.mission) && ['COMPLETED', 'ANSWERED', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(state.mission.status);
+  // A question is answered as it is (a few words are enough); a new request
+  // needs a sentence.
+  const asks =
+    /[?؟]\s*$/.test(prompt) ||
+    /^(?:چه|چی|چیه|چیست|چطور|چطوری|چگونه|چرا|کجا|کی|کدام|کدوم|آیا|چقدر|چند|بهتره|مدل|model|what|how|why|when|where|which|who|can|should|is|are|does|do)\b/i.test(
+      prompt,
+    );
+  if ((!state.mission || finished) && prompt.length < 12 && !asks) {
     toast('A few more words, so I know what to build.');
     return;
   }

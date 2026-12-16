@@ -13,7 +13,8 @@ import { auditRepo, auditSummary } from './assembly/audit.js';
 import { startTelegram, taskLine } from './telegram.js';
 import { TOOLS, runTool, toolCatalogue } from './tools.js';
 import { packCatalogue } from './skills.js';
-import { firecrawlStatus, scrapePage } from './firecrawl.js';
+import { firecrawlStatus, scrapePage, searchWeb } from './firecrawl.js';
+import { consult, isQuestion, publicAdvice } from './consultant.js';
 import { refurbish, refurbishCommand, refurbishStatus } from './refurbish.js';
 import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile, sendFile } from './remote/repair.js';
@@ -92,6 +93,41 @@ function providerInForce(stored = {}) {
   const model = stored.model || config.provider.model;
   const apiKey = stored.apiKey || config.provider.apiKey;
   return { label, baseUrl, model, hasApiKey: Boolean(apiKey), configured: Boolean(baseUrl && model) };
+}
+
+// The model endpoint the chat calls now, the key included (never sent back).
+async function providerNow() {
+  const stored = await store.getSettings();
+  return {
+    ...stored.provider,
+    baseUrl: stored.provider.baseUrl || config.provider.baseUrl,
+    model: stored.provider.model || config.provider.model,
+    apiKey: stored.provider.apiKey || config.provider.apiKey,
+  };
+}
+
+// What the chat says about connecting a model, in the founder's language.
+const MODEL_HELP = [
+  'برای جواب مشاوره‌ای با استدلال، یک مدل OpenAI-compatible لازم است:',
+  '۱. کلید را در کارت بالای پیام وارد کن (PROVIDER_API_KEY).',
+  '۲. بنویس: مدل <آدرس> <نام مدل> — مثل: مدل https://api.openai.com/v1 gpt-4o-mini',
+].join('\n');
+
+/** A question answered in the chat: the answer lives in the mission's own chat. */
+async function adviceMission(prompt, advice = {}) {
+  const settings = await store.getSettings();
+  const mission = store.createMission({
+    prompt,
+    title: prompt.split(/[.!?\n]/)[0].slice(0, 70),
+    settings: { concurrency: settings.concurrency, maxRetries: settings.maxRetries, agentDriver: settings.agentDriver },
+  });
+  mission.status = 'ANSWERED';
+  mission.phase = 'advice';
+  mission.advice = { at: new Date().toISOString(), ...advice };
+  store.addMessage(mission, 'user', prompt);
+  store.addMessage(mission, 'factory', String(advice.message || advice.answer || ''));
+  await store.save(mission);
+  return mission;
 }
 
 function send(res, status, payload) {
@@ -181,6 +217,8 @@ function publicMission(mission) {
     // The independent auditor's two scorecards and verdict.
     audit: publicAudit(mission.audit),
     memory: mission.memory || null,
+    // A question answered in the chat: what was checked and what the sources say.
+    advice: publicAdvice(mission.advice),
     // The founder interview: the one question it waits on and what it has heard.
     interview: mission.interview
       ? {
@@ -432,6 +470,13 @@ async function handleApi(req, res, url) {
     return send(res, 200, firecrawlStatus());
   }
 
+  // Firecrawl's web search: the pages that answer a query, for the advisor.
+  if (method === 'POST' && pathname === '/api/firecrawl/search') {
+    const body = await readBody(req);
+    const result = await searchWeb(String(body.query || ''), { limit: body.limit });
+    return send(res, result.ok ? 200 : 502, result);
+  }
+
   if (method === 'POST' && pathname === '/api/firecrawl/scrape') {
     const body = await readBody(req);
     const result = await scrapePage(String(body.url || ''), {
@@ -561,7 +606,51 @@ async function handleApi(req, res, url) {
     }
     if (method === 'POST') {
       const body = await readBody(req);
-      const prompt = String(body.prompt || '').trim();
+      const prompt = String(body.prompt || '').replace(/\s+/g, ' ').trim();
+      const lang = /[\u0600-\u06FF]/.test(prompt) ? 'fa' : 'en';
+      if (!prompt) {
+        return send(res, 400, { error: 'Describe the software you want in a sentence or two.' });
+      }
+      // The model endpoint in the chat: “مدل” explains it, “مدل <url> <model>” sets it.
+      if (/^(?:مدل|model)\s*[:：]?$/i.test(prompt)) {
+        const provider = await providerNow();
+        const mission = await adviceMission(prompt, {
+          lang,
+          checked: 'the model setting in effect',
+          answer: [
+            provider.baseUrl && provider.model
+              ? `مدل تنظیم است: ${provider.model} · ${provider.baseUrl}${provider.apiKey ? ' · کلید دارد' : ' · کلید ندارد'}`
+              : 'هنوز مدلی وصل نیست؛ جواب‌ها فقط از صفحه‌های واقعی وب است.',
+            MODEL_HELP,
+          ].join('\n\n'),
+        });
+        return send(res, 201, { mission: publicMission(mission) });
+      }
+      const setup = prompt.match(/^(?:مدل|model)\s*[:：]?\s*(https?:\/\/\S+)\s+([\w.:/-]+)$/i);
+      if (setup) {
+        const settings = await store.getSettings();
+        const saved = await store.saveSettings({ provider: { ...settings.provider, baseUrl: setup[1], model: setup[2] } });
+        const hasKey = Boolean(saved.provider.apiKey || config.provider.apiKey);
+        const mission = await adviceMission(prompt, {
+          lang,
+          checked: 'the model setting saved',
+          answer: [
+            `مدل تنظیم شد: ${saved.provider.model} · ${saved.provider.baseUrl}`,
+            hasKey
+              ? 'کلید هم هست. سؤال بعدی‌ات را بپرس تا مثل مشاور جواب دهم.'
+              : 'کلید (PROVIDER_API_KEY) هنوز وارد نشده؛ آن را در کارت بالای پیام وارد کن و بعد سؤال بعدی را بپرس.',
+          ].join('\n'),
+        });
+        return send(res, 201, { mission: publicMission(mission) });
+      }
+      // A question is answered in the chat as a consultant answers it: the web
+      // is searched, and the answer is written from what the pages really say.
+      if (isQuestion(prompt)) {
+        const provider = await providerNow();
+        const answer = await consult(prompt, { provider });
+        const mission = await adviceMission(prompt, answer);
+        return send(res, 201, { mission: publicMission(mission) });
+      }
       if (prompt.length < 12) {
         return send(res, 400, { error: 'Describe the software you want in a sentence or two.' });
       }

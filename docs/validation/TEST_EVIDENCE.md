@@ -214,6 +214,43 @@ for site missions. Live: mission `msn_15a76d098afc` read `preview.state: "live"`
 `note: "npm start (node src/server.js) · :17398 answered 200"`, `startedAt: 2026-12-15T23:40:14.645Z`
 — before the mission's final message, with no page asking for it.
 
+### F15 — a question is answered in the chat like a consultant (not built)
+
+Asked for: the chat gave nonsense answers to everything. Every message was taken as an order to
+build, and with no model endpoint connected every reply was a factory template.
+
+Fix:
+- `server/firecrawl.js`: `searchWeb(query)` — Firecrawl `/v2/search` (`data.web`), keyless with the
+  deployment's key; a failure is recorded, never filled in. `POST /api/firecrawl/search` exposes it.
+- `server/consultant.js`: `isQuestion(prompt)` — a question (a question mark, a question word or a
+  short question at the end) rather than an order; `consult(prompt, { provider, search })` —
+  searches the web for the question, then writes the answer from the pages that were really found:
+  with a model endpoint the model writes it (the direct answer first, every number from the pages
+  with its source, what could not be checked, one next step, never an invented number); with no
+  endpoint (or a failing one) the factory answers only from the pages, gives their links and says a
+  reasoned answer needs a model. `publicAdvice` keeps sources and what was checked.
+- `server/index.js`: `POST /api/missions` answers a question as an advice mission
+  (`status: ANSWERED`, `phase: advice`, no build, `mission.advice`), and reads the model setting in
+  the chat: «مدل» explains it, «مدل <base URL> <model>» saves it; `PROVIDER_API_KEY` is read from
+  the environment (`set_api_key`).
+- `public/app.js`, `public/index.html`: `ANSWERED` label, an asked question needs no long sentence,
+  a new message after an answer starts a new mission, the empty state says questions are answered.
+
+| # | Build | Files | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 20 | After F15 | consultant, firecrawl, venture, interview, spec | 32 | 32 | 0 | 0 | 2061 ms |
+
+Live check of F15 on the deployed build (no model key entered yet):
+
+- `POST /api/firecrawl/search {query:"how to price a SaaS product", limit:3}` → `ok: true`,
+  3 real results (reddit.com/r/Entrepreneur, pragmaticinstitute.com, stripe.com), 1105 ms.
+- `POST /api/missions {prompt:"قیمت‌گذاری SaaS چطوره؟"}` → mission `msn_7ac3063ebb79`, `status:
+  ANSWERED`, `phase: advice`, no tasks, no build; the reply gave three real Persian pages with
+  their links and said plainly that a reasoned answer needs a model endpoint.
+- `POST /api/missions {prompt:"مدل"}` → `ANSWERED` with the two steps: the key in the app card
+  (`PROVIDER_API_KEY`), then «مدل <base URL> <model>».
+- The app showed the `Answered` label and the reply in the chat.
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.
