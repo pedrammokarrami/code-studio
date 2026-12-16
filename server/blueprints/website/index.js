@@ -187,6 +187,58 @@ const PAKS = {
       ],
     },
   },
+  realestate: {
+    fa: {
+      name: 'مشاور املاک ما',
+      tagline: 'خانهٔ مناسب، با کارشناسی درست',
+      eyebrow: 'خرید و اجارهٔ ملک',
+      title: 'خانه‌ای که دنبالش هستی، همین‌جاست',
+      text: 'ملک‌هایی که خودمان بازدید کرده‌ایم، با متراژ، قیمت و محلهٔ روشن. برای بازدید تماس بگیر یا فرم را پر کن.',
+      cta: 'دیدن فهرست املاک',
+      navItems: 'املاک',
+      itemsTitle: 'املاک این هفته',
+      itemsLead: 'چند ملک تازه با متراژ و قیمت شفاف.',
+      aboutTitle: 'دربارهٔ مشاور املاک',
+      aboutText:
+        'ما یک دفتر کوچک مشاورهٔ املاک هستیم؛ هر ملک را پیش از آگهی بازدید می‌کنیم و متراژ، سند و شرایط فروش یا اجاره را می‌نویسیم.',
+      contactTitle: 'تماس و بازدید',
+      contact: ['تلفن: ۰۲۱-۱۲۳۴۵۶۷۸', 'ایمیل: hello@example.com', 'نشانی: تهران، خیابان نمونه، پلاک ۱۰', 'ساعت کاری: هر روز ۹ تا ۲۰'],
+      add: 'درخواست بازدید',
+      items: [
+        ['🏢', 'آپارتمان ۸۵ متری', 'دو خواب، طبقهٔ چهارم، نورگیر', '۹٬۵۰۰٬۰۰۰٬۰۰۰ تومان'],
+        ['🏡', 'ویلا با حیاط', '۲۰۰ متر بنا، حیاط ۴۰۰ متری', '۱۵٬۰۰۰٬۰۰۰٬۰۰۰ تومان'],
+        ['🔑', 'اجارهٔ آپارتمان ۶۰ متری', 'یک خواب، نزدیک مترو', 'ودیعه ۲ میلیارد، اجاره ۲۵ میلیون'],
+        ['🏬', 'دفتر کار ۱۲۰ متری', 'شخصی، پارکینگ مهمان', '۱۲٬۸۰۰٬۰۰۰٬۰۰۰ تومان'],
+        ['🏘', 'زمین ۵۰۰ متری', 'بر، سند شش‌دانگ', '۸٬۰۰۰٬۰۰۰٬۰۰۰ تومان'],
+        ['🏠', 'خانهٔ کلنگی', '۳۵۰ متر زمین، بازسازی‌شده', '۱۱٬۲۰۰٬۰۰۰٬۰۰۰ تومان'],
+      ],
+    },
+    en: {
+      name: 'Maple Realty',
+      tagline: 'The right home, with an honest read',
+      eyebrow: 'Buy and rent',
+      title: 'The home you want is right here',
+      text: 'Listings we have walked through ourselves, with size, price and street in clear words. Call to book a viewing or fill in the form.',
+      cta: 'See the listings',
+      navItems: 'Listings',
+      itemsTitle: 'This week’s listings',
+      itemsLead: 'A few places with clear sizes and prices.',
+      aboutTitle: 'About the agency',
+      aboutText:
+        'We are a small real-estate agency: every home is visited before it is listed, and its size, title and terms of sale or rent are written down.',
+      contactTitle: 'Call or book a viewing',
+      contact: ['Phone: +1 555 0100', 'Email: hello@example.com', 'Address: 10 Market Street', 'Open: every day, 9am to 8pm'],
+      add: 'Book a viewing',
+      items: [
+        ['🏢', 'Two-bedroom apartment, 85 m²', 'Second floor, bright living room', '$310,000'],
+        ['🏡', 'Detached house with a garden', '200 m² built on 400 m² of land', '$520,000'],
+        ['🔑', 'One-bedroom apartment for rent', 'Near the station', '$1,450 a month'],
+        ['🏬', 'Office, 120 m²', 'High street, guest parking', '$430,000'],
+        ['🏘', 'Plot of land, 500 m²', 'Clear title, ready to build', '$260,000'],
+        ['🏠', 'Renovated town house', '350 m² plot, rebuilt in 2023', '$365,000'],
+      ],
+    },
+  },
   studio: {
     fa: {
       name: 'استودیو ما',
@@ -560,12 +612,15 @@ function statsHtml(words) {
     .join('\n            ');
 }
 
-/** Which kind of place the request names: shop, cafe, restaurant, studio, sports, betting, movies, generic. */
+/** Which kind of place the request names: shop, cafe, restaurant, studio, sports, betting, movies, realestate, generic. */
 export function domainOf(prompt = '') {
   const text = String(prompt || '').toLowerCase();
   const has = (...words) => words.some((word) => text.includes(word));
   if (has('کافه', 'قهوه', 'cafe', 'café', 'coffee')) return 'cafe';
   if (has('رستوران', 'غذا', 'کباب', 'restaurant', 'kitchen', 'diner')) return 'restaurant';
+  // A real-estate agency: homes and land for sale or rent.
+  if (has('املاک', 'مسکن', 'آپارتمان', 'ویلا', 'رهن', 'اجاره', 'real estate', 'realestate', 'realtor', 'property', 'properties', 'apartment', 'housing', 'mortgage'))
+    return 'realestate';
   if (has('فروش', 'shop', 'store', 'sell', 'boutique', 'market')) return 'shop';
   // A betting tips page: odds and predictions are written, and no money moves.
   if (has('شرط', 'پیش‌بینی', 'پیش بینی', 'پیشبینی', 'پیش بین', 'شانس', 'betting', 'sportsbook', 'odds', 'prediction', 'casino')) return 'betting';
@@ -580,6 +635,7 @@ const ALT_NAMES = {
   shop: { fa: ['بازار آفتاب', 'کالای خوب'], en: ['Sun Market', 'Good Goods'] },
   cafe: { fa: ['کافه رز', 'کافه نارنج'], en: ['Rose Cafe', 'Orange Cup'] },
   restaurant: { fa: ['رستوران خانه', 'سفرهٔ سبز'], en: ['Home Table', 'Green Table'] },
+  realestate: { fa: ['مشاور املاک آفتاب', 'املاک سپیدار'], en: ['Sun Estates', 'Maple Realty'] },
   betting: { fa: ['شانس برتر', 'پیش‌بینی امروز'], en: ['Top Odds', 'Daily Tips'] },
   movies: { fa: ['شب فیلم', 'سینمای خانه'], en: ['Cinema Night', 'Watchlist'] },
   sports: { fa: ['باشگاه آفتاب', 'تن‌آسا'], en: ['Sun Club', 'Move Well'] },
@@ -592,6 +648,7 @@ const TOPICS = {
   shop: { fa: 'فروشگاه', en: 'Shop' },
   cafe: { fa: 'کافه', en: 'Cafe' },
   restaurant: { fa: 'رستوران', en: 'Restaurant' },
+  realestate: { fa: 'مشاور املاک', en: 'Real-estate agency' },
   sports: { fa: 'باشگاه ورزشی', en: 'Sports club' },
   studio: { fa: 'استودیو', en: 'Studio' },
   betting: { fa: 'پیش‌بینی ورزشی', en: 'Betting tips' },
@@ -766,6 +823,14 @@ export default {
     'فروش',
     'کافه',
     'رستوران',
+    'املاک',
+    'مشاور املاک',
+    'مسکن',
+    'آپارتمان',
+    'real estate',
+    'realestate',
+    'realtor',
+    'property',
     'پورتفولیو',
     'نمونه کار',
     'نمونه‌کار',

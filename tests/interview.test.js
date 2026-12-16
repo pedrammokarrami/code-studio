@@ -138,6 +138,19 @@ test('a request to start a business is asked which business first (regression)',
   assert.equal(mission.interview.done, true);
 });
 
+test('a real-estate request knows its kind, so it is asked only its name (regression)', () => {
+  const mission = { prompt: 'سایت مشاور املاک میخوام' };
+  const knowns = knownsOf(mission);
+  assert.equal(knowns.domain, 'realestate');
+  assert.equal(knowns.known.kind, 'realestate');
+  initInterview(mission);
+  const question = nextQuestion(mission);
+  assert.equal(question.id, 'name');
+  assert.equal(question.text, WORDS.fa.siteName);
+  assert.ok(question.options.includes('مشاور املاک ما'));
+  assert.ok(!question.options.includes('فروشگاه'));
+});
+
 test('the idea the founder gave at the approval gate is known, so its kind is never asked (regression)', () => {
   // The founder's own words answered the venture's approval question, not the
   // request: the site is for the ice cream shop they named, and the interview

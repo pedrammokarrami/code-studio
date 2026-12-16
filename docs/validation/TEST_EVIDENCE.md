@@ -305,6 +305,39 @@ chat answered “مدل تنظیم شد: gpt-4o-mini · https://api.openai.com/v
 gpt-4o-mini · gpt-4o · gpt-4.1-mini / کلید (PROVIDER_API_KEY) هنوز وارد نشده…”. The settings were
 reset to an empty provider afterwards so no dead endpoint is left stored.
 
+### F18 — a real-estate agency site is a real-estate site, not a generic page
+
+Found live: «سایت مشاور املاک میخوام» was read as the generic website — the venture goal was “یک
+سایت برای معرفی کار”, the research was about landing pages (play-bootstrap / serverless-lift), and the
+page built from it would have been the generic “به سایت ما خوش آمدید” page. Root cause: the website
+blueprint's domain table had no real-estate kind, so `domainOf` returned `generic`.
+
+Fix:
+- `server/blueprints/website/index.js`: a `realestate` kind — `PAKS.realestate` (fa «مشاور املاک ما»
+  and en “Maple Realty”: eyebrow «خرید و اجارهٔ ملک», title «خانه‌ای که دنبالش هستی، همین‌جاست»,
+  about, contact, six listings — آپارتمان ۸۵ متری، ویلا، اجاره، دفتر کار، زمین، خانهٔ کلنگی), added to
+  `domainOf` (املاک / مسکن / آپارتمان / ویلا / رهن / اجاره / real estate / realtor / property / …,
+  before `shop`), `ALT_NAMES`, `TOPICS` («مشاور املاک») and the website keywords.
+- `server/venture.js`: `DOMAIN_TERMS.realestate` (real estate property listings — the research query
+  and the sources), `DOMAIN_LABELS.realestate`, `IDEAS['website:realestate']`.
+- `server/spec.js`: `DOMAIN_CUSTOMER.realestate` — «خریدار یا مستأجر خانه» / “home buyer or renter”.
+- Regression tests in `tests/planner.test.js` (site name, hero, the built page, the English request)
+  and `tests/interview.test.js` (the kind is known so only the name is asked).
+
+| # | Build | Files | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 23 | After F18 | planner, interview, clarify, venture, spec | 49 | 49 | 0 | 0 | 1952 ms |
+
+Live on the deployed build (mission «سایت مشاور املاک میخوام»):
+
+- Venture: goal «یک سایت برای مشاور املاک: …»; sources: GitHub 5773 (top iZaL/real-estate-app-ui,
+  210 stars), npm 196147, Hacker News 44, Wikipedia “Real estate investing”; score 67/100; ways to
+  stand apart: «فقط یک محله را انتخاب کن…», «بازدید آنلاین با ویدیوی هر ملک…», «دفتر حقوقی همراه…».
+- Interview: no kind question — it asked only «اسم سایت چه باشد؟» with «مشاور املاک ما / مشاور املاک
+  آفتاب / املاک سپیدار». After «مشاور املاک آفتاب»: spec persona «کاربر خریدار یا مستأجر خانه»,
+  3/3 tasks, auditor 99/81, 12/12 tests, and the site became live as a real-estate page (hero «خرید و
+  اجارهٔ ملک — خانه‌ای که دنبالش هستی، همین‌جاست»).
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.

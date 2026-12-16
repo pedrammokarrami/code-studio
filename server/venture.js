@@ -42,6 +42,7 @@ const DOMAIN_TERMS = {
   shop: 'online shop store',
   cafe: 'coffee shop menu',
   restaurant: 'restaurant menu food',
+  realestate: 'real estate property listings',
   sports: 'gym fitness club',
   studio: 'design studio agency',
   betting: 'betting tips predictions',
@@ -287,6 +288,7 @@ const DOMAIN_LABELS = {
   shop: { fa: 'فروش آنلاین', en: 'an online shop' },
   cafe: { fa: 'کافه', en: 'a cafe' },
   restaurant: { fa: 'رستوران', en: 'a restaurant' },
+  realestate: { fa: 'مشاور املاک', en: 'a real-estate agency' },
   sports: { fa: 'باشگاه ورزشی', en: 'a sports club' },
   studio: { fa: 'استودیو', en: 'a studio' },
   betting: { fa: 'پیش‌بینی ورزشی', en: 'a betting tips page' },
@@ -345,6 +347,10 @@ const IDEAS = {
   'website:studio': {
     fa: ['نمونه‌کارهای واقعی با نتیجهٔ عددی هر پروژه', 'قیمت شفاف و بسته‌های آماده برای شروع سریع', 'فرم مشاورهٔ پنج‌دقیقه‌ای در خود سایت'],
     en: ['Real case studies with a number for each result', 'Clear prices and ready packages to start fast', 'A five-minute consultation form on the site'],
+  },
+  'website:realestate': {
+    fa: ['فقط یک محله را انتخاب کن و ملک‌های همان محله را کامل بپوشان', 'بازدید آنلاین با ویدیوی هر ملک و متراژ دقیق', 'دفتر حقوقی همراه برای بررسی سند و قرارداد'],
+    en: ['Pick one neighbourhood and cover its homes fully', 'A video walk-through and exact sizes for every listing', 'A lawyer beside the buyer for the title and the contract'],
   },
   'website:betting': {
     fa: ['آمار واقعی و کارنامهٔ شفاف پیش‌بینی‌ها', 'تحلیل کوتاه هر مسابقه به زبان ساده', 'هشدار مسئولانه و محدودیت سنی روشن'],

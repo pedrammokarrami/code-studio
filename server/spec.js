@@ -43,6 +43,7 @@ const DOMAIN_CUSTOMER = {
   shop: { fa: 'خریدار آنلاین', en: 'online shopper' },
   cafe: { fa: 'مشتری کافه', en: 'cafe customer' },
   restaurant: { fa: 'مشتری رستوران', en: 'restaurant guest' },
+  realestate: { fa: 'خریدار یا مستأجر خانه', en: 'home buyer or renter' },
   sports: { fa: 'ورزشکار باشگاهی', en: 'club member' },
   studio: { fa: 'کارفرمای پروژه', en: 'project client' },
   betting: { fa: 'کاربر علاقه‌مند به پیش‌بینی', en: 'prediction reader' },

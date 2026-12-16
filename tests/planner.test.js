@@ -141,6 +141,33 @@ test('a request for a site builds that site, in the language it was asked in', a
   assert.equal(englishPick.SITE_NAME, 'Rose Cafe');
 });
 
+test('a real-estate agency site is a real-estate site, not a generic page (regression)', async () => {
+  assert.equal(selectBlueprint('سایت مشاور املاک میخوام').blueprint?.id, 'website');
+  const plan = await planMission({
+    prompt: 'سایت مشاور املاک میخوام',
+    provider: { baseUrl: '', model: '', apiKey: '' },
+  });
+  assert.equal(plan.blueprint.id, 'website');
+  assert.equal(plan.variables.SITE_LANG, 'fa');
+  assert.equal(plan.variables.SITE_NAME, 'مشاور املاک ما');
+  assert.match(plan.variables.HERO_TITLE, /خانه/);
+
+  const blueprint = getBlueprint('website');
+  const page = generateCapabilityFiles(blueprint, blueprint.capabilities.find((item) => item.id === 'page'), plan.variables);
+  assert.match(page['public/index.html'], /مشاور املاک ما/);
+  assert.match(page['public/index.html'], /آپارتمان ۸۵ متری/);
+  assert.ok(!/معرفی کار/.test(page['public/index.html']), 'the generic site was built for a real-estate request');
+
+  // An English request is the English real-estate page.
+  const english = await planMission({
+    prompt: 'build a real estate agency website',
+    provider: { baseUrl: '', model: '', apiKey: '' },
+  });
+  assert.equal(english.blueprint.id, 'website');
+  assert.equal(english.variables.SITE_LANG, 'en');
+  assert.equal(english.variables.SITE_NAME, 'Maple Realty');
+});
+
 test('a request for a sports site builds the site, not the workout log app', async () => {
   assert.equal(selectBlueprint('سایت ورزشی بساز').blueprint?.id, 'website');
   assert.equal(selectBlueprint('یک اپ تمرین و باشگاه').blueprint?.id, 'fitness');
