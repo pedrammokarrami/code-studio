@@ -251,6 +251,34 @@ Live check of F15 on the deployed build (no model key entered yet):
   (`PROVIDER_API_KEY`), then «مدل <base URL> <model>».
 - The app showed the `Answered` label and the reply in the chat.
 
+### F16 — the token pool and the route for the advisor
+
+Asked: “wasn't a router and a token pool built in the backend?” Checked: the route existed
+(`server/routing.js` — simple work to the cheaper model when `PROVIDER_CHEAP_MODEL` is set), a token
+pool did not: one `apiKey` only, no rotation and no rest for a rate-limited key. The advisor also
+called the configured model directly, without the route.
+
+Fix:
+- `server/agents/pool.js`: `keysFor` (the Settings key plus `PROVIDER_API_KEYS` and
+  `PROVIDER_API_KEY_1…9`, each once), `nextKey` (keys in turn, a ready key before a resting one,
+  longest idle first), `restKey` (429/401/403 → rests, longer when it keeps failing, at most 15 min),
+  `clearKey`, `poolStatus` (size / ready / resting / nextInMs — never a key), `resetPool`.
+- `server/agents/llm.js`: a call takes the next key from the pool; a refused or rate-limited key
+  rests and the next key answers (tested against a stub server: 429 for key-a, then 200 for key-b).
+- `server/routing.js`: `routeForQuestion(question, settings)` — a short question (≤ 80 chars) takes
+  the cheaper model when one is configured.
+- `server/index.js`: a question in the chat goes through `routeForQuestion` and records the route on
+  `mission.advice.route`; `GET /api/settings` reports `pool` (counts only); «مدل» tells how to add
+  several keys (`PROVIDER_API_KEYS`).
+
+| # | Build | Files | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 21 | After F16 | pool, consultant, planner, workforce | 27 | 27 | 0 | 0 | 1899 ms |
+
+Live on the deployed build (no key entered yet): `GET /api/settings` → `pool: {"size":0,"ready":0,
+"resting":0,"nextInMs":0}`, `provider: {baseUrl: "", model: "", hasApiKey: false}` — the pool is empty
+until a key exists; nothing is pretended.
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.

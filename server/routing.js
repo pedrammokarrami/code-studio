@@ -35,6 +35,13 @@ export function routeForTask(task, settings = {}) {
   return { tier, model: defaultModel, defaultModel, source: 'configured-model', reason: `${reason}: the configured model takes it` };
 }
 
+/** The model a question in the chat goes to: a short question takes the cheaper model. */
+export function routeForQuestion(question, settings = {}) {
+  const text = String(question || '').trim();
+  const simple = text.length <= 80;
+  return routeForTask({ complexity: simple ? 1 : 3, files: [], tests: [] }, settings);
+}
+
 /** Tokens of one provider call: the provider's own usage when it reports it, else a prompt-size estimate. */
 export function tokensOf(usage, task = null) {
   const total = Number(usage?.total_tokens);

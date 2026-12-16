@@ -146,6 +146,7 @@ export function publicAdvice(advice) {
     checked: advice.checked,
     source: advice.source,
     model: advice.model || null,
+    route: advice.route || null,
     error: advice.error || null,
     at: advice.at || null,
     sources: (advice.sources || []).slice(0, 6).map((page) => ({ title: page.title || '', url: page.url, description: page.description || '' })),

@@ -1,3 +1,5 @@
+import { clearKey, keysFor, nextKey, restKey } from './pool.js';
+
 /**
  * Provider adapter for any OpenAI-compatible chat-completions endpoint.
  *
@@ -6,10 +8,12 @@
  * the factory never guesses at an undocumented API.
  */
 export class ProviderError extends Error {
-  constructor(message, { retryable = true } = {}) {
+  constructor(message, { retryable = true, status = null, keyRefused = false } = {}) {
     super(message);
     this.name = 'ProviderError';
     this.retryable = retryable;
+    this.status = status;
+    this.keyRefused = keyRefused;
   }
 }
 
@@ -22,7 +26,7 @@ function endpoint(baseUrl) {
   return trimmed.endsWith('/chat/completions') ? trimmed : `${trimmed}/chat/completions`;
 }
 
-async function post(provider, body, { timeoutMs = 180000 } = {}) {
+async function once(provider, key, body, { timeoutMs = 180000 } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;
@@ -31,7 +35,7 @@ async function post(provider, body, { timeoutMs = 180000 } = {}) {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        ...(provider.apiKey ? { authorization: `Bearer ${provider.apiKey}` } : {}),
+        ...(key ? { authorization: `Bearer ${key}` } : {}),
       },
       body: JSON.stringify({ model: provider.model, temperature: 0.2, ...body }),
       signal: controller.signal,
@@ -45,7 +49,14 @@ async function post(provider, body, { timeoutMs = 180000 } = {}) {
   const text = await response.text();
   if (!response.ok) {
     const retryable = response.status === 429 || response.status >= 500;
-    throw new ProviderError(`Provider answered ${response.status}: ${text.slice(0, 400)}`, { retryable });
+    // A refused or rate-limited key rests in the pool and the next key takes
+    // the call; a 5xx is the endpoint's own problem, not the key's.
+    const keyRefused = response.status === 401 || response.status === 403 || response.status === 429;
+    throw new ProviderError(`Provider answered ${response.status}: ${text.slice(0, 400)}`, {
+      retryable,
+      status: response.status,
+      keyRefused,
+    });
   }
   let payload;
   try {
@@ -62,6 +73,28 @@ async function post(provider, body, { timeoutMs = 180000 } = {}) {
     throw new ProviderError('Provider answered without message content.');
   }
   return { text: content, usage: payload.usage || null };
+}
+
+async function post(provider, body, { timeoutMs = 180000 } = {}) {
+  const keys = keysFor(provider);
+  if (!keys.length) return once(provider, '', body, { timeoutMs });
+  // Every key in the pool is tried in turn: one that the provider refuses or
+  // rate-limits rests while the next key takes the call.
+  let lastError = null;
+  for (let attempt = 0; attempt < keys.length; attempt += 1) {
+    const key = nextKey(provider);
+    if (!key) break;
+    try {
+      const result = await once(provider, key, body, { timeoutMs });
+      clearKey(provider, key);
+      return result;
+    } catch (error) {
+      if (!error?.keyRefused) throw error;
+      restKey(provider, key);
+      lastError = error;
+    }
+  }
+  throw lastError || new ProviderError('Every key in the token pool is resting. Try again later.');
 }
 
 export async function complete({ provider, system, user, maxTokens = 4000, timeoutMs = 180000 }) {

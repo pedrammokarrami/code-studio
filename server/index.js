@@ -6,6 +6,8 @@ import { PROVIDER_HELP, loadConfig } from './config.js';
 import { blueprints } from './blueprints/index.js';
 import { detectDrivers } from './agents/cli.js';
 import { progress } from './graph.js';
+import { poolStatus } from './agents/pool.js';
+import { routeForQuestion } from './routing.js';
 import { Factory, remoteSession } from './scheduler.js';
 import { Store } from './store.js';
 import { createPreviewManager } from './preview.js';
@@ -102,6 +104,7 @@ async function providerNow() {
     ...stored.provider,
     baseUrl: stored.provider.baseUrl || config.provider.baseUrl,
     model: stored.provider.model || config.provider.model,
+    cheapModel: stored.provider.cheapModel || config.provider.cheapModel,
     apiKey: stored.provider.apiKey || config.provider.apiKey,
   };
 }
@@ -111,6 +114,7 @@ const MODEL_HELP = [
   'برای جواب مشاوره‌ای با استدلال، یک مدل OpenAI-compatible لازم است:',
   '۱. کلید را در کارت بالای پیام وارد کن (PROVIDER_API_KEY).',
   '۲. بنویس: مدل <آدرس> <نام مدل> — مثل: مدل https://api.openai.com/v1 gpt-4o-mini',
+  'چند کلید؟ در تنظیمات سرور PROVIDER_API_KEYS را با ویرگول جدا بنویس تا استخر توکن نوبتی استفاده کند.',
 ].join('\n');
 
 /** A question answered in the chat: the answer lives in the mission's own chat. */
@@ -300,7 +304,14 @@ async function handleApi(req, res, url) {
   if (pathname === '/api/settings') {
     const settings = await store.getSettings();
     if (method === 'GET') {
-      return send(res, 200, { settings: store.publicSettings(settings), providerHelp: PROVIDER_HELP });
+      const provider = providerInForce(settings.provider);
+      const key = settings.provider.apiKey || config.provider.apiKey;
+      return send(res, 200, {
+        settings: store.publicSettings(settings),
+        providerHelp: PROVIDER_HELP,
+        // How many keys the pool carries and how many are ready — never a key.
+        pool: poolStatus({ ...provider, apiKey: key }),
+      });
     }
     if (method === 'PUT') {
       const body = await readBody(req);
@@ -647,8 +658,15 @@ async function handleApi(req, res, url) {
       // is searched, and the answer is written from what the pages really say.
       if (isQuestion(prompt)) {
         const provider = await providerNow();
-        const answer = await consult(prompt, { provider });
-        const mission = await adviceMission(prompt, answer);
+        // The model the question goes to is chosen by the route: a short
+        // question takes the cheaper model when one is configured.
+        const route = routeForQuestion(prompt, { provider });
+        const chosen = route.model && route.model !== provider.model ? { ...provider, model: route.model } : provider;
+        const answer = await consult(prompt, { provider: chosen });
+        const mission = await adviceMission(prompt, {
+          ...answer,
+          route: { tier: route.tier, model: route.model || null, why: route.reason },
+        });
         return send(res, 201, { mission: publicMission(mission) });
       }
       if (prompt.length < 12) {
