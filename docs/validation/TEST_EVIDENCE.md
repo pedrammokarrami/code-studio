@@ -375,6 +375,40 @@ LIVE with no model key entered: `GET /api/settings` → `provider.hasApiKey: fal
 so on the deployed preview the fixed pack is still what answers; the model path runs once a key and
 `مدل <base URL> <model>` are set.
 
+### F20 — the internal router finds the model servers of this machine
+
+Asked: we built an internal router that needs no external API and answers with different AI models
+— don't forget it. After F17 the router only rotated over models of a configured endpoint, and the
+advisor (F15) required `hasProvider`.
+
+Fix (`server/routing.js`, `server/index.js`, `server/scheduler.js`):
+- `probeLocalModels` looks for a model server running on this machine — Ollama `:11434/v1`,
+  LM Studio `:1234/v1`, vLLM `:8000/v1`, llama.cpp `:8080/v1` (or `LOCAL_MODEL_URLS`) — by asking
+  its own keyless `/models`, and `setLocalModels` / `localModels` / `ensureLocalModels` keep the
+  result (one probe a minute at most; a probe runs at boot and before a question in the chat).
+- `routeForTask` adds those local models to the round-robin rotation next to the endpoint's models
+  and returns `baseUrl` too (`source: 'local-model'`, reason “the local model X takes it — no external
+  API”); the scheduler passes that `baseUrl` and the advisor's question path uses the route's
+  `baseUrl`/`model` — so a running local model answers with no external API and no key.
+- `GET /api/system` reports `localModels` (base URL + model name only, no key).
+
+| # | Build | Files | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 26 | After F20 | routing, workforce, site-ai, planner, pool | 29 | 29 | 0 | 0 | 3390 ms |
+
+The probe and the rotation were tested against a stub local server (`tests/routing.test.js`):
+`/models` → `llama3.1:8b`, `qwen2.5-coder:7b`; with no endpoint configured `routeForTask` gave
+`{ model: "llama3.1:8b", baseUrl: "http://127.0.0.1:<port>/v1", source: "local-model" }`, the next
+call `qwen2.5-coder:7b`, and a server that does not answer was skipped (`localModels: []` → route
+`no-model`).
+
+LIVE on the deployed preview: `GET /api/system` → `localModels: []`, `provider.hasApiKey: false`,
+installed CLI drivers: none (`openhands`, `goose`, `opencode`, `jcode`, `acp` all `installed:
+false`). So this container has no model server running and no model key: the router has nothing to
+call yet, and the factory's own agents answer. A local model server inside the container (with model
+weights) is NOT TESTED — it needs an image with the server and the weights, which 512Mi does not
+hold comfortably.
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.

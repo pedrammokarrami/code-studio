@@ -481,12 +481,19 @@ export class Factory {
       await this.store.save(mission);
       this.store.emit(mission.id, { type: 'task', task: summarizeTask(task) });
 
-      // The model route this task takes: simpler work goes to the cheaper model
-      // when one is configured; its model, tokens, cost and latency are kept.
+      // The model route this task takes: the models of the endpoint and the
+      // local models of this machine take the work in turn; its model, tokens,
+      // cost and latency are kept.
       const route = routeForTask(task, settings);
-      const provider = route.model && settings.provider?.model !== route.model
-        ? { ...settings.provider, model: route.model }
-        : settings.provider;
+      const provider =
+        route.model && (route.baseUrl || settings.provider?.model !== route.model)
+          ? {
+              ...settings.provider,
+              baseUrl: route.baseUrl || settings.provider.baseUrl,
+              model: route.model,
+              ...(route.baseUrl ? { apiKey: '' } : {}),
+            }
+          : settings.provider;
       const startedAt = Date.now();
       const result = await executeTask({
         mission,

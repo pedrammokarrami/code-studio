@@ -7,7 +7,7 @@ import { blueprints } from './blueprints/index.js';
 import { detectDrivers } from './agents/cli.js';
 import { progress } from './graph.js';
 import { poolStatus } from './agents/pool.js';
-import { routeForQuestion } from './routing.js';
+import { ensureLocalModels, localModels, routeForQuestion } from './routing.js';
 import { Factory, remoteSession } from './scheduler.js';
 import { Store } from './store.js';
 import { createPreviewManager } from './preview.js';
@@ -61,6 +61,10 @@ const preview = createPreviewManager({
   emit: (missionId, event) => store.emit(missionId, event),
   log: (line) => console.log(line),
 });
+
+// A model server running on this machine is looked for at boot: when one is
+// running, the router and the advisor use it with no external API at all.
+await ensureLocalModels().catch(() => {});
 
 // A site mission builds nothing locally: it publishes to the live server. Its
 // published site is opened for the preview as soon as the plan names it, so
@@ -116,6 +120,7 @@ const MODEL_HELP = [
   '۱. کلید را در کارت بالای پیام وارد کن (PROVIDER_API_KEY).',
   '۲. بنویس: مدل <آدرس> <نام مدل> — مثل: مدل https://api.openai.com/v1 gpt-4o-mini',
   'چند مدل؟ نام‌ها را با ویرگول بنویس: مدل <آدرس> model1, model2, model3 — روتر نوبتی بین‌شان می‌گردد.',
+  'مدل داخلی؟ اگر روی همین ماشین یک سرور مدل OpenAI-compatible باشد (Ollama روی ۱۱۴۳۴، LM Studio روی ۱۲۳۴، vLLM روی ۸۰۰۰)، روتر خودش پیدایش می‌کند و بدون هیچ API خارجی از آن استفاده می‌کند.',
   'چند کلید؟ در تنظیمات سرور PROVIDER_API_KEYS را با ویرگول جدا بنویس تا استخر توکن نوبتی استفاده کند.',
   'بدون هیچ مدلی هم کار می‌کند: جواب‌ها از صفحه‌های واقعی وب است و ساخت با عامل خود کارخانه — هیچ API خارجی لازم نیست.',
 ].join('\n');
@@ -536,6 +541,8 @@ async function handleApi(req, res, url) {
     const server = remoteSession(settings.remote, config.remote);
     return send(res, 200, {
       node: process.version,
+      // The model servers running on this machine: they need no external API.
+      localModels: localModels(),
       git: await which('git'),
       npm: await which('npm'),
       python: await which('python3'),
@@ -668,11 +675,22 @@ async function handleApi(req, res, url) {
       // A question is answered in the chat as a consultant answers it: the web
       // is searched, and the answer is written from what the pages really say.
       if (isQuestion(prompt)) {
+        // A model server running on this machine answers with no external API:
+        // it is looked for first, and the route takes it when one is running.
+        await ensureLocalModels().catch(() => {});
         const provider = await providerNow();
         // The model the question goes to is chosen by the route: a short
-        // question takes the cheaper model when one is configured.
+        // question starts with the cheaper model, and the models take turns.
         const route = routeForQuestion(prompt, { provider });
-        const chosen = route.model && route.model !== provider.model ? { ...provider, model: route.model } : provider;
+        const chosen =
+          route.model && (route.baseUrl || route.model !== provider.model)
+            ? {
+                ...provider,
+                baseUrl: route.baseUrl || provider.baseUrl,
+                model: route.model,
+                ...(route.baseUrl ? { apiKey: '' } : {}),
+              }
+            : provider;
         const answer = await consult(prompt, { provider: chosen });
         const mission = await adviceMission(prompt, {
           ...answer,

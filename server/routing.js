@@ -2,21 +2,86 @@
  * Model routing and cost.
  *
  * Every task is classified by what it asks of a model, and the model is chosen
- * for it from the models the endpoint carries: the configured model, the cheaper
- * model and the list in `PROVIDER_MODELS`. The choice is round-robin — each
- * call takes the next model in turn, so work spreads over the models instead of
- * piling on one — and a simple task starts with the cheaper model when one is
- * set.
+ * for it from the models the factory carries: the models of the endpoint
+ * (`PROVIDER_MODELS` and the endpoint's own model and cheap model) and the
+ * models of a model server running on this machine (Ollama, LM Studio, vLLM,
+ * llama.cpp — found by the probe, no key and no external API). The choice is
+ * round-robin — each call takes the next model in turn, so work spreads over
+ * the models instead of piling on one — and a simple task starts with the
+ * cheaper model when one is set.
  *
- * Nothing here needs an external API: with no model configured the factory’s own
- * agent takes the task and no model call is made at all. Nothing is estimated
- * into a fake price: tokens are read from the provider’s own usage (or estimated
- * from the prompt size) and the cost stays null until a pricing table is set.
- * The route, the model and the cost are recorded on each agent run.
+ * Nothing here needs an external API: with no model at all the factory’s own
+ * agent takes the task and no model call is made. Nothing is estimated into a
+ * fake price: tokens are read from the provider’s own usage (or estimated from
+ * the prompt size) and the cost stays null until a pricing table is set. The
+ * route, the model and the cost are recorded on each agent run.
  */
 
 // The rotation: how many turns the models of one endpoint have taken.
 const cursors = new Map();
+
+// The model servers running on this machine: found by a probe of /models, no key.
+const local = { models: [], at: 0 };
+
+/** The local inference servers probed on this machine (OpenAI-compatible /models, no key). */
+export const LOCAL_MODEL_URLS = [
+  'http://127.0.0.1:11434/v1',
+  'http://127.0.0.1:1234/v1',
+  'http://127.0.0.1:8000/v1',
+  'http://127.0.0.1:8080/v1',
+];
+
+/**
+ * A model server running on this machine — Ollama, LM Studio, vLLM, llama.cpp —
+ * answers its own `/models` without a key and without calling anything outside
+ * the container: the models it offers join the rotation. A server that does not
+ * answer is skipped, and LOCAL_MODEL_URLS (comma separated) overrides the list.
+ */
+export async function probeLocalModels({ urls = null, timeoutMs = 1200 } = {}) {
+  const fromEnv = String(process.env.LOCAL_MODEL_URLS || '')
+    .split(/[,\n]/)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const targets = urls || (fromEnv.length ? fromEnv : LOCAL_MODEL_URLS);
+  const found = [];
+  for (const baseUrl of targets) {
+    try {
+      const response = await fetch(`${String(baseUrl).replace(/\/+$/, '')}/models`, {
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!response.ok) continue;
+      const payload = await response.json();
+      for (const item of payload?.data || []) {
+        const model = String(item?.id || '').trim();
+        if (model) found.push({ baseUrl, model });
+      }
+    } catch {
+      // Not running here: the next one is tried.
+    }
+  }
+  local.models = found;
+  local.at = Date.now();
+  return found;
+}
+
+/** The local models already found by a probe. */
+export function localModels() {
+  return local.models;
+}
+
+/** Set the local models (a test puts its own list here). */
+export function setLocalModels(models = []) {
+  local.models = (Array.isArray(models) ? models : [])
+    .map((entry) => ({ baseUrl: String(entry?.baseUrl || ''), model: String(entry?.model || '') }))
+    .filter((entry) => entry.baseUrl && entry.model);
+  local.at = Date.now();
+}
+
+/** Probe the local servers again when the list is old: one probe a minute at most. */
+export async function ensureLocalModels({ maxAgeMs = 60_000, ...options } = {}) {
+  if (local.at && Date.now() - local.at < maxAgeMs) return local.models;
+  return probeLocalModels(options);
+}
 
 export function classifyTask(task) {
   const complexity = Number(task?.complexity) || 2;
@@ -58,11 +123,16 @@ export function routeForTask(task, settings = {}) {
   const { tier, reason } = classifyTask(task);
   const defaultModel = provider.model || null;
   const cheapModel = provider.cheapModel || null;
-  const candidates = candidatesFor(task, settings);
+  const configured = candidatesFor(task, settings).map((model) => ({ baseUrl: null, model }));
+  // The models of this machine need no external API: they join the rotation
+  // after the endpoint's models, and with no endpoint they are the models.
+  const here = local.models.map((entry) => ({ baseUrl: entry.baseUrl, model: entry.model }));
+  const candidates = [...configured, ...here];
   if (!candidates.length) {
     return {
       tier,
       model: null,
+      baseUrl: null,
       defaultModel: null,
       source: 'no-model',
       turn: null,
@@ -75,18 +145,25 @@ export function routeForTask(task, settings = {}) {
   const cursor = cursors.get(key) || 0;
   const index = cursor % candidates.length;
   cursors.set(key, cursor + 1);
-  const model = candidates[index];
-  const source = tier === 'simple' && model === cheapModel ? 'cheap-model' : 'configured-model';
+  const picked = candidates[index];
+  const source = !picked.baseUrl
+    ? tier === 'simple' && picked.model === cheapModel
+      ? 'cheap-model'
+      : 'configured-model'
+    : 'local-model';
   return {
     tier,
-    model,
+    model: picked.model,
+    baseUrl: picked.baseUrl,
     defaultModel,
     source,
     turn: { index, of: candidates.length },
     reason:
-      candidates.length > 1
-        ? `${reason}: turn ${index + 1} of ${candidates.length} in the rotation`
-        : `${reason}: ${source === 'cheap-model' ? 'the cheaper model takes it' : 'the configured model takes it'}`,
+      source === 'local-model'
+        ? `${reason}: the local model ${picked.model} takes it — no external API`
+        : candidates.length > 1
+          ? `${reason}: turn ${index + 1} of ${candidates.length} in the rotation`
+          : `${reason}: ${source === 'cheap-model' ? 'the cheaper model takes it' : 'the configured model takes it'}`,
   };
 }
 
