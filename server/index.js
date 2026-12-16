@@ -105,6 +105,7 @@ async function providerNow() {
     baseUrl: stored.provider.baseUrl || config.provider.baseUrl,
     model: stored.provider.model || config.provider.model,
     cheapModel: stored.provider.cheapModel || config.provider.cheapModel,
+    models: stored.provider.models || config.provider.models || '',
     apiKey: stored.provider.apiKey || config.provider.apiKey,
   };
 }
@@ -114,7 +115,9 @@ const MODEL_HELP = [
   'برای جواب مشاوره‌ای با استدلال، یک مدل OpenAI-compatible لازم است:',
   '۱. کلید را در کارت بالای پیام وارد کن (PROVIDER_API_KEY).',
   '۲. بنویس: مدل <آدرس> <نام مدل> — مثل: مدل https://api.openai.com/v1 gpt-4o-mini',
+  'چند مدل؟ نام‌ها را با ویرگول بنویس: مدل <آدرس> model1, model2, model3 — روتر نوبتی بین‌شان می‌گردد.',
   'چند کلید؟ در تنظیمات سرور PROVIDER_API_KEYS را با ویرگول جدا بنویس تا استخر توکن نوبتی استفاده کند.',
+  'بدون هیچ مدلی هم کار می‌کند: جواب‌ها از صفحه‌های واقعی وب است و ساخت با عامل خود کارخانه — هیچ API خارجی لازم نیست.',
 ].join('\n');
 
 /** A question answered in the chat: the answer lives in the mission's own chat. */
@@ -637,16 +640,24 @@ async function handleApi(req, res, url) {
         });
         return send(res, 201, { mission: publicMission(mission) });
       }
-      const setup = prompt.match(/^(?:مدل|model)\s*[:：]?\s*(https?:\/\/\S+)\s+([\w.:/-]+)$/i);
+      const setup = prompt.match(/^(?:مدل|model)\s*[:：]?\s*(https?:\/\/\S+)\s+(.+)$/i);
       if (setup) {
+        const names = [...new Set(String(setup[2]).split(/[,\s]+/).map((name) => name.trim()).filter(Boolean))];
+        const [model, ...rest] = names;
         const settings = await store.getSettings();
-        const saved = await store.saveSettings({ provider: { ...settings.provider, baseUrl: setup[1], model: setup[2] } });
+        const saved = await store.saveSettings({
+          provider: { ...settings.provider, baseUrl: setup[1], model, models: rest.join(',') },
+        });
         const hasKey = Boolean(saved.provider.apiKey || config.provider.apiKey);
+        const rotation = [model, ...rest];
         const mission = await adviceMission(prompt, {
           lang,
           checked: 'the model setting saved',
           answer: [
             `مدل تنظیم شد: ${saved.provider.model} · ${saved.provider.baseUrl}`,
+            rotation.length > 1
+              ? `مدلها نوبتی میآیند: ${rotation.join(' · ')}`
+              : 'برای گردش بین چند مدل، نامهایشان را با ویرگول بنویس: مدل <آدرس> model1, model2',
             hasKey
               ? 'کلید هم هست. سؤال بعدی‌ات را بپرس تا مثل مشاور جواب دهم.'
               : 'کلید (PROVIDER_API_KEY) هنوز وارد نشده؛ آن را در کارت بالای پیام وارد کن و بعد سؤال بعدی را بپرس.',

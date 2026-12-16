@@ -279,6 +279,32 @@ Live on the deployed build (no key entered yet): `GET /api/settings` → `pool: 
 "resting":0,"nextInMs":0}`, `provider: {baseUrl: "", model: "", hasApiKey: false}` — the pool is empty
 until a key exists; nothing is pretended.
 
+### F17 — the router is round-robin and needs no external API
+
+Asked: the router should be set so it needs no external API, be round-robin and choose between the
+models. Before this the route picked one configured model (or the cheaper one for simple work) every
+time, and `PROVIDER_MODELS` did not exist.
+
+Fix (`server/routing.js`, `server/config.js`, `server/store.js`, `server/scheduler.js`,
+`server/index.js`):
+- `modelsFor(settings)` — the endpoint's models: `model`, the list in `models` (`PROVIDER_MODELS`,
+  or the chat: «مدل <url> model1, model2, …») and `cheapModel`, each once.
+- `candidatesFor(task, settings)` — the models a tier may take (a simple task starts with the
+  cheaper model), and `routeForTask` is round-robin: a cursor per endpoint and tier, each call takes
+  the next model, and the route records `turn: { index, of }` with “turn N of M in the rotation”.
+- With no model configured the route is the factory's own agent (`model: null`, `source:
+  'no-model'`), its reason says it needs no external API, and no model call is made;
+  `routeForQuestion` (the advisor) follows the same rotation.
+
+| # | Build | Files | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 22 | After F17 | routing, workforce, pool, consultant, planner | 29 | 29 | 0 | 0 | 2407 ms |
+
+Live on the deployed build: «مدل https://api.openai.com/v1 gpt-4o-mini, gpt-4o, gpt-4.1-mini» → the
+chat answered “مدل تنظیم شد: gpt-4o-mini · https://api.openai.com/v1 / مدل‌ها نوبتی می‌آیند:
+gpt-4o-mini · gpt-4o · gpt-4.1-mini / کلید (PROVIDER_API_KEY) هنوز وارد نشده…”. The settings were
+reset to an empty provider afterwards so no dead endpoint is left stored.
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.

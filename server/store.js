@@ -42,7 +42,7 @@ const DEFAULT_SETTINGS = {
   concurrency: 3,
   maxRetries: 2,
   agentDriver: 'auto',
-  provider: { label: 'OpenAI-compatible endpoint', baseUrl: '', model: '', apiKey: '' },
+  provider: { label: 'OpenAI-compatible endpoint', baseUrl: '', model: '', cheapModel: '', models: '', apiKey: '' },
   githubToken: '',
   researchOffline: false,
   // Remote Linux server. The key is write-only, exactly like the provider key.

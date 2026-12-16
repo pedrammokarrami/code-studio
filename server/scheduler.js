@@ -107,6 +107,7 @@ export class Factory {
       baseUrl: stored.provider.baseUrl || this.config.provider.baseUrl,
       model: stored.provider.model || this.config.provider.model,
       cheapModel: stored.provider.cheapModel || this.config.provider.cheapModel || '',
+      models: stored.provider.models || this.config.provider.models || '',
       apiKey: stored.provider.apiKey || this.config.provider.apiKey,
     };
     return {

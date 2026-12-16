@@ -19,6 +19,8 @@ export function loadConfig(env = process.env) {
       baseUrl: env.PROVIDER_BASE_URL || '',
       model: env.PROVIDER_MODEL || '',
       cheapModel: env.PROVIDER_CHEAP_MODEL || '',
+      // The models the router rotates over, comma separated.
+      models: env.PROVIDER_MODELS || '',
       apiKey: env.PROVIDER_API_KEY || '',
     },
     githubToken: env.GITHUB_TOKEN || '',

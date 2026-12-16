@@ -1,15 +1,22 @@
 /**
  * Model routing and cost.
  *
- * Every task is classified by what it asks of a model, and the route is chosen
- * for that class: a simple task goes to the cheaper model when one is configured
- * (`PROVIDER_CHEAP_MODEL`), a standard or complex task goes to the configured
- * model. No model call is made without a configured endpoint, and nothing is
- * estimated into a fake price: tokens are read from the provider's own usage
- * (or estimated from the prompt size) and the cost stays null until a pricing
- * table is configured. The route, the model and the cost are recorded on each
- * agent run.
+ * Every task is classified by what it asks of a model, and the model is chosen
+ * for it from the models the endpoint carries: the configured model, the cheaper
+ * model and the list in `PROVIDER_MODELS`. The choice is round-robin — each
+ * call takes the next model in turn, so work spreads over the models instead of
+ * piling on one — and a simple task starts with the cheaper model when one is
+ * set.
+ *
+ * Nothing here needs an external API: with no model configured the factory’s own
+ * agent takes the task and no model call is made at all. Nothing is estimated
+ * into a fake price: tokens are read from the provider’s own usage (or estimated
+ * from the prompt size) and the cost stays null until a pricing table is set.
+ * The route, the model and the cost are recorded on each agent run.
  */
+
+// The rotation: how many turns the models of one endpoint have taken.
+const cursors = new Map();
 
 export function classifyTask(task) {
   const complexity = Number(task?.complexity) || 2;
@@ -20,22 +27,75 @@ export function classifyTask(task) {
   return { tier: 'standard', reason: 'a normal unit of work' };
 }
 
+/** Every model the endpoint carries: the main model, the list and the cheaper one. */
+export function modelsFor(settings = {}) {
+  const provider = settings?.provider || {};
+  const models = [];
+  const push = (value) => {
+    const model = String(value || '').trim();
+    if (model) models.push(model);
+  };
+  push(provider.model);
+  for (const entry of String(provider.models || '').split(/[,\n]/)) push(entry);
+  push(provider.cheapModel);
+  return [...new Set(models)];
+}
+
+/** The models a task of this tier may take, in the order they are offered. */
+export function candidatesFor(task, settings = {}) {
+  const provider = settings?.provider || {};
+  const { tier } = classifyTask(task);
+  const models = modelsFor(settings);
+  const cheap = String(provider.cheapModel || '').trim();
+  const main = String(provider.model || '').trim();
+  if (tier === 'simple') return [...new Set([...(cheap ? [cheap] : []), ...models])];
+  return models.filter((model) => model !== cheap || !main);
+}
+
 /** The model this task is routed to, with why. */
 export function routeForTask(task, settings = {}) {
   const provider = settings?.provider || {};
   const { tier, reason } = classifyTask(task);
   const defaultModel = provider.model || null;
   const cheapModel = provider.cheapModel || null;
-  if (tier === 'simple' && cheapModel) {
-    return { tier, model: cheapModel, defaultModel, source: 'cheap-model', reason: `${reason}: the cheaper model takes it` };
+  const candidates = candidatesFor(task, settings);
+  if (!candidates.length) {
+    return {
+      tier,
+      model: null,
+      defaultModel: null,
+      source: 'no-model',
+      turn: null,
+      reason: `${reason}: no model is configured, so the factory’s own agent does it — it needs no external API`,
+    };
   }
-  if (!defaultModel) {
-    return { tier, model: null, defaultModel: null, source: 'no-model', reason: 'no model endpoint is configured; the built-in agent does the work' };
-  }
-  return { tier, model: defaultModel, defaultModel, source: 'configured-model', reason: `${reason}: the configured model takes it` };
+  // The models take the work in turn: each call takes the next model.
+  const endpoint = String(provider.baseUrl || '') || 'default';
+  const key = `${endpoint}|${tier === 'simple' ? 'simple' : 'work'}`;
+  const cursor = cursors.get(key) || 0;
+  const index = cursor % candidates.length;
+  cursors.set(key, cursor + 1);
+  const model = candidates[index];
+  const source = tier === 'simple' && model === cheapModel ? 'cheap-model' : 'configured-model';
+  return {
+    tier,
+    model,
+    defaultModel,
+    source,
+    turn: { index, of: candidates.length },
+    reason:
+      candidates.length > 1
+        ? `${reason}: turn ${index + 1} of ${candidates.length} in the rotation`
+        : `${reason}: ${source === 'cheap-model' ? 'the cheaper model takes it' : 'the configured model takes it'}`,
+  };
 }
 
-/** The model a question in the chat goes to: a short question takes the cheaper model. */
+/** Forget the rotation (a test starts from the first model again). */
+export function resetRouting() {
+  cursors.clear();
+}
+
+/** The model a question in the chat goes to: a short question starts with the cheaper model. */
 export function routeForQuestion(question, settings = {}) {
   const text = String(question || '').trim();
   const simple = text.length <= 80;
