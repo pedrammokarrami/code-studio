@@ -81,7 +81,9 @@ export function specFor(mission) {
       : `A ${subject} that answers the core of the request and works on every screen.`);
 
   const persona = {
-    name: fa ? `کاربر ${DOMAIN_CUSTOMER[domain]?.fa || 'اصلی'}` : `The ${DOMAIN_CUSTOMER[domain]?.en || 'main user'}`,
+    name: fa
+      ? `کاربر ${venture?.site?.label || DOMAIN_CUSTOMER[domain]?.fa || 'اصلی'}`
+      : `The ${venture?.site?.label || DOMAIN_CUSTOMER[domain]?.en || 'main user'}`,
     goal: fa
       ? `در کمتر از یک دقیقه ${blueprint.id === 'website' ? 'چیزی که لازم دارد را ببیند و سفارش یا تماس بگیرد' : 'کارش را ثبت کند و وضعیتش را ببیند'}.`
       : `Get what they came for in under a minute — see it, use it and finish the task.`,

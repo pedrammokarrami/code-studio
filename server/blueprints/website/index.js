@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { completeJson, hasProvider } from '../../agents/llm.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const filesRoot = path.join(here, 'files');
@@ -733,11 +734,125 @@ export function siteNameFrom(text) {
   return picked ? cleanName(picked[1], 40) : '';
 }
 
+function cleanText(value, max = 400) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+/**
+ * What business the request is about, read by the model — any business in the
+ * world (a dentist, a law office, a bakery, a driving school…), in the founder's
+ * language, with English search terms for the market check. Null when no model
+ * endpoint is connected or the request names no business.
+ */
+export async function readSite(prompt, { provider = null } = {}) {
+  if (!hasProvider(provider)) return null;
+  try {
+    const result = await completeJson({
+      provider,
+      maxTokens: 400,
+      timeoutMs: 30000,
+      system:
+        'You read a founder’s request for a website. If the request names a business or a subject — any in the world — ' +
+        'say what it is in the language of the request, with a short English id and English search terms for a market check. ' +
+        'If it names none, say so. Answer with JSON only: ' +
+        '{"named": true|false, "id": "english-id", "label": "in the founder’s language", "terms": "english search terms"}',
+      user: `Request: ${String(prompt || '').slice(0, 1200)}`,
+    });
+    if (!result?.named) return null;
+    const label = cleanText(result?.label, 80);
+    if (!label) return null;
+    return {
+      id: cleanText(result?.id, 40).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'site',
+      label,
+      terms: cleanText(result?.terms, 120),
+    };
+  } catch {
+    return null;
+  }
+}
+
+const PACK_FIELDS = [
+  'name',
+  'tagline',
+  'eyebrow',
+  'title',
+  'text',
+  'cta',
+  'navItems',
+  'itemsTitle',
+  'itemsLead',
+  'aboutTitle',
+  'aboutText',
+  'contactTitle',
+  'add',
+];
+
+const PACK_SYSTEM = [
+  'You write the content of one website page for the business the founder named.',
+  'Any business in the world: name what it really is (a dentist, a law office, a bakery, a driving school…) — never a generic “business” or “site”.',
+  'Rules:',
+  '- Write every field in the language of the page given below.',
+  '- Six offered items of that business, each with a fitting emoji as the glyph, a short name, one short line and a price or a range that is realistic for that business in that language.',
+  '- No placeholder words: no “sample”, no “your text”, no “lorem”.',
+  '- Contact: three or four lines — phone, email, address, opening hours — in the same language.',
+  '- Answer with JSON only: {"name": "…", "tagline": "…", "eyebrow": "…", "title": "…", "text": "…", "cta": "…", ' +
+    '"navItems": "…", "itemsTitle": "…", "itemsLead": "…", "aboutTitle": "…", "aboutText": "…", "contactTitle": "…", ' +
+    '"contact": ["…"], "add": "…", "items": [["glyph", "name", "line", "price"]]}',
+].join('\n');
+
+function cleanPack(value) {
+  if (!value || typeof value !== 'object') return null;
+  const pack = {};
+  for (const field of PACK_FIELDS) {
+    const text = cleanText(value[field], field === 'aboutText' || field === 'text' ? 600 : 160);
+    if (!text) return null;
+    pack[field] = text;
+  }
+  const contact = (Array.isArray(value.contact) ? value.contact : []).map((line) => cleanText(line, 160)).filter(Boolean).slice(0, 4);
+  if (contact.length < 2) return null;
+  pack.contact = contact;
+  const items = [];
+  for (const item of Array.isArray(value.items) ? value.items : []) {
+    const glyph = cleanText(item?.[0], 8) || '•';
+    const name = cleanText(item?.[1], 80);
+    const line = cleanText(item?.[2], 160);
+    const price = cleanText(item?.[3], 60);
+    if (name && line) items.push([glyph, name, line, price]);
+    if (items.length >= 6) break;
+  }
+  if (items.length < 3) return null;
+  pack.items = items;
+  return pack;
+}
+
+/**
+ * The page's own words, written by the model for whatever business the founder
+ * named. The fixed packs in PAKS are only the fallback used when no model
+ * endpoint is connected (or it fails).
+ */
+export async function sitePackFor(prompt, { provider = null } = {}) {
+  if (!hasProvider(provider)) return null;
+  const lang = /[\u0600-\u06FF]/.test(String(prompt || '')) ? 'fa' : 'en';
+  try {
+    const result = await completeJson({
+      provider,
+      maxTokens: 1800,
+      timeoutMs: 45000,
+      system: PACK_SYSTEM,
+      user: `Founder request and answers:\n${String(prompt || '').slice(0, 2000)}\nPage language: ${lang === 'fa' ? 'Persian (fa)' : 'English (en)'}`,
+    });
+    return cleanPack(result);
+  } catch {
+    return null;
+  }
+}
+
 /** Every token the website's files carry, from the words of the request. */
-export function variablesFor(prompt = '') {
+export function variablesFor(prompt = '', pack = null) {
   const text = String(prompt || '');
   const lang = /[\u0600-\u06FF]/.test(text) ? 'fa' : 'en';
-  const pak = PAKS[domainOf(text)][lang];
+  // A pack written by the model for this business wins; the fixed table is the fallback.
+  const pak = pack || PAKS[domainOf(text)][lang];
   const words = WORDS[lang];
   const name = siteNameFrom(text) || pak.name;
   return {

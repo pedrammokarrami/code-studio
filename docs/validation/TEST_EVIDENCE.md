@@ -338,6 +338,43 @@ Live on the deployed build (mission «سایت مشاور املاک میخوا�
   3/3 tasks, auditor 99/81, 12/12 tests, and the site became live as a real-estate page (hero «خرید و
   اجارهٔ ملک — خانه‌ای که دنبالش هستی، همین‌جاست»).
 
+### F19 — any business is read by the model, not by a fixed list
+
+Asked: don't pick from a word list — it could be any business in the world; use the AI in the
+backend instead of hard-coding. F18 had added a fixed `realestate` kind; that only moves the list.
+
+Fix:
+- `server/blueprints/website/index.js`: `readSite(prompt, { provider })` — the model reads the
+  request and says which business it names (any in the world) in the founder's language, with a short
+  English id and English search terms; `sitePackFor(prompt, { provider })` — the model writes the whole
+  page for that business (name, tagline, eyebrow, title, text, cta, nav, items with a fitting emoji,
+  one line and a realistic price, about, contact, add label) in the request's language; `cleanPack`
+  refuses an incomplete or placeholder answer. `variablesFor(prompt, pack)` uses the model's pack and
+  falls back to the fixed `PAKS` table only when no model is connected or it fails.
+- `server/planner.js`: `planMission` for the website blueprint asks `sitePackFor(request)` (the
+  request with the founder's answers) and builds with that pack.
+- `server/venture.js`: `reviewVenture` reads the business with `readSite` when the request names no
+  known domain — the research query uses its English terms, the goal is for that business, the
+  opportunity is no longer scored “generic”, and `venture.site` keeps what was read.
+- `server/interview.js`, `server/spec.js`: the business the model read is a known kind (its kind is
+  never asked), and the spec's persona is built from it.
+
+| # | Build | Files | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 24 | After F19 | site-ai, planner, interview, venture, spec, clarify | 52 | 52 | 0 | 0 | 3591 ms |
+| 25 | After F19 | pool, routing, consultant, workforce | 13 | 13 | 0 | 0 | 2323 ms |
+
+The model calls were tested against a local stub endpoint (`tests/site-ai.test.js`): for
+«سایت دندانپزشکی میخوام» (a business in neither table) `readSite` answered
+`{ id: dentist, label: دندان‌پزشکی, terms: dental clinic dentist }`, the pack was
+«دندان‌پزشکی لبخند» with «لبخندت را جدی بگیر» and the implant item, the plan carried it, the
+built page held «کلینیک دندان‌پزشکی» and not «به سایت ما خوش آمدید», and the interview asked only
+the name. With no provider the same request falls back to the fixed pack (SITE_NAME «سایت من»).
+
+LIVE with no model key entered: `GET /api/settings` → `provider.hasApiKey: false`, `pool.size: 0` —
+so on the deployed preview the fixed pack is still what answers; the model path runs once a key and
+`مدل <base URL> <model>` are set.
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.

@@ -1,4 +1,5 @@
 import { capabilitiesOf, fallbackBlueprint, renderFiles, selectBlueprint } from './blueprints/index.js';
+import { sitePackFor } from './blueprints/website/index.js';
 import { uid } from './util.js';
 
 function titleCase(value = '') {
@@ -75,7 +76,13 @@ export async function planMission({ prompt, provider, lessons = [], context = {}
     return { ...buildSitePlan({ prompt: request, lessons }), selection, providerUsed: false };
   }
   if (selection.blueprint) {
-    const own = typeof selection.blueprint.variables === 'function' ? selection.blueprint.variables(request) : {};
+    let own = typeof selection.blueprint.variables === 'function' ? selection.blueprint.variables(request) : {};
+    // A website's own words are written by the model for whatever business the
+    // founder named; the fixed packs are the fallback when no model is connected.
+    if (selection.blueprint.id === 'website') {
+      const pack = await sitePackFor(request, { provider });
+      if (pack) own = selection.blueprint.variables(request, pack);
+    }
     // An application is named by the answer the user picked for it.
     const named = selection.blueprint.id === 'website' ? '' : appNameFrom(request);
     const variables = named ? { ...own, APP_NAME: named } : own;

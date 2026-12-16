@@ -1,6 +1,6 @@
 import { completeJson, hasProvider } from './agents/llm.js';
 import { fallbackBlueprint, selectBlueprint } from './blueprints/index.js';
-import { domainOf } from './blueprints/website/index.js';
+import { domainOf, readSite } from './blueprints/website/index.js';
 
 /**
  * The Venture Brain.
@@ -209,7 +209,7 @@ function sourceOf(evidence, id) {
  * random number: each score is a function of the counts and items in `facts`,
  * and the message shows that basis next to the number.
  */
-export function scoreOpportunity({ prompt = '', blueprint = null, evidence = { sources: [] } } = {}) {
+export function scoreOpportunity({ prompt = '', blueprint = null, evidence = { sources: [] }, site = null } = {}) {
   const domain = domainOf(prompt);
   const gh = sourceOf(evidence, 'github');
   const npm = sourceOf(evidence, 'npm');
@@ -232,7 +232,9 @@ export function scoreOpportunity({ prompt = '', blueprint = null, evidence = { s
   // website domain to match.
   const genericWords = /(معمولی|معمول|ساده|همه چیز|همه‌چیز|generic|ordinary|basic|simple)/i.test(text);
   const appBlueprint = Boolean(blueprint) && !['website', 'general-app'].includes(blueprint.id);
-  const generic = genericWords || (!appBlueprint && (domain === 'generic' || !blueprint || blueprint.id === 'general-app'));
+  // A business the model read from the request is a named subject, not a “generic site”.
+  const namedSubject = Boolean(site && (site.label || site.id));
+  const generic = genericWords || (!appBlueprint && !namedSubject && (domain === 'generic' || !blueprint || blueprint.id === 'general-app'));
   const niche = /(تخصصی|خاص|فقط|ویژه|niche|only|special)/i.test(text);
 
   const searchWorked = Boolean(gh?.ok || npm?.ok || hn?.ok || wiki?.ok);
@@ -382,7 +384,12 @@ const IDEAS = {
   },
 };
 
-export function goalFor(blueprint, domain, lang) {
+export function goalFor(blueprint, domain, lang, label = null) {
+  if (label && blueprint?.id === 'website') {
+    return lang === 'fa'
+      ? `یک سایت برای ${label}: صفحه‌ای روشن که مشتری از آن ببیند چه چیزی داری، چقدر قیمت دارد و چطور سفارش یا تماس بگیرد.`
+      : `A website for ${label}: one clear page where a customer sees what you offer, what it costs and how to order or get in touch.`;
+  }
   const entry = GOALS[blueprint?.id] || GOALS['general-app'];
   return (entry[lang] || entry.en)(domain);
 }
@@ -454,21 +461,31 @@ export async function reviewVenture(prompt, { provider = null, githubToken = '',
   // A request that names no business to work on has nothing to research yet: no
   // query is invented for it, and the founder is asked what it is first.
   const unspecified = asksForBusiness(prompt);
-  const query = unspecified ? '' : searchTerms(prompt, blueprint);
+  // The business the request names, read by the model — any business in the
+  // world; the fixed list is only the fallback when no model is connected.
+  const site =
+    !unspecified && blueprint.id === 'website' && domainOf(prompt) === 'generic' ? await readSite(prompt, { provider }) : null;
+  const query = unspecified ? '' : site?.terms || searchTerms(prompt, blueprint);
   const evidence = unspecified ? { query: '', offline: false, sources: [] } : await gatherEvidence(query, { githubToken, offline });
-  return analyseVenture({ prompt, blueprint, evidence, provider });
+  return analyseVenture({ prompt, blueprint, evidence, provider, site });
 }
 
 /** The analysis itself, from evidence already gathered (kept separate so it is testable). */
-export async function analyseVenture({ prompt, blueprint = null, evidence = { query: '', offline: true, sources: [] }, provider = null }) {
+export async function analyseVenture({
+  prompt,
+  blueprint = null,
+  evidence = { query: '', offline: true, sources: [] },
+  provider = null,
+  site = null,
+}) {
   const lang = persian(prompt) ? 'fa' : 'en';
   const chosen = blueprint || selectBlueprint(prompt).blueprint || fallbackBlueprint;
   const query = evidence?.query || '';
-  const scored = scoreOpportunity({ prompt, blueprint: chosen, evidence });
+  const scored = scoreOpportunity({ prompt, blueprint: chosen, evidence, site });
   const domain = scored.domain;
   const unspecified = asksForBusiness(prompt);
 
-  let goal = unspecified ? UNSPECIFIED_GOAL[lang](String(prompt || '').trim()) : goalFor(chosen, domain, lang);
+  let goal = unspecified ? UNSPECIFIED_GOAL[lang](String(prompt || '').trim()) : goalFor(chosen, domain, lang, site?.label || null);
   let differentiation = unspecified ? [] : ideasFor(chosen, domain, lang);
   let source = 'factory';
   let model = null;
@@ -561,6 +578,8 @@ export async function analyseVenture({ prompt, blueprint = null, evidence = { qu
     modelError,
     query,
     evidence,
+    // The business the model read from the request (any business in the world).
+    site: site ? { id: site.id || 'site', label: site.label || '', terms: site.terms || '' } : null,
     facts: scored.facts,
     scores: unspecified ? null : scored.scores,
     verdict: unspecified ? 'unclear' : scored.verdict,
@@ -718,6 +737,7 @@ export function publicVenture(venture) {
     differentiation: venture.differentiation || [],
     pushback: venture.pushback || null,
     approval: venture.approval || null,
+    site: venture.site || null,
     evidence: (venture.evidence?.sources || []).map((item) => ({
       id: item.id,
       label: item.label,

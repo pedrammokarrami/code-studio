@@ -108,6 +108,8 @@ export function knownsOf(mission) {
   const known = {};
   if (blueprint.id === 'website') {
     if (domain !== 'generic') known.kind = domain;
+    // The business the model read from the request is a known kind: never asked again.
+    else if (mission?.venture?.site?.label) known.kind = mission.venture.site.label;
     const name = siteNameFrom(text);
     if (name) known.name = name;
   } else if (['taskflow', 'fitness', 'general-app'].includes(blueprint.id) && !unspecified) {
