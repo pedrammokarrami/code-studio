@@ -326,8 +326,8 @@ jobs:
             exit 1
           fi
           grep -q 'js/agc.js' live.html || { echo 'the analysis sheet is not linked' >&2; exit 1; }
-          grep -q '/ai/console.html' live.html \
-            || { echo 'the hub has no Console node into the wall' >&2; exit 1; }
+          grep -q '/ai/console-tv.html' live.html \
+            || { echo 'the hub has no Console node into Console TV' >&2; exit 1; }
           ssh_run "cat $remote/js/agc.js" > live-agc.js
           grep -q 'AigameriaRoom' live-agc.js \
             || { echo 'a card under the search does not open the room' >&2; exit 1; }
