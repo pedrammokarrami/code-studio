@@ -18,7 +18,7 @@ id|https://github.com/<owner>/<repo>.git|<branch>
 
 | id | GitHub repository | branch | what it is | what the deploy updates | live read-back |
 |---|---|---|---|---|---|
-| `ai-core` | `pedrammokarrami/Aigameria-AI-Core` | `feature/ai-core-morphing` | the 3D core and the page | `/var/www/aigameria-hub/ai` | `https://aigameria.com/ai/` |
+| `ai-core` | `pedrammokarrami/aigameria-v5.01` | `main` | the page: the AI core and the console wall | `/var/www/aigameria-hub/ai` | `https://aigameria.com/ai/` and `/ai/console.html` |
 | `code-studio` | `pedrammokarrami/code-studio` | `feature/assembly-engine` | the hub, account page, social page, arena adapter, wallet | `/var/www/aigameria-hub`, `/opt/aigameria/wallet`, `/opt/aigameria/arena-adapter` | `https://aigameria.com/` |
 | `coach` | `pedrammokarrami/aigameria--backend-v2` | `main` | the FastAPI coach | `/opt/aigameria-adk-backend` (Compose project `aigameria-adk`) | `https://aigameria.com/aigameria-ai/health` |
 | `arena` | `pedrammokarrami/Aigameria-matches-` | `main` | the arena player | `/var/www/aigameria-hub/arena` | `https://aigameria.com/arena/` |
@@ -33,7 +33,8 @@ id|https://github.com/<owner>/<repo>.git|<branch>
 `web` and `api` in `parts.txt` point at `aigameria-v5` and `aigameria--backend-v2`:
 Aigameria V5 holds a copy of the page and the coach for reading and for the
 factory's mission. **The server does not read from that copy**: it reads the page
-from `Aigameria-AI-Core` and the coach from `aigameria--backend-v2`.
+(`apps/web`, with the console wall beside it) from `aigameria-v5.01`'s `main` and
+the coach from `aigameria--backend-v2`.
 
 ## 2. What happens when the code changes (automatic)
 

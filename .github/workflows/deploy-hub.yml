@@ -326,6 +326,8 @@ jobs:
             exit 1
           fi
           grep -q 'js/agc.js' live.html || { echo 'the analysis sheet is not linked' >&2; exit 1; }
+          grep -q '/ai/console.html' live.html \
+            || { echo 'the hub has no Console node into the wall' >&2; exit 1; }
           ssh_run "cat $remote/js/agc.js" > live-agc.js
           grep -q 'AigameriaRoom' live-agc.js \
             || { echo 'a card under the search does not open the room' >&2; exit 1; }
@@ -414,19 +416,26 @@ jobs:
           ssh_run() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          # The AI core is its own repository at its latest commit: the runner
-          # clones that commit and copies the files the page loads as they are.
-          git clone --depth 1 --branch feature/ai-core-morphing https://github.com/pedrammokarrami/Aigameria-AI-Core.git ai-core
-          git -C ai-core log -1 --format='AI core commit %H · %ad'
+          # Aigameria's page — its AI core and the console wall beside it — is
+          # the aigameria-v5.01 repository at its latest main: the runner
+          # clones that commit and copies apps/web as it is, so the page the
+          # server serves is always the new page (with console.html, the
+          # catalog and the stores), never the old AI core alone.
+          git clone --depth 1 --branch main https://github.com/pedrammokarrami/aigameria-v5.01.git aigameria-v5.01
+          git -C aigameria-v5.01 log -1 --format='Aigameria page commit %H · %ad'
           # The page loads modules, so each is checked as one before it is
-          # sent: a file that does not parse would leave the core with no chat
-          # at all, and the core that is served must stay as it was.
-          cp ai-core/src/main.js /tmp/ai-main.mjs && node --check /tmp/ai-main.mjs
-          cp ai-core/src/chat/aigameria-adapter.js /tmp/ai-adapter-module.mjs &&
-            node --check /tmp/ai-adapter-module.mjs
+          # sent: a file that does not parse would leave the page with no chat
+          # or no console wall at all.
+          cp aigameria-v5.01/apps/web/src/main.js /tmp/ai-main.mjs && node --check /tmp/ai-main.mjs
+          cp aigameria-v5.01/apps/web/src/chat/aigameria-backend.js /tmp/ai-backend-module.mjs &&
+            node --check /tmp/ai-backend-module.mjs
+          cp aigameria-v5.01/apps/web/console-themes/wall.js /tmp/console-wall.mjs &&
+            node --check /tmp/console-wall.mjs
+          cp aigameria-v5.01/apps/web/game-library/store-adapter.js /tmp/console-store-adapter.mjs &&
+            node --check /tmp/console-store-adapter.mjs
           cp site/ai/ai-core-logo-cycle.js /tmp/ai-logo-cycle.mjs &&
             node --check /tmp/ai-logo-cycle.mjs
-          tar czf ai-core.tgz -C ai-core .
+          tar czf ai-core.tgz -C aigameria-v5.01/apps/web .
           base64 -w0 ai-core.tgz | ssh_run \
             "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
              mkdir -p /root/code-studio-backups &&
@@ -460,7 +469,7 @@ jobs:
           # The core's page names its own two files by the commit they came
           # from, so a browser that kept the stylesheet from before never shows
           # the conversation as it was before either.
-          core=$(git -C ai-core rev-parse --short HEAD)
+          core=$(git -C aigameria-v5.01 rev-parse --short HEAD)
           ssh_run "sed -i -E 's|\\./src/styles\\.css(\\?v=[A-Za-z0-9]+)?\"|./src/styles.css?v=$core\"|; s|\\./src/main\\.js(\\?v=[A-Za-z0-9]+)?\"|./src/main.js?v=$core\"|' /var/www/aigameria-hub/ai/index.html &&
                    grep -n 'src/main.js' /var/www/aigameria-hub/ai/index.html &&
                    grep -n 'src/styles.css' /var/www/aigameria-hub/ai/index.html"
@@ -882,6 +891,27 @@ jobs:
           grep -q 'markdownHtml' live-core.js \
             || { echo 'the conversation is served as no script' >&2; exit 1; }
           echo 'the AI core writes its conversation into the page'
+          # The console wall beside the core is served from the same repository:
+          # its page, its catalog and the store adapter that reads the games
+          # from the AIGAMERIA server (/api/v1/games).
+          bust=$(date +%s)
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/console.html?deploy=$bust" > live-console.html
+          grep -q 'console-themes/app.js' live-console.html \
+            || { echo 'the console wall is not served' >&2; exit 1; }
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/console-catalog/catalog.json?deploy=$bust" > live-catalog.json
+          grep -q '"ps5"' live-catalog.json \
+            || { echo 'the console catalog is not served' >&2; exit 1; }
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/game-library/store-adapter.js?deploy=$bust" > live-store-adapter.js
+          grep -q '/api/v1/games' live-store-adapter.js \
+            || { echo 'the console stores read no AIGAMERIA server' >&2; exit 1; }
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/api/v1/games?deploy=$bust" > live-games.json
+          grep -q '"games"' live-games.json \
+            || { echo 'the AIGAMERIA server game list does not answer' >&2; exit 1; }
+          echo 'the console wall is served, and its stores read the AIGAMERIA server'
 
       - name: The coach on 8095 reads its code from its own repository
         run: |
