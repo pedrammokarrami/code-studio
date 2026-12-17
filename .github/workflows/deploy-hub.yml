@@ -444,7 +444,15 @@ jobs:
              rm -rf /var/www/aigameria-hub/ai &&
              mkdir -p /var/www/aigameria-hub/ai &&
              tar xzf /tmp/ai-core.tgz -C /var/www/aigameria-hub/ai &&
-             ls /var/www/aigameria-hub/ai | head"
+             ls /var/www/aigameria-hub/ai | head;
+             film=/opt/aigameria/Aigameria-v5.01/console-boot/source/Consol-start.mp4;
+             if [ -f \"\$film\" ]; then
+               mkdir -p /var/www/aigameria-hub/ai/console-boot/source &&
+               cp -f \"\$film\" /var/www/aigameria-hub/ai/console-boot/source/Consol-start.mp4 &&
+               ls -l /var/www/aigameria-hub/ai/console-boot/source/Consol-start.mp4;
+             else
+               echo 'the source intro film is not on the server';
+             fi"
           # The one object its chat calls is the hub's own adapter.
           base64 -w0 site/ai/ai-adapter.js | ssh_run \
             "base64 -d > /var/www/aigameria-hub/ai/ai-adapter.js"
