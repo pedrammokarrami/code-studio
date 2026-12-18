@@ -3,11 +3,11 @@
 Date: 2026-12-18
 Repository: `pedrammokarrami/code-studio`
 Branch: `feat/console-stores-only`
-Tested code commit: `f97986a11dcc6326c866e1d45408785a196d3af4`
+Tested code commit: `d646167e5ae74f88a438b2227eefa47f1693d9d9`
 Reports-only HEAD: the current reports commit (no product code changed; the same workflow runs on it)
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777> (job `155489617665`, success)
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50400281461> (job `155500674018`, success)
 Archive API: `https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1` (read live at gate time)
-Data gate result: **PASS 12/12** (final run `50397046777`).
+Data gate result: **PASS 12/12** (final run `50400281461`).
 
 **Verdict: PASS.** Every count was recalculated from the live archive; no metadata was invented and no game list was copied into the page.
 
@@ -115,9 +115,9 @@ The official raw HTML is what the runtime executes in `srcdoc`; assets are loade
 
 - Command: `CONSOLE_ARCHIVE_API=... node scripts/production-readiness-data.js evidence/production-readiness-gate`
 - Summary: `evidence/production-readiness-gate/data-gate-summary.md` — 12 passed, 0 failed.
-- Raw data: `evidence/production-readiness-gate/data-integrity.json`, `hextris-audit.json`, `data-gate-evidence.json` in artifact `17253208502` (41 files, 14,046,028 bytes, sha256 `6f2ffada3e4d71e80554cfd0e07f52ca70b3ec4094c8babf8269c05d6c71ceb2`).
-- Acceptance store evidence: `console-store-acceptance-evidence` artifact `17254860809` (49,590,939 bytes, sha256 `cdd0433f8083815079b7aa1581aeb9c7fdf9ae8a82f3ca0986e8c3156bf0cf35`).
-- Existing check evidence: `console-store-evidence` artifact `17253723871` (8,080,377 bytes, sha256 `a624190cda3acf2a618e14c103b6f98cd770d33687d94690e8cbfdca7d856c82`).
+- Raw data: `evidence/production-readiness-gate/data-integrity.json`, `hextris-audit.json`, `data-gate-evidence.json` in artifact `17272407456` (14,115,663 bytes, sha256 `28085afa54d0fa026bd3a3ae1c6f97d7013bfdf8bb74bf07fb3c114da452995e`).
+- Acceptance store evidence: `console-store-acceptance-evidence` artifact `17271553686` (49,594,139 bytes, sha256 `85527fb06b945ab5bb83e0e6396e87591c339f38ad0e1cc6ee9dab04a2281bb1`).
+- Existing check evidence: `console-store-evidence` artifact `17272027866` (8,080,377 bytes, sha256 `033d247a024eaf37ef688ba0acf342dfd668122194dfbb85d7ba1b85d3126b41`).
 
 ## 8. Limitations
 
@@ -128,4 +128,4 @@ The official raw HTML is what the runtime executes in `srcdoc`; assets are loade
 5. The mirror HTML byte stream differs by 4 bytes from raw; neither gate treats the mirror HTML as the source of truth.
 6. The direct `hextris.io` TLS failure is an upstream condition at audit time, not a product failure.
 
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777>.
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50400281461>.

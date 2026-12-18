@@ -3,9 +3,9 @@
 Date: 2026-12-18
 Repository: `pedrammokarrami/code-studio`
 Branch: `feat/console-stores-only`
-Tested code commit: `f97986a11dcc6326c866e1d45408785a196d3af4`
+Tested code commit: `d646167e5ae74f88a438b2227eefa47f1693d9d9`
 Reports-only HEAD: the current reports commit (no product code changed; the same workflow runs on it)
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777> (job `155489617665`, success)
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50400281461> (job `155500674018`, success)
 Final browser gate: **34/34 passed** (mobile profile rows all passed)
 
 **Verdict: PASS** for the automated and preview cross-device matrix. No horizontal overflow, no clipped primary controls and no page/script errors were found. This is Chromium emulation plus one real iPhone/WebKit preview check, not a physical-device lab.
@@ -43,7 +43,7 @@ Orientation resize: the iPhone 15 Pro Max context was resized 430×932 → 932×
 
 ## 4. Real iPhone/WebKit preview check
 
-The preview was published from tested code `f97986a` and opened in the chat's iPhone (WebKit) browser at 393×852:
+The preview was published from tested code `d646167` and opened in the chat's iPhone (WebKit) browser at 393×852:
 
 - Response header `content-security-policy: frame-ancestors 'self'` is the exact header value; the meta CSP contains no invalid `frame-ancestors` directive.
 - Wall: 60 store links (53 console + 7 archive-only), overflow **0**; Steam store overflow **0**; NES store overflow **0**.
@@ -70,8 +70,8 @@ The preview was published from tested code `f97986a` and opened in the chat's iP
 
 ## 7. Evidence
 
-- `evidence/production-readiness-gate/browser-gate-summary.md` — profile rows, scroll row, keyboard row and safe-area row (final run, 34/34 passed) in artifact `17253208502`.
+- `evidence/production-readiness-gate/browser-gate-summary.md` — profile rows, scroll row, keyboard row and safe-area row (final run, 34/34 passed) in artifact `17272407456`.
 - `evidence/production-readiness-gate/mobile.json` — per-profile metrics.
-- `evidence/console-store-acceptance/summary.md` — mobile wall/store/detail/runtime rows and 60-store mobile evidence in artifact `17254860809`.
-- `evidence/console-store-evidence/layout.json` (existing browser check) in artifact `17253723871`.
-- CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777>.
+- `evidence/console-store-acceptance/summary.md` — mobile wall/store/detail/runtime rows and 60-store mobile evidence in artifact `17271553686`.
+- `evidence/console-store-evidence/layout.json` (existing browser check) in artifact `17272027866`.
+- CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50400281461>.

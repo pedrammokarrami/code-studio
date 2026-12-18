@@ -3,10 +3,10 @@
 Date: 2026-12-18
 Repository: `pedrammokarrami/code-studio`
 Branch: `feat/console-stores-only`
-Tested code commit: `f97986a11dcc6326c866e1d45408785a196d3af4`
+Tested code commit: `d646167e5ae74f88a438b2227eefa47f1693d9d9`
 Reports-only HEAD: the current reports commit (no product code changed; the same workflow runs on it)
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777>
-CI job: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777/job/155489617665>
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50400281461>
+CI job: <https://github.com/pedrammokarrami/code-studio/actions/runs/50400281461/job/155500674018>
 Environment: GitHub Actions Ubuntu 26.04 runner, Node `v22.24.0`, npm `10.9.9`, Playwright `1.66.0`, Chromium `160.0.8195.19` headless.
 Final result: **success — all steps passed.**
 
@@ -14,7 +14,7 @@ Final result: **success — all steps passed.**
 
 | Step | Command | Result | Evidence |
 | --- | --- | --- | --- |
-| Parse every module | `node --check` on 4 site modules, 5 scripts, `server/console-launch-check.js`, `server/index.js`; `node scripts/console-deploy-preflight.js --source` | **PASS** | step 6 of job `155489617665` |
+| Parse every module | `node --check` on 4 site modules, 5 scripts, `server/console-launch-check.js`, `server/index.js`; `node scripts/console-deploy-preflight.js --source` | **PASS** | step 6 of job `155500674018` |
 | Console unit tests | `node --test tests/console-store.test.js tests/console-security.test.js` | **PASS 17/17** | step 6, output in job log |
 | Full unit/integration suite | `timeout 300 npm test` | **PASS 162/162, 0 failed, 0 skipped** | `npm-test.log` summary printed at end of job log: `# tests 162`, `# pass 162`, `# fail 0` |
 | Existing console browser check | `node scripts/console-store-check.js evidence/console-stores` | **PASS 12/12** | step 7, artifact `console-store-evidence` |
@@ -35,7 +35,7 @@ Final result: **success — all steps passed.**
 
 - The targeted console run before it (17 tests) also passed.
 - The workflow redirects the full TAP output to `npm-test.log` and prints a short summary in the job log; the per-file and failure details remain in the runner log for the step.
-- The first isolated run (`d3de067`) had 154/162: eight wallet-service assertions returned 401 because the test helper sent the session token only in the query while the service reads it from the body on a write. The fix in `f97986a` is test-only and follows the original branch's wallet test fix; this run passes 162/162.
+- The first isolated run (`d3de067`) had 154/162: eight wallet-service assertions returned 401 because the test helper sent the session token only in the query while the service reads it from the body on a write. The fix in `f97986a` is test-only and follows the original branch's wallet test fix. Two further pre-existing main failures remained (planner name parsing and clarify wording); `9cde254` ports only the minimal planner name fix and updates the stale clarify assertion. `d646167` is green at 162/162.
 - The original branch's earlier 219/220 flake on `3899aa2` is not in the isolated branch; its 27-file suite passed 162/162 here.
 
 ## 3. Acceptance audit detail (`48/48`)
@@ -68,13 +68,13 @@ Final result: **success — all steps passed.**
 - Mobile (9): safe-area CSS present; six profiles all 0 overflow and 0 broken controls; 442-card scroll; Escape closes detail and runtime.
 - Total: **34 passed, 0 failed**.
 
-## 6. Artifacts (run `50357127567`)
+## 6. Artifacts (run `50400281461`)
 
 | Artifact | ID | Size | Files / digest | Link |
 | --- | ---: | ---: | --- | --- |
-| `console-store-evidence` | `17253723871` | 8,080,377 bytes | sha256 `a624190cda3acf2a618e14c103b6f98cd770d33687d94690e8cbfdca7d856c82` | <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567/artifacts/17253723871> |
-| `console-store-acceptance-evidence` | `17254860809` | 49,590,939 bytes | sha256 `cdd0433f8083815079b7aa1581aeb9c7fdf9ae8a82f3ca0986e8c3156bf0cf35` | <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567/artifacts/17254860809> |
-| `production-readiness-gate-evidence` | `17253208502` | 14,046,028 bytes | 41 files; sha256 `6f2ffada3e4d71e80554cfd0e07f52ca70b3ec4094c8babf8269c05d6c71ceb2` | <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567/artifacts/17253208502> |
+| `console-store-evidence` | `17272027866` | 8,080,377 bytes | sha256 `033d247a024eaf37ef688ba0acf342dfd668122194dfbb85d7ba1b85d3126b41` | <https://github.com/pedrammokarrami/code-studio/actions/runs/50400281461/artifacts/17272027866> |
+| `console-store-acceptance-evidence` | `17271553686` | 49,594,139 bytes | sha256 `85527fb06b945ab5bb83e0e6396e87591c339f38ad0e1cc6ee9dab04a2281bb1` | <https://github.com/pedrammokarrami/code-studio/actions/runs/50400281461/artifacts/17271553686> |
+| `production-readiness-gate-evidence` | `17272407456` | 14,115,663 bytes | sha256 `28085afa54d0fa026bd3a3ae1c6f97d7013bfdf8bb74bf07fb3c114da452995e` | <https://github.com/pedrammokarrami/code-studio/actions/runs/50400281461/artifacts/17272407456> |
 
 Artifact contents include the acceptance `summary.md`, `stores.json`, `launch-logs.json`, `details.json`, `mobile.json`, `images.json`, `page-logs.json`, and the production gate's `data-integrity.json`, `hextris-audit.json`, `data-gate-summary.md`, `browser-gate-evidence.json`, `browser-gate-summary.md`, `launch-logs.json`, `page-logs.json`, `mobile.json`, `runtime-resource.json` and screenshots.
 
@@ -87,12 +87,14 @@ Artifact contents include the acceptance `summary.md`, `stores.json`, `launch-lo
 | `tests/site-auth.test.js` | Updated three stale assertions to match the current deploy sed escaping, profile branch block and API-prefixed social calls | The full-suite requirement exposed pre-existing test/source mismatches; the behaviour/security intent of the assertions is preserved. |
 | `tests/arena-adapter.test.js` | `stop()` now treats `signalCode !== null` as exited | The first test stopped an already-SIGTERMed child twice and waited forever; this was the long-standing full-suite hang. |
 | `tests/wallet-service.test.js` | The helper sends the session token in the write body as the service reads it | The isolated main-based suite exposed eight pre-existing 401s; this is the same test-only fix as the original branch and no wallet product file changed. |
+| `tests/clarify.test.js` | The stale welcome assertion now expects the actual `briefMessage` wording (`ممنون`) | The full-suite requirement exposed a pre-existing stale assertion; the answers-in-brief assertions are unchanged. |
+| `server/planner.js` | Minimal `appNameFrom` fix: the name is read from an English answer line such as `1. What should its name be? → Workboard` | An existing main test requires this name parsing; no Venture OS feature code is included. |
 | `scripts/console-deploy-preflight.js` | New source and live `frame-ancestors 'self'` preflight | Makes the production deployment gate mandatory and fail when the header is absent or wrong. |
 | `scripts/production-readiness-data.js` | New data integrity / Hextris audit gate | Required data/Hextris evidence. |
 | `scripts/production-readiness-browser.js` | New browser gate | Required security, resilience, performance and device-profile evidence. |
 | `.github/workflows/console-stores.yml` | Runs all tests, browser check, acceptance, data gate, browser gate, source preflight, uploads three artifacts and prints verdicts | Required gate orchestration. |
 
-No production product file outside the Console Stores change set was modified; `server/arena-adapter.js` is byte-identical to the baseline. The `server/index.js` change is limited to serving `/console/` and its `content-security-policy: frame-ancestors 'self'` header; no Venture OS file is in the diff.
+The only product file outside the Console Stores change set is the minimal pre-existing `server/planner.js` `appNameFrom` fix required by an existing test; no Venture OS feature file is in the diff. `server/arena-adapter.js` is byte-identical to the baseline. The `server/index.js` change is limited to serving `/console/` and its `content-security-policy: frame-ancestors 'self'` header.
 
 ## 8. Reproduce
 
@@ -119,4 +121,4 @@ Or run the `Console stores` GitHub Actions workflow on `feat/console-stores-only
 - The tests ran in CI on Linux Chromium, not on the phone; the free-form preview check on the actual iPhone WebKit browser is separately noted in the production and mobile reports.
 - The live archive and external launch hosts are third-party services; counts and launch results are a point-in-time snapshot.
 - Playwright route/context emulation is used for failures, timeout, slow network and offline; these are not physical network outages.
-- The original branch's 219/220 intermediate flake is not reproduced on the isolated branch; the tested code commit `f97986a` passes 162/162 on the main-based 27-file suite.
+- The original branch's 219/220 intermediate flake is not reproduced on the isolated branch; the tested code commit `d646167` passes 162/162 on the main-based 27-file suite.
