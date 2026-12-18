@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050711">
+  <meta name="description" content="AIGAMERIA Universal Console Stores: every console opens its own store, read live from the AIGAMERIA HTML5 Game Archive and the Universal Gaming Runtime catalog.">
+  <meta name="aigameria-archive-api" content="https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1">
+  <title>AIGAMERIA — Universal Console Stores</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Michroma&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./console-store.css?v=1">
+</head>
+<body>
+  <a class="cs-skip" href="#store">Skip to the console stores</a>
+  <div id="store" class="cs-app"></div>
+  <div id="detail" class="cs-detail" hidden></div>
+  <div id="player" class="cs-player-root" hidden></div>
+  <div id="toast" class="cs-toast" role="status" aria-live="polite" hidden></div>
+  <noscript>
+    <p class="cs-noscript">AIGAMERIA Universal Console Stores needs JavaScript to read the game archive. The archive itself is public at github.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive.</p>
+  </noscript>
+  <script type="module" src="./console-store.js?v=1"></script>
+</body>
+</html>
