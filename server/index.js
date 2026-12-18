@@ -913,6 +913,7 @@ async function serveConsoleStore(res, pathname) {
     res.writeHead(200, {
       'content-type': MIME[path.extname(file)] || 'application/octet-stream',
       'cache-control': 'no-cache',
+      'content-security-policy': "frame-ancestors 'self'",
       'x-content-type-options': 'nosniff',
     });
     res.end(body);
@@ -924,7 +925,11 @@ async function serveConsoleStore(res, pathname) {
     }
     try {
       const body = await fsp.readFile(path.join(consoleDir, 'index.html'));
-      res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-cache' });
+      res.writeHead(200, {
+        'content-type': MIME['.html'],
+        'cache-control': 'no-cache',
+        'content-security-policy': "frame-ancestors 'self'",
+      });
       res.end(body);
     } catch {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });

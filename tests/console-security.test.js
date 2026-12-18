@@ -275,6 +275,7 @@ test('the page has a CSP, a tight iframe sandbox and no leaked secrets or extern
   for (const name of names) sources[name] = await fsp.readFile(path.join(dir, name), 'utf8');
   assert.match(sources['index.html'], /http-equiv="Content-Security-Policy"/);
   assert.match(sources['index.html'], /default-src 'self'/);
+  assert.doesNotMatch(sources['index.html'], /frame-ancestors/i, 'frame-ancestors is sent as an HTTP header, not a meta directive');
   assert.match(sources['index.html'], /object-src 'none'/);
   assert.match(sources['index.html'], /base-uri 'self'/);
   assert.match(sources['index.html'], /frame-src https: http:/);
@@ -297,4 +298,6 @@ test('the page has a CSP, a tight iframe sandbox and no leaked secrets or extern
     const checked = source.replace(/\.password\b/g, '.credential');
     assert.doesNotMatch(checked, secretPattern, `${name} exposes no credential-like value`);
   }
+  const server = await fsp.readFile(path.join(root, 'server', 'index.js'), 'utf8');
+  assert.match(server, /async function serveConsoleStore[\s\S]*'content-security-policy': "frame-ancestors 'self'"/, 'the console page sends frame-ancestors as an HTTP header');
 });

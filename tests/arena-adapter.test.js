@@ -43,7 +43,7 @@ async function start(store) {
 
 function stop(child) {
   return new Promise((resolve) => {
-    if (child.exitCode !== null) {
+    if (child.exitCode !== null || child.signalCode !== null) {
       resolve();
       return;
     }

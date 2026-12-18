@@ -103,6 +103,8 @@ function startStatic() {
         res.writeHead(200, {
           'content-type': MIME[path.extname(file)] || 'application/octet-stream',
           'cache-control': 'no-store',
+          'content-security-policy': "frame-ancestors 'self'",
+          'x-content-type-options': 'nosniff',
         });
         res.end(body);
       } catch (error) {
@@ -113,7 +115,7 @@ function startStatic() {
         }
         try {
           const body = await fsp.readFile(path.join(siteDir, 'index.html'));
-          res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store' });
+          res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store', 'content-security-policy': "frame-ancestors 'self'" });
           res.end(body);
         } catch (inner) {
           res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
@@ -348,16 +350,21 @@ async function securityChecks(catalog, stores, battleStore) {
         scripts: [...document.scripts].map((script) => script.src).filter(Boolean),
       };
     });
+    const headerCsp = await page.evaluate(async () => {
+      const response = await fetch(location.href, { cache: 'no-store' });
+      return response.headers.get('content-security-policy') || '';
+    });
     const cspOk = security.csp.includes("default-src 'self'")
       && security.csp.includes("object-src 'none'")
       && security.csp.includes("base-uri 'self' https://raw.githack.com")
       && security.csp.includes('frame-src https: http:')
       && security.csp.includes("script-src 'self' 'unsafe-inline' https://raw.githack.com")
       && security.csp.includes('connect-src')
-      && security.csp.includes('https://raw.githubusercontent.com');
-    record('security', 'the page has a restrictive CSP and no inline event-handler markup', cspOk && security.inlineHandlers === 0, `CSP ${security.csp.length} chars, ${security.inlineHandlers} inline handlers`);
+      && security.csp.includes('https://raw.githubusercontent.com')
+      && headerCsp.includes("frame-ancestors 'self'");
+    record('security', 'the page has a restrictive CSP, a header frame-ancestors policy and no inline event-handler markup', cspOk && security.inlineHandlers === 0, `CSP ${security.csp.length} chars, header CSP ${headerCsp.length} chars, ${security.inlineHandlers} inline handlers`);
 
-    await openDetail(page, battleStore.entry, 'battle-city');
+    await openDetail(page, battleStore, 'battle-city');
     await page.locator('#detail [data-play]').first().click();
     await waitRuntimeEvent(page, 'battle-city', ['loaded'], 20000);
     const { frame, surface } = await gameSurface(page);
@@ -599,7 +606,7 @@ async function failureModes(battleStore) {
         if (!target.startsWith('https://battle-city.berrry.app/')) return route.continue();
         return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify(failureResponse(mode)) });
       });
-      await openBattle(page, battleStore.entry);
+      await openBattle(page, battleStore);
       const started = Date.now();
       await page.locator('#detail [data-play]').first().click();
       await page.waitForSelector('.cs-player-error:not([hidden])', { timeout: 15000 });
@@ -636,7 +643,7 @@ async function runtimeResilience(battleStore) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' });
     const page = await context.newPage();
     const log = attach(page, 'normal-launch');
-    await openBattle(page, battleStore.entry);
+    await openBattle(page, battleStore);
     const started = Date.now();
     await page.locator('#detail [data-play]').first().click();
     const events = await waitRuntimeEvent(page, 'battle-city', ['loaded'], 20000);
@@ -654,7 +661,7 @@ async function runtimeResilience(battleStore) {
     const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-US' });
     const page = await context.newPage();
     attach(page, 'slow-network');
-    await openBattle(page, battleStore.entry);
+    await openBattle(page, battleStore);
     const launchPattern = /^https:\/\/battle-city\.berrry\.app\//;
     await page.route(launchPattern, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 4000));
@@ -677,7 +684,7 @@ async function runtimeResilience(battleStore) {
     const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-US' });
     const page = await context.newPage();
     attach(page, 'offline-launch');
-    await openBattle(page, battleStore.entry);
+    await openBattle(page, battleStore);
     await context.setOffline(true);
     await page.locator('#detail [data-play]').first().click();
     await page.waitForSelector('.cs-player-error:not([hidden])', { timeout: 15000 });
@@ -696,7 +703,7 @@ async function runtimeResilience(battleStore) {
     const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-US' });
     const page = await context.newPage();
     attach(page, 'network-interruption');
-    await openBattle(page, battleStore.entry);
+    await openBattle(page, battleStore);
     await page.locator('#detail [data-play]').first().click();
     await waitRuntimeEvent(page, 'battle-city', ['loaded'], 20000);
     const { surface: before } = await gameSurface(page);
@@ -720,7 +727,7 @@ async function runtimeResilience(battleStore) {
     const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-US' });
     const page = await context.newPage();
     attach(page, 'timeout-state');
-    await openBattle(page, battleStore.entry);
+    await openBattle(page, battleStore);
     const checkPattern = /\/api\/console-launch-check/;
     await page.route(checkPattern, async (route) => {
       const requestUrl = new URL(route.request().url());
@@ -761,7 +768,7 @@ async function runtimeResilience(battleStore) {
       const result = await cdp.send('Performance.getMetrics');
       return Object.fromEntries(result.metrics.map((metric) => [metric.name, metric.value]));
     };
-    await openBattle(page, battleStore.entry);
+    await openBattle(page, battleStore);
     const cycle = async () => {
       await page.locator('#detail [data-play]').first().click();
       await waitNewRuntimeEvent(page, 'battle-city', ['loaded'], 20000);
