@@ -738,7 +738,7 @@ async function runtimeResilience(battleStore) {
     });
     const launchPattern = /^https:\/\/battle-city\.berrry\.app\//;
     await page.route(launchPattern, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 15000));
+      if (route.request().isNavigationRequest()) await new Promise((resolve) => setTimeout(resolve, 15000));
       await route.continue().catch(() => {});
     });
     await page.locator('#detail [data-play]').first().click();
