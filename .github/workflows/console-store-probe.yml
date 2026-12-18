@@ -33,9 +33,8 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Probe every playable game in the published preview
+      - name: Probe every playable game in the local console runtime
         env:
-          CONSOLE_AUDIT_BASE: https://code-studio-yuvo--preview.freemilk.app
           CONSOLE_ARCHIVE_API: https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1
         run: node scripts/console-store-probe.js evidence/console-store-probe
 

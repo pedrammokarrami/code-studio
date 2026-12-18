@@ -1,4 +1,5 @@
 import fsp from 'node:fs/promises';
+import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import {
@@ -18,8 +19,66 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.resolve(here, '..');
 const evidenceDir = path.resolve(process.argv[2] || path.join(root, 'evidence', 'console-store-probe'));
 const shotsDir = path.join(evidenceDir, 'screenshots');
-const base = (process.env.CONSOLE_AUDIT_BASE || 'https://code-studio-yuvo--preview.freemilk.app').replace(/\/+$/, '');
+const configuredBase = (process.env.CONSOLE_AUDIT_BASE || '').replace(/\/+$/, '');
 const apiBase = process.env.CONSOLE_ARCHIVE_API || DEFAULT_ARCHIVE_API;
+const siteDir = path.join(root, 'site', 'console');
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+let base = configuredBase;
+
+function safeResolve(rootDir, relative) {
+  const target = path.resolve(rootDir, relative);
+  if (target !== rootDir && !target.startsWith(rootDir + path.sep)) return null;
+  return target;
+}
+
+function startStatic() {
+  return new Promise((resolve, reject) => {
+    const instance = http.createServer(async (req, res) => {
+      try {
+        const url = new URL(req.url || '/', 'http://127.0.0.1');
+        const pathname = decodeURIComponent(url.pathname);
+        let relative = 'index.html';
+        if (pathname === '/console' || pathname === '/console/' || pathname === '/') relative = 'index.html';
+        else if (pathname.startsWith('/console/')) relative = pathname.slice('/console/'.length) || 'index.html';
+        else relative = pathname.replace(/^\/+/, '');
+        const target = safeResolve(siteDir, relative);
+        if (!target) throw new Error('forbidden');
+        let file = target;
+        const info = await fsp.stat(file);
+        if (info.isDirectory()) file = path.join(file, 'index.html');
+        const body = await fsp.readFile(file);
+        res.writeHead(200, {
+          'content-type': MIME[path.extname(file)] || 'application/octet-stream',
+          'cache-control': 'no-store',
+        });
+        res.end(body);
+      } catch (error) {
+        if (path.extname(decodeURIComponent(new URL(req.url || '/', 'http://x').pathname)) && req.url !== '/') {
+          res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+          res.end('Not found');
+          return;
+        }
+        try {
+          const body = await fsp.readFile(path.join(siteDir, 'index.html'));
+          res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store' });
+          res.end(body);
+        } catch (inner) {
+          res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+          res.end('Not found');
+        }
+      }
+    });
+    instance.on('error', reject);
+    instance.listen(0, '127.0.0.1', () => resolve(instance));
+  });
+}
 
 await fsp.mkdir(shotsDir, { recursive: true });
 configureArchive({ apiBase });
@@ -193,6 +252,11 @@ async function auditGame(browser, item) {
 }
 
 async function main() {
+  let server = null;
+  if (!base) {
+    server = await startStatic();
+    base = `http://127.0.0.1:${server.address().port}`;
+  }
   note(`base ${base}`);
   note(`archive API ${apiBase}`);
   // Node's fetch does not read file: URLs; the browser module fetches this
@@ -227,6 +291,7 @@ async function main() {
     }
   } finally {
     await browser.close().catch(() => {});
+    if (server) await new Promise((resolve) => server.close(resolve));
   }
   const summary = {
     generatedAt: new Date().toISOString(),
