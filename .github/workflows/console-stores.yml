@@ -58,7 +58,7 @@ jobs:
           EVIDENCE_DIR: evidence/console-stores
         run: node scripts/console-store-check.js evidence/console-stores
 
-      - name: Acceptance audit: all stores, all playable launches, unavailable states and mobile
+      - name: "Acceptance audit: all stores, all playable launches, unavailable states and mobile"
         if: always()
         env:
           CONSOLE_ARCHIVE_API: https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1
