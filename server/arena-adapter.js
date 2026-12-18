@@ -18,7 +18,6 @@ import path from 'node:path';
 
 const PORT = Number(process.env.PORT || 8091);
 const API = String(process.env.AIGAMERIA_API || 'http://127.0.0.1:8090').replace(/\/+$/, '');
-const FETCH_LIMIT_MS = 3000;
 /** The match a player forged, and their own like/join/fan pick, outlive a reload. */
 const STORE = process.env.ARENA_STORE || path.join(process.cwd(), 'data', 'arena-challenges.json');
 
@@ -77,7 +76,7 @@ let games = { at: 0, byId: { ...KNOWN_TITLES } };
 async function gameTitles() {
   if (Date.now() - games.at < 600000 && Object.keys(games.byId).length) return games.byId;
   try {
-    const answer = await fetch(`${API}/api/v1/games`, { signal: AbortSignal.timeout(FETCH_LIMIT_MS) });
+    const answer = await fetch(`${API}/api/v1/games`);
     const body = await answer.json();
     const list = (body && body.data && body.data.games) || [];
     const byId = {};
@@ -287,12 +286,7 @@ function matchOf(record, titles, seen) {
 }
 
 async function readJson(path) {
-  let answer;
-  try {
-    answer = await fetch(`${API}${path}`, { cache: 'no-store', signal: AbortSignal.timeout(FETCH_LIMIT_MS) });
-  } catch (error) {
-    throw new Error(`fetch ${path} failed: ${String((error && error.message) || error)}`);
-  }
+  const answer = await fetch(`${API}${path}`, { cache: 'no-store' });
   if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
   return answer.json();
 }
@@ -381,7 +375,6 @@ async function engage(id, kind, body) {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body || {}),
-      signal: AbortSignal.timeout(FETCH_LIMIT_MS),
     });
     // The API accepted it: nothing else is written, it is already the record.
     if (answer.ok) return { status: 200, body: { ok: true } };
