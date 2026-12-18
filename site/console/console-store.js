@@ -101,7 +101,10 @@ function parseRoute() {
 }
 
 function storeHash(kind, id) {
-  return `#/${kind === 'archive' ? 'archive' : 'console'}/${encodeURIComponent(id)}`;
+  // The full path, not only a fragment: a link opened in a new tab keeps its
+  // trailing slash and its route on every host, and in the page it is the
+  // same document, so the store opens without a reload.
+  return `/console/#/${kind === 'archive' ? 'archive' : 'console'}/${encodeURIComponent(id)}`;
 }
 
 function detailHash(kind, id, gameId) {
@@ -375,7 +378,7 @@ function renderStoreShell(entry, result, body, extraHead = '') {
     ? platforms.map((platform) => `${platform.name} (${browserTrackLabel(platform.browser_track)})`).join(' \u00b7 ')
     : 'No archive platform entry yet';
   const platformNotes = platforms.map((platform) => String(platform.notes || '').trim()).filter(Boolean);
-  return `${storeHeader(entry, entry.archiveOnly ? '#/' : '#/')}
+  return `${storeHeader(entry, '/console/#/')}
     <main class="cs-main cs-main--store">
       <section class="cs-hero" style="${esc(consoleBannerStyle(entry))}" aria-label="${esc(entry.name)} store">
         <div class="cs-hero-glow" aria-hidden="true"></div>
@@ -920,13 +923,13 @@ async function handleRoute(options = {}) {
 }
 
 function renderNotFound(route) {
-  root.innerHTML = `${storeHeader({ id: route.id, name: route.id, label: route.id, wordmark: route.id, accent: '#5c8dff', familyLabel: 'Console' }, '#/')}
+  root.innerHTML = `${storeHeader({ id: route.id, name: route.id, label: route.id, wordmark: route.id, accent: '#5c8dff', familyLabel: 'Console' }, '/console/#/')}
     <main class="cs-main">
       <section class="cs-state cs-state--error" role="alert">
         <p class="cs-kicker">No such console</p>
         <h2>The console '${esc(route.id)}' is not in the catalog</h2>
         <p>The console catalog lists every registered console and every archive-only platform. Nothing is opened for a name it does not contain.</p>
-        <div class="cs-actions"><a class="cs-btn cs-btn--primary" href="#/">Back to all consoles</a></div>
+        <div class="cs-actions"><a class="cs-btn cs-btn--primary" href="/console/#/">Back to all consoles</a></div>
       </section>
     </main>`;
 }

@@ -73,7 +73,11 @@ function startStatic() {
     const instance = http.createServer(async (req, res) => {
       try {
         const url = new URL(req.url || '/', 'http://127.0.0.1');
-        const relative = decodeURIComponent(url.pathname.replace(/^\/+/, '')) || 'index.html';
+        const pathname = decodeURIComponent(url.pathname);
+        let relative = 'index.html';
+        if (pathname === '/console' || pathname === '/console/' || pathname === '/') relative = 'index.html';
+        else if (pathname.startsWith('/console/')) relative = pathname.slice('/console/'.length) || 'index.html';
+        else relative = pathname.replace(/^\/+/, '');
         const target = safeResolve(siteDir, relative);
         if (!target) throw new Error('forbidden');
         let file = target;
@@ -295,15 +299,16 @@ async function main() {
 
   server = await startStatic();
   const base = `http://127.0.0.1:${server.address().port}/`;
+  const pageUrl = `${base}console/`;
   browser = await chromium.launch({ headless: true });
-  console.log(`[console-store] local page ${base}`);
+  console.log(`[console-store] local page ${pageUrl}`);
   console.log(`[console-store] Chromium ${browser.version()}`);
 
   // ------------------------------------------------------- 1. wall & selection
   const main = await openPage('main');
   let indexSnapshot = null;
   try {
-    await main.page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await main.page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await waitSnapshot(main.page, () => Boolean(window.__consoleStore && window.__consoleStoreSnapshot), null, 30000);
     indexSnapshot = await waitIndex(main.page);
     const catalogIds = catalog.consoles.map((entry) => entry.id);
@@ -744,7 +749,7 @@ async function main() {
       let deepOk = false;
       let deepDetail = '';
       try {
-        await deep.page.goto(`${base}#/console/nes`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await deep.page.goto(`${pageUrl}#/console/nes`, { waitUntil: 'domcontentloaded', timeout: 60000 });
         const snapshot = await waitStore(deep.page, 'nes', 45000);
         deepOk = snapshot.route.view === 'store' && snapshot.route.id === 'nes' && snapshot.store && snapshot.store.id === 'nes';
         deepDetail = `route ${snapshot.route.view}/${snapshot.route.id}, store ${snapshot.store && snapshot.store.id}`;
@@ -783,7 +788,7 @@ async function main() {
           if (failRuntime) route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"runtime down"}' });
           else route.continue();
         });
-        await failure.page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await failure.page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await waitSnapshot(failure.page, () => Boolean(window.__consoleStore && window.__consoleStoreSnapshot), null, 30000);
         const failedIndex = await waitIndex(failure.page);
         const alertText = await failure.page.locator('.cs-alert').first().innerText().catch(() => '');
@@ -831,7 +836,7 @@ async function main() {
     for (const entry of viewports) {
       const session = await openPage(`layout-${entry.label}`, entry);
       try {
-        await session.page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await session.page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await waitIndex(session.page);
         const wallMetrics = await measurePage(session.page);
         await shot(session.page, `${entry.label}-wall`);
