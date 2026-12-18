@@ -22,11 +22,69 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run the arena adapter test with force exit
+      - name: Follow the arena adapter test steps with logs
         run: |
           set +e
-          timeout 30 node --test --test-force-exit tests/arena-adapter.test.js > arena.log 2>&1
-          code=$?
-          echo "arena exit $code"
-          cat arena.log
+          timeout 40 node --input-type=module <<'EOF'
+          import { spawn } from 'node:child_process';
+          import fsp from 'node:fs/promises';
+          import os from 'node:os';
+          import path from 'node:path';
+          async function start(store) {
+            const file = store || path.join(await fsp.mkdtemp(path.join(os.tmpdir(), 'arena-')), 'challenges.json');
+            const child = spawn(process.execPath, ['server/arena-adapter.js'], {
+              env: { ...process.env, PORT: '0', ARENA_STORE: file, AIGAMERIA_API: 'http://127.0.0.1:9' },
+              stdio: ['ignore', 'pipe', 'pipe'],
+            });
+            child.stderr.on('data', (chunk) => console.log('ERR', String(chunk)));
+            const port = await new Promise((resolve, reject) => {
+              let output = '';
+              const timer = setTimeout(() => reject(new Error('no start: ' + output)), 10000);
+              child.stdout.on('data', (chunk) => {
+                output += String(chunk);
+                const match = output.match(/arena adapter on (\d+)/);
+                if (match) { clearTimeout(timer); resolve(Number(match[1])); }
+              });
+              child.on('exit', (code) => { clearTimeout(timer); reject(new Error('exit ' + code + ': ' + output)); });
+            });
+            console.log('started', port);
+            return { child, base: `http://127.0.0.1:${port}`, store: file };
+          }
+          function stop(child) {
+            return new Promise((resolve) => {
+              console.log('stop child, exitCode', child.exitCode, 'signalCode', child.signalCode);
+              if (child.exitCode !== null) { resolve(); return; }
+              const timer = setTimeout(() => { console.log('stop timeout; killing again'); child.kill('SIGKILL'); }, 3000);
+              child.on('exit', (code, signal) => { clearTimeout(timer); console.log('child exited', code, signal); resolve(); });
+              child.kill();
+            });
+          }
+          async function post(base, p, body) {
+            console.log('post', p);
+            const response = await fetch(`${base}${p}`, {
+              method: 'POST', headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body || {}), signal: AbortSignal.timeout(5000),
+            });
+            console.log('post answer', p, response.status);
+            return response;
+          }
+          const server = await start();
+          let restarted = null;
+          try {
+            const created = await post(server.base, '/api/v1/competitions/challenges', { title: 'TESTER ONE open challenge', discipline: 'fc27', mode: 'solo', initialPoolStake: 1000, user_id: 'usr_tester', display_name: 'TESTER ONE' });
+            console.log('created', await created.text());
+            console.log('list 1', (await (await fetch(`${server.base}/api/v1/competitions`)).json()).matches.length);
+            console.log('join', (await post(server.base, '/api/v1/competitions/chl_x/join', { joined: true })).status);
+            await stop(server.child);
+            restarted = await start(server.store);
+            console.log('list 2', (await (await fetch(`${restarted.base}/api/v1/competitions`)).json()).matches.length);
+          } catch (error) {
+            console.log('FLOW ERR', error.stack || String(error));
+          } finally {
+            await stop(server.child).catch(() => {});
+            if (restarted) await stop(restarted.child).catch(() => {});
+          }
+          console.log('done');
+          EOF
+          echo "diag exit $?"
           exit 0
