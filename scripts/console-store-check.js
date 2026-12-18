@@ -440,18 +440,18 @@ async function main() {
       const atariOnly = arraysEqual([...atari.store.gameIds].sort(), atariIds)
         && arraysEqual(atari.store.archivePlatformIds, ['atari-2600'])
         && !atari.store.gameIds.some((id) => nesIds.includes(id) && !atariIds.includes(id));
+      let cardLabels = true;
+      if (atariChoice) {
+        const card = main.page.locator(`.cs-card[data-game-id="${atariChoice.gameId}"]`);
+        const chips = await card.locator('.cs-chip--platform').allTextContents();
+        cardLabels = chips.some((label) => /Atari 2600/i.test(label));
+      }
       const pc = await openStore(main.page, '#/console/pcdesktop', 'pcdesktop');
       const pcOnly = arraysEqual([...pc.store.gameIds].sort(), pcUnion)
         && arraysEqual([...pc.store.archivePlatformIds].sort(), ['browser-html5', 'ms-dos', 'windows-classic'])
         && !pc.store.gameIds.includes(nesChoice && nesChoice.gameId)
         && !pc.store.gameIds.includes(atariChoice && atariChoice.gameId);
 
-      let cardLabels = true;
-      if (atariChoice) {
-        const card = main.page.locator(`.cs-card[data-game-id="${atariChoice.gameId.replace(/"/g, '\\"')}"]`);
-        const chips = await card.locator('.cs-chip--platform').allTextContents();
-        cardLabels = chips.some((label) => /Atari 2600/i.test(label));
-      }
       await shot(main.page, 'desktop-nes-store');
       record(
         'platform filtering: PS2, NES, Atari 2600 and the PC stores show only their own archive games',
@@ -884,11 +884,26 @@ async function main() {
       }
     }
     const statusCounts = {};
+    const playabilityClasses = {};
+    const executionStatuses = {};
+    const webPortStatuses = {};
+    const playableWebPorts = [];
     let playableUnique = 0;
     for (const game of uniqueGames.values()) {
       const status = independentStatus(game);
       statusCounts[status] = (statusCounts[status] || 0) + 1;
       if (status === 'PLAYABLE' || status === 'PARTIALLY_PLAYABLE') playableUnique += 1;
+      const klass = String(game.playability_class || 'UNKNOWN').toUpperCase();
+      playabilityClasses[klass] = (playabilityClasses[klass] || 0) + 1;
+      const execution = String(game.execution_status || 'UNKNOWN').toUpperCase();
+      executionStatuses[execution] = (executionStatuses[execution] || 0) + 1;
+      for (const port of Array.isArray(game.web_ports) ? game.web_ports : []) {
+        const value = String((port && (port.verification_status || port.playability_class)) || 'UNKNOWN').toUpperCase();
+        webPortStatuses[value] = (webPortStatuses[value] || 0) + 1;
+      }
+      if (['PLAYABLE', 'PARTIALLY_PLAYABLE'].includes(status)) {
+        playableWebPorts.push(String(game.id));
+      }
     }
     const perConsole = [];
     for (const entry of catalog.consoles) {
@@ -919,7 +934,12 @@ async function main() {
       archivePlatformsFetched: rawCache.size,
       uniqueGames: allIds.size,
       uniquePlayableGames: playableUnique,
+      unplayableGames: allIds.size - playableUnique,
       statusCounts,
+      archivePlayabilityClasses: playabilityClasses,
+      archiveExecutionStatuses: executionStatuses,
+      archiveWebPortStatuses: webPortStatuses,
+      playableGameIds: playableWebPorts.sort(),
       perConsole,
     };
     await fsp.writeFile(path.join(evidenceDir, 'catalog-counts.json'), JSON.stringify(counts, null, 2));

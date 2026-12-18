@@ -1118,6 +1118,7 @@ function init() {
   });
   expose();
   root.addEventListener('click', onRootClick);
+  detailRoot.addEventListener('click', onRootClick);
   root.addEventListener('input', onRootInput);
   root.addEventListener('change', onRootChange);
   window.addEventListener('keydown', onKeyDown, true);
