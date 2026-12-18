@@ -246,6 +246,34 @@ async function openStore(page, hash, id) {
   return waitStore(page, id);
 }
 
+async function openDetail(page, hash, gameId) {
+  await navigate(page, hash);
+  await page.waitForFunction(
+    (wanted) => {
+      const snapshot = window.__consoleStoreSnapshot;
+      return Boolean(snapshot && snapshot.route && snapshot.route.gameId === wanted && snapshot.detailGameId === wanted);
+    },
+    gameId,
+    { timeout: 45000 },
+  );
+  return page.evaluate(() => window.__consoleStore.snapshot());
+}
+
+async function waitStoreReady(page, id, timeout = 45000) {
+  return waitSnapshot(
+    page,
+    (wanted) => {
+      const snapshot = window.__consoleStoreSnapshot;
+      if (!snapshot || !snapshot.store) return false;
+      const store = snapshot.store;
+      const matches = store.id === wanted || store.archivePlatformId === wanted;
+      return matches && ['ready', 'empty'].includes(store.status);
+    },
+    id,
+    timeout,
+  );
+}
+
 function storeHasName(snapshot, catalogEntry) {
   if (!snapshot.store) return false;
   const wanted = catalogEntry ? catalogEntry.name : '';
@@ -469,8 +497,7 @@ async function main() {
         const inPc = pcAgain.store.gameIds.includes(shared);
         const raw = rawGame(ps2Raw, shared);
         const releases = (raw.platform_releases || []).map((release) => release.platform);
-        await openStore(main.page, `#/console/ps2/game/${encodeURIComponent(shared)}`, 'ps2');
-        await main.page.waitForFunction(() => Boolean(window.__consoleStoreSnapshot && window.__consoleStoreSnapshot.detailGameId), null, { timeout: 15000 });
+        await openDetail(main.page, `#/console/ps2/game/${encodeURIComponent(shared)}`, shared);
         const domReleases = await main.page.locator('.cs-detail .cs-release').count();
         const detailText = await main.page.locator('.cs-detail').innerText();
         const showsPlatforms = releases.every((platformId) => {
@@ -489,8 +516,7 @@ async function main() {
       let launchDetail = 'no playable NES game in the archive snapshot';
       if (nesChoice) {
         const hash = `#/console/nes/game/${encodeURIComponent(nesChoice.gameId)}`;
-        await openStore(main.page, hash, 'nes');
-        await main.page.waitForFunction(() => Boolean(window.__consoleStoreSnapshot && window.__consoleStoreSnapshot.detailGameId), null, { timeout: 15000 });
+        await openDetail(main.page, hash, nesChoice.gameId);
         const detailPlay = main.page.locator(`.cs-detail [data-play="${nesChoice.gameId}"]`).first();
         const playVisible = await detailPlay.count();
         if (playVisible) {
@@ -611,8 +637,7 @@ async function main() {
       let unavailableOk = false;
       let unavailableDetail = 'no non-playable NES game in the archive snapshot';
       if (nesNonPlayable) {
-        await openStore(main.page, `#/console/nes/game/${encodeURIComponent(nesNonPlayable.id)}`, 'nes');
-        await main.page.waitForFunction(() => Boolean(window.__consoleStoreSnapshot && window.__consoleStoreSnapshot.detailGameId), null, { timeout: 15000 });
+        await openDetail(main.page, `#/console/nes/game/${encodeURIComponent(nesNonPlayable.id)}`, nesNonPlayable.id);
         const detailPlayButtons = await main.page.locator('.cs-detail [data-play]').count();
         const detailText = await main.page.locator('.cs-detail').innerText();
         const noPlay = detailPlayButtons === 0;
@@ -631,8 +656,7 @@ async function main() {
       let brokenOk = true;
       let brokenDetail = 'no broken game in the current archive snapshot';
       if (brokenRaw) {
-        await openStore(main.page, `#/console/ps1/game/${encodeURIComponent(brokenRaw.id)}`, 'ps1');
-        await main.page.waitForFunction(() => Boolean(window.__consoleStoreSnapshot && window.__consoleStoreSnapshot.detailGameId), null, { timeout: 15000 });
+        await openDetail(main.page, `#/console/ps1/game/${encodeURIComponent(brokenRaw.id)}`, brokenRaw.id);
         const playButtons = await main.page.locator('.cs-detail [data-play]').count();
         const text = await main.page.locator('.cs-detail').innerText();
         brokenOk = playButtons === 0 && /Browser build broken/i.test(text);
@@ -806,7 +830,7 @@ async function main() {
         await shot(failure.page, 'failure-platform-detail');
         failPs2 = false;
         await failure.page.locator('[data-retry="store"]').first().click();
-        const recovered = await waitStore(failure.page, 'ps2', 45000);
+        const recovered = await waitStoreReady(failure.page, 'ps2', 45000);
         const recoveredIds = [...recovered.store.gameIds].sort();
         const recoveredOk = recovered.store.status === 'ready' && arraysEqual(recoveredIds, ps2Ids) && recovered.store.runtimeError !== '';
         const runtimeLine = await failure.page.locator('.cs-runtime-line.is-warn').first().innerText().catch(() => '');
