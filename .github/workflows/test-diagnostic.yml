@@ -1,0 +1,45 @@
+name: Test diagnostic
+
+on:
+  push:
+    paths:
+      - '.github/workflows/test-diagnostic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run every test file alone with a 60 second limit
+        run: |
+          set +e
+          : > diagnostic-summary.txt
+          for file in tests/*.test.js; do
+            name=$(basename "$file" .test.js)
+            timeout 60 node --test "$file" > "diagnostic-$name.log" 2>&1
+            code=$?
+            tests=$(grep -E '^# tests ' "diagnostic-$name.log" | tail -1)
+            pass=$(grep -E '^# pass ' "diagnostic-$name.log" | tail -1)
+            fail=$(grep -E '^# fail ' "diagnostic-$name.log" | tail -1)
+            echo "$code $file | $tests | $pass | $fail" | tee -a diagnostic-summary.txt
+            if [ "$code" -ne 0 ]; then
+              echo "--- $file (exit $code)"
+              grep -E '^(not ok|# (tests|pass|fail))' "diagnostic-$name.log" | head -20
+              if [ "$code" -eq 124 ]; then echo "HANG: $file did not finish in 60s"; fi
+            fi
+          done
+          echo "=== summary"
+          cat diagnostic-summary.txt
+          exit 0
