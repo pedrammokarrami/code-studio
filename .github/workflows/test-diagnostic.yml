@@ -22,14 +22,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run the failing test files with their assertion details
+      - name: Print only the failing assertions of the console and site-auth tests
         run: |
           set +e
-          for file in tests/console-store.test.js tests/site-auth.test.js tests/arena-adapter.test.js; do
+          for file in tests/console-store.test.js tests/site-auth.test.js; do
             name=$(basename "$file" .test.js)
-            timeout 25 node --test "$file" > "diagnostic-$name.log" 2>&1
+            timeout 30 node --test "$file" > "diagnostic-$name.log" 2>&1
             code=$?
             echo "=== $file exit $code"
-            cat "diagnostic-$name.log"
+            grep -n -A 24 '^not ok' "diagnostic-$name.log" || tail -20 "diagnostic-$name.log"
           done
           exit 0
