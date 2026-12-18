@@ -388,7 +388,7 @@ function renderStoreShell(entry, result, body, extraHead = '') {
           <p class="cs-hero-meta">${esc(entryMeta(entry))}</p>
           <p class="cs-hero-platform">${esc(platformLine)}</p>
           <div class="cs-chips">${statChips.map((chip) => `<span class="cs-chip cs-chip--stat">${esc(chip)}</span>`).join('')}</div>
-          ${platformNotes.length ? `<p class="cs-hero-note">${esc(platformNotes.join(' '))}</p>` : ''}
+          ${result && result.state !== 'empty' && platformNotes.length ? `<p class="cs-hero-note">${esc(platformNotes.join(' '))}</p>` : ''}
           ${result ? runtimeSummary(result.runtime) : ''}
           <p class="cs-source-line">${platformSourceLinks(result || { archivePlatforms: [] })}</p>
         </div>
@@ -431,7 +431,6 @@ function renderStoreError(entry, message) {
 function emptyStoreBody(entry, result) {
   const links = archiveLinks();
   const platforms = result.archivePlatforms || [];
-  const notes = platforms.map((platform) => String(platform.notes || '').trim()).filter(Boolean);
   const platformList = platforms.length
     ? `<dl class="cs-facts">
         ${platforms.map((platform) => `<div><dt>${esc(platform.name)}</dt><dd>${esc(platformMetaLine(platform) || browserTrackLabel(platform.browser_track))}</dd></div>`).join('')}
@@ -441,7 +440,6 @@ function emptyStoreBody(entry, result) {
       <p class="cs-kicker">${platforms.length ? '0 matching games' : 'Not in the archive yet'}</p>
       <h2>${esc(entry.name)} has no games in the archive yet</h2>
       <p>${esc(result.note)}</p>
-      ${notes.length ? `<p class="cs-empty-note">${esc(notes.join(' '))}</p>` : ''}
       ${platformList}
       <div class="cs-actions">
         <button class="cs-btn" type="button" data-retry="store">Read the archive again</button>
