@@ -1,0 +1,36 @@
+name: Test diagnostic
+
+on:
+  push:
+    paths:
+      - '.github/workflows/test-diagnostic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run npm test and print only the failure
+        run: |
+          set +e
+          timeout 120 npm test > unit.log 2>&1
+          code=$?
+          echo "exit $code"
+          grep -E '^(not ok|# (tests|pass|fail))' unit.log | tail -30
+          echo "--- failed test details"
+          grep -n -A 25 '^not ok' unit.log | head -120
+          echo "--- tail"
+          tail -20 unit.log
+          exit 0
