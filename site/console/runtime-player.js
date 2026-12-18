@@ -12,6 +12,28 @@ import { esc } from './console-logos.js?v=1';
 const LOG_KEY = 'aigameria.console.runtime-log';
 const LOG_LIMIT = 40;
 const SLOW_MS = 14000;
+const PREFLIGHT_MS = 8000;
+
+// A launch site whose own certificate is invalid cannot load in an iframe and
+// its error page fires a load event, which would hide the failure. The one
+// verified fallback here is the official gh-pages build of the same game. The
+// raw HTML is fetched from the game's own repository and shown with a base URL
+// pointing at raw.githack, so its own scripts, styles and images load too.
+// This is launch compatibility data, never a game or a copied game list.
+const FRAME_FALLBACKS = {
+  'https://hextris.io/': {
+    mirror: 'https://raw.githack.com/Hextris/hextris/gh-pages/',
+    html: 'https://raw.githubusercontent.com/Hextris/hextris/gh-pages/index.html',
+    note: 'The direct hextris.io site has an invalid TLS certificate; the same official gh-pages build is shown through raw.githack.',
+  },
+};
+
+function withBase(html, base) {
+  const tag = `<base href="${base}">`;
+  if (/<base\b[^>]*>/i.test(html)) return html.replace(/<base\b[^>]*>/i, tag);
+  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (match) => `${match}\n${tag}`);
+  return `${tag}\n${html}`;
+}
 
 function readLog() {
   try {
@@ -103,21 +125,15 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
 
   function setError(message) {
     if (!state) return;
+    clearTimeout(state.slowTimer);
     state.el.errorText.textContent = message;
     state.el.error.hidden = false;
     setLoading(false);
   }
 
-  function load() {
+  function armSlow() {
     if (!state) return;
-    state.loaded = false;
-    state.timedOut = false;
     clearTimeout(state.slowTimer);
-    setSlow(false);
-    setLoading(true);
-    setError('');
-    state.el.error.hidden = true;
-    state.el.frame.src = state.port.launchUrl;
     state.slowTimer = window.setTimeout(() => {
       if (!state || state.loaded) return;
       state.timedOut = true;
@@ -126,19 +142,133 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
     }, SLOW_MS);
   }
 
-  function onFrameLoad() {
-    if (!state) return;
+  function emitLoaded() {
+    if (!state || state.loaded) return;
     state.loaded = true;
     clearTimeout(state.slowTimer);
     setLoading(false);
     setSlow(false);
-    emit('loaded', { status: 'loaded' });
+    emit('loaded', { status: 'loaded', via: state.fallbackUsed ? 'mirror' : 'direct' });
+  }
+
+  function startFallback(fallback, run) {
+    if (!state || state.run !== run) return;
+    state.fallbackUsed = true;
+    state.fallbackPending = true;
+    state.frameLoaded = false;
+    state.loaded = false;
+    state.acceptLoad = false;
+    setError('');
+    state.el.error.hidden = true;
+    setSlow(false);
+    setLoading(true);
+    armSlow();
+    if (state.el.context) {
+      state.el.context.textContent = `${state.entry.name} \u00b7 ${state.port.name} \u00b7 Official mirror (direct site TLS error)`;
+    }
+    if (state.el.newWindow) {
+      state.el.newWindow.href = fallback.mirror;
+      state.el.newWindow.textContent = 'Open mirror in new window';
+    }
+    emit('fallback', { status: 'fallback', mirrorUrl: fallback.mirror, note: fallback.note });
+    fetch(fallback.html, { mode: 'cors', cache: 'no-store' })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.text();
+      })
+      .then((html) => {
+        if (!state || state.run !== run || !state.fallbackPending) return;
+        state.fallbackPending = false;
+        state.acceptLoad = false;
+        state.el.frame.removeAttribute('src');
+        state.el.frame.srcdoc = withBase(html, fallback.mirror);
+        state.acceptLoad = true;
+      })
+      .catch((error) => {
+        if (!state || state.run !== run) return;
+        state.fallbackPending = false;
+        const message = String((error && error.message) || error);
+        setError(`The direct site has a certificate error and the official mirror could not be loaded (${message}). Open the source page in a new window instead.`);
+        emit('error', { status: 'error', reason: 'mirror', error: message });
+      });
+  }
+
+  function load() {
+    if (!state) return;
+    const run = ++state.run;
+    state.loaded = false;
+    state.timedOut = false;
+    state.frameLoaded = false;
+    state.preflightDone = false;
+    state.fallbackUsed = false;
+    state.fallbackPending = false;
+    state.acceptLoad = false;
+    clearTimeout(state.slowTimer);
+    clearTimeout(state.preflightTimer);
+    if (state.preflightController) state.preflightController.abort();
+    state.preflightController = null;
+    setError('');
+    state.el.error.hidden = true;
+    setSlow(false);
+    setLoading(true);
+    if (state.el.context) {
+      state.el.context.textContent = `${state.entry.name} \u00b7 ${state.port.name} \u00b7 ${state.port.statusKey === 'PARTIALLY_PLAYABLE' ? 'Partially verified in the HTML runtime' : 'Verified in the HTML runtime'}`;
+    }
+    if (state.el.newWindow) {
+      state.el.newWindow.href = state.port.launchUrl;
+      state.el.newWindow.textContent = 'Open in new window';
+    }
+    state.el.frame.removeAttribute('srcdoc');
+    state.el.frame.src = state.port.launchUrl;
+    state.acceptLoad = true;
+    armSlow();
+    const fallback = FRAME_FALLBACKS[state.port.launchUrl] || null;
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    state.preflightController = controller;
+    state.preflightTimer = window.setTimeout(() => {
+      if (controller) controller.abort();
+    }, PREFLIGHT_MS);
+    fetch(state.port.launchUrl, {
+      mode: 'no-cors',
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined,
+    }).then(() => {
+      if (!state || state.run !== run) return;
+      clearTimeout(state.preflightTimer);
+      state.preflightDone = true;
+      if (state.frameLoaded) emitLoaded();
+    }).catch((error) => {
+      if (!state || state.run !== run) return;
+      clearTimeout(state.preflightTimer);
+      state.preflightDone = true;
+      if (error && error.name === 'AbortError') {
+        if (state.frameLoaded) emitLoaded();
+        return;
+      }
+      const message = String((error && error.message) || error || 'the network request failed');
+      if (fallback) {
+        startFallback(fallback, run);
+        return;
+      }
+      setError(`The browser could not reach ${state.port.name} (${message}). Open the source page in a new window instead.`);
+      emit('error', { status: 'error', reason: 'network', error: message });
+    });
+  }
+
+  function onFrameLoad() {
+    if (!state || !state.acceptLoad) return;
+    if (state.fallbackPending) return;
+    state.frameLoaded = true;
+    clearTimeout(state.slowTimer);
+    if (!state.preflightDone) return;
+    emitLoaded();
   }
 
   function onFrameError() {
     if (!state) return;
+    state.frameLoaded = false;
     setError(`The browser could not load ${state.port.name}. Open the source page in a new window instead.`);
-    emit('error', { status: 'error' });
+    emit('error', { status: 'error', reason: 'frame' });
   }
 
   function openSource() {
@@ -198,11 +328,16 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
     const current = state;
     state = null;
     clearTimeout(current.slowTimer);
+    clearTimeout(current.preflightTimer);
+    if (current.preflightController) current.preflightController.abort();
     window.removeEventListener('keydown', onKeyDown, true);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
     try {
-      if (current.el.frame) current.el.frame.src = 'about:blank';
+      if (current.el.frame) {
+        current.el.frame.removeAttribute('srcdoc');
+        current.el.frame.src = 'about:blank';
+      }
     } catch (error) {
       /* the frame is already gone */
     }
@@ -220,6 +355,7 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
       sourceUrl: current.port.sourceUrl,
       sourceRepository: current.port.sourceRepository,
       elapsedMs: Date.now() - current.startedAt,
+      via: current.fallbackUsed ? 'mirror' : 'direct',
       status: 'closed',
     });
     current.el.player.remove();
@@ -255,7 +391,7 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
             <button class="cs-player-icon" type="button" data-player="close" aria-label="Close the game and return to the store">${esc((entry.badge || entry.label || entry.name || 'C').slice(0, 3).toUpperCase())}</button>
             <div class="cs-player-copy">
               <strong>${esc(game.title)}</strong>
-              <span>${esc(entry.name)} \u00b7 ${esc(port.name)} \u00b7 ${esc(statusLine)}</span>
+              <span class="cs-player-context" data-player-context>${esc(entry.name)} \u00b7 ${esc(port.name)} \u00b7 ${esc(statusLine)}</span>
             </div>
           </div>
           <div class="cs-player-actions">
@@ -288,7 +424,7 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
         <footer class="cs-player-foot">
           <span>Game <code>${esc(game.id)}</code> \u00b7 port ${esc(String(port.index))} \u00b7 ${esc(port.launchMethod)}</span>
           <span class="cs-player-foot-links">
-            <a href="${esc(port.launchUrl)}" target="_blank" rel="noopener noreferrer">Open in new window</a>
+            <a href="${esc(port.launchUrl)}" target="_blank" rel="noopener noreferrer" data-player="new-window">Open in new window</a>
             ${port.sourceUrl && port.sourceUrl !== port.launchUrl ? `<a href="${esc(port.sourceUrl)}" target="_blank" rel="noopener noreferrer">Source</a>` : ''}
             ${port.sourceRepository ? `<a href="${esc(port.sourceRepository)}" target="_blank" rel="noopener noreferrer">Repository</a>` : ''}
           </span>
@@ -306,6 +442,8 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
       errorText: player.querySelector('.cs-player-error-text'),
       fullscreen: player.querySelector('[data-player="fullscreen"]'),
       fullscreenLabel: player.querySelector('[data-player="fullscreen"]'),
+      context: player.querySelector('[data-player-context]'),
+      newWindow: player.querySelector('[data-player="new-window"]'),
     };
     state = {
       entry,
@@ -313,8 +451,16 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
       port,
       el,
       startedAt: Date.now(),
+      run: 0,
       loaded: false,
       timedOut: false,
+      frameLoaded: false,
+      preflightDone: false,
+      fallbackUsed: false,
+      fallbackPending: false,
+      acceptLoad: false,
+      preflightController: null,
+      preflightTimer: 0,
       slowTimer: 0,
     };
 

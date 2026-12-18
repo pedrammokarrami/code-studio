@@ -33,6 +33,11 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Parse the runtime and the probe
+        run: |
+          node --check site/console/runtime-player.js
+          node --check scripts/console-store-probe.js
+
       - name: Probe every playable game in the local console runtime
         env:
           CONSOLE_ARCHIVE_API: https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1

@@ -111,7 +111,21 @@ async function visibleState(frame) {
       const rect = element.getBoundingClientRect();
       return rect.width > 8 && rect.height > 8;
     };
-    const count = (selector) => [...document.querySelectorAll(selector)].filter(visible).length;
+    const all = [];
+    const walk = (root) => {
+      for (const element of root.querySelectorAll('*')) {
+        all.push(element);
+        if (element.shadowRoot) walk(element.shadowRoot);
+      }
+    };
+    walk(document);
+    const count = (selector) => all.filter((element) => {
+      try {
+        return element.matches(selector) && visible(element);
+      } catch (error) {
+        return false;
+      }
+    }).length;
     const text = ((document.body && document.body.innerText) || '').replace(/\s+/g, ' ').trim();
     return {
       href: location.href,
@@ -120,7 +134,7 @@ async function visibleState(frame) {
       textLength: text.length,
       canvases: count('canvas'),
       svgs: count('svg'),
-      apps: count('[role="application"], #gamecontainer, #gamescreen, #main, #game, #board, .game, #app'),
+      apps: count('[role="application"], wasm4-app, #gamecontainer, #gamescreen, #main, #game, #board, .game, #app, #menucontainer'),
       buttons: count('button'),
       inputs: count('input, select, textarea'),
       interactive: count('button, input, select, textarea, a[href], [tabindex]'),
@@ -185,10 +199,24 @@ async function auditGame(browser, item) {
     await frame.waitForLoadState('domcontentloaded', { timeout: 20000 }).catch(() => {});
     const deadline = Date.now() + 22000;
     let state = null;
+    let pressedStart = false;
     while (Date.now() < deadline) {
+      const events = await page.evaluate(() => (window.__consoleStore && window.__consoleStore.runtimeLog()) || []);
+      const currentEvents = events.filter((event) => event.gameId === item.game.id).slice(0, 8);
+      if (currentEvents.some((event) => event.event === 'error')) break;
       try {
         state = await visibleState(frame);
-        if (state.canvases > 0 || state.svgs > 0 || state.apps > 0 || state.interactive >= 2) break;
+        if (state.canvases > 0 || state.svgs > 0 || state.apps > 0) break;
+        if (!pressedStart) {
+          for (const selector of ['#start', '#ctrl-help']) {
+            const button = frame.locator(selector).first();
+            if (await button.count() && await button.isVisible().catch(() => false)) {
+              await button.click({ timeout: 3000 }).catch(() => {});
+              pressedStart = true;
+              await page.waitForTimeout(3500);
+            }
+          }
+        }
       } catch (error) {
         log.frameError = String((error && error.message) || error).slice(0, 300);
       }
@@ -205,14 +233,18 @@ async function auditGame(browser, item) {
     log.elapsedMs = Date.now() - started;
     log.runtimeEvents = await page.evaluate(() => (window.__consoleStore && window.__consoleStore.runtimeLog()) || []);
     const loaded = log.runtimeEvents.some((event) => event.gameId === item.game.id && ['loaded', 'slow', 'error'].includes(event.event));
-    const frameOk = /^https?:\/\//i.test(log.frameUrl) && !/^chrome-error:/i.test(log.frameUrl);
+    const fellBack = log.runtimeEvents.some((event) => event.gameId === item.game.id && event.event === 'fallback');
+    const failed = log.runtimeEvents.some((event) => event.gameId === item.game.id && event.event === 'error');
+    const frameOk = (fellBack && log.frameUrl === 'about:srcdoc') || (/^https?:\/\//i.test(log.frameUrl) && !/^chrome-error:/i.test(log.frameUrl));
     const surfaceOk = Boolean(state) && !state.blockedWords && (
       state.canvases > 0 || state.svgs > 0 || state.apps > 0 || state.interactive >= 2
     );
     log.loaded = loaded;
+    log.fellBack = fellBack;
+    log.failed = failed;
     log.frameOk = frameOk;
     log.surfaceOk = surfaceOk;
-    log.status = frameOk && surfaceOk ? 'surface-visible' : (frameOk ? 'no-surface' : 'frame-blocked');
+    log.status = failed ? 'runtime-error' : (frameOk && surfaceOk ? 'surface-visible' : (frameOk ? 'no-surface' : 'frame-blocked'));
 
     const fullscreenButton = page.locator('#player [data-player="fullscreen"]').first();
     if (await fullscreenButton.count()) {
@@ -287,7 +319,7 @@ async function main() {
     for (const item of playable.values()) {
       const result = await auditGame(browser, item);
       logs.push(result);
-      note(`${result.status.toUpperCase()} ${result.gameId} frame=${result.frameUrl || 'none'} canvases=${result.surface ? result.surface.canvases : 0} svgs=${result.surface ? result.surface.svgs : 0} apps=${result.surface ? result.surface.apps : 0} interactive=${result.surface ? result.surface.interactive : 0} blocked=${result.surface ? result.surface.blockedWords : 'n/a'} loaded=${Boolean(result.loaded)} consoleErrors=${result.consoleErrors.length}`);
+      note(`${result.status.toUpperCase()} ${result.gameId} frame=${result.frameUrl || 'none'} canvases=${result.surface ? result.surface.canvases : 0} svgs=${result.surface ? result.surface.svgs : 0} apps=${result.surface ? result.surface.apps : 0} interactive=${result.surface ? result.surface.interactive : 0} blocked=${result.surface ? result.surface.blockedWords : 'n/a'} loaded=${Boolean(result.loaded)} fallback=${Boolean(result.fellBack)} consoleErrors=${result.consoleErrors.length}${result.surface ? ` title=${JSON.stringify(result.surface.title)} text=${JSON.stringify((result.surface.text || '').slice(0, 120))}` : ''}`);
     }
   } finally {
     await browser.close().catch(() => {});
