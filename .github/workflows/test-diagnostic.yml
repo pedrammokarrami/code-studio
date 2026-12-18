@@ -22,48 +22,11 @@ jobs:
         with:
           node-version: 22
 
-      - name: Time the arena adapter alone
+      - name: Run the arena adapter test with force exit
         run: |
           set +e
-          timeout 30 node --input-type=module <<'EOF'
-          import { spawn } from 'node:child_process';
-          import fsp from 'node:fs/promises';
-          import os from 'node:os';
-          import path from 'node:path';
-          const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'arena-diag-'));
-          const file = path.join(dir, 'challenges.json');
-          const child = spawn(process.execPath, ['server/arena-adapter.js'], {
-            env: { ...process.env, PORT: '0', ARENA_STORE: file, AIGAMERIA_API: 'http://127.0.0.1:9' },
-            stdio: ['ignore', 'pipe', 'pipe'],
-          });
-          child.stderr.on('data', (data) => console.log('ERR', String(data)));
-          const port = await new Promise((resolve, reject) => {
-            let out = '';
-            const timer = setTimeout(() => reject(new Error('no line: ' + out)), 10000);
-            child.stdout.on('data', (chunk) => {
-              out += String(chunk);
-              console.log('OUT', JSON.stringify(String(chunk)));
-              const match = out.match(/arena adapter on (\d+)/);
-              if (match) { clearTimeout(timer); resolve(Number(match[1])); }
-            });
-            child.on('exit', (code) => { clearTimeout(timer); reject(new Error('exit ' + code + ' ' + out)); });
-          });
-          console.log('port', port);
-          let started = Date.now();
-          try {
-            const response = await fetch(`http://127.0.0.1:${port}/api/v1/competitions/challenges`, {
-              method: 'POST', headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ title: 'DIAG open challenge', discipline: 'fc27', mode: 'solo', initialPoolStake: 100 }),
-              signal: AbortSignal.timeout(10000),
-            });
-            console.log('POST', response.status, Date.now() - started, (await response.text()).slice(0, 300));
-          } catch (error) { console.log('POST ERR', error.name, error.message, Date.now() - started); }
-          started = Date.now();
-          try {
-            const response = await fetch(`http://127.0.0.1:${port}/api/v1/competitions`, { signal: AbortSignal.timeout(10000) });
-            console.log('LIST', response.status, Date.now() - started, (await response.text()).slice(0, 300));
-          } catch (error) { console.log('LIST ERR', error.name, error.message, Date.now() - started); }
-          child.kill();
-          EOF
-          echo "diag exit $?"
+          timeout 30 node --test --test-force-exit tests/arena-adapter.test.js > arena.log 2>&1
+          code=$?
+          echo "arena exit $code"
+          cat arena.log
           exit 0
