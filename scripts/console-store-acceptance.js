@@ -162,18 +162,15 @@ async function waitIndex(page, timeout = 30000) {
 }
 
 async function waitStore(page, store, timeout = 60000) {
-  await page.waitForFunction(({ kind, id }) => {
+  const entryId = store.kind === 'archive' ? `archive:${store.id}` : store.id;
+  await page.waitForFunction(({ kind, id, entryId }) => {
     const snapshot = window.__consoleStoreSnapshot;
-    return Boolean(
-      snapshot
-      && snapshot.route
-      && snapshot.route.view === 'store'
-      && snapshot.route.kind === kind
-      && snapshot.route.id === id
-      && snapshot.store
-      && ['ready', 'empty', 'error'].includes(snapshot.store.status)
-    );
-  }, { kind: store.kind, id: store.id }, { timeout });
+    if (!snapshot || !snapshot.route || snapshot.route.view !== 'store') return false;
+    if (snapshot.route.kind !== kind || snapshot.route.id !== id) return false;
+    if (!snapshot.store) return false;
+    const matches = snapshot.store.id === entryId || snapshot.store.archivePlatformId === id;
+    return matches && ['ready', 'empty', 'error'].includes(snapshot.store.status);
+  }, { kind: store.kind, id: store.id, entryId }, { timeout });
   return page.evaluate(() => window.__consoleStoreSnapshot);
 }
 
@@ -183,19 +180,15 @@ async function openStore(page, store, timeout = 60000) {
 }
 
 async function waitDetail(page, store, gameId, timeout = 45000) {
-  await page.waitForFunction(({ kind, id, gameId }) => {
+  const entryId = store.kind === 'archive' ? `archive:${store.id}` : store.id;
+  await page.waitForFunction(({ kind, id, entryId, gameId }) => {
     const snapshot = window.__consoleStoreSnapshot;
-    return Boolean(
-      snapshot
-      && snapshot.route
-      && snapshot.route.view === 'store'
-      && snapshot.route.kind === kind
-      && snapshot.route.id === id
-      && snapshot.store
-      && snapshot.store.status === 'ready'
-      && snapshot.detailGameId === gameId
-    );
-  }, { kind: store.kind, id: store.id, gameId }, { timeout });
+    if (!snapshot || !snapshot.route || snapshot.route.view !== 'store') return false;
+    if (snapshot.route.kind !== kind || snapshot.route.id !== id) return false;
+    if (!snapshot.store || snapshot.store.status !== 'ready') return false;
+    const matches = snapshot.store.id === entryId || snapshot.store.archivePlatformId === id;
+    return matches && snapshot.detailGameId === gameId;
+  }, { kind: store.kind, id: store.id, entryId, gameId }, { timeout });
   return page.evaluate(() => window.__consoleStoreSnapshot);
 }
 
@@ -877,6 +870,10 @@ async function main() {
           await page.waitForTimeout(1000);
         }
         await page.waitForTimeout(2500);
+        await page.waitForFunction((wanted) => {
+          const log = window.__consoleStore && window.__consoleStore.runtimeLog();
+          return Array.isArray(log) && log.some((item) => item.gameId === wanted && ['loaded', 'slow', 'error'].includes(item.event));
+        }, game.id, { timeout: 14000 }).catch(() => {});
         try {
           surface = await frameSurface(frame);
         } catch (error) {
@@ -1262,7 +1259,7 @@ async function main() {
     'artwork',
     'every archive cover image and game screenshot loads; cards without one use a generated metadata cover',
     coverFailed === 0 && shotFailed === 0,
-    `${uniqueArchiveCovers} archive cover images, ${uniqueGames.size - uniqueArchiveCovers} generated covers, ${coverFailed} failed cover images, ${screenshotFailed} failed screenshots${coverReport.total > coverReport.checked || screenshotReport.total > screenshotReport.checked ? ', capped at 200 each' : ''}`,
+    `${uniqueArchiveCovers} archive cover images, ${uniqueGames.size - uniqueArchiveCovers} generated covers, ${coverFailed} failed cover images, ${shotFailed} failed screenshots${coverReport.total > coverReport.checked || screenshotReport.total > screenshotReport.checked ? ', capped at 200 each' : ''}`,
   );
 
   await fsp.writeFile(path.join(evidenceDir, 'stores.json'), JSON.stringify(storeAudits, null, 2));
