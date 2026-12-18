@@ -3,6 +3,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { checkLaunchUrl } from '../server/console-launch-check.js';
 
 /**
  * Browser verification of the AIGAMERIA Universal Console Stores.
@@ -74,6 +75,18 @@ function startStatic() {
       try {
         const url = new URL(req.url || '/', 'http://127.0.0.1');
         const pathname = decodeURIComponent(url.pathname);
+        if (pathname === '/api/console-launch-check') {
+          const result = await checkLaunchUrl(url.searchParams.get('url') || '', {
+            parent: url.searchParams.get('parent') || '',
+          });
+          res.writeHead(200, {
+            'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store',
+            'x-content-type-options': 'nosniff',
+          });
+          res.end(JSON.stringify(result));
+          return;
+        }
         let relative = 'index.html';
         if (pathname === '/console' || pathname === '/console/' || pathname === '/') relative = 'index.html';
         else if (pathname.startsWith('/console/')) relative = pathname.slice('/console/'.length) || 'index.html';

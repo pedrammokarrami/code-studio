@@ -9,16 +9,22 @@ on:
   push:
     paths:
       - 'site/console/**'
+      - 'server/console-launch-check.js'
+      - 'server/index.js'
       - 'scripts/console-store-check.js'
       - 'scripts/console-store-acceptance.js'
       - 'tests/console-store.test.js'
+      - 'tests/console-security.test.js'
       - '.github/workflows/console-stores.yml'
   pull_request:
     paths:
       - 'site/console/**'
+      - 'server/console-launch-check.js'
+      - 'server/index.js'
       - 'scripts/console-store-check.js'
       - 'scripts/console-store-acceptance.js'
       - 'tests/console-store.test.js'
+      - 'tests/console-security.test.js'
       - '.github/workflows/console-stores.yml'
   workflow_dispatch:
 
@@ -51,7 +57,8 @@ jobs:
             node --check "site/console/$file"
           done
           node --check scripts/console-store-acceptance.js
-          node --test tests/console-store.test.js
+          node --check server/console-launch-check.js
+          node --test tests/console-store.test.js tests/console-security.test.js
 
       - name: Check every console store and launch real HTML games in Chromium
         env:

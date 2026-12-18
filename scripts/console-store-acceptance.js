@@ -3,6 +3,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { checkLaunchUrl } from '../server/console-launch-check.js';
 import {
   configureArchive,
   DEFAULT_ARCHIVE_API,
@@ -94,6 +95,18 @@ function startStatic() {
       try {
         const url = new URL(req.url || '/', 'http://127.0.0.1');
         const pathname = decodeURIComponent(url.pathname);
+        if (pathname === '/api/console-launch-check') {
+          const result = await checkLaunchUrl(url.searchParams.get('url') || '', {
+            parent: url.searchParams.get('parent') || '',
+          });
+          res.writeHead(200, {
+            'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store',
+            'x-content-type-options': 'nosniff',
+          });
+          res.end(JSON.stringify(result));
+          return;
+        }
         let relative = 'index.html';
         if (pathname === '/console' || pathname === '/console/' || pathname === '/') relative = 'index.html';
         else if (pathname.startsWith('/console/')) relative = pathname.slice('/console/'.length) || 'index.html';
@@ -1050,7 +1063,25 @@ async function main() {
   try {
     if (battleStore) {
       const blockedRoute = /^https:\/\/battle-city\.berrry\.app\//;
+      const checkRoute = /\/api\/console-launch-check/;
       await errorPage.route(blockedRoute, (route) => route.abort());
+      await errorPage.route(checkRoute, (route) => route.fulfill({
+        status: 200,
+        contentType: 'application/json; charset=utf-8',
+        body: JSON.stringify({
+          valid: true,
+          allowed: true,
+          skipped: false,
+          ok: false,
+          reason: 'http',
+          status: 503,
+          finalUrl: 'https://battle-city.berrry.app/',
+          host: 'battle-city.berrry.app',
+          blocked: false,
+          empty: false,
+          redirects: 0,
+        }),
+      }));
       await errorPage.goto(`${base}/console/${detailHash(battleStore, battleGame.id)}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await waitDetail(errorPage, battleStore, battleGame.id, 45000);
       await errorPage.locator('#detail [data-play]').first().click();
@@ -1064,6 +1095,7 @@ async function main() {
       const shown = /could not (reach|load)/i.test(errorUi.text) && errorUi.source && errorUi.retry;
       await shot(errorPage, 'desktop-runtime-error-state', { caption: 'The runtime error state when the launch site cannot be reached' });
       await errorPage.unroute(blockedRoute);
+      await errorPage.unroute(checkRoute);
       await errorPage.locator('.cs-player-error [data-player="reload"]').first().click();
       await errorPage.waitForFunction(() => {
         const log = window.__consoleStore?.runtimeLog() || [];

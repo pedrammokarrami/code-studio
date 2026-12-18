@@ -63,7 +63,14 @@ const FETCH_TIMEOUT_MS = 12000;
 export function configureArchive(options = {}) {
   if (typeof options.apiBase === 'string' && options.apiBase.trim()) {
     const value = options.apiBase.trim().replace(/\/+$/, '');
-    if (/^https?:\/\//i.test(value) || value.startsWith('/')) configuration = { apiBase: value };
+    if (!/[\u0000-\u001f\u007f]/.test(value) && value.length <= 2048) {
+      if (/^https?:\/\//i.test(value)) {
+        const checked = safeUrl(value);
+        if (checked) configuration = { apiBase: checked.replace(/\/+$/, '') };
+      } else if (value.startsWith('/') && !value.startsWith('//')) {
+        configuration = { apiBase: value };
+      }
+    }
   }
   cache.platforms = null;
   cache.platform.clear();
@@ -120,16 +127,23 @@ function uniq(values) {
   return [...new Set(values.filter(Boolean))];
 }
 
-function safeUrl(value) {
+export function safeUrl(value) {
   const raw = text(value);
-  if (!raw) return '';
+  if (!raw || raw.length > 2048) return '';
+  if (/[\u0000-\u001f\u007f]/.test(raw)) return '';
   try {
     const url = new URL(raw);
-    if (url.protocol === 'http:' || url.protocol === 'https:') return url.toString();
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+    if (!url.hostname || url.username || url.password) return '';
+    return url.toString();
   } catch (error) {
     /* not an absolute URL */
   }
   return '';
+}
+
+export function safeLaunchUrl(value) {
+  return safeUrl(value);
 }
 
 function archiveFileUrl(value) {
@@ -333,7 +347,7 @@ function platformNameMap(platforms) {
 function normalizePort(port, index) {
   const raw = port && typeof port === 'object' ? port : {};
   const statusKey = portStatus(raw);
-  const launchUrl = safeUrl(raw.launch_url);
+  const launchUrl = safeLaunchUrl(raw.launch_url);
   const meta = statusMeta(statusKey);
   return {
     index,
