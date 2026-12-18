@@ -137,11 +137,11 @@ function archiveFileUrl(value) {
   if (!raw) return '';
   const absolute = safeUrl(raw);
   if (absolute) return absolute;
-  if (raw.startsWith('/') || raw.startsWith('./')) {
-    const relative = raw.replace(/^\.?\//, '');
-    return `${archiveLinks().rawRoot}${relative}`;
-  }
-  return '';
+  // A path inside the archive branch (validation/reports/…, api/v1/…) is
+  // linked to the raw file in that branch. A non-http scheme is not a link.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return '';
+  const relative = raw.replace(/^\.?\//, '');
+  return `${archiveLinks().rawRoot}${relative}`;
 }
 
 export function prettyGenre(value) {
@@ -209,15 +209,17 @@ export function identityTokens(entry) {
   addToken(tokens, entry.id);
   addToken(tokens, entry.label);
   addToken(tokens, entry.name);
-  addToken(tokens, entry.wordmark);
-  addToken(tokens, entry.familyLabel);
   const maker = text(entry.maker);
   const name = text(entry.name);
   if (maker && name.toLowerCase().startsWith(maker.toLowerCase())) addToken(tokens, name.slice(maker.length).trim());
   if (entry.badge) {
-    addToken(tokens, entry.badge);
+    // A badge is what tells PS2 from PS1, or Xbox 360 from the original Xbox.
+    // The bare family word ("PlayStation", "Xbox") is never a match on its own.
     addToken(tokens, `${entry.wordmark || ''} ${entry.badge}`);
     addToken(tokens, `${entry.name || ''} ${entry.badge}`);
+  } else if (entry.wordmark) {
+    // With no badge the wordmark is the whole name (Switch, Game Boy, Neo Geo).
+    addToken(tokens, entry.wordmark);
   }
   const numbered = /^ps\s*(\d)$/i.exec(text(entry.label) || text(entry.id));
   if (numbered) addToken(tokens, `${entry.wordmark || 'PlayStation'} ${numbered[1]}`);
@@ -311,7 +313,7 @@ export function matchRuntimeEntries(runtimes, entry, archivePlatforms) {
       return parts.some((part) => {
         const token = normalize(part);
         if (!token) return false;
-        if (COMMON_OS_TOKENS.has(token) && !allowGeneric) return false;
+        if (COMMON_OS_TOKENS.has(token)) return allowGeneric;
         return tokens.has(token);
       });
     });
@@ -723,7 +725,10 @@ export async function loadConsoleStore(entry) {
 // --------------------------------------------------------- console index
 
 export async function fetchConsoleCatalog() {
-  const response = await fetch('./console-catalog.json', { cache: 'no-cache' });
+  // Beside this module, never beside the page: /console and /console/ both
+  // reach the same catalog even when a host drops the trailing slash.
+  const url = new URL('./console-catalog.json', import.meta.url);
+  const response = await fetch(url, { cache: 'no-cache' });
   if (!response.ok) throw new Error(`the console catalog answered HTTP ${response.status}`);
   const body = await response.json();
   if (!body || !Array.isArray(body.families) || !Array.isArray(body.consoles)) {

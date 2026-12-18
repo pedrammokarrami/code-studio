@@ -740,15 +740,29 @@ async function main() {
       await main.page.goForward();
       const forward = await waitStore(main.page, 'nes', 30000).catch(() => null);
       const forwardOk = Boolean(forward && forward.store && forward.store.id === 'nes');
+      const deep = await openPage('deep-link');
+      let deepOk = false;
+      let deepDetail = '';
+      try {
+        await deep.page.goto(`${base}#/console/nes`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        const snapshot = await waitStore(deep.page, 'nes', 45000);
+        deepOk = snapshot.route.view === 'store' && snapshot.route.id === 'nes' && snapshot.store && snapshot.store.id === 'nes';
+        deepDetail = `route ${snapshot.route.view}/${snapshot.route.id}, store ${snapshot.store && snapshot.store.id}`;
+      } catch (error) {
+        deepDetail = String((error && error.message) || error);
+      } finally {
+        await deep.context.close();
+      }
       record(
-        'navigation and refresh: a console store and a game detail survive reload, and Back/Forward keep the route',
+        'navigation and refresh: a console store and a game detail survive reload, Back/Forward keep the route, and a cold deep link opens its store',
         clickedStore.store && clickedStore.store.id === 'nes'
           && hashAfterClick === '#/console/nes'
           && refreshed.store && refreshed.store.id === 'nes'
           && detailOk
           && backOk
-          && forwardOk,
-        `click=${hashAfterClick}, refresh=${refreshed.store && refreshed.store.id}, detail reload=${detailOk}, back=${backOk}, forward=${forwardOk}`,
+          && forwardOk
+          && deepOk,
+        `click=${hashAfterClick}, refresh=${refreshed.store && refreshed.store.id}, detail reload=${detailOk}, back=${backOk}, forward=${forwardOk}, deep link=${deepDetail}`,
       );
 
       // ------------------------------------------- 9. archive/API failure

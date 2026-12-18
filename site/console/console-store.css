@@ -1131,7 +1131,9 @@ input {
   padding: 0 10px;
   border-radius: 14px;
   border: 1px dashed var(--cs-line-strong);
-  color: var(--cs-muted);
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: none;
+  color: #d6e1f7;
   font-size: 12px;
   font-weight: 600;
   text-align: center;
@@ -1877,6 +1879,9 @@ input {
     display: none;
   }
   .cs-top-meta {
+    display: none;
+  }
+  .cs-top--store .cs-logo-text {
     display: none;
   }
   .cs-top-link {
