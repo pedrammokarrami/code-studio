@@ -472,6 +472,7 @@ async function hextrisSpecial() {
     const header = await page.evaluate(() => ({
       context: document.querySelector('[data-player-context]')?.textContent || '',
       newWindow: document.querySelector('.cs-player [data-player="new-window"]')?.getAttribute('href') || '',
+      sandbox: document.querySelector('.cs-player-frame')?.getAttribute('sandbox') || '',
     }));
     const pass = Boolean(
       frame
@@ -484,11 +485,12 @@ async function hextrisSpecial() {
       && !eventNames.includes('error')
       && header.context.includes('Official mirror')
       && header.newWindow === 'https://raw.githack.com/Hextris/hextris/gh-pages/'
+      && header.sandbox === 'allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock'
       && mirrorRequests.some((url) => url.includes('raw.githubusercontent.com/Hextris/hextris/gh-pages/index.html'))
       && mirrorRequests.some((url) => url.includes('raw.githack.com/Hextris/hextris/gh-pages/'))
       && mirrorFailures.length === 0
     );
-    record('hextris', 'the official mirror renders the real Hextris canvas through the runtime and logs the fallback honestly', pass, `canvas ${surface ? surface.canvases : 0}; events ${eventNames.join('/')}; mirror requests ${mirrorRequests.length}, failures ${mirrorFailures.length}; new window ${header.newWindow}`);
+    record('hextris', 'the official mirror renders the real Hextris canvas in an opaque sandbox and logs the fallback honestly', pass, `canvas ${surface ? surface.canvases : 0}; events ${eventNames.join('/')}; mirror requests ${mirrorRequests.length}, failures ${mirrorFailures.length}; sandbox="${header.sandbox}"; new window ${header.newWindow}`);
     await shot(page, 'hextris-mirror-runtime', { caption: 'Hextris official mirror inside the production gate' });
 
     if (frame) {
@@ -515,19 +517,25 @@ async function hextrisSpecial() {
     const surfaceBefore = (await runtimeEvents(page, 'hextris')).filter((item) => item.event === 'surface').length;
     await page.evaluate(() => {
       const iframe = document.querySelector('.cs-player-frame');
+      window.dispatchEvent(new MessageEvent('message', { origin: location.origin, source: iframe.contentWindow, data: { type: 'aigameria-console-surface', gameId: 'hextris', selector: 'canvas' } }));
+    });
+    await page.waitForTimeout(250);
+    const surfaceParent = (await runtimeEvents(page, 'hextris')).filter((item) => item.event === 'surface').length;
+    await page.evaluate(() => {
+      const iframe = document.querySelector('.cs-player-frame');
       window.dispatchEvent(new MessageEvent('message', { origin: 'https://evil.example', source: iframe.contentWindow, data: { type: 'aigameria-console-surface', gameId: 'hextris' } }));
-      window.dispatchEvent(new MessageEvent('message', { origin: location.origin, source: window, data: { type: 'aigameria-console-surface', gameId: 'hextris' } }));
-      window.dispatchEvent(new MessageEvent('message', { origin: location.origin, source: iframe.contentWindow, data: { type: 'aigameria-console-surface', gameId: 'wrong-game' } }));
+      window.dispatchEvent(new MessageEvent('message', { origin: 'null', source: window, data: { type: 'aigameria-console-surface', gameId: 'hextris' } }));
+      window.dispatchEvent(new MessageEvent('message', { origin: 'null', source: iframe.contentWindow, data: { type: 'aigameria-console-surface', gameId: 'wrong-game' } }));
     });
     await page.waitForTimeout(250);
     const surfaceMiddle = (await runtimeEvents(page, 'hextris')).filter((item) => item.event === 'surface').length;
     await page.evaluate(() => {
       const iframe = document.querySelector('.cs-player-frame');
-      window.dispatchEvent(new MessageEvent('message', { origin: location.origin, source: iframe.contentWindow, data: { type: 'aigameria-console-surface', gameId: 'hextris', selector: 'canvas' } }));
+      window.dispatchEvent(new MessageEvent('message', { origin: 'null', source: iframe.contentWindow, data: { type: 'aigameria-console-surface', gameId: 'hextris', selector: 'canvas' } }));
     });
     await page.waitForTimeout(250);
     const surfaceAfter = (await runtimeEvents(page, 'hextris')).filter((item) => item.event === 'surface').length;
-    record('hextris', 'the runtime accepts a surface message only from the same origin, its own frame and the current game', surfaceBefore === surfaceMiddle && surfaceAfter === surfaceBefore + 1, `${surfaceBefore} -> ${surfaceMiddle} -> ${surfaceAfter}`);
+    record('hextris', 'the runtime accepts a surface message only from its own frame, the current game and the same or opaque fallback origin', surfaceParent === surfaceBefore + 1 && surfaceMiddle === surfaceParent && surfaceAfter === surfaceMiddle + 1, `${surfaceBefore} -> ${surfaceParent} -> ${surfaceMiddle} -> ${surfaceAfter}`);
     await closePlayer(page);
     record('hextris', 'the special audit has no local page or script errors', localErrors(log) === 0, `${log.consoleErrors.length} console, ${log.pageErrors.length} page`);
   } finally {

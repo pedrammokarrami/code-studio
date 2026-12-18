@@ -282,6 +282,9 @@ test('the page has a CSP, a tight iframe sandbox and no leaked secrets or extern
   assert.doesNotMatch(sources['index.html'], /<script[^>]+src="https?:\/\//i, 'no third-party script tag in the page shell');
   assert.doesNotMatch(sources['console-store.js'], /import\s+[\s\S]*?from\s+['"]https?:/i, 'no remote module import');
   assert.match(sources['runtime-player.js'], /sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock"/);
+  assert.match(sources['runtime-player.js'], /const FALLBACK_SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock'/);
+  assert.doesNotMatch(sources['runtime-player.js'], /FALLBACK_SANDBOX = '[^']*allow-same-origin/, 'the srcdoc fallback runs in an opaque origin');
+  assert.match(sources['runtime-player.js'], /event\.origin === 'null' && state\.fallbackUsed/);
   assert.doesNotMatch(sources['runtime-player.js'], /allow-top-navigation/i, 'the game frame cannot navigate the top window');
   assert.doesNotMatch(sources['runtime-player.js'], /allow-popups-to-escape-sandbox/i, 'game popups inherit the sandbox');
   assert.match(sources['runtime-player.js'], /window\.addEventListener\('message', onMessage\)/);

@@ -33,13 +33,21 @@ const FRAME_FALLBACKS = {
   },
 };
 
+// The fallback HTML is rendered with srcdoc: with allow-same-origin it would
+// inherit this page's origin, so third-party game code could read the parent
+// DOM and the site's localStorage. The mirror runs in an opaque origin with
+// an in-memory storage shim instead; the direct cross-origin games keep
+// allow-same-origin for their own origin's storage.
+const FALLBACK_SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock';
+
 function withBase(html, base, gameId) {
   const safe = safeLaunchUrl(base);
   if (!safe) return html;
   const tag = `<base href="${esc(safe)}">`;
   const meta = `<meta name="aigameria-game-id" content="${esc(gameId || '')}">`;
+  const storage = `<script>(function(){try{var data={};var store={getItem:function(key){return Object.prototype.hasOwnProperty.call(data,key)?data[key]:null;},setItem:function(key,value){data[String(key)]=String(value);},removeItem:function(key){delete data[String(key)];},clear:function(){data={};},key:function(index){return Object.keys(data)[index]||null;}};try{Object.defineProperty(store,'length',{get:function(){return Object.keys(data).length;}});}catch(e){}try{Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return store;}});}catch(e){try{window.localStorage=store;}catch(e2){}}}catch(e){}})();</script>`;
   const observer = `<script>(function(){var sent=false;function visible(el){if(!el)return false;var s=getComputedStyle(el);var r=el.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)>0&&r.width>8&&r.height>8;}function check(){if(sent)return;var selector='canvas,svg,[role="application"],#gamecontainer,#gamescreen,#main,#game,.game,#app';var found=[].slice.call(document.querySelectorAll(selector)).filter(visible)[0];if(!found)return;sent=true;var id='';var meta=document.querySelector('meta[name="aigameria-game-id"]');if(meta)id=meta.getAttribute('content')||'';try{parent.postMessage({type:'aigameria-console-surface',gameId:id,selector:found.tagName.toLowerCase()},'*');}catch(e){}}function arm(){try{new MutationObserver(check).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}window.addEventListener('load',function(){check();setTimeout(check,1200);});setTimeout(check,800);setTimeout(check,2500);}if(document.documentElement)arm();else document.addEventListener('DOMContentLoaded',arm,{once:true});})();</script>`;
-  const inject = `${tag}\n${meta}\n${observer}`;
+  const inject = `${tag}\n${meta}\n${storage}\n${observer}`;
   if (/<base\b[^>]*>/i.test(html)) return html.replace(/<base\b[^>]*>/i, inject);
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (match) => `${match}\n${inject}`);
   return `${inject}\n${html}`;
@@ -241,7 +249,9 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
   }
 
   function onMessage(event) {
-    if (!state || event.origin !== window.location.origin) return;
+    if (!state) return;
+    const opaqueFallback = event.origin === 'null' && state.fallbackUsed;
+    if (event.origin !== window.location.origin && !opaqueFallback) return;
     if (!state.el.frame || event.source !== state.el.frame.contentWindow) return;
     const data = event.data && typeof event.data === 'object' ? event.data : {};
     if (data.type !== 'aigameria-console-surface') return;
@@ -315,6 +325,7 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
             clearTimeout(timer);
             state.fallbackPending = false;
             state.acceptLoad = false;
+            state.el.frame.setAttribute('sandbox', FALLBACK_SANDBOX);
             state.el.frame.removeAttribute('src');
             state.el.frame.srcdoc = withBase(html, mirror, state.game.id);
             state.acceptLoad = true;
@@ -377,6 +388,7 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
       state.el.newWindow.href = launchUrl;
       state.el.newWindow.textContent = 'Open in new window';
     }
+    state.el.frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock');
     state.el.frame.removeAttribute('srcdoc');
     state.el.frame.removeAttribute('src');
     state.el.frame.src = launchUrl;
