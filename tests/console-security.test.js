@@ -79,13 +79,14 @@ test('metadata and generated artwork escape HTML and attributes', () => {
   const mark = consoleMark(entry);
   assert.doesNotMatch(mark, /<script/i);
   assert.doesNotMatch(mark, /<img/i);
-  assert.match(mark, /&lt;script&gt;/);
+  assert.match(mark, /aria-label="&lt;img src=x onerror=alert\(1\)&gt; mark"/);
   const banner = consoleBannerStyle(entry);
   assert.match(banner, /--accent:/);
   assert.doesNotMatch(banner, /<script/i);
   const word = consoleWordmark(entry);
   assert.doesNotMatch(word, /<script/i);
   assert.doesNotMatch(word, /<svg onload/i);
+  assert.match(word, /&lt;svg onload=alert\(1\)&gt;/);
 });
 
 test('the launch allowlist and redirects stay on known external hosts', () => {

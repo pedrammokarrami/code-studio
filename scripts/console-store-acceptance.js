@@ -859,6 +859,10 @@ async function main() {
             if (surface.canvases > 0) break;
             const clickThrough = game.id === 'hexgl';
             if (clickThrough && !clickedPlay) {
+              await page.waitForFunction(() => {
+                const loading = document.querySelector('.cs-player-loading');
+                return !loading || loading.hidden;
+              }, null, { timeout: 12000 }).catch(() => {});
               const start = frame.locator('#start').first();
               if (await start.count() && await start.isVisible().catch(() => false)) {
                 await start.click({ timeout: 3000 }).then(() => { clickedPlay = true; }).catch(() => {});

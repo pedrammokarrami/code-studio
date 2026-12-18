@@ -38,7 +38,7 @@ function withBase(html, base, gameId) {
   if (!safe) return html;
   const tag = `<base href="${esc(safe)}">`;
   const meta = `<meta name="aigameria-game-id" content="${esc(gameId || '')}">`;
-  const observer = `<script>(function(){var sent=false;function visible(el){if(!el)return false;var s=getComputedStyle(el);var r=el.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)>0&&r.width>8&&r.height>8;}function check(){if(sent)return;var selector='canvas,svg,[role="application"],#gamecontainer,#gamescreen,#main,#game,.game,#app';var found=[].slice.call(document.querySelectorAll(selector)).filter(visible)[0];if(!found)return;sent=true;var id='';var meta=document.querySelector('meta[name="aigameria-game-id"]');if(meta)id=meta.getAttribute('content')||'';try{parent.postMessage({type:'aigameria-console-surface',gameId:id,selector:found.tagName.toLowerCase()},window.location.origin);}catch(e){}}function arm(){try{new MutationObserver(check).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}window.addEventListener('load',function(){check();setTimeout(check,1200);});setTimeout(check,800);setTimeout(check,2500);}if(document.documentElement)arm();else document.addEventListener('DOMContentLoaded',arm,{once:true});})();</script>`;
+  const observer = `<script>(function(){var sent=false;function visible(el){if(!el)return false;var s=getComputedStyle(el);var r=el.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)>0&&r.width>8&&r.height>8;}function check(){if(sent)return;var selector='canvas,svg,[role="application"],#gamecontainer,#gamescreen,#main,#game,.game,#app';var found=[].slice.call(document.querySelectorAll(selector)).filter(visible)[0];if(!found)return;sent=true;var id='';var meta=document.querySelector('meta[name="aigameria-game-id"]');if(meta)id=meta.getAttribute('content')||'';try{parent.postMessage({type:'aigameria-console-surface',gameId:id,selector:found.tagName.toLowerCase()},'*');}catch(e){}}function arm(){try{new MutationObserver(check).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}window.addEventListener('load',function(){check();setTimeout(check,1200);});setTimeout(check,800);setTimeout(check,2500);}if(document.documentElement)arm();else document.addEventListener('DOMContentLoaded',arm,{once:true});})();</script>`;
   const inject = `${tag}\n${meta}\n${observer}`;
   if (/<base\b[^>]*>/i.test(html)) return html.replace(/<base\b[^>]*>/i, inject);
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (match) => `${match}\n${inject}`);
@@ -461,7 +461,15 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
   function onFrameError() {
     if (!state) return;
     state.frameLoaded = false;
+    if (state.fallbackPending) return;
+    if (!state.probeDone && FRAME_FALLBACKS[state.launchUrl]) return;
     state.acceptLoad = false;
+    if (state.fallbackUsed) {
+      state.status = 'unavailable';
+      setError('The official mirror frame could not load. Try again or open the source page.');
+      emit('error', { status: 'error', reason: 'mirror' });
+      return;
+    }
     state.status = 'unavailable';
     setError(`The browser could not load ${state.port.name}. Open the source page in a new window instead.`);
     emit('error', { status: 'error', reason: 'frame' });
