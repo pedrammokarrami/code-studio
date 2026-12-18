@@ -5,7 +5,6 @@ import {
   configureArchive,
   DEFAULT_ARCHIVE_API,
   buildConsoleIndex,
-  fetchConsoleCatalog,
   fetchArchivePlatforms,
   loadConsoleStore,
   archiveLinks,
@@ -196,7 +195,9 @@ async function auditGame(browser, item) {
 async function main() {
   note(`base ${base}`);
   note(`archive API ${apiBase}`);
-  const catalog = await fetchConsoleCatalog();
+  // Node's fetch does not read file: URLs; the browser module fetches this
+  // beside itself. In Node the same catalog is read from the same file.
+  const catalog = JSON.parse(await fsp.readFile(path.join(root, 'site', 'console', 'console-catalog.json'), 'utf8'));
   const registry = await fetchArchivePlatforms();
   const index = buildConsoleIndex(catalog, registry.platforms);
   note(`catalog ${catalog.consoles.length} consoles, archive ${registry.platforms.length} platforms, archive-only ${index.archiveOnly.length}`);
