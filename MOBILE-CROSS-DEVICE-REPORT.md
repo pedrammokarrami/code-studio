@@ -2,9 +2,10 @@
 
 Date: 2026-12-18
 Repository: `pedrammokarrami/code-studio`
-Branch: `feat/universal-console-stores`
-Tested commit: `0a61a62102eddec977fe122906c32e0ba783f3a4`
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567> (job `155349312084`, success)
+Branch: `feat/console-stores-only`
+Tested code commit: `f97986a11dcc6326c866e1d45408785a196d3af4`
+Reports-only HEAD: the current reports commit (no product code changed; the same workflow runs on it)
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777> (job `155489617665`, success)
 Final browser gate: **34/34 passed** (mobile profile rows all passed)
 
 **Verdict: PASS** for the automated and preview cross-device matrix. No horizontal overflow, no clipped primary controls and no page/script errors were found. This is Chromium emulation plus one real iPhone/WebKit preview check, not a physical-device lab.
@@ -42,12 +43,13 @@ Orientation resize: the iPhone 15 Pro Max context was resized 430×932 → 932×
 
 ## 4. Real iPhone/WebKit preview check
 
-The preview was published from the final tested files and opened in the chat's iPhone (WebKit) browser at the phone viewport:
+The preview was published from tested code `f97986a` and opened in the chat's iPhone (WebKit) browser at 393×852:
 
-- Response header `content-security-policy: frame-ancestors 'self'` present; meta CSP contains no invalid `frame-ancestors` directive.
-- NES store: horizontal overflow **0px**; search input **46px**, sort select **46px**, Play button **46px**; **62** visible controls, minimum **45×44px**, no control under 44px in either dimension.
-- The previous WebKit check found the native iOS sort select at 27px; the tested commit adds `height: 46px` and the WebKit preview measured **46px** after the fix.
-- Hextris fallback in the real iPhone WebKit preview: opaque sandbox (`allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock`), `srcdoc` active, events `loaded:mirror` / `ready` / `surface` / `probe:mirror` / `fallback` / `probe:server` / `opened` recorded. Screenshot: `/scratchpad/screenshots/hextris-official-mirror-in-the-preview-console-runtime-insid.jpg` (preview-only, not production).
+- Response header `content-security-policy: frame-ancestors 'self'` is the exact header value; the meta CSP contains no invalid `frame-ancestors` directive.
+- Wall: 60 store links (53 console + 7 archive-only), overflow **0**; Steam store overflow **0**; NES store overflow **0**.
+- NES store: search input **46px**, sort select **46px**, Play button **46px**, genre/availability chips **44px**; no control clipped at the viewport level. The chip rows are intentional horizontal scroll containers.
+- The previous WebKit check found the native iOS sort select at 27px; the tested CSS `height: 46px` now measures **46px** in this WebKit preview.
+- Hextris fallback in the real iPhone WebKit preview: opaque sandbox (`allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock`), `srcdoc` active, **real canvas 1**, events `opened` / `probe` / `fallback` / `surface` / `ready` / `loaded` (`via: mirror`), **0** page errors and **0** console errors. Screenshot: `/scratchpad/screenshots/hextris-fallback-after-play-opaque-sandbox-srcdoc.jpg` (preview-only, not production).
 
 ## 5. Automated coverage summary
 
@@ -62,8 +64,9 @@ The preview was published from the final tested files and opened in the chat's i
 2. **One real WebKit viewport.** The real iPhone/WebKit preview check covered the NES store and Hextris fallback at 393×852 (the app's phone viewport), not every profile or the 375/430 widths in Safari.
 3. **No Android device.** Android Chrome/WebView was not separately tested; Chromium emulation is the proxy.
 4. **Safe-area insets.** Headless Chromium resolves `env(safe-area-inset-*)` to 0px; the CSS variables are present and used, but notch/home-indicator geometry was not physically measured.
-5. **Touch target width.** The CI mobile checks enforce height ≥44px for the control list; the real WebKit preview additionally verified minimum width 45px across 62 visible NES-store controls. Not every control on every one of the 60 stores was width-measured in WebKit.
+5. **Touch target width.** The CI mobile checks enforce height ≥44px for the control list; the real WebKit preview verified search/sort/Play at 46px and chips at 44px on the NES store. Not every control on every one of the 60 stores was width-measured in WebKit.
 6. **Orientation.** The iPhone 15 Pro Max runtime was resized between portrait and landscape in the gate; other profiles were loaded directly at their orientation. No device rotation event was simulated on a physical device.
+7. **Preview fragment open.** The preview inspector's direct open of `/console/#/console/nes` rendered the wall until a hashchange; the automated Chromium cold-deep-link check passed, and the preview tool's `open` action is known to strip URL fragments. A real navigation/hard reload with the fragment opens the store.
 
 ## 7. Evidence
 
@@ -71,4 +74,4 @@ The preview was published from the final tested files and opened in the chat's i
 - `evidence/production-readiness-gate/mobile.json` — per-profile metrics.
 - `evidence/console-store-acceptance/summary.md` — mobile wall/store/detail/runtime rows and 60-store mobile evidence in artifact `17254860809`.
 - `evidence/console-store-evidence/layout.json` (existing browser check) in artifact `17253723871`.
-- CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567>.
+- CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777>.

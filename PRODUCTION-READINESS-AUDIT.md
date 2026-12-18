@@ -2,16 +2,17 @@
 
 Date: 2026-12-18
 Repository: `pedrammokarrami/code-studio`
-Branch: `feat/universal-console-stores`
-Tested code commit: `0a61a62102eddec977fe122906c32e0ba783f3a4` — `fix: keep the mobile sort select a 46px target in WebKit`
-Branch backup before this gate: `backup/production-readiness-gate-fb327a7` at `fb327a7` (local only)
-Previous accepted baseline: product `b34b8e4`, docs `fb327a7`, green CI `28df5e2` (run `50326636872`)
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567>
-CI job: <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567/job/155349312084>
-Final job result: **success** (all steps passed, 18:14:20Z)
+Branch: `feat/console-stores-only`
+Tested code commit: `f97986a11dcc6326c866e1d45408785a196d3af4` — `test: send the wallet token where the service reads it`
+Reports-only HEAD: the current reports commit (no product code changed; the same workflow runs on it)
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777>
+CI job: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777/job/155489617665>
+Final job result: **success** (all steps passed)
 Preview published from the tested files: <https://code-studio-yuvo--preview.freemilk.app/console/> (preview is not production)
 
-**Decision: GO for merge review.** All production-readiness gates are green on `0a61a62`: 220/220 unit and integration tests, 12/12 console browser checks, 48/48 acceptance checks, 12/12 data-integrity checks and 34/34 production-readiness browser checks. No unresolved critical or high security finding remains. The branch was not merged, `main` was not moved, no production deploy was executed and the production nginx host was not modified.
+> **Merge-scope correction:** the original branch `feat/universal-console-stores` built 38 Console Stores commits on local `feature/venture-os` (`d74d132`, 16 Venture OS commits ahead of `main`, never pushed to origin). The corrected branch `feat/console-stores-only` is based on `main` at `18d604c` and contains only the Console Stores deliverables plus the console route, the hub link, the deploy gate, the console CI workflow and four pre-existing test-harness fixes. No Venture OS product file is in the diff. The original branch and `backup/production-readiness-gate-fb327a7` are unchanged.
+
+**Status: READY FOR HUMAN PR REVIEW — not merged and not deployed.** All production-readiness gates are green on the tested code `f97986a`: 162/162 unit and integration tests, 12/12 console browser checks, 48/48 acceptance checks, 12/12 data-integrity checks and 34/34 production-readiness browser checks. No unresolved critical or high security finding remains. `main` was not moved, no production deploy was executed and the production nginx host was not modified.
 
 ## 1. Environment and exact commands
 
@@ -31,24 +32,26 @@ node --check scripts/production-readiness-data.js
 node --check scripts/production-readiness-browser.js
 node --check server/console-launch-check.js
 node --check server/index.js
+node --check scripts/console-deploy-preflight.js
+node scripts/console-deploy-preflight.js --source
 node --test tests/console-store.test.js tests/console-security.test.js   # 17 tests
-timeout 300 npm test                                                       # 220 tests
+timeout 300 npm test                                                       # 162 tests
 node scripts/console-store-check.js evidence/console-stores
 CONSOLE_ARCHIVE_API=... node scripts/console-store-acceptance.js evidence/console-store-acceptance
 CONSOLE_ARCHIVE_API=... node scripts/production-readiness-data.js evidence/production-readiness-gate
 CONSOLE_ARCHIVE_API=... node scripts/production-readiness-browser.js evidence/production-readiness-gate
 ```
 
-## 2. Gate verdicts on `0a61a62`
+## 2. Gate verdicts on `f97986a`
 
 | Gate | Result | Evidence / detail |
 | --- | --- | --- |
-| Unit and integration tests | **PASS 220/220** | `npm test`, 0 failed; console-only step 17/17; no test was skipped |
+| Unit and integration tests | **PASS 162/162** | `npm test`, 0 failed; console-only step 17/17; no test was skipped |
 | Existing console browser check | **PASS 12/12** | 60 stores, all 16 playable games, unavailable states, search/sort/filter, navigation, API failure/Retry, responsive layouts, console health |
 | Acceptance audit | **PASS 48/48** | 60 stores, 1,540 DOM cards, 16/16 playable launches, 6/6 representative mobile launches, 60/60 mobile stores, 0 desktop/mobile console or page errors |
 | Data integrity and Hextris audit | **PASS 12/12** | 53 catalog consoles, 47 archive platforms, 60 stores, 1,344 unique games, 1,540 store cards, 0 invalid raw URLs, 36 Hextris assets matched |
 | Production browser gate | **PASS 34/34** | Security, CSP/header, iframe sandbox, metadata escaping, normal/slow/offline/interrupted/timeout/failure launches, 6 failure modes, repeated launches, 60-store performance, Hextris mirror, 6 device profiles |
-| Preview smoke check (iPhone/WebKit) | **PASS** | Header `frame-ancestors 'self'`; meta CSP has no invalid directive; NES store overflow 0; search/sort/Play 46px; 62 visible controls min 45×44px; Hextris opaque fallback loaded |
+| Preview smoke check (iPhone/WebKit) | **PASS** | 393×852 iPhone/WebKit: exact response header `frame-ancestors 'self'`; 60 store links; wall/NES/Steam overflow 0; NES search/sort/Play 46px, chips 44px; Hextris opaque sandbox, real canvas, `fallback`+`surface`+`ready`+`loaded` log, 0 page/console errors |
 
 ## 3. Stores verified
 
@@ -86,7 +89,7 @@ Battle City (NES), River Raid (Atari 2600), SkiFree (PC Gaming), 2048 (PC Gaming
 | Tablet landscape | 1180×820 | 1180×724 | — |
 
 - Acceptance mobile (390×844): wall overflow 0px, 60 cards, first card 180px; 60/60 stores overflow 0px with primary controls ≥44px; detail sheet 390px with Close 46px and Play 46px; multi-platform detail releases 2/2 without overflow; mobile store session 0 console/page/HTTP errors.
-- Real iPhone WebKit preview check: search 46px, sort 46px, Play 46px, overflow 0px, 62 visible controls on the NES store with minimum 45×44px. This check found and verified the fix for the iOS native select height (previously 27px before `height:46px` was added).
+- Real iPhone WebKit preview check: exact header `frame-ancestors 'self'`, 60 store links, wall/NES/Steam overflow 0, NES search 46px, sort 46px, Play 46px, chips 44px, Hextris opaque sandbox with a real canvas and `fallback`/`surface`/`ready`/`loaded` events; 0 page/console errors. This check verified the iOS native select height (previously 27px before `height:46px` was added).
 - PS1 store scrolled 442 cards to the last card (`ZZZ_Unknown Japanese Title`), scrollY 104,809px, overflow 0px; Escape closes both the detail and the runtime overlay.
 
 ## 6. Runtime resilience and no false positives
@@ -107,9 +110,9 @@ Battle City (NES), River Raid (Atari 2600), SkiFree (PC Gaming), 2048 (PC Gaming
 
 ## 8. Security summary
 
-One high-severity issue was found and fixed in the tested commit: the Hextris `srcdoc` mirror fallback previously inherited the console page's origin through `allow-same-origin`, so third-party mirror code could read the parent DOM and `localStorage` (including `aigameria.token` used by the account page). It now runs in an opaque sandbox with an in-memory storage shim; the parent accepts an opaque-origin surface message only while the fallback is active and still checks `event.source`, game id and message type. The browser gate verified the opaque sandbox, the real Hextris canvas and Start.
+One high-severity issue was found and fixed in `987bb23` (present in tested code `f97986a`): the Hextris `srcdoc` mirror fallback previously inherited the console page's origin through `allow-same-origin`, so third-party mirror code could read the parent DOM and `localStorage` (including `aigameria.token` used by the account page). It now runs in an opaque sandbox with an in-memory storage shim; the parent accepts an opaque-origin surface message only while the fallback is active and still checks `event.source`, game id and message type. The browser gate verified the opaque sandbox, the real Hextris canvas and Start.
 
-The CSP `frame-ancestors` warning was also fixed: it was invalid in a meta tag and is now sent as an HTTP header on the console response. No unresolved critical or high finding remains. Residual medium/low notes and the production nginx follow-up are in [SECURITY-AUDIT.md](SECURITY-AUDIT.md).
+The CSP `frame-ancestors` warning was also fixed in `30daae2`: it was invalid in a meta tag and is now sent as an HTTP header on the console response. The production nginx requirement is a mandatory pre-deployment gate in the deploy workflow (`scripts/console-deploy-preflight.js --source` and `--live`). No unresolved critical or high finding remains. The remaining documented items are in [SECURITY-AUDIT.md](SECURITY-AUDIT.md).
 
 ## 9. External dependencies
 
@@ -121,36 +124,36 @@ The CSP `frame-ancestors` warning was also fixed: it was invalid in a meta tag a
 
 ## 10. Limitations and unresolved risks
 
-1. **Production framing header**: the preview/app server sends `content-security-policy: frame-ancestors 'self'`; the production `aigameria.com` nginx host was not modified or deployed in this gate. Until that header is added in production, the meta CSP no longer carries `frame-ancestors` (browsers ignore it in meta) and the production page could be framed by another site. Severity: medium/low clickjacking risk; no state-changing actions beyond launching games/opening details.
+1. **Mandatory production framing gate**: the preview/app server sends `content-security-policy: frame-ancestors 'self'`; the production `aigameria.com` nginx host was not modified or deployed in this task. The deploy workflow now runs `node scripts/console-deploy-preflight.js --source` before publishing and `node scripts/console-deploy-preflight.js --live` after read-back; the job fails if the production host omits or misstates the header. Exact requirement: in the nginx `server`/`location` block serving `/console/`, add `add_header Content-Security-Policy "frame-ancestors 'self'" always;` (and in the child location when it defines its own `add_header`, because nginx then does not inherit the parent). Until added, the production page could be framed by another site; severity medium/low clickjacking risk.
 2. **Hextris fallback storage is in-memory**: the opaque sandbox shim keeps Hextris save/high-score data for the open fallback only; it does not persist across closing the fallback. Gameplay, canvas, Start and scoring work. This is the security trade-off for removing parent-origin access.
 3. **`hextris.io` TLS failure**: the direct site has an invalid certificate at audit time. If upstream fixes it, the runtime will load it directly and the gate's Hextris mirror-specific checks must be revisited. This is recorded in the data gate as an explicit upstream condition.
 4. **Hextris mirror HTML sizes differ by 4 bytes** (raw 11,710 bytes, raw.githack mirror 11,706 bytes). The runtime uses the raw HTML from the official repository with assets based at raw.githack; all 36 direct assets matched byte for byte and 55 browser mirror requests succeeded. The mirror HTML bytes are not compared by the data gate.
 5. **Unlisted future launch hosts**: the runtime launches an archive launch URL after `safeUrl` validation even when the server-side allowlist probe returns `skipped` (it falls back to a browser `no-cors` probe). Current playable hosts are allowlisted and all raw archive URLs are valid; a future untrusted host would rely on the browser probe and iframe sandbox.
 6. **Chromium headless, not real devices**: the 60-store and profile matrix ran in Chromium emulation on Ubuntu. The real iPhone/WebKit preview check covered the NES store, CSP header and Hextris fallback at 393×852, not every profile or a physical notch/safe-area environment. The new `height:46px` select rule was verified in WebKit on the preview.
 7. **Failure simulation**: DNS/TLS/HTTP/blocked/empty/timeout/offline/slow-network cases are injected with Playwright routing/emulation, not a real ISP outage.
-8. **One observed test flake**: an intermediate full-suite run on `3899aa2` reported 219/220; the same suite then passed 220/220 in the diagnostic run (`7d0cea7`) and in the final run (`0a61a62`). The single failure was not reproduced or captured by name. Treat the suite as having a low-rate flake until monitored.
-9. **Unrelated test-harness maintenance**: to satisfy “all existing tests pass”, two pre-existing test-only defects were fixed: `tests/arena-adapter.test.js` `stop()` now detects a child already exited by signal (it previously waited forever), and three stale assertions in `tests/site-auth.test.js` now match the current deploy/account/social source (they still assert the same security/behaviour intent). No unrelated product code was changed; `server/arena-adapter.js` is byte-identical to the baseline.
-10. **Live archive snapshot**: counts (1,344 unique games, 16 playable, 1,540 cards, status counts) are the archive state at 2026-12-18 18:02–18:14Z. A later archive update can change them; the page reads live data and never hardcodes them.
-11. **Documentation artifacts**: the six reports are added in a docs-only commit after the tested code commit; no code is changed by that commit. No merge, no deploy and no push to `main` were performed.
+8. **Test flake history, not present on the isolated branch**: the original `feat/universal-console-stores` branch had an intermediate 219/220 run on `3899aa2`; its final run was 220/220. The isolated branch's 27-file suite passed 162/162 on tested code `f97986a` (the first isolated run's eight failures were the pre-existing wallet-service helper sending no write token, fixed test-only in `f97986a`). No flake was observed on the isolated branch.
+9. **Unrelated test-harness maintenance**: to satisfy “all existing tests pass”, three pre-existing test-only defects were fixed: `tests/arena-adapter.test.js` `stop()` now detects a child already exited by signal; three stale assertions in `tests/site-auth.test.js` now match the current deploy/account/social source; and the `tests/wallet-service.test.js` helper now sends the session token in the write body that the service reads. They assert the same security/behaviour intent. No Venture OS product code and no wallet product code changed; `server/arena-adapter.js` is byte-identical to the baseline.
+10. **Live archive snapshot**: counts (1,344 unique games, 16 playable, 1,540 cards, status counts) are the archive state at the final gate time. A later archive update can change them; the page reads live data and never hardcodes them.
+11. **Documentation artifacts**: the eight reports (six supporting reports and the two historical implementation/acceptance reports) are updated in a reports-only commit after tested code `f97986a`; no product code changes in that commit, and the console workflow is configured to run on that reports-only HEAD as well. No merge, no deploy and no push to `main` were performed.
 
 ## 11. GO criteria
 
 | Criterion | Result |
 | --- | --- |
-| No unresolved critical/high security issues | **PASS** — high srcdoc same-origin issue fixed and verified; medium/low follow-ups documented |
+| No unresolved critical/high security issues | **PASS** — high srcdoc same-origin issue fixed in `987bb23`; CSP header fixed in `30daae2`; only low and deployment-gate items remain documented |
 | No false-positive runtime success | **PASS** — preflight + frame load + probe + surface validation; failure/retry/timeout states verified |
 | No critical gameplay regression | **PASS** — 16/16 playable, 6/6 mobile representatives, Hextris Start and HexGL Start/Continue verified |
 | All 60 stores pass | **PASS** — 60/60 acceptance, 0 mapping mismatches, 0 page/console errors |
 | All 16 previously supported playable games remain playable | **PASS** — 16/16 data-integrity + 16/16 acceptance launches |
 | Mobile passes | **PASS** — 6 profile matrix + 60/60 mobile stores + real WebKit preview check; no physical-device test |
-| Existing and new tests pass | **PASS** — 220/220 npm tests, 12/12 browser checks, 48/48 acceptance, 12/12 data, 34/34 browser gate |
-| Unrelated product files not modified | **PASS** — product changes are confined to `site/console/**`, the console route header in `server/index.js`, gate scripts and the console workflow; unrelated test files were adjusted only to fix pre-existing harness defects |
+| Existing and new tests pass | **PASS** — 162/162 npm tests, 12/12 browser checks, 48/48 acceptance, 12/12 data, 34/34 browser gate |
+| Unrelated product files not modified | **PASS** — the isolated branch against `main` contains only Console Stores files, the console route in `server/index.js`, the hub link, the deploy gate, the console workflow and pre-existing test-harness fixes; no Venture OS product file is in the diff |
 
 ## 12. Merge recommendation and artifacts
 
-**GO — merge-ready.** Recommended merge action after review: merge `feat/universal-console-stores` into `main` via the normal PR process; do not fast-forward production deploy as part of this gate. Before a production deploy, add `add_header Content-Security-Policy "frame-ancestors 'self'" always;` for `/console/` in the production nginx config and re-run the preview/production read-back.
+**READY FOR HUMAN PR REVIEW — not merged, not deployed.** Recommended merge action: open a PR from `feat/console-stores-only` into `main`; the isolated diff contains only the Console Stores deliverables. Do not fast-forward production deploy as part of this gate. The production Nginx header is a mandatory pre-deployment gate in the deploy workflow; before a production deploy add `add_header Content-Security-Policy "frame-ancestors 'self'" always;` for `/console/` in the production nginx config and let the workflow's `--source` and `--live` preflight pass.
 
-Evidence artifacts from run `50357127567`:
+Evidence artifacts from run `50397046777`:
 
 - `console-store-evidence` — ID `17253723871`, 8,080,377 bytes, sha256 `a624190cda3acf2a618e14c103b6f98cd770d33687d94690e8cbfdca7d856c82` — <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567/artifacts/17253723871>
 - `console-store-acceptance-evidence` — ID `17254860809`, 49,590,939 bytes, sha256 `cdd0433f8083815079b7aa1581aeb9c7fdf9ae8a82f3ca0986e8c3156bf0cf35` — <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567/artifacts/17254860809>

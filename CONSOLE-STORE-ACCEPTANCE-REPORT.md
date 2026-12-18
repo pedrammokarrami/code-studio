@@ -1,6 +1,8 @@
 # AIGAMERIA — Universal Console Stores Acceptance Audit Report
 
 Date: 2026-12-18
+> **Historical record:** this report describes the original `feat/universal-console-stores` branch history and its then-current commits. The isolated merge branch is `feat/console-stores-only`, based on `main` at `18d604c`; the six reissued audit reports carry the current evidence. The historical content below is preserved.
+
 Repository: `pedrammokarrami/code-studio`
 Branch: `feat/universal-console-stores`
 Product commit audited first: `b34b8e4` (the HEAD the founder asked to audit)

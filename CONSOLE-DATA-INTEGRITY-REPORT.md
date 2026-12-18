@@ -2,11 +2,12 @@
 
 Date: 2026-12-18
 Repository: `pedrammokarrami/code-studio`
-Branch: `feat/universal-console-stores`
-Tested commit: `0a61a62102eddec977fe122906c32e0ba783f3a4`
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567> (job `155349312084`, success)
+Branch: `feat/console-stores-only`
+Tested code commit: `f97986a11dcc6326c866e1d45408785a196d3af4`
+Reports-only HEAD: the current reports commit (no product code changed; the same workflow runs on it)
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777> (job `155489617665`, success)
 Archive API: `https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1` (read live at gate time)
-Data gate result: **PASS 12/12** (2026-12-18T18:12:35.310Z)
+Data gate result: **PASS 12/12** (final run `50397046777`).
 
 **Verdict: PASS.** Every count was recalculated from the live archive; no metadata was invented and no game list was copied into the page.
 
@@ -127,4 +128,4 @@ The official raw HTML is what the runtime executes in `srcdoc`; assets are loade
 5. The mirror HTML byte stream differs by 4 bytes from raw; neither gate treats the mirror HTML as the source of truth.
 6. The direct `hextris.io` TLS failure is an upstream condition at audit time, not a product failure.
 
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567>.
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777>.

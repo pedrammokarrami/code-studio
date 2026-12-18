@@ -1,7 +1,9 @@
 # AIGAMERIA — Universal Console Stores Implementation Report
 
 Date: 2026-12-18
-Implementation commit (CI green): `6fa535c` (branch `feat/universal-console-stores`)
+> **Historical record:** this report describes the original `feat/universal-console-stores` branch history and its then-current commits. The isolated merge branch is `feat/console-stores-only`, based on `main` at `18d604c`; the six reissued audit reports carry the current evidence. The historical content below is preserved.
+
+Implementation commit (CI green): `6fa535c` (original branch `feat/universal-console-stores`)
 Report file added in the commit that contains this file.
 
 > **Acceptance update (2026-12-18):** the founder-requested acceptance audit on `b34b8e4` is in [CONSOLE-STORE-ACCEPTANCE-REPORT.md](CONSOLE-STORE-ACCEPTANCE-REPORT.md). It found that `https://hextris.io/` has an invalid TLS certificate and was shown as a blank stage with no error; the runtime now preflights, reports unreachable launches with Retry, and loads the same official Hextris `gh-pages` build inside the runtime. On the fixed code commit `28df5e2`: **48/48 acceptance checks, 12/12 existing Playwright checks, 10/10 unit tests, 16/16 playable HTML games rendered inside the runtime, 60/60 stores and 60/60 mobile store layouts passed**. The store was not merged or deployed.

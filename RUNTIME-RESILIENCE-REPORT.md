@@ -2,9 +2,10 @@
 
 Date: 2026-12-18
 Repository: `pedrammokarrami/code-studio`
-Branch: `feat/universal-console-stores`
-Tested commit: `0a61a62102eddec977fe122906c32e0ba783f3a4`
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567> (job `155349312084`, success)
+Branch: `feat/console-stores-only`
+Tested code commit: `f97986a11dcc6326c866e1d45408785a196d3af4`
+Reports-only HEAD: the current reports commit (no product code changed; the same workflow runs on it)
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777> (job `155489617665`, success)
 Browser: Playwright `1.66.0`, Chromium `160.0.8195.19`, Ubuntu runner, live Battle City and Hextris sites.
 
 **Verdict: PASS.** All runtime states were exercised and recorded; no false-positive running state was found. The runtime never reports success solely because an iframe fired `load`.
@@ -64,7 +65,7 @@ All 6 failure modes used the real `https://battle-city.berrry.app/` launch URL a
 
 ## 5. Evidence
 
-- Browser gate summary: `evidence/production-readiness-gate/browser-gate-summary.md` (34 passed, 0 failed, 2026-12-18T18:14:11.626Z) in artifact `17253208502`.
+- Browser gate summary: `evidence/production-readiness-gate/browser-gate-summary.md` (34 passed, 0 failed, final run `50397046777`) in artifact `17253208502`.
 - Page logs, launch logs, resource metrics: `evidence/production-readiness-gate/page-logs.json`, `launch-logs.json`, `runtime-resource.json`, `mobile.json` in the same artifact.
 - Acceptance runtime and launch evidence: `evidence/console-store-acceptance/summary.md`, `launch-logs.json` in artifact `17254860809`.
-- CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567>.
+- CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777>.

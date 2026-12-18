@@ -2,20 +2,21 @@
 
 Date: 2026-12-18
 Repository: `pedrammokarrami/code-studio`
-Branch: `feat/universal-console-stores`
-Tested commit: `0a61a62102eddec977fe122906c32e0ba783f3a4`
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567>
-CI job: <https://github.com/pedrammokarrami/code-studio/actions/runs/50357127567/job/155349312084>
+Branch: `feat/console-stores-only`
+Tested code commit: `f97986a11dcc6326c866e1d45408785a196d3af4`
+Reports-only HEAD: the current reports commit (no product code changed; the same workflow runs on it)
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777>
+CI job: <https://github.com/pedrammokarrami/code-studio/actions/runs/50397046777/job/155489617665>
 Environment: GitHub Actions Ubuntu 26.04 runner, Node `v22.24.0`, npm `10.9.9`, Playwright `1.66.0`, Chromium `160.0.8195.19` headless.
-Final result: **success — all steps passed at 18:14:20Z.**
+Final result: **success — all steps passed.**
 
 ## 1. Test and check results
 
 | Step | Command | Result | Evidence |
 | --- | --- | --- | --- |
-| Parse every module | `node --check` on 4 site modules, 4 scripts, `server/console-launch-check.js`, `server/index.js` | **PASS** | step 6 of job `155349312084` |
+| Parse every module | `node --check` on 4 site modules, 5 scripts, `server/console-launch-check.js`, `server/index.js`; `node scripts/console-deploy-preflight.js --source` | **PASS** | step 6 of job `155489617665` |
 | Console unit tests | `node --test tests/console-store.test.js tests/console-security.test.js` | **PASS 17/17** | step 6, output in job log |
-| Full unit/integration suite | `timeout 300 npm test` | **PASS 220/220, 0 failed, 0 skipped** | `npm-test.log` summary printed at end of job log: `# tests 220`, `# pass 220`, `# fail 0` |
+| Full unit/integration suite | `timeout 300 npm test` | **PASS 162/162, 0 failed, 0 skipped** | `npm-test.log` summary printed at end of job log: `# tests 162`, `# pass 162`, `# fail 0` |
 | Existing console browser check | `node scripts/console-store-check.js evidence/console-stores` | **PASS 12/12** | step 7, artifact `console-store-evidence` |
 | Console acceptance audit | `node scripts/console-store-acceptance.js evidence/console-store-acceptance` | **PASS 48/48** | step 8, `summary.md` / artifact `console-store-acceptance-evidence` |
 | Data integrity and Hextris audit | `node scripts/production-readiness-data.js evidence/production-readiness-gate` | **PASS 12/12** | step 9, `data-gate-summary.md` / artifact `production-readiness-gate-evidence` |
@@ -23,18 +24,19 @@ Final result: **success — all steps passed at 18:14:20Z.**
 
 ## 2. Full `npm test` detail
 
-- Test files: all 39 files matched by `tests/*.test.js`, including the console store, console security, site-auth, arena-adapter, mission, preview, wallet, routing, planning, assembly and interview suites.
+- Test files: all 27 files matched by `tests/*.test.js` on the isolated branch, including the console store, console security, site-auth, arena-adapter, mission, preview, wallet, routing, planning and assembly suites. The 12 Venture OS-only test files are not in this branch and are not part of the merge.
 - Node test runner summary in the final green job:
 
 ```
-# tests 220
-# pass 220
+# tests 162
+# pass 162
 # fail 0
 ```
 
 - The targeted console run before it (17 tests) also passed.
 - The workflow redirects the full TAP output to `npm-test.log` and prints a short summary in the job log; the per-file and failure details remain in the runner log for the step.
-- One intermediate run on `3899aa2` reported 219/220. The same suite subsequently passed **220/220** in the `7d0cea7` diagnostic run and again in the final `0a61a62` run. The single intermediate failure was not reproduced or captured by test name; see the flake note in the production audit.
+- The first isolated run (`d3de067`) had 154/162: eight wallet-service assertions returned 401 because the test helper sent the session token only in the query while the service reads it from the body on a write. The fix in `f97986a` is test-only and follows the original branch's wallet test fix; this run passes 162/162.
+- The original branch's earlier 219/220 flake on `3899aa2` is not in the isolated branch; its 27-file suite passed 162/162 here.
 
 ## 3. Acceptance audit detail (`48/48`)
 
@@ -84,17 +86,20 @@ Artifact contents include the acceptance `summary.md`, `stores.json`, `launch-lo
 | `tests/console-security.test.js` | Added CSP header / no meta frame-ancestors / fallback opaque sandbox / null-origin fallback assertions; URL `.password` accessor is not treated as a secret value | Prevent regression of the security fixes and remove a false positive in the secret scan. |
 | `tests/site-auth.test.js` | Updated three stale assertions to match the current deploy sed escaping, profile branch block and API-prefixed social calls | The full-suite requirement exposed pre-existing test/source mismatches; the behaviour/security intent of the assertions is preserved. |
 | `tests/arena-adapter.test.js` | `stop()` now treats `signalCode !== null` as exited | The first test stopped an already-SIGTERMed child twice and waited forever; this was the long-standing full-suite hang. |
+| `tests/wallet-service.test.js` | The helper sends the session token in the write body as the service reads it | The isolated main-based suite exposed eight pre-existing 401s; this is the same test-only fix as the original branch and no wallet product file changed. |
+| `scripts/console-deploy-preflight.js` | New source and live `frame-ancestors 'self'` preflight | Makes the production deployment gate mandatory and fail when the header is absent or wrong. |
 | `scripts/production-readiness-data.js` | New data integrity / Hextris audit gate | Required data/Hextris evidence. |
 | `scripts/production-readiness-browser.js` | New browser gate | Required security, resilience, performance and device-profile evidence. |
-| `.github/workflows/console-stores.yml` | Runs all tests, browser check, acceptance, data gate, browser gate, uploads three artifacts and prints verdicts | Required gate orchestration. |
+| `.github/workflows/console-stores.yml` | Runs all tests, browser check, acceptance, data gate, browser gate, source preflight, uploads three artifacts and prints verdicts | Required gate orchestration. |
 
-No production product file outside the Console Stores change set was modified; `server/arena-adapter.js` is byte-identical to the baseline. The `server/index.js` change is limited to the console response's `content-security-policy: frame-ancestors 'self'` header.
+No production product file outside the Console Stores change set was modified; `server/arena-adapter.js` is byte-identical to the baseline. The `server/index.js` change is limited to serving `/console/` and its `content-security-policy: frame-ancestors 'self'` header; no Venture OS file is in the diff.
 
 ## 8. Reproduce
 
 ```bash
 npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.0
 npx playwright install --with-deps chromium
+node scripts/console-deploy-preflight.js --source
 node --test tests/console-store.test.js tests/console-security.test.js
 npm test
 node scripts/console-store-check.js evidence/console-stores
@@ -107,11 +112,11 @@ ACCEPTANCE_EVIDENCE_DIR=evidence/console-store-acceptance \
   node scripts/production-readiness-browser.js evidence/production-readiness-gate
 ```
 
-Or run the `Console stores` GitHub Actions workflow on `feat/universal-console-stores` and download the three artifacts above.
+Or run the `Console stores` GitHub Actions workflow on `feat/console-stores-only` and download the three artifacts above.
 
 ## 9. Evidence limitations
 
 - The tests ran in CI on Linux Chromium, not on the phone; the free-form preview check on the actual iPhone WebKit browser is separately noted in the production and mobile reports.
 - The live archive and external launch hosts are third-party services; counts and launch results are a point-in-time snapshot.
 - Playwright route/context emulation is used for failures, timeout, slow network and offline; these are not physical network outages.
-- The one 219/220 intermediate run was not reproduced; the final tested commit is green at 220/220.
+- The original branch's 219/220 intermediate flake is not reproduced on the isolated branch; the tested code commit `f97986a` passes 162/162 on the main-based 27-file suite.
