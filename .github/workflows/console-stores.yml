@@ -126,3 +126,19 @@ jobs:
           name: production-readiness-gate-evidence
           path: evidence/production-readiness-gate
           if-no-files-found: warn
+
+      - name: Print the test and gate verdicts
+        if: always()
+        run: |
+          echo "=== npm test"
+          if [ -f npm-test.log ]; then
+            grep -E '^(not ok|# (tests|pass|fail))' npm-test.log | tail -20
+          else
+            echo "npm-test.log is missing"
+          fi
+          for file in evidence/console-store-acceptance/summary.md \
+            evidence/production-readiness-gate/data-gate-summary.md \
+            evidence/production-readiness-gate/browser-gate-summary.md; do
+            echo "=== $file"
+            if [ -f "$file" ]; then tail -90 "$file"; else echo "missing"; fi
+          done
