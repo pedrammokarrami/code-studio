@@ -10,12 +10,14 @@ on:
     paths:
       - 'site/console/**'
       - 'scripts/console-store-check.js'
+      - 'scripts/console-store-acceptance.js'
       - 'tests/console-store.test.js'
       - '.github/workflows/console-stores.yml'
   pull_request:
     paths:
       - 'site/console/**'
       - 'scripts/console-store-check.js'
+      - 'scripts/console-store-acceptance.js'
       - 'tests/console-store.test.js'
       - '.github/workflows/console-stores.yml'
   workflow_dispatch:
@@ -27,7 +29,7 @@ jobs:
   console-stores:
     name: console stores in Chromium
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +50,7 @@ jobs:
           for file in archive-api.js console-logos.js runtime-player.js console-store.js; do
             node --check "site/console/$file"
           done
+          node --check scripts/console-store-acceptance.js
           node --test tests/console-store.test.js
 
       - name: Check every console store and launch real HTML games in Chromium
@@ -55,10 +58,24 @@ jobs:
           EVIDENCE_DIR: evidence/console-stores
         run: node scripts/console-store-check.js evidence/console-stores
 
+      - name: Acceptance audit: all stores, all playable launches, unavailable states and mobile
+        if: always()
+        env:
+          CONSOLE_ARCHIVE_API: https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1
+        run: node scripts/console-store-acceptance.js evidence/console-store-acceptance
+
       - name: Upload the console-store evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: console-store-evidence
           path: evidence/console-stores
+          if-no-files-found: warn
+
+      - name: Upload the acceptance audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: console-store-acceptance-evidence
+          path: evidence/console-store-acceptance
           if-no-files-found: warn

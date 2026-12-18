@@ -372,6 +372,17 @@ test('the page reads the archive and never hardcodes a game list', async () => {
   assert.match(looks, /backdrop-filter: blur/, 'the glass surface is real');
 });
 
+test('the runtime detects an unreachable launch and keeps the official mirror inside its frame', async () => {
+  const player = await fsp.readFile(path.join(dir, 'runtime-player.js'), 'utf8');
+  assert.match(player, /mode: 'no-cors'/, 'the launch site is preflighted for a TLS or network failure');
+  assert.match(player, /FRAME_FALLBACKS/, 'a verified launch fallback is named as compatibility data');
+  assert.match(player, /https:\/\/raw\.githack\.com\/Hextris\/hextris\/gh-pages\//, 'the fallback is the official gh-pages build of Hextris');
+  assert.match(player, /raw\.githubusercontent\.com\/Hextris\/hextris\/gh-pages\/index\.html/, 'the fallback reads the source HTML from the game repository');
+  assert.match(player, /srcdoc/, 'the fallback stays inside the console runtime frame');
+  assert.match(player, /could not reach/, 'an unreachable launch states why it could not load');
+  assert.match(player, /via: state\.fallbackUsed \? 'mirror' : 'direct'/, 'the launch log records whether the direct page or the mirror ran');
+});
+
 test('the server, the hub and the deploy all carry the console stores', async () => {
   const server = await fsp.readFile(path.join(root, 'server', 'index.js'), 'utf8');
   assert.match(server, /const consoleDir = path\.join\(appRoot, 'site', 'console'\)/);

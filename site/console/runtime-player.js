@@ -128,6 +128,7 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
     clearTimeout(state.slowTimer);
     state.el.errorText.textContent = message;
     state.el.error.hidden = false;
+    setSlow(false);
     setLoading(false);
   }
 
@@ -187,6 +188,7 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
       .catch((error) => {
         if (!state || state.run !== run) return;
         state.fallbackPending = false;
+        state.acceptLoad = false;
         const message = String((error && error.message) || error);
         setError(`The direct site has a certificate error and the official mirror could not be loaded (${message}). Open the source page in a new window instead.`);
         emit('error', { status: 'error', reason: 'mirror', error: message });
@@ -219,6 +221,7 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
       state.el.newWindow.textContent = 'Open in new window';
     }
     state.el.frame.removeAttribute('srcdoc');
+    state.el.frame.removeAttribute('src');
     state.el.frame.src = state.port.launchUrl;
     state.acceptLoad = true;
     armSlow();
@@ -250,6 +253,7 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
         startFallback(fallback, run);
         return;
       }
+      state.acceptLoad = false;
       setError(`The browser could not reach ${state.port.name} (${message}). Open the source page in a new window instead.`);
       emit('error', { status: 'error', reason: 'network', error: message });
     });
@@ -267,6 +271,7 @@ export function createRuntimePlayer({ root, onOpen, onClosed }) {
   function onFrameError() {
     if (!state) return;
     state.frameLoaded = false;
+    state.acceptLoad = false;
     setError(`The browser could not load ${state.port.name}. Open the source page in a new window instead.`);
     emit('error', { status: 'error', reason: 'frame' });
   }
