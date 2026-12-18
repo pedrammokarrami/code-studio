@@ -66,7 +66,17 @@ jobs:
             node --check "$file"
           done
           node --test tests/console-store.test.js tests/console-security.test.js
-          timeout 300 npm test
+          status=0
+          timeout 300 npm test > npm-test.log 2>&1 || status=$?
+          echo "--- npm test summary"
+          grep -E '^(not ok|# (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms))' npm-test.log | tail -30
+          if [ "$status" -ne 0 ]; then
+            echo "--- failing tests"
+            grep -n -A 16 '^not ok' npm-test.log | head -120
+            echo "--- npm test tail"
+            tail -60 npm-test.log
+          fi
+          exit "$status"
 
       - name: Check every console store and launch real HTML games in Chromium
         if: always()
