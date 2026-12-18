@@ -509,7 +509,8 @@ async function hextrisSpecial() {
       const clicked = await frame.evaluate(() => {
         const button = document.querySelector('#startBtn');
         if (!button) return false;
-        button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 10, clientY: 10 }));
+        const box = button.getBoundingClientRect();
+        button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 }));
         return true;
       });
       await page.waitForTimeout(1500);
@@ -879,11 +880,20 @@ async function measure(page, selectors) {
       return { width: Math.round(box.width), height: Math.round(box.height), left: Math.round(box.left), top: Math.round(box.top), bottom: Math.round(box.bottom), right: Math.round(box.right) };
     };
     const rootNode = document.documentElement;
+    const inHorizontalScroller = (node) => {
+      let parent = node.parentElement;
+      while (parent && parent !== document.documentElement) {
+        const style = getComputedStyle(parent);
+        if (style.overflowX === 'auto' || style.overflowX === 'scroll') return true;
+        parent = parent.parentElement;
+      }
+      return false;
+    };
     const controls = [...document.querySelectorAll('.cs-console-card, .cs-search-input, .cs-sort-select, .cs-play, .cs-play--off, .cs-detail-link, .cs-back, .cs-btn, .cs-close, .cs-player-btn, .cs-player-icon, .cs-chip-btn')]
       .filter(visible)
       .map((node) => {
         const box = node.getBoundingClientRect();
-        return { tag: node.tagName, cls: node.className, width: Math.round(box.width), height: Math.round(box.height), left: Math.round(box.left), right: Math.round(box.right), text: (node.textContent || '').trim().slice(0, 30) };
+        return { tag: node.tagName, cls: node.className, width: Math.round(box.width), height: Math.round(box.height), left: Math.round(box.left), right: Math.round(box.right), scrollX: inHorizontalScroller(node), text: (node.textContent || '').trim().slice(0, 30) };
       });
     const out = {
       innerWidth: window.innerWidth,
@@ -896,6 +906,17 @@ async function measure(page, selectors) {
     for (const selector of wanted) out[selector] = rect(selector);
     return out;
   }, selectors);
+}
+
+// A control inside a horizontal scroller (the genre/availability chips) is
+// intentionally reachable by scrolling that strip; the page itself still has
+// no horizontal overflow. Every control must be at least 44px tall.
+function controlsBroken(metrics) {
+  return metrics.controls.filter((item) => !(item.height >= 44 && (item.scrollX || (item.left >= -1 && item.right <= metrics.innerWidth + 1))));
+}
+
+function controlsFit(metrics) {
+  return controlsBroken(metrics).length === 0;
 }
 
 async function mobileProfiles(stores, battleStore) {
@@ -927,14 +948,14 @@ async function mobileProfiles(stores, battleStore) {
       await page.goto(`${base}/console/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await waitIndex(page);
       const wall = await measure(page, ['.cs-console-card', '.cs-intro']);
-      const wallControlsOk = wall.controls.every((item) => item.left >= -1 && item.right <= wall.innerWidth + 1);
+      const wallControlsOk = controlsFit(wall);
       const wallOk = wall.overflow <= 1 && wall[`\.cs-console-card`]?.height >= 44 && wallControlsOk;
       await shot(page, `mobile-${profile.name}-wall`, { caption: `${profile.name} wall` });
 
       const nesStore = stores.find((store) => store.id === 'nes');
       await openStore(page, nesStore, 60000);
       const storeMetrics = await measure(page, ['.cs-search-input', '.cs-sort-select', '.cs-grid [data-play]', '.cs-back']);
-      const storeControlsOk = storeMetrics.controls.every((item) => item.left >= -1 && item.right <= storeMetrics.innerWidth + 1);
+      const storeControlsOk = controlsFit(storeMetrics);
       const storeOk = storeMetrics.overflow <= 1
         && storeMetrics[`\.cs-search-input`]?.height >= 44
         && storeMetrics[`\.cs-sort-select`]?.height >= 44
@@ -945,7 +966,7 @@ async function mobileProfiles(stores, battleStore) {
 
       await openDetail(page, nesStore, 'battle-city', 45000);
       const detail = await measure(page, ['.cs-detail-sheet', '.cs-detail .cs-close', '.cs-detail [data-play]']);
-      const detailControlsOk = detail.controls.every((item) => item.left >= -1 && item.right <= detail.innerWidth + 1);
+      const detailControlsOk = controlsFit(detail);
       const detailOk = detail.overflow <= 1
         && detail[`\.cs-detail-sheet`]?.width <= detail.innerWidth + 1
         && detail[`\.cs-detail .cs-close`]?.height >= 44
@@ -957,7 +978,7 @@ async function mobileProfiles(stores, battleStore) {
       await waitRuntimeEvent(page, 'battle-city', ['loaded'], 25000);
       const { surface } = await gameSurface(page);
       const runtime = await measure(page, ['.cs-player', '.cs-player-frame', '.cs-player-bar', '.cs-player-foot']);
-      const playerControlsOk = runtime.controls.every((item) => item.left >= -1 && item.right <= runtime.innerWidth + 1 && item.height >= 44);
+      const playerControlsOk = controlsFit(runtime);
       const playerOk = runtime.overflow <= 1
         && runtime[`\.cs-player`]?.width <= runtime.innerWidth + 1
         && runtime[`\.cs-player-frame`]?.width <= runtime.innerWidth + 1
@@ -972,7 +993,7 @@ async function mobileProfiles(stores, battleStore) {
         await page.setViewportSize({ width: 932, height: 430 });
         await page.waitForTimeout(600);
         const landscape = await measure(page, ['.cs-player', '.cs-player-frame']);
-        const landscapeControlsOk = landscape.controls.every((item) => item.left >= -1 && item.right <= landscape.innerWidth + 1 && item.height >= 44);
+        const landscapeControlsOk = controlsFit(landscape);
         resizeOk = landscape.overflow <= 1
           && landscape[`\.cs-player`]?.width <= landscape.innerWidth + 1
           && landscape[`\.cs-player-frame`]?.height >= 160
@@ -992,7 +1013,7 @@ async function mobileProfiles(stores, battleStore) {
         'mobile',
         `${profile.name}: wall, store, detail and runtime fit without overflow or clipped controls and keep 44px touch targets`,
         pass,
-        `wall ${wall.overflow}px; store ${storeMetrics.overflow}px; detail ${detail.overflow}px; player ${runtime.overflow}px; frame ${runtime[`\.cs-player-frame`]?.width}x${runtime[`\.cs-player-frame`]?.height}; resize=${resizeDetail}; local errors ${localErrors(log)}`,
+        `wall ${wall.overflow}px; store ${storeMetrics.overflow}px; detail ${detail.overflow}px; player ${runtime.overflow}px; frame ${runtime[`\.cs-player-frame`]?.width}x${runtime[`\.cs-player-frame`]?.height}; controls ${controlsBroken(wall).length}/${controlsBroken(storeMetrics).length}/${controlsBroken(detail).length}/${controlsBroken(runtime).length}; resize=${resizeDetail}; local errors ${localErrors(log)}`,
       );
       await closePlayer(page);
       await page.locator('#detail .cs-close').first().click().catch(() => {});
