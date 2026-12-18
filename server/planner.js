@@ -17,12 +17,28 @@ function headline(prompt) {
   return words.length < cleaned.length ? `${words}…` : words;
 }
 
-/** The name the user picked for an application, when they gave one. */
-function appNameFrom(prompt) {
+// Words that end a name written inside a sentence (“… named Workboard for a team”).
+const APP_NAME_BREAK = new Set(['برای', 'با', 'که', 'تا', 'و', 'در', 'از', 'for', 'with', 'that', 'which', 'to', 'in', 'on', 'and']);
+const APP_NAME_TAIL = new Set(['بساز', 'بسازید', 'بسازش', 'درست', 'کن', 'کنید', 'میخوام', 'میخواهم', 'می‌خوام', 'می‌خواهم', 'لطفا', 'لطفاً', 'build', 'make', 'create', 'please']);
+
+function cleanAppName(value, max = 30) {
+  const words = String(value || '').replace(/[`'"\\<>]/g, '').trim().split(/\s+/).filter(Boolean);
+  const cut = words.findIndex((word, index) => index > 0 && APP_NAME_BREAK.has(word.toLowerCase()));
+  const kept = cut > 0 ? words.slice(0, cut) : [...words];
+  while (kept.length > 1 && APP_NAME_TAIL.has(kept[kept.length - 1].toLowerCase())) kept.pop();
+  return kept.join(' ').replace(/[.،,؟?!]+$/, '').trim().slice(0, max);
+}
+
+/** The name the user gave for an application, when they gave one. */
+export function appNameFrom(prompt) {
+  // “نام: کافه رز” from a typed reply, or “1. What should its name be? → Workboard”
+  // from a pick, wherever the word name sits on the line.
   const match = String(prompt || '').match(
-    /(?:^|\n)\s*(?:\d+\.\s*)?(?:name|app name|نام|اسم)[^\n:：→]{0,60}?[:：→]\s*([^\n]{1,30})/i,
+    /(?:name|app name|named|called|نام|اسم)[^\n:：→]{0,60}?[:：→]\s*([^\n]{1,30})/i,
   );
-  return match ? match[1].replace(/[`'"\\<>]/g, '').trim() : '';
+  const named = String(prompt || '').match(/(?:به\s*اسم|به\s*نام|با\s*اسم|با\s*نام|named|called)\s+([^\n،,.]{1,30})/i);
+  const picked = match || named;
+  return picked ? cleanAppName(picked[1], 30) : '';
 }
 
 export class NeedsProviderError extends Error {

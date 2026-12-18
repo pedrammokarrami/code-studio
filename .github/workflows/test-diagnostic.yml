@@ -1,3 +1,4 @@
+# Temporary diagnostic for the isolated console branch.
 name: Test diagnostic
 
 on:
