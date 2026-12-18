@@ -1,0 +1,149 @@
+name: Console stores
+
+# The Universal Console Stores are checked in a real Chromium against the
+# live AIGAMERIA HTML5 Game Archive: every console store, platform
+# filtering, real HTML game launches, unavailable states, search, mobile
+# layout, navigation and the archive/API failure states. Evidence is kept.
+
+on:
+  push:
+    paths:
+      - 'site/console/**'
+      - 'server/console-launch-check.js'
+      - 'server/index.js'
+      - 'scripts/console-store-check.js'
+      - 'scripts/console-store-acceptance.js'
+      - 'scripts/console-deploy-preflight.js'
+      - '.github/workflows/deploy-hub.yml'
+      - 'tests/console-store.test.js'
+      - 'tests/console-security.test.js'
+      - 'scripts/production-readiness-data.js'
+      - 'scripts/production-readiness-browser.js'
+      - '.github/workflows/console-stores.yml'
+  pull_request:
+    paths:
+      - 'site/console/**'
+      - 'server/console-launch-check.js'
+      - 'server/index.js'
+      - 'scripts/console-store-check.js'
+      - 'scripts/console-store-acceptance.js'
+      - 'scripts/console-deploy-preflight.js'
+      - '.github/workflows/deploy-hub.yml'
+      - 'tests/console-store.test.js'
+      - 'tests/console-security.test.js'
+      - 'scripts/production-readiness-data.js'
+      - 'scripts/production-readiness-browser.js'
+      - '.github/workflows/console-stores.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  console-stores:
+    name: console stores in Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the browser tooling (pinned)
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.0
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Every console-store module parses and all unit and integration tests pass
+        run: |
+          for file in archive-api.js console-logos.js runtime-player.js console-store.js; do
+            node --check "site/console/$file"
+          done
+          for file in scripts/console-store-check.js scripts/console-store-acceptance.js \
+            scripts/console-deploy-preflight.js scripts/production-readiness-data.js \
+            scripts/production-readiness-browser.js server/console-launch-check.js server/index.js; do
+            node --check "$file"
+          done
+          node scripts/console-deploy-preflight.js --source
+          node --test tests/console-store.test.js tests/console-security.test.js
+          status=0
+          timeout 300 npm test > npm-test.log 2>&1 || status=$?
+          echo "--- npm test summary"
+          grep -E '^(not ok|# (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms))' npm-test.log | tail -30
+          if [ "$status" -ne 0 ]; then
+            echo "--- failing tests"
+            grep -n -A 16 '^not ok' npm-test.log | head -120
+            echo "--- npm test tail"
+            tail -60 npm-test.log
+          fi
+          exit "$status"
+
+      - name: Check every console store and launch real HTML games in Chromium
+        if: always()
+        env:
+          EVIDENCE_DIR: evidence/console-stores
+        run: node scripts/console-store-check.js evidence/console-stores
+
+      - name: "Acceptance audit: all stores, all playable launches, unavailable states and mobile"
+        if: always()
+        env:
+          CONSOLE_ARCHIVE_API: https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1
+        run: node scripts/console-store-acceptance.js evidence/console-store-acceptance
+
+      - name: Production readiness data integrity, source authenticity and Hextris asset audit
+        if: always()
+        env:
+          CONSOLE_ARCHIVE_API: https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1
+        run: node scripts/production-readiness-data.js evidence/production-readiness-gate
+
+      - name: "Production readiness browser gate: security, resilience, performance and all device profiles"
+        if: always()
+        env:
+          CONSOLE_ARCHIVE_API: https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1
+          ACCEPTANCE_EVIDENCE_DIR: evidence/console-store-acceptance
+        run: node scripts/production-readiness-browser.js evidence/production-readiness-gate
+
+      - name: Upload the console-store evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: console-store-evidence
+          path: evidence/console-stores
+          if-no-files-found: warn
+
+      - name: Upload the acceptance audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: console-store-acceptance-evidence
+          path: evidence/console-store-acceptance
+          if-no-files-found: warn
+
+      - name: Upload the production readiness gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-readiness-gate-evidence
+          path: evidence/production-readiness-gate
+          if-no-files-found: warn
+
+      - name: Print the test and gate verdicts
+        if: always()
+        run: |
+          echo "=== npm test"
+          if [ -f npm-test.log ]; then
+            grep -E '^(not ok|# (tests|pass|fail))' npm-test.log | tail -20
+          else
+            echo "npm-test.log is missing"
+          fi
+          for file in evidence/console-store-acceptance/summary.md \
+            evidence/production-readiness-gate/data-gate-summary.md \
+            evidence/production-readiness-gate/browser-gate-summary.md; do
+            echo "=== $file"
+            if [ -f "$file" ]; then tail -90 "$file"; else echo "missing"; fi
+          done

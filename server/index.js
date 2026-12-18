@@ -20,10 +20,12 @@ import { applyPatch, readRemoteFile, sendFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
 import { handleIntent, parseIntent } from './chat/router.js';
 import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, which } from './util.js';
+import { checkLaunchUrl } from './console-launch-check.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.join(here, '..');
 const publicDir = path.join(appRoot, 'public');
+const consoleDir = path.join(appRoot, 'site', 'console');
 
 const config = loadConfig();
 const store = new Store({ dataDir: config.dataDir });
@@ -192,6 +194,21 @@ function findMission(id) {
 async function handleApi(req, res, url) {
   const method = req.method || 'GET';
   const pathname = url.pathname;
+
+  if (pathname === '/api/console-launch-check') {
+    if (method !== 'GET') return send(res, 405, { error: 'Method not allowed' });
+    const result = await checkLaunchUrl(url.searchParams.get('url') || '', {
+      parent: url.searchParams.get('parent') || '',
+    });
+    res.writeHead(200, {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+    });
+    res.end(JSON.stringify(result));
+    return;
+  }
 
   if (method === 'GET' && pathname === '/api/health') {
     return send(res, 200, {
@@ -671,9 +688,54 @@ async function serveStatic(res, pathname) {
   }
 }
 
+// The Universal Console Stores: the page and its own files live in
+// site/console, served at /console/ by this app so the preview shows the
+// same store an operator reads at aigameria.com/console/. A missing file
+// with an extension is a 404, never the factory page under another name.
+async function serveConsoleStore(res, pathname) {
+  const relative = decodeURIComponent(pathname.replace(/^\/console\/?/, '')) || 'index.html';
+  const target = safeJoin(consoleDir, relative);
+  try {
+    if (!target) throw new Error('forbidden');
+    let file = target;
+    const info = await fsp.stat(file);
+    if (info.isDirectory()) file = path.join(file, 'index.html');
+    const body = await fsp.readFile(file);
+    res.writeHead(200, {
+      'content-type': MIME[path.extname(file)] || 'application/octet-stream',
+      'cache-control': 'no-cache',
+      'content-security-policy': "frame-ancestors 'self'",
+      'x-content-type-options': 'nosniff',
+    });
+    res.end(body);
+  } catch {
+    if (path.extname(relative)) {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('Not found');
+      return;
+    }
+    try {
+      const body = await fsp.readFile(path.join(consoleDir, 'index.html'));
+      res.writeHead(200, {
+        'content-type': MIME['.html'],
+        'cache-control': 'no-cache',
+        'content-security-policy': "frame-ancestors 'self'",
+      });
+      res.end(body);
+    } catch {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('Not found');
+    }
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://localhost');
   try {
+    if (url.pathname === '/console' || url.pathname.startsWith('/console/')) {
+      await serveConsoleStore(res, url.pathname);
+      return;
+    }
     // The built project itself: /preview/<mission>/… answers from the project's
     // own server or its own static page, never from this app's files.
     const previewMatch = url.pathname.match(/^\/preview\/([\w-]+)(\/.*)?$/);
