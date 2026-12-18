@@ -754,6 +754,7 @@ input {
 .cs-search-input,
 .cs-sort-select {
   min-height: 46px;
+  height: 46px;
   padding: 0 14px;
   border-radius: 14px;
   border: 1px solid var(--cs-line-strong);
