@@ -537,17 +537,19 @@ async function main() {
           nesChoice.gameId,
           { timeout: 25000 },
         ).catch(() => {});
-        const finalLog = await main.page.evaluate(() => window.__consoleStore.runtimeLog());
-        const launchEvents = finalLog.filter((item) => item.gameId === nesChoice.gameId).slice(0, 6);
         await shot(main.page, 'desktop-player-nes');
         await main.page.locator('.cs-player [data-player="close"]').last().click();
         await main.page.waitForFunction(() => !document.querySelector('.cs-player'), null, { timeout: 10000 });
+        const afterCloseLog = await main.page.evaluate(() => window.__consoleStore.runtimeLog());
+        const afterCloseEvents = afterCloseLog.filter((item) => item.gameId === nesChoice.gameId).slice(0, 8);
+        const sawLoadedOrSlow = afterCloseEvents.some((item) => ['loaded', 'slow', 'error'].includes(item.event));
         launched = frameSrc === nesChoice.launchUrl
           && playerSnapshot.player && playerSnapshot.player.gameId === nesChoice.gameId
           && playerSnapshot.player.portIndex === nesChoice.portIndex
           && Boolean(openedLog)
-          && launchEvents.some((item) => item.event === 'closed');
-        launchDetail = `${nesChoice.title}: iframe=${frameSrc === nesChoice.launchUrl}, port ${nesChoice.portIndex}, events ${launchEvents.map((item) => item.event).join('/')}`;
+          && sawLoadedOrSlow
+          && afterCloseEvents.some((item) => item.event === 'closed');
+        launchDetail = `${nesChoice.title}: iframe=${frameSrc === nesChoice.launchUrl}, port ${nesChoice.portIndex}, events ${afterCloseEvents.map((item) => item.event).join('/')}`;
       }
       record('HTML game launch: Play opens the real archive game in the runtime with its id, port and launch URL', launched, launchDetail);
 
