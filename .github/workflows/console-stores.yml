@@ -85,7 +85,7 @@ jobs:
           CONSOLE_ARCHIVE_API: https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1
         run: node scripts/production-readiness-data.js evidence/production-readiness-gate
 
-      - name: Production readiness browser gate: security, resilience, performance and all device profiles
+      - name: "Production readiness browser gate: security, resilience, performance and all device profiles"
         if: always()
         env:
           CONSOLE_ARCHIVE_API: https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1
