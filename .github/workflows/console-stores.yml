@@ -65,7 +65,8 @@ jobs:
             server/console-launch-check.js server/index.js; do
             node --check "$file"
           done
-          npm test
+          node --test tests/console-store.test.js tests/console-security.test.js
+          timeout 300 npm test
 
       - name: Check every console store and launch real HTML games in Chromium
         if: always()
