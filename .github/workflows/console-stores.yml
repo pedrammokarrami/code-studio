@@ -19,6 +19,14 @@ on:
       - 'tests/console-security.test.js'
       - 'scripts/production-readiness-data.js'
       - 'scripts/production-readiness-browser.js'
+      - 'CONSOLE-DATA-INTEGRITY-REPORT.md'
+      - 'CONSOLE-STORE-ACCEPTANCE-REPORT.md'
+      - 'CONSOLE-STORE-IMPLEMENTATION-REPORT.md'
+      - 'MOBILE-CROSS-DEVICE-REPORT.md'
+      - 'PRODUCTION-READINESS-AUDIT.md'
+      - 'RUNTIME-RESILIENCE-REPORT.md'
+      - 'SECURITY-AUDIT.md'
+      - 'TEST-EVIDENCE.md'
       - '.github/workflows/console-stores.yml'
   pull_request:
     paths:
@@ -33,6 +41,14 @@ on:
       - 'tests/console-security.test.js'
       - 'scripts/production-readiness-data.js'
       - 'scripts/production-readiness-browser.js'
+      - 'CONSOLE-DATA-INTEGRITY-REPORT.md'
+      - 'CONSOLE-STORE-ACCEPTANCE-REPORT.md'
+      - 'CONSOLE-STORE-IMPLEMENTATION-REPORT.md'
+      - 'MOBILE-CROSS-DEVICE-REPORT.md'
+      - 'PRODUCTION-READINESS-AUDIT.md'
+      - 'RUNTIME-RESILIENCE-REPORT.md'
+      - 'SECURITY-AUDIT.md'
+      - 'TEST-EVIDENCE.md'
       - '.github/workflows/console-stores.yml'
   workflow_dispatch:
 
