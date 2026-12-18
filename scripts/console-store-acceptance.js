@@ -656,7 +656,7 @@ async function main() {
     'stores',
     'no page or script errors in the desktop store session',
     mainLocalErrors === 0,
-    `${desktopLog.consoleErrors.length} console, ${desktopLog.pageErrors.length} page, ${desktopLog.failedLocal.length} failed local requests, ${desktopLog.httpLocal.length} local HTTP errors`,
+    `${desktopLog.consoleErrors.length} console, ${desktopLog.pageErrors.length} page, ${desktopLog.failedLocal.length} failed local requests, ${desktopLog.httpLocal.length} local HTTP errors${desktopLog.consoleErrors.length ? ` — ${desktopLog.consoleErrors.slice(0, 2).map((item) => `${item.text} @ ${item.url}`).join(' | ').slice(0, 300)}` : ''}`,
   );
   await fsp.writeFile(path.join(evidenceDir, 'stores.json'), JSON.stringify(storeAudits, null, 2));
 
@@ -1200,7 +1200,7 @@ async function main() {
     'mobile',
     'the mobile store session has no page or script errors',
     localErrorCount(mobileLog) === 0,
-    `${mobileLog.consoleErrors.length} console, ${mobileLog.pageErrors.length} page, ${mobileLog.failedLocal.length} failed local requests, ${mobileLog.httpLocal.length} local HTTP errors`,
+    `${mobileLog.consoleErrors.length} console, ${mobileLog.pageErrors.length} page, ${mobileLog.failedLocal.length} failed local requests, ${mobileLog.httpLocal.length} local HTTP errors${mobileLog.consoleErrors.length ? ` — ${mobileLog.consoleErrors.slice(0, 2).map((item) => `${item.text} @ ${item.url}`).join(' | ').slice(0, 300)}` : ''}`,
   );
 
   const mobileDetailGame = uniqueGames.get('battle-city') || playableGames[0];
