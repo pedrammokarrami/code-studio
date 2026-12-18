@@ -1,0 +1,33 @@
+name: Test diagnostic
+
+on:
+  push:
+    paths:
+      - '.github/workflows/test-diagnostic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Time the local fetch and the arena adapter test
+        run: |
+          set +e
+          node -e "const t=Date.now(); fetch('http://127.0.0.1:9/api/v1/games',{signal:AbortSignal.timeout(3000)}).then(r=>console.log('fetch ok',r.status,Date.now()-t)).catch(e=>console.log('fetch err',e.name,e.message,Date.now()-t))"
+          timeout 90 node --test tests/arena-adapter.test.js > arena.log 2>&1
+          code=$?
+          echo "arena exit $code"
+          cat arena.log
+          exit 0
