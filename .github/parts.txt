@@ -5,7 +5,7 @@ ai-core|https://github.com/pedrammokarrami/aigameria-v5.01.git|main
 code-studio|https://github.com/pedrammokarrami/code-studio.git|feature/assembly-engine
 coach|https://github.com/pedrammokarrami/aigameria--backend-v2.git|main
 arena|https://github.com/pedrammokarrami/Aigameria-matches-.git|main
-coach-room|https://github.com/elikhademi68-sketch/Aipetros-Game-Coaching-Room.git|main
+coach-room|https://github.com/pedrammokarrami/aipetros-coach-room.git|main
 voice|https://github.com/pedrammokarrami/Aigameria-Voice.git|main
 translator|https://github.com/elikhademi68-sketch/universal-game-translator.git|feat/universal-game-translator-ui
 petrosub-web|https://github.com/pedrammokarrami/petrosub-web.git|main

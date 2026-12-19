@@ -516,14 +516,27 @@ jobs:
       - name: Build the coach room from its repository
         run: |
           set -euo pipefail
-          # The room is not a page written here: it is the repository the user
-          # named, at its latest commit, built the way the site serves it
-          # (`/coach/`), so the room is that project and nothing else.
-          git clone --depth 1 https://github.com/elikhademi68-sketch/Aipetros-Game-Coaching-Room.git coach-src
+          # The room is not a page written here: it is the coach room
+          # repository at its latest main, built the way the site serves it
+          # (`/coach/`), so the room is that project and nothing else. The
+          # room's own repository is not one this account can push to, so its
+          # public mirror is the one read, at the same source.
+          git clone --depth 1 --branch main https://github.com/pedrammokarrami/aipetros-coach-room.git coach-src
           git -C coach-src log -1 --format='coach room commit %H · %ad'
           cd coach-src
           npm install --no-audit --no-fund --ignore-scripts
           npx vite build --base=/coach/
+          # The built page is the creation workspace, not the old lesson room:
+          # its assets are named under /coach/ and its bundle carries the
+          # creation page and the core the visitor touches.
+          grep -q '/coach/assets/' dist/index.html
+          grep -q 'AI Petros' dist/index.html
+          asset=$(grep -o '/coach/assets/[A-Za-z0-9._-]*\.js' dist/index.html | head -1)
+          test -n "$asset" || { echo 'the built coach room points at no bundle' >&2; exit 1; }
+          grep -q 'coach-page' "dist/${asset#/coach/}" \
+            || { echo 'the built coach room is not the creation page' >&2; exit 1; }
+          grep -q 'creation-core' "dist/${asset#/coach/}" \
+            || { echo 'the built coach room has no creation core' >&2; exit 1; }
           tar czf ../coach.tgz -C dist .
           echo '--- the built coach room'
           ls dist
@@ -543,17 +556,48 @@ jobs:
              mkdir -p /var/www/aigameria-hub/coach &&
              tar xzf /tmp/coach.tgz -C /var/www/aigameria-hub/coach &&
              ls /var/www/aigameria-hub/coach"
+          # The room's page is the built creation workspace itself: the old
+          # lesson script is not added beside it any more, because the page
+          # opens its own workspace, core and preview.
           ssh_run "grep -q '/coach/assets/' /var/www/aigameria-hub/coach/index.html &&
+                   grep -q 'AI Petros' /var/www/aigameria-hub/coach/index.html &&
+                   test \"\$(grep -c 'coach-read-game' /var/www/aigameria-hub/coach/index.html)\" = 0 &&
                    ls -l /var/www/aigameria-hub/coach/index.html"
-          # The room reads the game it was opened for from its own address.
-          base64 -w0 site/ai/coach-read-game.js | ssh_run \
-            "base64 -d > /var/www/aigameria-hub/coach/coach-read-game.js"
-          game=$(md5sum site/ai/coach-read-game.js | cut -c1-8)
-          ssh_run "grep -q 'coach-read-game.js' /var/www/aigameria-hub/coach/index.html ||
-                     sed -i 's#</body>#  <script src=\"/coach/coach-read-game.js?v=$game\"></script>\n</body>#' /var/www/aigameria-hub/coach/index.html;
-                   sed -i -E 's#coach-read-game\\.js(\\?v=[A-Za-z0-9]+)?\"#coach-read-game.js?v=$game\"#' /var/www/aigameria-hub/coach/index.html;
-                   grep -n 'coach-read-game' /var/www/aigameria-hub/coach/index.html"
           echo 'the coach room is the repository, live'
+
+      - name: Read the live coach room back
+        run: |
+          set -euo pipefail
+          # The room is asked for until the one served is the one just written:
+          # a server that keeps the last page for a moment is read again, not
+          # taken for a page that is not there.
+          for attempt in 1 2 3 4 5 6; do
+            bust=$(date +%s)
+            curl --http1.1 --retry 3 --retry-all-errors -fsS \
+              "https://aigameria.com/coach/?deploy=$bust" > live-coach.html || true
+            if grep -q 'AI Petros' live-coach.html; then break; fi
+            echo "the room served is not the one just written: attempt $attempt"
+            sleep 10
+          done
+          echo '--- the coach room that is served now'
+          head -c 400 live-coach.html
+          grep -q 'AI Petros' live-coach.html || { echo 'the coach room is not served' >&2; exit 1; }
+          asset=$(grep -o '/coach/assets/[A-Za-z0-9._-]*\.js' live-coach.html | head -1)
+          test -n "$asset" || { echo 'the coach room points at no bundle' >&2; exit 1; }
+          # The old lesson script is not on the page any more: the creation
+          # workspace is the room, not the lesson popup the page used to add.
+          if grep -q 'coach-read-game' live-coach.html; then
+            echo 'the coach room still carries the old lesson script' >&2
+            exit 1
+          fi
+          bust=$(date +%s)
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com${asset}?deploy=$bust" > live-coach.js
+          grep -q 'coach-page' live-coach.js \
+            || { echo 'the coach room serves no creation page' >&2; exit 1; }
+          grep -q 'creation-core' live-coach.js \
+            || { echo 'the coach room serves no creation core' >&2; exit 1; }
+          echo "the coach room is the creation workspace: $asset"
 
       - name: Give the hub the same room
         run: |
