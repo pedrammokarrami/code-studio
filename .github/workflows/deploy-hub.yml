@@ -8,7 +8,6 @@ on:
   push:
     branches: [feature/assembly-engine]
     paths:
-      - 'site/hub/**'
       - 'site/account/**'
       - 'site/ai/**'
       - 'site/coach/**'
@@ -67,43 +66,51 @@ jobs:
       - name: Write the hub on the server
         run: |
           set -euo pipefail
+          # The hub is the front page of the aigameria-v5.01 repository at its
+          # latest main: the runner clones that commit and sends the page and
+          # the files it loads as they are, so the front page served is that
+          # repository's own, never the older hub this repository carried.
+          git clone --depth 1 --branch main https://github.com/pedrammokarrami/aigameria-v5.01.git front-src
+          git -C front-src log -1 --format='Aigameria front page commit %H · %ad'
           # One file at a time, through base64: no quoting, no line of the file
           # is ever read by a shell.
           send() {
-            base64 -w0 "$1" | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "base64 -d > $2"
+            base64 -w0 "$1" | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "mkdir -p '$3' && base64 -d > '$2'"
           }
-          send site/hub/index.html "$TARGET/index.html"
-          send site/hub/app.js "$TARGET/js/app.js"
-          send site/hub/agc.js "$TARGET/js/agc.js"
-          send site/hub/hub.css "$TARGET/css/hub.css"
-          send site/hub/sw.js "$TARGET/sw.js"
-          # The two films a search plays behind the page: copied as they are,
-          # because the page reads them from its own folder only.
+          T=$TARGET
+          send front-src/site/hub/index.html "$T/index.html" "$T"
+          send front-src/site/hub/app.js "$T/js/app.js" "$T/js"
+          send front-src/site/hub/stage.js "$T/js/rooms.js" "$T/js"
+          send front-src/site/hub/agc.js "$T/js/agc.js" "$T/js"
+          send front-src/site/hub/hub.css "$T/css/hub.css" "$T/css"
+          send front-src/site/hub/stage.css "$T/css/rooms.css" "$T/css"
+          send front-src/site/hub/agc.css "$T/css/agc.css" "$T/css"
+          send front-src/site/hub/sw.js "$T/sw.js" "$T"
+          # The room the AI core slides in is kept where the site has always
+          # served it; the front page opens /coach/ from its own room.
+          send site/ai/coach-room.js "$T/js/coach-room.js" "$T/js"
+          send site/ai/coach-room.css "$T/css/coach-room.css" "$T/css"
+          # The films a search plays and the social room's own picture: copied
+          # as they are, because the page reads them from its own folder only.
           sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
-            "mkdir -p $TARGET/media"
-          if [ -f site/hub/media/sport-bg.mp4 ] && [ -f site/hub/media/story-bg.mp4 ]; then
-            sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P "$PORT" \
-              site/hub/media/sport-bg.mp4 site/hub/media/story-bg.mp4 "$SSH_USER@$HOST:$TARGET/media/"
-          else
-            echo 'the two films are not in this branch; the ones served stay'
-          fi
-          # The room the AI core slides in is on the hub too: a card under the
-          # search keeps the sheet open and the room comes in from the right.
-          send site/ai/coach-room.js "$TARGET/js/coach-room.js"
-          send site/ai/coach-room.css "$TARGET/css/coach-room.css"
-          room=$(cat site/ai/coach-room.js site/ai/coach-room.css | md5sum | cut -c1-8)
+            "mkdir -p $T/media"
+          for file in sport-bg.mp4 story-bg.mp4 social-hub.gif; do
+            if [ -f "front-src/site/hub/media/$file" ]; then
+              sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P "$PORT" \
+                "front-src/site/hub/media/$file" "$SSH_USER@$HOST:$T/media/$file"
+            elif [ -f "site/hub/media/$file" ]; then
+              sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P "$PORT" \
+                "site/hub/media/$file" "$SSH_USER@$HOST:$T/media/$file"
+            else
+              echo "the film $file is in neither repository; the one served stays"
+            fi
+          done
           sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
-            "grep -q 'coach-room.css' $TARGET/index.html ||
-               sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"/css/coach-room.css?v=$room\">\n</head>|' $TARGET/index.html;
-             grep -q 'coach-room.js' $TARGET/index.html ||
-               sed -i 's|</body>|  <script src=\"/js/coach-room.js?v=$room\" defer></script>\n</body>|' $TARGET/index.html;
-             grep -n 'coach-room' $TARGET/index.html"
-          # The search sheet's own script is named by its version, so a changed
-          # sheet is never served from a browser's cache under the old one.
-          agc=$(md5sum site/hub/agc.js | cut -c1-8)
-          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
-            "sed -i -E 's|/js/agc\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/agc.js?v=$agc\"|g' $TARGET/index.html &&
-             grep -n 'agc.js' $TARGET/index.html"
+            "grep -q 'js/rooms.js' $T/index.html &&
+             grep -q 'js/app.js' $T/index.html &&
+             grep -q 'id=\"stage\"' $T/index.html &&
+             test \"\$(grep -c 'Linking command hub' $T/index.html)\" = 0 &&
+             ls -l $T/index.html $T/js/rooms.js $T/css/rooms.css $T/css/agc.css"
 
       - name: Publish the island account page
         run: |
@@ -329,43 +336,46 @@ jobs:
           ssh_run "cat $remote/index.html" > live.html
           echo '--- the hub that is served now ---'
           head -c 600 live.html
-          if grep -q 'id="panel"' live.html; then
-            echo 'the Quick Launch panel is still served' >&2
+          if grep -q 'Linking command hub' live.html; then
+            echo 'the old hub is still served' >&2
             exit 1
           fi
+          grep -q 'js/rooms.js' live.html || { echo 'the hub has no stage engine' >&2; exit 1; }
+          grep -q 'js/app.js' live.html || { echo 'the hub has no page script' >&2; exit 1; }
+          grep -q 'id="stage"' live.html || { echo 'the hub has no stage for its rooms' >&2; exit 1; }
           grep -q 'js/agc.js' live.html || { echo 'the analysis sheet is not linked' >&2; exit 1; }
-          grep -q '/ai/console-tv.html' live.html \
-            || { echo 'the hub has no Console node into Console TV' >&2; exit 1; }
-          ssh_run "cat $remote/js/agc.js" > live-agc.js
-          grep -q 'AigameriaRoom' live-agc.js \
-            || { echo 'a card under the search does not open the room' >&2; exit 1; }
-          grep -q 'coach-room.js' live.html \
-            || { echo 'the hub has no room script' >&2; exit 1; }
-          ssh_run "cat $remote/css/hub.css" > live-hub.css
-          if grep -q '^\.panel' live-hub.css; then
-            echo 'the panel styles are still served' >&2
-            exit 1
-          fi
-          ssh_run "cat $remote/sw.js" | grep -q 'aigameria-v9' \
-            || { echo 'the service worker keeps its old cache name' >&2; exit 1; }
+          grep -q 'href="/coach/"' live.html \
+            || { echo 'the hub has no room into the coach' >&2; exit 1; }
+          ssh_run "cat $remote/js/rooms.js" > live-rooms.js
+          grep -q 'AIGAMERIA.stage' live-rooms.js \
+            || { echo 'the stage engine is not the one on disk' >&2; exit 1; }
+          ssh_run "cat $remote/css/rooms.css" > live-rooms.css
+          grep -q 'mod-tilt' live-rooms.css \
+            || { echo 'the stage stylesheet is not the one on disk' >&2; exit 1; }
+          ssh_run "cat $remote/sw.js" | grep -q 'aigameria-v' \
+            || { echo 'the service worker is not the one on disk' >&2; exit 1; }
           # The film a search plays: the page names it, and both clips are
-          # really on the server rather than only in this repository. A branch
-          # that does not carry the film is not asked for it.
-          if [ -f site/hub/media/sport-bg.mp4 ]; then
-            grep -q 'id="film"' live.html \
-              || { echo 'the search has no film behind the page' >&2; exit 1; }
-            ssh_run "cat $remote/js/agc.js" | grep -q '/media/sport-bg.mp4' \
-              || { echo 'the search plays no film' >&2; exit 1; }
-            ssh_run "cd $remote && test -s media/sport-bg.mp4 && test -s media/story-bg.mp4 && du -b media/*.mp4" \
-              || { echo 'a film the search plays is not on the server' >&2; exit 1; }
-          else
-            echo 'the search film is not in this branch'
-          fi
+          # really on the server rather than only in this repository.
+          grep -q 'id="film"' live.html \
+            || { echo 'the search has no film behind the page' >&2; exit 1; }
+          ssh_run "cat $remote/js/agc.js" | grep -q '/media/sport-bg.mp4' \
+            || { echo 'the search plays no film' >&2; exit 1; }
+          ssh_run "cd $remote && test -s media/sport-bg.mp4 && test -s media/story-bg.mp4 && du -b media/*.mp4" \
+            || { echo 'a film the search plays is not on the server' >&2; exit 1; }
           echo '--- and the edge serves it'
-          bust=$(date +%s)
-          code=$(curl -s --http1.1 -o /dev/null -w '%{http_code}' "https://aigameria.com/?deploy=$bust" || true)
-          echo "the hub over the edge: $code"
-          echo 'the live hub has no Quick Launch panel, and a card opens the room'
+          # The edge may keep the previous page for a moment: the new front page
+          # is asked for until it is the one served.
+          served=''
+          for attempt in 1 2 3 4 5 6; do
+            bust=$(date +%s)
+            curl --http1.1 --retry 3 --retry-all-errors -fsS \
+              "https://aigameria.com/?deploy=$bust" > live-edge.html || true
+            if grep -q 'js/rooms.js' live-edge.html; then served='yes'; break; fi
+            echo "the hub the edge serves is not the new front page yet: attempt $attempt"
+            sleep 10
+          done
+          test -n "$served" || { echo 'the edge does not serve the new hub' >&2; exit 1; }
+          echo 'the live hub is the new front page, with a room into the coach'
 
       - name: Build the arena bundle
         run: |
@@ -616,31 +626,6 @@ jobs:
           grep -q 'creation-core' live-coach.js \
             || { echo 'the coach room serves no creation core' >&2; exit 1; }
           echo "the coach room is the creation workspace: $asset"
-
-      - name: Give the hub the same room
-        run: |
-          set -euo pipefail
-          ssh_run() {
-            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
-          }
-          # A card under the hub's search opens the same room the AI core slides
-          # in: the page keeps its search sheet, and the room comes in from the
-          # right of the picture, exactly as the site's own menu does.
-          ssh_run "mkdir -p /var/www/aigameria-hub/js /var/www/aigameria-hub/css"
-          base64 -w0 site/ai/coach-room.js | ssh_run \
-            "base64 -d > /var/www/aigameria-hub/js/coach-room.js"
-          base64 -w0 site/ai/coach-room.css | ssh_run \
-            "base64 -d > /var/www/aigameria-hub/css/coach-room.css"
-          version=$(md5sum site/ai/coach-room.js | cut -c1-8)
-          ssh_run "grep -q 'coach-room.css' /var/www/aigameria-hub/index.html ||
-                     sed -i 's|</head>|  <link rel=\"stylesheet\" href=\"/css/coach-room.css\">\n</head>|' /var/www/aigameria-hub/index.html;
-                   grep -q 'coach-room.js' /var/www/aigameria-hub/index.html ||
-                     sed -i 's|</body>|  <script src=\"/js/coach-room.js\" defer></script>\n</body>|' /var/www/aigameria-hub/index.html;
-                   grep -n 'coach-room' /var/www/aigameria-hub/index.html"
-          ssh_run "grep -q 'AigameriaRoom' /var/www/aigameria-hub/js/coach-room.js &&
-                   grep -q 'coach-drawer' /var/www/aigameria-hub/css/coach-room.css &&
-                   ls -l /var/www/aigameria-hub/js/coach-room.js /var/www/aigameria-hub/css/coach-room.css"
-          echo 'the hub opens the coach room from a card'
 
       - name: Publish the social page
         run: |

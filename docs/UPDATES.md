@@ -18,8 +18,8 @@ id|https://github.com/<owner>/<repo>.git|<branch>
 
 | id | GitHub repository | branch | what it is | what the deploy updates | live read-back |
 |---|---|---|---|---|---|
-| `ai-core` | `pedrammokarrami/aigameria-v5.01` | `main` | the page: the AI core and the console wall | `/var/www/aigameria-hub/ai` | `https://aigameria.com/ai/` and `/ai/console.html` |
-| `code-studio` | `pedrammokarrami/code-studio` | `feature/assembly-engine` | the hub, account page, social page, arena adapter, wallet | `/var/www/aigameria-hub`, `/opt/aigameria/wallet`, `/opt/aigameria/arena-adapter` | `https://aigameria.com/` |
+| `ai-core` | `pedrammokarrami/aigameria-v5.01` | `main` | the front page, the AI core and the console wall | `/var/www/aigameria-hub` (the front page files), `/var/www/aigameria-hub/ai` | `https://aigameria.com/`, `/ai/` and `/ai/console.html` |
+| `code-studio` | `pedrammokarrami/code-studio` | `feature/assembly-engine` | the account page, social page, arena adapter, wallet and the coach room build | `/var/www/aigameria-hub`, `/opt/aigameria/wallet`, `/opt/aigameria/arena-adapter` | `https://aigameria.com/` |
 | `coach` | `pedrammokarrami/aigameria--backend-v2` | `main` | the FastAPI coach | `/opt/aigameria-adk-backend` (Compose project `aigameria-adk`) | `https://aigameria.com/aigameria-ai/health` |
 | `arena` | `pedrammokarrami/Aigameria-matches-` | `main` | the arena player | `/var/www/aigameria-hub/arena` | `https://aigameria.com/arena/` |
 | `coach-room` | `pedrammokarrami/aipetros-coach-room` | `main` | the coach room: the cinematic AI creation workspace | `/var/www/aigameria-hub/coach` | `https://aigameria.com/coach/` |
@@ -40,6 +40,12 @@ the coach from `aigameria--backend-v2`.
 (`elikhademi68-sketch/Aipetros-Game-Coaching-Room`), which the site's deploy
 account cannot push to: the mirror carries the same `main`, and
 `deploy-hub.yml` builds `/coach/` from it at its latest commit.
+
+The front page (`index.html`, `/js/app.js`, `/js/rooms.js`, `/js/agc.js`,
+`/css/hub.css`, `/css/rooms.css`, `/css/agc.css`, `/sw.js`) is read from
+`aigameria-v5.01`'s `main` by `deploy-hub.yml` as well as by that repository's
+own `publish.yml`: the older hub in this repository's `site/hub/` is no longer
+deployed, so a deploy of this repository cannot replace the new front page.
 
 ## 2. What happens when the code changes (automatic)
 
