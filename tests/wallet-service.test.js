@@ -69,7 +69,9 @@ async function start(t, options = {}) {
     const answer = await fetch(url, {
       method,
       headers: { 'content-type': 'application/json' },
-      body: method === 'GET' ? undefined : JSON.stringify(body),
+      // The service reads the session token from the query on a read and from
+      // the body (or the query) on a write; the helper sends it where it goes.
+      body: method === 'GET' ? undefined : JSON.stringify({ ...body, token }),
     });
     return { status: answer.status, body: await answer.json() };
   };

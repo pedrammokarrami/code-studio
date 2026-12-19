@@ -28,7 +28,7 @@ test('the deploy publishes the account page, so a change of it reaches the site'
   assert.match(workflow, /node --check site\/account\/account\.js/, 'and it must parse first');
   assert.match(workflow, /send site\/account\/account\.js "\$TARGET\/js\/account\.js"/, 'it is written to the server');
   assert.match(workflow, /md5sum site\/account\/account\.js/, 'named by its own hash');
-  assert.match(workflow, /sed -i -E 's\|\\\/js\\\/account/, 'the hub is re-pointed at it');
+  assert.match(workflow, /sed -i -E 's\|\\?\/js\\?\/account/, 'the hub is re-pointed at it');
   assert.match(workflow, /function islander/, 'and the live page is read back as the island one');
   assert.match(workflow, /account\.js\?v=\$version/, 'under the hash it was written with');
 });
@@ -96,9 +96,11 @@ test('the background is a free game, kept in the repository and served from this
   assert.match(source, /getContext\('2d'\)/);
   assert.match(source, /requestAnimationFrame/);
   assert.match(source, /function hud/, 'and its own bar for the record');
-  const profile = source.slice(source.indexOf('if (mode === \'out\')'));
-  assert.match(profile.slice(0, 400), /profileInto/, 'the profile is the one page of that screen');
-  assert.doesNotMatch(profile.slice(0, 400), /level\(/, 'and the full screen game is not behind it');
+  const profileStart = source.indexOf('if (mode === \'out\')');
+  const profileEnd = source.indexOf('return;', profileStart);
+  const profile = profileStart >= 0 && profileEnd > profileStart ? source.slice(profileStart, profileEnd) : '';
+  assert.match(profile, /profileInto/, 'the profile is the one page of that screen');
+  assert.doesNotMatch(profile, /level\(/, 'and the full screen game is not behind it');
 });
 
 test('the game\'s own page is kept here with its licence and its files', async () => {
@@ -280,17 +282,18 @@ test('the social app holds no data of its own: it reads the API', async () => {
   assert.doesNotMatch(page, persian);
   assert.doesNotMatch(styles, persian);
 
+  assert.match(script, /var API = '\/api\/v1'/, 'every API path shares the /api/v1 prefix');
   assert.match(script, /\/api\/v1\/social\/rooms/, 'the lounges and their history are the API');
   assert.match(script, /\/messages', \{/, 'a message is posted to the room');
   assert.match(script, /\/ws\/social\//, 'the room speaks over its socket');
   assert.match(script, /\/api\/v1\/clubs/, 'the clubs are the API');
-  assert.match(script, /\/api\/v1\/clubs', \{\n/, 'a club is created with the same API');
+  assert.match(script, /ask\('\/clubs', \{\n/, 'a club is created with the same API');
   assert.match(script, /'\/leave' : '\/join'/, 'and joined or left by its own routes');
   assert.match(script, /type: 'reaction'/, 'a reaction is sent through the room socket');
   assert.match(script, /data\.type === 'reaction'/, 'and the room reports one back');
   assert.match(script, /\/api\/v1\/arena\/matches/, 'the arena is the API');
   assert.match(script, /\/api\/v1\/storefront\/items/, 'the store is the API');
-  assert.match(script, /\/api\/v1\/users\/session\?token=/, 'the reader is the hub session');
+  assert.match(script, /ask\('\/users\/session\?token='/, 'the reader is the hub session');
   assert.match(script, /aigameria\.token/, 'and the token is the hub own');
 
   assert.doesNotMatch(script, /Nova_Strike|AIGAMERIA_OP/, 'no invented player is left');

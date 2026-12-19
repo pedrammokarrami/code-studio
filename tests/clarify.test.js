@@ -57,7 +57,7 @@ test('the answers travel with the request into the brief', () => {
   const brief = briefFor(mission);
   assert.match(brief, /یک سایت بساز/);
   assert.match(brief, /کافه رز/);
-  assert.match(briefMessage(mission), /پاسخ/);
+  assert.match(briefMessage(mission), /ممنون/);
   assert.equal(briefFor({ prompt: 'a prompt' }), 'a prompt');
 });
 

@@ -9,6 +9,8 @@ on:
     branches: [feature/assembly-engine]
     paths:
       - 'site/hub/**'
+      - 'site/console/**'
+      - 'scripts/console-deploy-preflight.js'
       - 'site/account/**'
       - 'site/ai/**'
       - 'site/coach/**'
@@ -104,6 +106,66 @@ jobs:
           sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
             "sed -i -E 's|/js/agc\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/agc.js?v=$agc\"|g' $TARGET/index.html &&
              grep -n 'agc.js' $TARGET/index.html"
+
+      - name: Require frame-ancestors 'self' for /console/ before publishing
+        run: |
+          set -euo pipefail
+          node --check scripts/console-deploy-preflight.js
+          node scripts/console-deploy-preflight.js --source
+
+      - name: Publish the Universal Console Stores
+        run: |
+          set -euo pipefail
+          # The console stores live under /console/ on the same server. Every
+          # file is parsed first and sent as it is; the old folder is kept in
+          # the backups so a change is reversible.
+          for file in archive-api.js console-logos.js runtime-player.js console-store.js; do
+            node --check "site/console/$file"
+          done
+          node -e 'const fs = require("node:fs");
+            const catalog = JSON.parse(fs.readFileSync("site/console/console-catalog.json", "utf8"));
+            if (!Array.isArray(catalog.consoles) || !catalog.consoles.length) throw new Error("the console catalog is empty");
+            console.log("console catalog:", catalog.consoles.length, "consoles,", catalog.families.length, "families");'
+          stamp=$(date -u +%Y%m%d-%H%M%S)
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "mkdir -p $TARGET/console /root/code-studio-backups &&
+             if [ -d $TARGET/console ]; then cp -a $TARGET/console /root/code-studio-backups/console-$stamp; fi"
+          send_console() {
+            base64 -w0 "site/console/$1" | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "base64 -d > $TARGET/console/$1"
+          }
+          for file in index.html console-store.css console-catalog.json archive-api.js console-logos.js runtime-player.js console-store.js; do
+            send_console "$file"
+          done
+          version=$(md5sum site/console/* | md5sum | cut -c1-8)
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "sed -i -E 's|\\?v=[A-Za-z0-9]+|?v=$version|g' $TARGET/console/index.html $TARGET/console/console-store.js $TARGET/console/runtime-player.js &&
+             ls -l $TARGET/console &&
+             grep -n 'console-store' $TARGET/console/index.html | head -5"
+          echo "the console stores are on the server, version $version"
+
+      - name: Read the live console stores back
+        run: |
+          set -euo pipefail
+          version=$(md5sum site/console/* | md5sum | cut -c1-8)
+          for i in $(seq 1 12); do
+            if curl -fsS "https://aigameria.com/console/?deploy=$(date +%s)" > live-console.html; then break; fi
+            sleep 5
+          done
+          grep -q 'AIGAMERIA — Universal Console Stores' live-console.html \
+            || { echo 'the console store page is not served' >&2; exit 1; }
+          curl -fsS "https://aigameria.com/console/console-catalog.json" > live-console-catalog.json
+          node -e 'const fs = require("node:fs");
+            const catalog = JSON.parse(fs.readFileSync("live-console-catalog.json", "utf8"));
+            if (!Array.isArray(catalog.consoles) || catalog.consoles.length < 50) throw new Error("the live console catalog is missing consoles");
+            console.log("the live console catalog answers with", catalog.consoles.length, "consoles");'
+          curl -fsS "https://aigameria.com/console/archive-api.js" | grep -q 'AIGAMERIA HTML5 Game Archive' \
+            || { echo 'the console store adapter is not served' >&2; exit 1; }
+          echo "the live console stores answer, version $version"
+
+      - name: Require the live /console/ HTTP CSP header
+        run: |
+          set -euo pipefail
+          node scripts/console-deploy-preflight.js --live
 
       - name: Publish the island account page
         run: |
