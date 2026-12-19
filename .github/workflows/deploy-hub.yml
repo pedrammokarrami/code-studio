@@ -544,7 +544,7 @@ jobs:
           # its assets are named under /coach/ and its bundle carries the
           # creation page and the core the visitor touches.
           grep -q '/coach/assets/' dist/index.html
-          grep -q 'AI Petros' dist/index.html
+          grep -q 'Game Coaching Academy' dist/index.html
           asset=$(grep -o '/coach/assets/[A-Za-z0-9._-]*\.js' dist/index.html | head -1)
           test -n "$asset" || { echo 'the built coach room points at no bundle' >&2; exit 1; }
           grep -q 'coach-page' "dist/${asset#/coach/}" \
@@ -574,7 +574,7 @@ jobs:
           # lesson script is not added beside it any more, because the page
           # opens its own workspace, core and preview.
           ssh_run "grep -q '/coach/assets/' /var/www/aigameria-hub/coach/index.html &&
-                   grep -q 'AI Petros' /var/www/aigameria-hub/coach/index.html &&
+                   grep -q 'Game Coaching Academy' /var/www/aigameria-hub/coach/index.html &&
                    test \"\$(grep -c 'coach-read-game' /var/www/aigameria-hub/coach/index.html)\" = 0 &&
                    ls -l /var/www/aigameria-hub/coach/index.html"
           echo 'the coach room is the repository, live'
@@ -584,18 +584,22 @@ jobs:
           set -euo pipefail
           # The room is asked for until the one served is the one just written:
           # a server that keeps the last page for a moment is read again, not
-          # taken for a page that is not there.
+          # taken for a page that is not there. The old room's title carried
+          # "AI Petros" too, so the new academy's name is what is waited for.
           for attempt in 1 2 3 4 5 6; do
             bust=$(date +%s)
             curl --http1.1 --retry 3 --retry-all-errors -fsS \
               "https://aigameria.com/coach/?deploy=$bust" > live-coach.html || true
-            if grep -q 'AI Petros' live-coach.html; then break; fi
+            if grep -q 'Game Coaching Academy' live-coach.html; then break; fi
             echo "the room served is not the one just written: attempt $attempt"
             sleep 10
           done
           echo '--- the coach room that is served now'
           head -c 400 live-coach.html
-          grep -q 'AI Petros' live-coach.html || { echo 'the coach room is not served' >&2; exit 1; }
+          grep -q 'Game Coaching Academy' live-coach.html \
+            || { echo 'the coach room is not served' >&2; exit 1; }
+          grep -q '/coach/assets/' live-coach.html \
+            || { echo 'the coach room points at no bundle' >&2; exit 1; }
           asset=$(grep -o '/coach/assets/[A-Za-z0-9._-]*\.js' live-coach.html | head -1)
           test -n "$asset" || { echo 'the coach room points at no bundle' >&2; exit 1; }
           # The old lesson script is not on the page any more: the creation
