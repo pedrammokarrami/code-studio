@@ -1,10 +1,10 @@
 # AIGAMERIA — Universal Console Stores Implementation Report
 
 Date: 2026-12-18
-> **Historical record:** this report describes the original `feat/universal-console-stores` branch history and its then-current commits. The isolated merge branch is `feat/console-stores-only`, based on `main` at `18d604c`; the six reissued audit reports carry the current evidence. The historical content below is preserved.
+> **Historical record:** this report describes the original `feat/universal-console-stores` branch history and its then-current commits. The isolated merge branch is `feat/console-stores-only`, based on `main` at `18d604c`; the final evidence is in the six reissued audit reports on that branch (tested code/config `d0ee168`, product code unchanged since `d646167`; run `50466059623`). The historical content below is preserved and is not a current product-code test baseline.
 
 Implementation commit (CI green): `6fa535c` (original branch `feat/universal-console-stores`)
-Report file added in the commit that contains this file.
+Report file added in docs commit `b34b8e4` — the initial audited tree (a docs commit; product code `b35390e`…`6fa535c`). This is not a passing baseline: the acceptance audit found the Hextris TLS blank stage on that tree. `28df5e2` is the later acceptance-tested product code, and `fb327a7` is docs-only after it; neither is a product-code change in the report commit. The original branch's final product code is `0a61a62` (run `50357127567`), and its final head `fb610f3` is docs-only. Docs-only commits were not product-code changes.
 
 > **Acceptance update (2026-12-18):** the founder-requested acceptance audit on `b34b8e4` is in [CONSOLE-STORE-ACCEPTANCE-REPORT.md](CONSOLE-STORE-ACCEPTANCE-REPORT.md). It found that `https://hextris.io/` has an invalid TLS certificate and was shown as a blank stage with no error; the runtime now preflights, reports unreachable launches with Retry, and loads the same official Hextris `gh-pages` build inside the runtime. On the fixed code commit `28df5e2`: **48/48 acceptance checks, 12/12 existing Playwright checks, 10/10 unit tests, 16/16 playable HTML games rendered inside the runtime, 60/60 stores and 60/60 mobile store layouts passed**. The store was not merged or deployed.
 

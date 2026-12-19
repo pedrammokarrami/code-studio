@@ -1,13 +1,15 @@
 # AIGAMERIA — Universal Console Stores Acceptance Audit Report
 
 Date: 2026-12-18
-> **Historical record:** this report describes the original `feat/universal-console-stores` branch history and its then-current commits. The isolated merge branch is `feat/console-stores-only`, based on `main` at `18d604c`; the six reissued audit reports carry the current evidence. The historical content below is preserved.
+> **Historical record:** this report describes the original `feat/universal-console-stores` branch history and its then-current commits. The isolated merge branch is `feat/console-stores-only`, based on `main` at `18d604c`; the final evidence is in the six reissued audit reports on that branch (tested code/config `d0ee168`, product code unchanged since `d646167`; run `50466059623`). The historical content below is preserved and is not a current product-code test baseline.
 
 Repository: `pedrammokarrami/code-studio`
 Branch: `feat/universal-console-stores`
-Product commit audited first: `b34b8e4` (the HEAD the founder asked to audit)
+Initial audited baseline tree: `b34b8e4` — docs commit adding the implementation report; product code is `b35390e`…`6fa535c` (the tree the founder asked to audit; failing)
 Acceptance fix commit: `cb340c8` — runtime preflight, honest network error and the official Hextris mirror
-Final audited code commit: `28df5e2` (CI green); the report commit adds this file only
+Acceptance-tested product commit: `28df5e2` — CI green in run `50326636872` (48/48 acceptance, 12/12 existing browser, 10/10 unit)
+Report commit: `fb327a7` — docs-only, added after `28df5e2`; no product-code change, not a product-code test baseline
+Original branch final product code: `0a61a62` — last product-code commit of the branch (run `50357127567`); its final head `fb610f3` is docs-only
 Workflow run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50326636872>
 Job: <https://github.com/pedrammokarrami/code-studio/actions/runs/50326636872/job/155243165222>
 
@@ -202,7 +204,7 @@ Screenshot binaries are not committed to the repository; they live in the CI art
 
 - **Not merged into `main`; not deployed.**
 - Branch `feat/universal-console-stores` is pushed to `origin`.
-- Final code commit `28df5e2` is green in CI; this report is added in a docs-only commit.
+- Final audited product code `28df5e2` is green in CI (run `50326636872`); the report itself is added in the docs-only commit `fb327a7`, which changed no product code and is not a product-code test baseline.
 - Preview is published from the runtime-fixed files at <https://code-studio-yuvo--preview.freemilk.app/console/>; the preview browser was used to confirm Hextris' official-mirror title screen and the WASM-4 games. Preview is not production.
 - `.github/workflows/deploy-hub.yml` was not run; no production approval was requested.
 

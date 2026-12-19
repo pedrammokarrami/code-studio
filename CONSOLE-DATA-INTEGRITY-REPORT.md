@@ -1,15 +1,24 @@
 # AIGAMERIA — Universal Console Stores Data Integrity Report
 
-Date: 2026-12-18
+Date: 2026-12-18 (reconciled 2026-12-19)
 Repository: `pedrammokarrami/code-studio`
-Branch: `feat/console-stores-only`
-Tested code commit: `d646167e5ae74f88a438b2227eefa47f1693d9d9`
-Reports-only HEAD: the current reports commit (no product code changed; the same workflow runs on it)
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50400281461> (job `155500674018`, success)
+Branch: `feat/console-stores-only` (PR source) → `main` at `18d604c4eebb50cd50ff964b5d0d251cc5a93799` (PR target)
+Tested code/config commit: `d0ee1683bd9affe9ddbef82b45874e20f56283f7` — `test: prove the console deploy gate fails without the HTTP header`
+Product code is unchanged since `d646167e5ae74f88a438b2227eefa47f1693d9d9` — `ci: run the console gate on the shared test fixes`
+Reports-only HEAD: the current reports commit (docs-only; no product code, test or workflow change)
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50466059623> (job `155716365076`, success)
 Archive API: `https://raw.githubusercontent.com/pedrammokarrami/AIGAMERIA-HTML5-Game-Archive/runtime/universal-gaming-v4/api/v1` (read live at gate time)
-Data gate result: **PASS 12/12** (final run `50400281461`).
+Data gate result: **PASS 12/12** (final run `50466059623`; product code unchanged since `d646167`).
 
 **Verdict: PASS.** Every count was recalculated from the live archive; no metadata was invented and no game list was copied into the page.
+
+## 0. Baseline provenance
+
+- Initial failing tree `b34b8e4` (docs commit adding the implementation report; product code `b35390e`…`6fa535c`); acceptance probe run `50318228490`, job `155213866896` — 12 surface-visible, 3 no-surface, 1 frame-blocked.
+- Acceptance fix `cb340c8`; probe run `50321550050`, job `155225443768` — 16 surface-visible.
+- Acceptance-tested baseline `28df5e2`, run `50326636872`, job `155243165222` — 48/48 acceptance, 12/12 existing browser, 10/10 unit; `fb327a7` is a docs-only report commit after it, not a product-code test baseline.
+- Original branch final product code `0a61a62`; run `50357127567` succeeded. Its final head `fb610f3` is docs-only, with no separate CI run observed.
+- Isolated branch: tested product code `d646167` passed 162/162 in run `50400281461` (job `155500674018`); `c524d1c` was an earlier docs-only head (run `50401580491`, job `155505158661`). Tested code/config `d0ee168` adds only the deploy-gate tests and workflow wiring; product code is unchanged. Final reports commit is docs-only; docs-only commits were not product-code changes.
 
 ## 1. Method
 
@@ -106,7 +115,7 @@ Playable counts shown per family in the acceptance summary are store-level HTML 
 | Mirror HTML | `https://raw.githack.com/Hextris/hextris/gh-pages/index.html` — HTTP 200, 11,706 bytes |
 | Direct site | `https://hextris.io/` — TLS failure recorded (`fetch failed`) |
 | Local assets | **36** direct assets fetched from raw.githubusercontent.com and raw.githack.com; **0 failed**, **0 mismatched** byte-for-byte |
-| Browser mirror load | **55** mirror requests, **0 failures**; real Hextris canvas 1; Start `gameState 0 → 1`; fallback/ready/surface/loaded events recorded |
+| Browser mirror load | **56** mirror requests, **0 failures**; real Hextris canvas 1; Start `gameState 0 → 1`; fallback/ready/surface/loaded events recorded |
 | Mirror failure and Retry | Error panel named "The official Hextris mirror is unavailable…", Retry recovered the real canvas |
 
 The official raw HTML is what the runtime executes in `srcdoc`; assets are loaded through the raw.githack base. The mirror HTML is 4 bytes smaller than the raw HTML (11,706 vs 11,710); the data gate hashes the 36 direct assets, not the two HTML byte streams. This is documented as a limitation.
@@ -115,17 +124,17 @@ The official raw HTML is what the runtime executes in `srcdoc`; assets are loade
 
 - Command: `CONSOLE_ARCHIVE_API=... node scripts/production-readiness-data.js evidence/production-readiness-gate`
 - Summary: `evidence/production-readiness-gate/data-gate-summary.md` — 12 passed, 0 failed.
-- Raw data: `evidence/production-readiness-gate/data-integrity.json`, `hextris-audit.json`, `data-gate-evidence.json` in artifact `17272407456` (14,115,663 bytes, sha256 `28085afa54d0fa026bd3a3ae1c6f97d7013bfdf8bb74bf07fb3c114da452995e`).
-- Acceptance store evidence: `console-store-acceptance-evidence` artifact `17271553686` (49,594,139 bytes, sha256 `85527fb06b945ab5bb83e0e6396e87591c339f38ad0e1cc6ee9dab04a2281bb1`).
-- Existing check evidence: `console-store-evidence` artifact `17272027866` (8,080,377 bytes, sha256 `033d247a024eaf37ef688ba0acf342dfd668122194dfbb85d7ba1b85d3126b41`).
+- Raw data: `evidence/production-readiness-gate/data-integrity.json`, `hextris-audit.json`, `data-gate-evidence.json` in artifact `17301650538` (14,047,493 bytes, sha256 `7f0046ee51a25f1314a2418f55593aeba16632b7acd6680307de238014158f99`).
+- Acceptance store evidence: `console-store-acceptance-evidence` artifact `17300734624` (49,632,919 bytes, sha256 `2fbf8b43e311a801c7cbcc517d0ddb3615b97320df432812312e11c0a1da60f7`).
+- Existing check evidence: `console-store-evidence` artifact `17301486100` (8,081,848 bytes, sha256 `6f85a7a16e2b81c73ae3ea2c09bf8e77bfb6ee555c8c3fcf43ecb0a65a441850`).
 
 ## 8. Limitations
 
-1. Live archive counts are a snapshot (2026-12-18 18:02–18:14Z); a later archive update may change 1,344/16/1,540 or status counts.
+1. Live archive counts are a snapshot (re-confirmed 2026-12-19 08:40Z in run `50466059623`; first measured 2026-12-18 18:02–18:14Z); a later archive update may change 1,344/16/1,540 or status counts.
 2. The GitHub repository authenticity call is unauthenticated and subject to the 60-request-per-hour API rate limit.
 3. The archive has no cover artwork yet; generated covers are clearly metadata-generated.
-4. The data gate compares direct HTML assets (36) byte-for-byte; CSS-referenced assets are exercised by the browser mirror load (55 requests, 0 failures) but are not individually hashed in `hextris-audit.json`.
+4. The data gate compares direct HTML assets (36) byte-for-byte; CSS-referenced assets are exercised by the browser mirror load (56 requests, 0 failures in the final run) but are not individually hashed in `hextris-audit.json`.
 5. The mirror HTML byte stream differs by 4 bytes from raw; neither gate treats the mirror HTML as the source of truth.
 6. The direct `hextris.io` TLS failure is an upstream condition at audit time, not a product failure.
 
-CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50400281461>.
+CI run: <https://github.com/pedrammokarrami/code-studio/actions/runs/50466059623> (tested code/config `d0ee168`; product code unchanged since `d646167`).
