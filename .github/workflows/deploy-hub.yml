@@ -177,11 +177,19 @@ jobs:
           grep -q 'ps-fullbtn' live-account.js \
             || { echo 'the live account page has no full screen button' >&2; exit 1; }
           # The hub names the page by its hash, so a browser never keeps the
-          # page that was there under the same address.
-          bust=$(date +%s)
-          curl --http1.1 --retry 3 --retry-all-errors -fsS \
-            "https://aigameria.com/?deploy=$bust" > live-hub.html
-          grep -q "account\\.js?v=$version" live-hub.html \
+          # page that was there under the same address. The hub is asked for
+          # until it names the page that was written: an edge that keeps the
+          # last one for a moment is read again, not taken for a broken deploy.
+          named=''
+          for attempt in 1 2 3 4 5 6; do
+            bust=$(date +%s)
+            curl --http1.1 --retry 3 --retry-all-errors -fsS \
+              "https://aigameria.com/?deploy=$bust" > live-hub.html || true
+            if grep -q "account\\.js?v=$version" live-hub.html; then named='yes'; break; fi
+            echo "the hub does not name the page that was written yet: attempt $attempt"
+            sleep 10
+          done
+          test -n "$named" \
             || { echo 'the hub does not name the page that was written' >&2; exit 1; }
           echo 'the island account page is live, and the hub names it'
           # The game's own page and files are served by this site, so the game
@@ -512,6 +520,12 @@ jobs:
           test "$(grep -c 'coach-room' "$page")" = 2
           ROOM_TAGS
           ssh_run "ROOM_PAGE=/var/www/aigameria-hub/ai/index.html ROOM_VERSION=$room sh" < room-tags.sh
+
+      # The coach room's toolchain is Node 24: Vite 8 and the package's own
+      # engines need it, and the machine's own Node may be older.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
 
       - name: Build the coach room from its repository
         run: |
