@@ -640,6 +640,8 @@ jobs:
             || { echo 'the coach room serves no creation core' >&2; exit 1; }
           grep -q 'media-insights' live-coach.js \
             || { echo 'the coach room serves no media reading' >&2; exit 1; }
+          grep -q 'media-add' live-coach.js \
+            || { echo 'the coach room has no add photo or video button' >&2; exit 1; }
           test -n "$served" || { echo 'the room served is still the old one' >&2; exit 1; }
           echo "the coach room is the creation workspace: $asset"
 
