@@ -194,10 +194,11 @@ if (data?.profiles) {
     lines.push('## Where the limbs point (measured on the bones in the page)');
     lines.push('');
     table(
-      ['Clip', 'Base', 'Left arm (x, y, z)', 'Right arm (x, y, z)', 'Left leg (x, y, z)'],
+      ['Clip', 'Look', 'Base', 'Left arm (x, y, z)', 'Right arm (x, y, z)', 'Left leg (x, y, z)'],
       desktop.poses.flatMap((pose) =>
         (pose.directions || []).map((entry) => [
           pose.clip,
+          entry.look,
           entry.base,
           JSON.stringify(entry.leftArm),
           JSON.stringify(entry.rightArm),

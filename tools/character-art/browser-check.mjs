@@ -199,10 +199,10 @@ for (const profile of PROFILES) {
       await page.evaluate(() => window.characterStudio.setMode('looks', { tier: 'phone' }));
       await page.evaluate(() => window.characterStudio.setClip('walk', 0.25));
       record.looksPeople = await page.evaluate(() => window.characterStudio.people());
-      report.images.push(await shoot(page, `looks-${profile.name}`, `The pack on a ${profile.name} viewport at the phone tier`));
+      report.images.push(await shoot(page, `looks-${profile.name}`, `The pack on the ${profile.name} viewport at the phone tier`));
       await page.evaluate(() => window.characterStudio.setMode('single', { look: 'founder-navy', tier: 'phone' }));
       await page.evaluate(() => window.characterStudio.setClip('idle', 0.25));
-      report.images.push(await shoot(page, `single-${profile.name}`, `The founder on a ${profile.name} viewport at the phone tier`));
+      report.images.push(await shoot(page, `single-${profile.name}`, `The founder on the ${profile.name} viewport at the phone tier`));
     }
 
     // Frame rate and renderer cost per quality tier on this device.
