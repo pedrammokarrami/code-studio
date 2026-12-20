@@ -41,10 +41,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install Blender, Pillow and numpy (Blender's FBX importer needs numpy)
+      - name: Install Blender, Pillow, numpy and ffmpeg (Blender's FBX importer needs numpy)
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends blender python3-pil python3-numpy
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends blender python3-pil python3-numpy ffmpeg
           blender --version | head -n 2
 
       - name: Install the conversion and browser tools (not saved to package.json)
@@ -96,6 +96,9 @@ jobs:
       - name: Load, animate, lip-sync and photograph in Chromium
         run: node tools/character-art/aaa/browser-check.mjs
 
+      - name: Keep the app under the published site's 100 MB (the hub films and the game images)
+        run: node tools/character-art/aaa/publish-size.mjs
+
       - name: Compose the before/after sheets
         run: node tools/character-art/aaa/build-compare.mjs
 
@@ -107,7 +110,7 @@ jobs:
         run: |
           git config user.name "character-art-ci"
           git config user.email "actions@users.noreply.github.com"
-          git add public/room/characters/aaa docs/character-art/aaa
+          git add public/room/characters/aaa docs/character-art/aaa site/account/level site/hub/media
           if git diff --cached --quiet; then
             echo "nothing new to commit"
           else

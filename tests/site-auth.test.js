@@ -107,18 +107,25 @@ test('the game\'s own page is kept here with its licence and its files', async (
   assert.match(page, /<script src="\.\/three\.min\.js"><\/script>/, 'Three.js is the file beside the page, not a CDN');
   assert.doesNotMatch(page, /cdnjs\.cloudflare\.com/, 'nothing of the game is fetched from another host');
   assert.match(page, /cb_scores/, 'the game keeps its record under its own key');
+  // The six images are WebP: the publish's 100 MB cap counts the served files,
+  // and the art was 11.5 MB of PNG (the background is drawn blurred under a dark
+  // gradient). The conversion is in tools/character-art/aaa/publish-size.mjs.
   const assets = [
-    'Jungle Environment Background.png',
-    'Wumpa Fruit UI Icon.png',
-    'Aku Aku Tribal Mask.png',
-    'Wooden Crate & TNT Box Texture.png',
-    'Title Logo.png',
-    'Hero Character Art.png',
+    'Jungle Environment Background.webp',
+    'Wumpa Fruit UI Icon.webp',
+    'Aku Aku Tribal Mask.webp',
+    'Wooden Crate & TNT Box Texture.webp',
+    'Title Logo.webp',
+    'Hero Character Art.webp',
   ];
   for (const name of assets) {
     assert.ok(page.includes(name), `${name} is named by the game's page`);
     const info = await fsp.stat(path.join(dir, name));
     assert.ok(info.size > 0, `${name} is kept beside it`);
+    assert.ok(info.size < 1000000, `${name} stays under a megabyte (${info.size} bytes)`);
+  }
+  for (const name of assets) {
+    assert.ok(!page.includes(name.replace(/\.webp$/, '.png')), `the old PNG ${name} is no longer named`);
   }
   const three = await fsp.stat(path.join(dir, 'three.min.js'));
   assert.ok(three.size > 100000, `three.js is the library itself (${three.size} bytes)`);

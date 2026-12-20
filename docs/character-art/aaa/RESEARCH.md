@@ -132,12 +132,40 @@ keys from 257,932 to 83,405 (32%), taking the app from 105.3 MB to about
 88 MB — under the cap — and the Chromium checks stayed green (the poses are
 unmoved, the blendshapes still drive the face).
 
+### 2.3 After the project split: 106.3 MB, the hub's films were counted again
+
+The project was then split into a plain folder holding two repositories side by
+side (code-studio and Universal-Phone-Bridge), so the project root was no longer
+the code-studio repository. Publishing failed again: "This web app is 106.3 MB; a
+published site can be at most 100 MB." The published-size count is the app's
+files without `docs/` and `public/room/assets/models` — measured, 106.1 MB — and
+it applies the `.dockerignore` found at the project root, which no longer had one:
+the hub's two films (18.0 MB) that code-studio's own `.dockerignore` kept out
+were counted again (the earlier 105.3 MB was measured while that file was the
+project root's).
+
+`.dockerignore` at the project root now restates code-studio's own rules with
+its paths (the films, the history, the run-time data, `*.log`), so the count
+drops to 88.0 MB. Two served files that the count keeps are also made smaller
+by `tools/character-art/aaa/publish-size.mjs` (run by the AAA workflow, measured
+in `docs/character-art/aaa/publish-size.json`): the hub's two films are
+re-encoded to 720p H.264 at CRF 30 without audio (the page plays them muted, at
+half light under fog), and the account game's six PNG images (11.5 MB) become
+WebP at quality 82 with the game's page pointed at them (the background is drawn
+blurred under a dark gradient). The script is idempotent: a small file is left
+alone and a converted image is not converted again.
+
 ## 3. Rules respected
 
 - No engine file, no `public/room/hq.js`, `hq.html`, `index.html`, `room.js` or any
   other existing file was rewritten; all new files live under
   `public/room/characters/aaa/`, `tools/character-art/aaa/`, `tests/character-art-aaa.test.js`,
   `docs/character-art/aaa/` and `.github/workflows/character-art-aaa.yml`.
+- The publish-size fix (2.3) touches only the publish's files: a new
+  `.dockerignore` at the project root, the hub's two films (re-encoded in place,
+  same names), the account game's six images (PNG to WebP, and its page's six
+  image names) and the test that names them; the engine and the HQ page are
+  untouched.
 - Branch: `feature/one-room-character-art`; nothing merged, nothing deployed.
 - `public/room/characters/aaa/` holds no Ready Player Me or Mixamo asset: all
   people and animations are Microsoft Rocketbox under MIT.

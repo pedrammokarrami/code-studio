@@ -23,6 +23,7 @@ async function readJson(target) {
 
 const audit = await readJson(path.join(docs, 'audit.json'));
 const data = await readJson(path.join(docs, 'report-data.json'));
+const size = await readJson(path.join(docs, 'publish-size.json'));
 
 const lines = [];
 const row = (cells) => `| ${cells.map((cell) => String(cell)).join(' | ')} |`;
@@ -252,6 +253,35 @@ if (errors.length) {
   lines.push('');
 }
 
+if (size) {
+  const shrunk = [...(size.films || []), ...(size.images || [])].filter((entry) => entry.before && entry.after);
+  lines.push('## Keeping the published site under 100 MB (measured)');
+  lines.push('');
+  if (shrunk.length) {
+    table(
+      ['File', 'Before', 'After', 'Smaller by'],
+      shrunk.map((entry) => [
+        entry.webp || entry.name,
+        entry.before.toLocaleString(),
+        entry.after.toLocaleString(),
+        `${Math.round(100 - (entry.after / entry.before) * 100)}%`,
+      ]),
+    );
+  } else {
+    lines.push('No file was measured by `publish-size.json` in this run.');
+    lines.push('');
+  }
+  if (size.glbs) {
+    lines.push(`The three GLBs in the publish are ${Object.values(size.glbs).map((value) => value.toLocaleString()).join(', ')} bytes.`);
+    lines.push('');
+  }
+  lines.push('The hub\'s two films are re-encoded to 720p H.264 (the page plays them muted, at half');
+  lines.push('light under fog) and the account game\'s six PNG images become WebP at quality 82 (its');
+  lines.push('background is drawn blurred under a dark gradient); the project root\'s `.dockerignore`');
+  lines.push('keeps the films out of the published files as the image\'s own `.dockerignore` does.');
+  lines.push('');
+}
+
 lines.push('## Limits of this run');
 lines.push('');
 lines.push('- Software WebGL (SwiftShader) in CI: FPS is a floor, not a device benchmark.');
@@ -268,7 +298,10 @@ lines.push('  `public/room/characters/aaa/` and contains no Ready Player Me or M
 lines.push('- The published site is capped at 100 MB and the app was 105.3 MB: the GLBs now carry the');
 lines.push('  facial targets only on the primitives that move and interpolate keys that move less');
 lines.push('  than 0.2° or 1 mm, which takes the app back under the cap without losing a blend shape,');
-lines.push('  a joint or a clip.');
+lines.push('  a joint or a clip. When the project was split into two repositories the publish counted');
+lines.push('  106.3 MB again — the project root had no .dockerignore, so the hub\'s two films were');
+lines.push('  counted again. The root .dockerignore excludes them as the image does, the two films are');
+lines.push('  re-encoded to 720p H.264 and the account game\'s six PNG images are WebP at quality 82.');
 lines.push('');
 
 await fsp.writeFile(path.join(docs, 'REPORT.md'), `${lines.join('\n')}\n`);
