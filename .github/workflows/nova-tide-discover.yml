@@ -1,0 +1,42 @@
+name: Where the live social page really comes from
+
+# Read-only: it asks the server which file aigameria.com/social/ is served
+# from and changes nothing at all.
+on:
+  push:
+    branches: [feature/one-room-aaa-slice]
+    paths:
+      - '.github/workflows/nova-tide-discover.yml'
+  workflow_dispatch:
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Read the nginx lines that name the social page
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          echo '--- nginx locations and aliases for social'
+          ssh_run "nginx -T 2>/dev/null | grep -n -B4 -A10 'social' | head -120 || true"
+          echo '--- every index.html on the server that is the old social page'
+          ssh_run "grep -rl 'Text-First Gaming Community' /var/www /opt/aigameria /srv 2>/dev/null | head -20 || true"
+          echo '--- every app.js that is the NOVA TIDE one'
+          ssh_run "grep -rl 'NOVA TIDE' /var/www /opt/aigameria 2>/dev/null | head -20 || true"
+          echo '--- the folder this repository has deployed to'
+          ssh_run "ls -l /var/www/aigameria-hub/social 2>/dev/null || true"
+          echo '--- what the site serves right now'
+          bust=$(date +%s)
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com/social/?deploy=$bust" > served.html
+          md5sum served.html
+          grep -o '<title>[^<]*' served.html | head -2
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com/social/app.js?deploy=$bust" | head -c 80; echo
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com/social/app.css?deploy=$bust" | head -c 80; echo
