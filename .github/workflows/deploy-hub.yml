@@ -654,24 +654,51 @@ jobs:
           send() {
             base64 -w0 "$1" | ssh_run "base64 -d > $2"
           }
-          # The page is its own script, so it must parse before it goes live: a
-          # browser that meets a script it cannot read shows nothing at all.
-          node --check site/social/app.js
-          # The social page is the site's own: three files, copied as they are,
-          # and each is named by its md5 in the page, so a browser that kept
-          # the old page never shows it again.
+          # The social page is the front repository's own page, never a copy of
+          # this one: it is read from the checkout of aigameria-v5.01 that the
+          # hub step above made, so a deploy from here cannot put an older page
+          # back over the one that repository publishes (a page whose sheets
+          # were not hidden, with its Menu and its toast open on it).
+          if [ ! -f front-src/site/social/index.html ]; then
+            git clone --depth 1 --branch main https://github.com/pedrammokarrami/aigameria-v5.01.git front-src
+          fi
+          git -C front-src log -1 --format='the social page is aigameria-v5.01 %h · %s'
+          # The page is its own script, so it must parse before it goes live:
+          # a browser that meets a script it cannot read shows nothing at all.
+          node --check front-src/site/social/app.js
+          # A sheet that loses its [hidden] to its own display rule is a Menu
+          # left open over the page: the rule that keeps it out of sight is read
+          # before anything is sent.
+          grep -q '\[hidden\] { display: none !important; }' front-src/site/social/app.css
           ssh_run "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
                    mkdir -p /root/code-studio-backups &&
                    cp -a $TARGET/social /root/code-studio-backups/social-\$stamp 2>/dev/null || true;
                    mkdir -p $TARGET/social"
-          send site/social/index.html "$TARGET/social/index.html"
-          send site/social/app.css "$TARGET/social/app.css"
-          send site/social/app.js "$TARGET/social/app.js"
-          style=$(md5sum site/social/app.css | cut -c1-8)
-          script=$(md5sum site/social/app.js | cut -c1-8)
+          send front-src/site/social/index.html "$TARGET/social/index.html"
+          send front-src/site/social/app.css "$TARGET/social/app.css"
+          send front-src/site/social/app.js "$TARGET/social/app.js"
+          # The notification centre comes with the page that names it: a main
+          # that has not taken it yet is served without it, never a page left
+          # naming a script the server does not have.
+          centre=''
+          if [ -f front-src/site/social/notifications.js ]; then
+            node --check front-src/site/social/notifications.js
+            send front-src/site/social/notifications.js "$TARGET/social/notifications.js"
+            centre=$(md5sum front-src/site/social/notifications.js | cut -c1-8)
+          else
+            echo 'the checkout names no notification centre: the page is served without it'
+          fi
+          # Each file is named by its md5 in the page, so a browser that kept
+          # the old page never shows it again.
+          style=$(md5sum front-src/site/social/app.css | cut -c1-8)
+          script=$(md5sum front-src/site/social/app.js | cut -c1-8)
           ssh_run "sed -i -E 's|app\\.css(\\?v=[A-Za-z0-9]+)?\"|app.css?v=$style\"|g;
                              s|app\\.js(\\?v=[A-Za-z0-9]+)?\"|app.js?v=$script\"|g' $TARGET/social/index.html &&
                    grep -n 'app\\.css\\|app\\.js' $TARGET/social/index.html"
+          if [ -n "$centre" ]; then
+            ssh_run "sed -i -E 's|notifications\\.js(\\?v=[A-Za-z0-9]+)?\"|notifications.js?v=$centre\"|g' $TARGET/social/index.html &&
+                     grep -n 'notifications\\.js' $TARGET/social/index.html"
+          fi
 
       - name: Read the live social page back
         run: |
@@ -690,6 +717,7 @@ jobs:
           echo '--- the social page that is served now'
           head -c 400 live-social.html
           grep -q 'id="dock"' live-social.html || { echo 'the social page is not served' >&2; exit 1; }
+          grep -q 'id="sheet"' live-social.html || { echo 'the social page has no menu sheet' >&2; exit 1; }
           bust=$(date +%s)
           style=$(grep -o '/social/app\.css?v=[A-Za-z0-9]*' live-social.html | head -1)
           script=$(grep -o '/social/app\.js?v=[A-Za-z0-9]*' live-social.html | head -1)
@@ -699,13 +727,27 @@ jobs:
           # The five sections along the bottom, and every list from the API.
           grep -q 'grid-template-columns: repeat(5' live-social.css \
             || { echo 'the social page has no five sections' >&2; exit 1; }
+          # The sheet and the toast stay out of sight until they are opened:
+          # without this rule the Menu and the empty toast lie over the page.
+          grep -q '\[hidden\] { display: none !important; }' live-social.css \
+            || { echo 'the social page keeps its hidden sheets hidden by no rule' >&2; exit 1; }
+          grep -q '^\.sheet {' live-social.css \
+            || { echo 'the social menu sheet has no look' >&2; exit 1; }
           grep -q '/api/v1/social/rooms' live-social.js \
             || { echo 'the social page holds no API room' >&2; exit 1; }
           grep -q '/ws/social/' live-social.js \
             || { echo 'the social page holds no socket' >&2; exit 1; }
           grep -q 'INITIAL_POSTS\|Nova_Strike\|seed' live-social.js \
             && { echo 'the social page still holds data of its own' >&2; exit 1; }
-          echo 'the social page is live, and every list of it is the API'
+          # Where the page names a notification centre, that script is served.
+          centre=$(grep -o '/social/notifications\.js?v=[A-Za-z0-9]*' live-social.html | head -1 || true)
+          if [ -n "$centre" ]; then
+            curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com${centre}&deploy=$bust" > live-notify.js
+            grep -q 'AIGAMERIA_NOTIFY' live-notify.js \
+              || { echo 'the notification centre is not served as its script' >&2; exit 1; }
+            echo 'the notification centre is served with the page'
+          fi
+          echo 'the social page is live, its sheets stay shut until opened, and every list of it is the API'
 
       - name: Give the coach a context it can answer in
         run: |

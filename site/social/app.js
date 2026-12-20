@@ -30,6 +30,12 @@
   var socialBadge = document.getElementById('socialBadge');
   var alertBadge = document.getElementById('alertBadge');
 
+  /* The notification centre: the hub's bell reads the same store, so the count
+     here and the count on the bell are the same number. Without it (an older
+     script beside this one) the alerts fall back to the followers they were. */
+  var notify = window.AIGAMERIA_NOTIFY || null;
+  var SEEN = 'aigameria.social.seen.';
+
   var state = {
     token: '',
     me: null,
@@ -88,7 +94,9 @@
 
   function time(iso) {
     if (!iso) return '';
-    var at = new Date(iso);
+    // A stamp the server gives without a zone is UTC, so a lounge's time and the
+    // hub's own clock on the same device never disagree by the visitor's offset.
+    var at = new Date(notify && notify.sameZone ? notify.sameZone(iso) : iso);
     if (isNaN(at.getTime())) return '';
     var clock = at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     return at.toDateString() === new Date().toDateString()
@@ -291,6 +299,119 @@
     view.insertBefore(inviteCard(from), view.firstChild);
   }
 
+  /* ---- what the notification centre is told ------------------------------ */
+
+  /* The last message count this device saw in each lounge, per player. A lounge
+     that has more messages than this is one new notification; a lounge the
+     player is reading is marked seen at once. The first visit only writes the
+     count as it stands, so a new visitor is not told about old messages. */
+  function readSeen() {
+    if (!state.me) return null;
+    try {
+      var raw = JSON.parse(localStorage.getItem(SEEN + state.me.user_id) || 'null');
+      return raw && typeof raw === 'object' ? raw : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeSeen(map) {
+    if (!state.me) return;
+    try { localStorage.setItem(SEEN + state.me.user_id, JSON.stringify(map)); } catch (error) { /* this visit only */ }
+  }
+
+  function markSeen(roomId, total) {
+    if (!state.me || !roomId) return;
+    var map = readSeen() || {};
+    map[String(roomId)] = Number(total) || 0;
+    writeSeen(map);
+  }
+
+  function noteRooms(rooms) {
+    if (!notify || !state.me) return;
+    var map = readSeen();
+    if (!map) {
+      var first = {};
+      rooms.forEach(function (room) {
+        if (room && room.room_id) first[String(room.room_id)] = Number(room.message_count) || 0;
+      });
+      writeSeen(first);
+      return;
+    }
+    var changed = false;
+    rooms.forEach(function (room) {
+      if (!room || !room.room_id) return;
+      var id = String(room.room_id);
+      var total = Number(room.message_count) || 0;
+      var seen = Number(map[id]) || 0;
+      if (total <= seen) {
+        if (map[id] === undefined) { map[id] = 0; changed = true; }
+        return;
+      }
+      var reading = state.room && String(state.room.room_id) === id;
+      if (!reading && room.last_message) {
+        notify.record({
+          kind: 'message',
+          key: id + ':' + total + ':' + String(room.last_message_at || ''),
+          title: String(room.room_name || id),
+          text: String(room.last_message).slice(0, 90),
+          href: '/social/',
+          room: id,
+          at: room.last_message_at || Date.now(),
+        });
+      }
+      map[id] = total;
+      changed = true;
+    });
+    if (changed) writeSeen(map);
+  }
+
+  /* A follower who was not in the list this device last read is one new
+     notification. The first read only writes the followers as they stand. */
+  function noteFollowers(followers) {
+    if (!notify || !state.me) return;
+    var key = 'aigameria.social.followers.' + state.me.user_id;
+    var known = null;
+    try { known = JSON.parse(localStorage.getItem(key) || 'null'); } catch (error) { known = null; }
+    var out = {};
+    followers.forEach(function (one) {
+      var id = String((one && (one.user_id || one.username)) || '');
+      if (!id) return;
+      out[id] = true;
+      if (known && known[id]) return;
+      if (!known) return;
+      notify.record({
+        kind: 'follow',
+        key: id,
+        title: String(one.display_name || one.username || id),
+        text: 'started following you',
+        href: '/social/',
+        actor: id,
+        at: one.followed_at || one.created_at || Date.now(),
+      });
+    });
+    try { localStorage.setItem(key, JSON.stringify(out)); } catch (error) { /* this visit only */ }
+  }
+
+  /* A club with unread messages is one notification per club, keyed by the
+     count it has, so the same count is never noted twice. */
+  function noteClubs(clubs) {
+    if (!notify || !state.me) return;
+    clubs.forEach(function (club) {
+      var id = String((club && (club.club_id || club.id)) || '');
+      var unread = count(club && club.unread_count);
+      if (!id || !unread) return;
+      notify.record({
+        kind: 'club',
+        key: id + ':' + unread,
+        title: String(club.name || id),
+        text: unread + (unread === 1 ? ' unread message' : ' unread messages'),
+        href: '/social/',
+        at: club.last_message_at || club.updated_at || Date.now(),
+      });
+    });
+  }
+
   /* ---- the five sections ----------------------------------------------- */
 
   function paintDock() {
@@ -301,8 +422,9 @@
     var unread = state.clubs.reduce(function (sum, club) { return sum + count(club.unread_count); }, 0);
     socialBadge.hidden = unread === 0;
     socialBadge.textContent = unread > 99 ? '99+' : String(unread);
-    alertBadge.hidden = state.followers.length === 0;
-    alertBadge.textContent = state.followers.length > 99 ? '99+' : String(state.followers.length);
+    var waiting = notify ? notify.unread() : state.followers.length;
+    alertBadge.hidden = waiting === 0;
+    alertBadge.textContent = waiting > 99 ? '99+' : String(waiting);
   }
 
   function open(tab) {
@@ -354,6 +476,7 @@
       var rooms = (out[1].data && out[1].data.rooms) || [];
       state.games = gamesByName(games);
       state.rooms = rooms;
+      if (out[1].ok) noteRooms(rooms);
       view.replaceChildren();
       if (!out[1].ok) { view.appendChild(empty('The lounges did not answer: try again in a moment.')); return; }
       title('Lounges', count(rooms.length) ? rooms.length + ' open' : '');
@@ -379,6 +502,7 @@
       var rooms = (out[1].data && out[1].data.rooms) || [];
       state.games = gamesByName(games);
       state.rooms = rooms;
+      if (out[1].ok) noteRooms(rooms);
       view.replaceChildren();
       if (!out[0].ok) { view.appendChild(empty('The games did not answer: try again in a moment.')); return; }
       title('Explore', count(games.length) + ' games');
@@ -448,6 +572,7 @@
       var body = (out.data || {});
       var clubs = body.clubs || body.items || [];
       state.clubs = clubs;
+      if (out.ok) noteClubs(clubs);
       view.replaceChildren();
       paintDock();
       title('Clubs', count(clubs.length) ? count(clubs.length) + ' open' : '');
@@ -634,33 +759,205 @@
     view.appendChild(form);
   }
 
-  /* ---- alerts: the players who followed this one ------------------------ */
+  /* ---- alerts: the notification centre -------------------------------- */
+
+  /* One notification: what happened, who or where it happened, when it happened
+     in the visitor's own zone, its read state and the way to it. It is opened to
+     the room it came from, marked read or dismissed, and every change is the
+     store's own, so the hub's bell counts the same records. */
+  function noticeCard(item) {
+    var card = el('div', item.read ? 'card notice' : 'card notice is-unread');
+    card.setAttribute('data-notification', item.key);
+    var head = el('div', 'card-head');
+    head.appendChild(el('span', 'mark', initials(item.actor || item.title)));
+    var titles = el('div', 'card-titles');
+    titles.appendChild(el('h3', null, item.title));
+    if (item.text) titles.appendChild(el('span', 'sub', item.text));
+    head.appendChild(titles);
+    card.appendChild(head);
+    var meta = el('div', 'meta');
+    var stamp = notify ? notify.when(item.at) : '';
+    if (stamp) meta.appendChild(pill(stamp));
+    meta.appendChild(pill(item.read ? 'Read' : 'New', item.read ? '' : 'gold'));
+    card.appendChild(meta);
+    var acts = el('div', 'notice-actions');
+    if (item.href) {
+      var go = el('a', 'btn ghost small', 'Open');
+      go.href = item.href;
+      go.setAttribute('data-open-notification', item.key);
+      go.addEventListener('click', function () {
+        notify.markRead(item.key);
+        paintDock();
+      });
+      acts.appendChild(go);
+    }
+    if (!item.read) {
+      var done = el('button', 'btn ghost small', 'Mark as read');
+      done.type = 'button';
+      done.addEventListener('click', function () {
+        notify.markRead(item.key);
+        paintDock();
+        alertsBody(true);
+      });
+      acts.appendChild(done);
+    }
+    var drop = el('button', 'btn ghost small', 'Dismiss');
+    drop.type = 'button';
+    drop.setAttribute('aria-label', 'Dismiss: ' + item.title);
+    drop.addEventListener('click', function () {
+      notify.dismiss(item.key);
+      paintDock();
+      alertsBody(true);
+    });
+    acts.appendChild(drop);
+    card.appendChild(acts);
+    return card;
+  }
+
+  /* What the player chose to be told: one switch for each kind of event the
+     product really makes, kept on this device for this account. */
+  function openNotifyPrefs() {
+    openSheet('Notification preferences', function (body) {
+      if (!notify) {
+        body.appendChild(el('p', 'line', 'The notification centre did not load: reload the page to change this.'));
+        return;
+      }
+      var current = notify.prefs() || {};
+      notify.kinds().forEach(function (kind) {
+        var row = el('label', 'pref-row');
+        row.appendChild(el('span', null, kind.label));
+        var box = el('input');
+        box.type = 'checkbox';
+        box.setAttribute('data-pref', kind.id);
+        box.checked = current[kind.id] !== false;
+        box.addEventListener('change', function () {
+          notify.setPref(kind.id, box.checked);
+          say(kind.label + (box.checked ? ' are on.' : ' are off.'));
+          paintDock();
+        });
+        row.appendChild(box);
+        body.appendChild(row);
+      });
+      body.appendChild(el('p', 'line', 'Kept on this device for your account.'));
+      openPushRow(body);
+    });
+  }
+
+  /* Browser push, told exactly as it stands: the browser's permission, the
+     subscription it keeps, and whether the server answered. Permission alone is
+     never presented as a push that arrived. */
+  function openPushRow(body) {
+    var head = el('h3', null, 'Browser notifications');
+    body.appendChild(head);
+    var stateLine = el('p', 'line', '');
+    body.appendChild(stateLine);
+    var act = el('button', 'btn ghost small', '');
+    act.type = 'button';
+    body.appendChild(act);
+
+    function paint(state) {
+      if (!state.supported) {
+        stateLine.textContent = 'This browser has no push notifications.';
+        act.hidden = true;
+        return;
+      }
+      act.hidden = false;
+      if (state.subscribed) {
+        stateLine.textContent = 'Subscribed in this browser. The permission is ' + state.permission +
+          '. A push arrives only when the server sends one.';
+        act.textContent = 'Turn off browser notifications';
+      } else if (state.permission === 'denied') {
+        stateLine.textContent = 'The browser has blocked notifications for this site: allow them in the browser and try again.';
+        act.textContent = 'Turn on browser notifications';
+      } else {
+        stateLine.textContent = 'Not subscribed. The permission is ' + state.permission + '.';
+        act.textContent = 'Turn on browser notifications';
+      }
+    }
+
+    act.addEventListener('click', function () {
+      act.disabled = true;
+      var action = notify.pushState().then(function (state) {
+        return state.subscribed ? notify.disablePush() : notify.enablePush();
+      });
+      action.then(function (out) {
+        act.disabled = false;
+        if (out && out.reason) say(out.reason);
+        return notify.pushState();
+      }).then(paint);
+    });
+
+    notify.pushState().then(paint);
+  }
+
+  function alertsBody(followersOk) {
+    view.replaceChildren();
+    if (!notify) {
+      title('Notifications', '');
+      view.appendChild(empty('The notification centre did not load: reload the page to try again.'));
+      return;
+    }
+    var items = notify.list();
+    var waiting = items.filter(function (one) { return !one.read; }).length;
+    title('Notifications', count(items.length) ? items.length + ' items' : '');
+
+    var bar = el('div', 'notice-bar');
+    if (waiting) {
+      var all = el('button', 'btn ghost small', 'Mark all as read');
+      all.type = 'button';
+      all.addEventListener('click', function () {
+        notify.markAllRead();
+        paintDock();
+        alertsBody(followersOk);
+        say('Every notification is read.');
+      });
+      bar.appendChild(all);
+    }
+    var prefs = el('button', 'btn ghost small', 'Preferences');
+    prefs.type = 'button';
+    prefs.setAttribute('aria-label', 'Notification preferences');
+    prefs.addEventListener('click', openNotifyPrefs);
+    bar.appendChild(prefs);
+    view.appendChild(bar);
+
+    if (!items.length) {
+      view.appendChild(empty('No notifications yet: a new follower, a new lounge message or a club with something new will appear here.'));
+    } else {
+      var list = el('div', 'rooms');
+      items.forEach(function (one) { list.appendChild(noticeCard(one)); });
+      view.appendChild(list);
+    }
+
+    if (followersOk && state.followers.length) {
+      var head = el('h2', 'section-title');
+      head.appendChild(el('span', null, 'Following you'));
+      head.appendChild(el('span', null, count(state.followers.length) + ' players'));
+      view.appendChild(head);
+      var players = el('div', 'rooms');
+      state.followers.forEach(function (one) {
+        var name = String(one.display_name || one.username || one.user_id || '');
+        players.appendChild(opening(name, String(one.username || 'player'), initials(name)).card);
+      });
+      view.appendChild(players);
+    }
+  }
 
   function paintAlerts() {
     if (!state.me) {
-      view.replaceChildren(empty('Sign in at the hub to keep your followers here.', true));
+      view.replaceChildren(empty('Sign in at the hub to keep your notifications here.', true));
       state.followers = [];
       paintDock();
       return Promise.resolve(null);
     }
     loading();
     return ask('/users/' + encodeURIComponent(state.me.user_id) + '/followers').then(function (out) {
-      view.replaceChildren();
       var followers = (out.data && (out.data.followers || out.data.users)) || [];
       state.followers = followers;
+      if (out.ok) noteFollowers(followers);
       paintDock();
-      if (!out.ok) { view.appendChild(empty('The followers did not answer: try again in a moment.')); return; }
-      title('Alerts', count(followers.length) ? followers.length + ' players' : '');
-      if (!followers.length) {
-        view.appendChild(empty('Nobody follows you yet: speak in a lounge and they will.'));
-        return;
-      }
-      var list = el('div', 'rooms');
-      followers.forEach(function (one) {
-        var name = String(one.display_name || one.username || one.user_id || '');
-        list.appendChild(opening(name, String(one.username || 'player'), initials(name)).card);
-      });
-      view.appendChild(list);
+      alertsBody(out.ok);
+      if (!out.ok) view.appendChild(empty('The followers did not answer: try again in a moment.'));
+      return out;
     });
   }
 
@@ -777,6 +1074,8 @@
     var gameName = game && game.name ? String(game.name) : String(room.game_id || '');
     ask('/social/rooms/' + encodeURIComponent(room.room_id) + '/messages').then(function (out) {
       view.replaceChildren();
+      // The lounge is being read: what is in it is not news the player is told.
+      markSeen(room.room_id, room.message_count);
       var bar = el('div', 'room-head');
       var back = el('button', 'icon-btn');
       back.type = 'button';
@@ -830,6 +1129,8 @@
             send.disabled = false;
             if (!answer.ok) { say(answer.detail || 'The lounge did not take the message.'); return; }
             input.value = '';
+            // A message of the player's own is not a notification for them.
+            markSeen(room.room_id, (Number(room.message_count) || 0) + 1);
             if (answer.data) append(answer.data);
           });
         });
@@ -1065,8 +1366,24 @@
 
   /* ---- start ----------------------------------------------------------- */
 
+  /* A notification recorded in another tab — or on the hub, which reads the
+     same store — moves the count here at once, and the list on screen when the
+     Alerts view is the one being read. */
+  if (notify) {
+    notify.subscribe(function () {
+      paintDock();
+      if (state.tab === 'alerts' && state.me) alertsBody(true);
+    });
+  }
+
+  /* The service worker is registered here too, not only on the hub: a push can
+     reach a page of this room once it has been registered in it. */
+  if (notify && notify.registerWorker) notify.registerWorker();
+
   readMe().then(function () {
     var requested = new URLSearchParams(location.search).get('tab');
+    // The hub's bell opens /social/?tab=alerts; a link may also carry #alerts.
+    if (!requested && location.hash === '#alerts') requested = 'alerts';
     return open(requested && TABS.indexOf(requested) !== -1 ? requested : 'home');
   }).then(paintInvite);
 })();

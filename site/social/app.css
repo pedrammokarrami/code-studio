@@ -43,7 +43,7 @@ body {
 }
 
 a { color: var(--gold); text-decoration: none; }
-[hidden] { display: none; }
+[hidden] { display: none !important; }
 .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 .ic {
@@ -491,6 +491,24 @@ button.card:hover { border-color: rgba(255, 184, 28, 0.5); }
   background: var(--glass);
 }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- the notification centre: one record of one real event -------- */
+.notice-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 4px; }
+.notice { cursor: default; }
+.notice.is-unread { border-color: rgba(255, 184, 28, 0.42); }
+.notice.is-unread .mark { background: rgba(255, 184, 28, 0.18); box-shadow: inset 0 0 0 1px rgba(255, 184, 28, 0.42); }
+.notice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.notice-actions .btn { text-decoration: none; }
+.pref-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; margin-bottom: 8px;
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 14px; color: var(--text);
+}
+.pref-row input[type="checkbox"] {
+  width: 22px; height: 22px; accent-color: var(--gold); cursor: pointer;
+}
 
 :where(button, a, input):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
