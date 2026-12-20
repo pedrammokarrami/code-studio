@@ -1,6 +1,6 @@
 name: What the live social page is served by
 
-# Read-only: headers, the origin's own answer and what the last run backed up.
+# Read-only: the nginx lines that decide /social/ and the origin's own answer.
 on:
   push:
     branches: [feature/one-room-aaa-slice]
@@ -18,25 +18,18 @@ jobs:
       SSH_USER: root
       SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
     steps:
-      - name: Read the live page and the origin's own answer
+      - name: The nginx lines and the origin answer
         run: |
-          set -euo pipefail
+          set -uo pipefail
           ssh_run() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- response headers from the internet'
-          curl -sI --http1.1 "https://aigameria.com/social/" | head -30 || true
-          echo '--- what the internet is given now'
-          curl -s --http1.1 "https://aigameria.com/social/?deploy=$(date +%s)" | grep -o '<title>[^<]*' | head -1 || true
-          echo '--- what the origin answers on loopback'
-          ssh_run "curl -s -H 'Host: aigameria.com' http://127.0.0.1/social/ | grep -o '<title>[^<]*' | head -1 || true"
-          ssh_run "curl -s -H 'Host: aigameria.com' 'http://127.0.0.1/social/?x=1' | grep -o '<title>[^<]*' | head -1 || true"
-          echo '--- nginx lines for the social page'
-          ssh_run "nginx -T 2>/dev/null | grep -n -B3 -A10 'social' | head -80 || true"
-          echo '--- what the last run backed up'
-          ssh_run "ls -l /root/code-studio-backups/ | tail -6 || true"
-          ssh_run "ls -lR /root/code-studio-backups/nova-tide-20261220-113129 2>/dev/null | head -40 || true"
-          ssh_run "cat /root/code-studio-backups/nova-tide-20261220-113129/MANIFEST 2>/dev/null || true"
-          echo '--- the files in the hub folder right now'
-          ssh_run "ls -l /var/www/aigameria-hub/social && md5sum /var/www/aigameria-hub/social/*"
-          ssh_run "grep -l 'Social Universe' /var/www/aigameria-hub/social/index.html || true"
+          echo '--- headers from the internet'
+          curl -sI --http1.1 "https://aigameria.com/social/" | head -20 || true
+          echo '--- origin on loopback'
+          ssh_run "curl -s -H 'Host: aigameria.com' http://127.0.0.1/social/ | grep -o '<title>[^<]*' | head -1"
+          echo '--- nginx lines that name /social/'
+          ssh_run "nginx -T 2>/dev/null | grep -n -B2 -A12 'social' | head -100"
+          echo '--- the vhost root'
+          ssh_run "nginx -T 2>/dev/null | grep -n -E 'root |server_name ' | head -30"
+          exit 0
