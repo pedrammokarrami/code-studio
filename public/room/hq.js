@@ -35,21 +35,59 @@ const DESK_X = [-3.8, 0, 3.8];
 const DESK_Z = -2.7;
 
 const PROFILES = {
-  ultra: { label: 'Ultra', dpr: 2, shadow: 2048, shadows: true, bloom: true, composer: true, aniso: 8 },
-  high: { label: 'High', dpr: 1.5, shadow: 1024, shadows: true, bloom: true, composer: true, aniso: 4 },
-  low: { label: 'Low', dpr: 1, shadow: 512, shadows: false, bloom: false, composer: false, aniso: 2 },
+  ultra: {
+    label: 'Ultra',
+    dpr: 2,
+    shadow: 2048,
+    shadows: true,
+    bloom: true,
+    composer: true,
+    aniso: 8,
+    area: true,
+    floor2k: true,
+  },
+  high: {
+    label: 'High',
+    dpr: 1.5,
+    shadow: 1024,
+    shadows: true,
+    bloom: true,
+    composer: true,
+    aniso: 4,
+    area: true,
+    floor2k: true,
+  },
+  low: {
+    label: 'Low',
+    dpr: 1,
+    shadow: 512,
+    shadows: false,
+    bloom: false,
+    composer: false,
+    aniso: 2,
+    area: false,
+    floor2k: false,
+  },
 };
 
 const ASSETS = {
   woodDiff: '/room/assets/textures/wood_floor_diff_1k.jpg',
   woodNor: '/room/assets/textures/wood_floor_nor_gl_1k.jpg',
   woodArm: '/room/assets/textures/wood_floor_arm_1k.jpg',
+  woodDiff2: '/room/assets/textures/wood_floor_diff_2k.jpg',
+  woodNor2: '/room/assets/textures/wood_floor_nor_gl_2k.jpg',
+  woodArm2: '/room/assets/textures/wood_floor_arm_2k.jpg',
   wallDiff: '/room/assets/textures/plaster_diff_1k.jpg',
   wallNor: '/room/assets/textures/plaster_nor_gl_1k.jpg',
   wallArm: '/room/assets/textures/plaster_arm_1k.jpg',
   env: '/room/assets/hdri/studio_small_09_1k.hdr',
-  hero: '/room/assets/models/Soldier.glb',
+  // The people: a human in casual clothes (Michelle), a humanoid (Xbot) and the
+  // armoured Soldier, each a fallback for the one before it.
+  person: '/room/assets/models/Michelle.glb',
+  humanoid: '/room/assets/models/Xbot.glb',
+  soldier: '/room/assets/models/Soldier.glb',
   chair: '/room/assets/models/SheenChair.glb',
+  sofa: '/room/assets/models/GlamVelvetSofa.glb',
   lamp: '/room/assets/models/IridescenceLamp.glb',
 };
 
@@ -154,6 +192,24 @@ function applyProfile(name, quiet = false) {
     if (entry && entry.isTexture) entry.anisotropy = Math.min(view.maxAnisotropy, profile.aniso);
   }
   if (view.bloom) view.bloom.enabled = profile.bloom;
+  // The area lights are the ceiling panels of the high tiers; a phone on the low
+  // tier keeps the point lights and the environment only.
+  for (const light of view.areaLights || []) light.visible = profile.area;
+  // The floor keeps its 2K maps on the high tiers and its 1K maps on the low one.
+  const floor = view.floorMaterial;
+  if (floor) {
+    const set = profile.floor2k
+      ? [view.maps.woodDiff2, view.maps.woodNor2, view.maps.woodArm2]
+      : [view.maps.woodDiff, view.maps.woodNor, view.maps.woodArm];
+    if (floor.map !== set[0]) {
+      floor.map = set[0];
+      floor.normalMap = set[1];
+      floor.aoMap = set[2];
+      floor.roughnessMap = set[2];
+      floor.metalnessMap = set[2];
+      floor.needsUpdate = true;
+    }
+  }
   onResize();
 }
 
@@ -233,23 +289,51 @@ function loadEnvironment() {
 }
 
 async function loadAssets() {
-  const [woodDiff, woodNor, woodArm, wallDiff, wallNor, wallArm, env, hero, chair, lamp] = await Promise.all([
+  const [
+    woodDiff,
+    woodNor,
+    woodArm,
+    woodDiff2,
+    woodNor2,
+    woodArm2,
+    wallDiff,
+    wallNor,
+    wallArm,
+    env,
+    person,
+    humanoid,
+    soldier,
+    chair,
+    sofa,
+    lamp,
+  ] = await Promise.all([
     loadTexture(ASSETS.woodDiff, true, '#5b4630'),
     loadTexture(ASSETS.woodNor, false, '#8080ff'),
     loadTexture(ASSETS.woodArm, false, '#c0c0ff'),
+    loadTexture(ASSETS.woodDiff2, true, '#5b4630'),
+    loadTexture(ASSETS.woodNor2, false, '#8080ff'),
+    loadTexture(ASSETS.woodArm2, false, '#c0c0ff'),
     loadTexture(ASSETS.wallDiff, true, '#b9b6ae'),
     loadTexture(ASSETS.wallNor, false, '#8080ff'),
     loadTexture(ASSETS.wallArm, false, '#c0c0ff'),
     loadEnvironment(),
-    loadModel(ASSETS.hero),
+    loadModel(ASSETS.person),
+    loadModel(ASSETS.humanoid),
+    loadModel(ASSETS.soldier),
     loadModel(ASSETS.chair),
+    loadModel(ASSETS.sofa),
     loadModel(ASSETS.lamp),
   ]);
-  view.maps = { woodDiff, woodNor, woodArm, wallDiff, wallNor, wallArm };
-  view.models = { hero, chair, lamp, env };
-  if (env) {
-    view.scene.environment = env;
-  }
+  view.maps = { woodDiff, woodNor, woodArm, woodDiff2, woodNor2, woodArm2, wallDiff, wallNor, wallArm };
+  view.models = { person, humanoid, soldier, chair, sofa, lamp, env };
+  if (env) view.scene.environment = env;
+  // The humanoid with real clips (Xbot, r128) is the character: Michelle.glb is
+  // a newer file whose materials and missing walk clip r128 renders wrong. The
+  // armoured Soldier stays as the last fallback so the room is never empty.
+  const chosen = humanoid || person || soldier || null;
+  view.models.character = chosen;
+  view.models.characterName = humanoid ? 'Xbot' : person ? 'Michelle' : soldier ? 'Soldier' : 'none';
+  view.models.clips = chosen ? (chosen.animations || []).map((clip) => clip.name) : [];
 }
 
 /* ---------- materials ---------- */
@@ -430,11 +514,16 @@ function buildRoom() {
     envIntensity: 0.6,
   });
 
-  const floor = new THREE.Mesh(tile(new THREE.PlaneGeometry(ROOM.w, ROOM.d), ROOM.w / 2.2, ROOM.d / 2.2), wood());
+  const floorMaps = PROFILES[state.profile].floor2k
+    ? { map: view.maps.woodDiff2, normalMap: view.maps.woodNor2, armMap: view.maps.woodArm2 }
+    : { map: view.maps.woodDiff, normalMap: view.maps.woodNor, armMap: view.maps.woodArm };
+  const floorMaterial = pbrMaterial({ ...floorMaps, normalScale: 1.2, envIntensity: 0.85 });
+  const floor = new THREE.Mesh(tile(new THREE.PlaneGeometry(ROOM.w, ROOM.d), ROOM.w / 2.2, ROOM.d / 2.2), floorMaterial);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   floor.name = 'floor';
   scene.add(floor);
+  view.floorMaterial = floorMaterial;
 
   const ceilingMaterial = pbrMaterial({ map: view.maps.wallDiff, armMap: view.maps.wallArm, color: 0x6f7783, envIntensity: 0.4 });
   const ceiling = new THREE.Mesh(tile(new THREE.PlaneGeometry(ROOM.w, ROOM.d), ROOM.w / 2.2, ROOM.d / 2.2), ceilingMaterial);
@@ -592,6 +681,113 @@ function buildRoom() {
   rug.position.set(3.2, 0.02, 2.2);
   rug.receiveShadow = true;
   scene.add(rug);
+
+  // --- architecture: the details that make a room read as a real one ---
+  const trimMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1f26, roughness: 0.5, metalness: 0.35, envMapIntensity: 0.7 });
+  const panelMaterial = pbrMaterial({ map: view.maps.wallDiff, armMap: view.maps.wallArm, color: 0x3b4653, envIntensity: 0.4 });
+
+  // Skirting along the four walls: a floor meets a wall at a shadow line.
+  const skirt = 0.14;
+  for (const [w, d, x, z] of [
+    [ROOM.w, 0.05, 0, -ROOM.d / 2 + 0.03],
+    [ROOM.w, 0.05, 0, ROOM.d / 2 - 0.03],
+    [0.05, ROOM.d, -ROOM.w / 2 + 0.03, 0],
+    [0.05, ROOM.d, ROOM.w / 2 - 0.03, 0],
+  ]) {
+    const board = new THREE.Mesh(new THREE.BoxGeometry(w, skirt, d), trimMaterial);
+    board.position.set(x, skirt / 2, z);
+    scene.add(board);
+  }
+
+  // A bulkhead and two ceiling beams: the ceiling is built, not one flat plane.
+  const bulkhead = new THREE.Mesh(new THREE.BoxGeometry(ROOM.w, 0.3, 0.55), trimMaterial);
+  bulkhead.position.set(0, ROOM.h - 0.16, -ROOM.d / 2 + 0.32);
+  scene.add(bulkhead);
+  for (const z of [-2.5, 0.7]) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(ROOM.w, 0.22, 0.28), trimMaterial);
+    beam.position.set(0, ROOM.h - 0.12, z);
+    scene.add(beam);
+  }
+
+  // Acoustic panels on the back wall behind the desks.
+  for (let index = 0; index < 5; index += 1) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.5, 0.05), panelMaterial);
+    panel.position.set(-4.9 + index * 1.2, 2.15, -ROOM.d / 2 + 0.05);
+    scene.add(onAddShadow(panel));
+  }
+
+  // The wall clock: a steel rim and a real face drawn on a canvas.
+  const clockFace = canvasTexture(256, 256, (context, w, h) => {
+    context.fillStyle = '#0d1218';
+    context.beginPath();
+    context.arc(w / 2, h / 2, w / 2 - 4, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = '#e9eef6';
+    context.lineWidth = 4;
+    for (let tick = 0; tick < 12; tick += 1) {
+      const angle = (tick / 12) * Math.PI * 2;
+      context.beginPath();
+      context.moveTo(w / 2 + Math.cos(angle) * (w / 2 - 26), h / 2 + Math.sin(angle) * (h / 2 - 26));
+      context.lineTo(w / 2 + Math.cos(angle) * (w / 2 - 15), h / 2 + Math.sin(angle) * (h / 2 - 15));
+      context.stroke();
+    }
+    context.strokeStyle = '#f5a524';
+    context.lineWidth = 7;
+    context.beginPath();
+    context.moveTo(w / 2, h / 2);
+    context.lineTo(w / 2 + 42, h / 2 - 48);
+    context.stroke();
+    context.strokeStyle = '#e9eef6';
+    context.lineWidth = 5;
+    context.beginPath();
+    context.moveTo(w / 2, h / 2);
+    context.lineTo(w / 2 - 54, h / 2 - 10);
+    context.stroke();
+  });
+  const clock = new THREE.Mesh(
+    new THREE.CircleGeometry(0.36, 36),
+    new THREE.MeshStandardMaterial({ map: clockFace, roughness: 0.45, metalness: 0.1 }),
+  );
+  clock.position.set(4.9, 2.5, -ROOM.d / 2 + 0.06);
+  scene.add(clock);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.03, 10, 40), trimMaterial);
+  rim.position.copy(clock.position);
+  scene.add(rim);
+
+  // The shaft of city light that comes through the window.
+  const shaft = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2, 4.4),
+    new THREE.MeshBasicMaterial({
+      map: canvasTexture(64, 256, (context, w, h) => {
+        const gradient = context.createLinearGradient(0, 0, 0, h);
+        gradient.addColorStop(0, 'rgba(255,214,150,0.55)');
+        gradient.addColorStop(1, 'rgba(255,214,150,0)');
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, w, h);
+      }),
+      transparent: true,
+      opacity: 0.3,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  shaft.position.set(-4.1, 1.75, -0.4);
+  shaft.rotation.y = Math.PI / 2.4;
+  shaft.rotation.z = -0.26;
+  scene.add(shaft);
+
+  // Rectangular panel lights were tried and removed: in three.js r128 their shader
+  // patch turned every glTF material in the room black. The ceiling lights are the
+  // point lights above, which the same materials render correctly.
+  view.areaLights = [];
+}
+
+/** Furniture the code builds still throws a shadow and takes one. */
+function onAddShadow(object) {
+  object.castShadow = true;
+  object.receiveShadow = true;
+  return object;
 }
 
 /* ---------- the desks ---------- */
@@ -701,8 +897,121 @@ function buildDesks() {
       group.add(lampLight);
     }
 
+    // The shadow the desk leaves on the floor, so it sits there.
+    group.add(contactShadow(2.5, 1.6, 0, -0.05, 0.42));
     scene.add(group);
   });
+
+  buildLounge(chair, chairScale, lampModel, lampScale);
+}
+
+/** A soft dark patch: the shadow a piece of furniture leaves on the floor. */
+function contactShadow(width, depth, x, z, strength = 0.35) {
+  const texture = canvasTexture(128, 128, (context, w, h) => {
+    const gradient = context.createRadialGradient(w / 2, h / 2, w * 0.05, w / 2, h / 2, w * 0.5);
+    gradient.addColorStop(0, `rgba(0,0,0,${strength})`);
+    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, w, h);
+  });
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, depth),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(x, 0.013, z);
+  mesh.renderOrder = 1;
+  return mesh;
+}
+
+/** The lounge corner: a sofa, a low table and a lamp — a second place to be. */
+function buildLounge(chair, chairScale, lampModel, lampScale) {
+  const scene = view.scene;
+  const sofa = view.models.sofa;
+  const loungeX = 3.4;
+  const loungeZ = 2.7;
+
+  if (sofa) {
+    const box = new THREE.Box3().setFromObject(sofa.scene);
+    const width = box.max.x - box.min.x || 1;
+    const model = sofa.scene.clone(true);
+    model.scale.setScalar(2.3 / width);
+    model.position.set(loungeX, 0, loungeZ);
+    model.rotation.y = Math.PI;
+    model.traverse((child) => {
+      if (!child.isMesh) return;
+      child.castShadow = true;
+      child.receiveShadow = true;
+    });
+    scene.add(model);
+    scene.add(contactShadow(2.8, 1.7, loungeX, loungeZ, 0.4));
+  }
+
+  const wood = pbrMaterial({
+    map: view.maps.woodDiff2,
+    normalMap: view.maps.woodNor2,
+    armMap: view.maps.woodArm2,
+    color: 0x8a6f4c,
+    envIntensity: 0.8,
+  });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x1b212a, roughness: 0.3, metalness: 0.95, envMapIntensity: 1.1 });
+  const tableZ = loungeZ - 1.2;
+
+  const table = new THREE.Mesh(tile(new THREE.CylinderGeometry(0.46, 0.46, 0.05, 32), 1, 1), wood);
+  table.position.set(loungeX, 0.42, tableZ);
+  scene.add(onAddShadow(table));
+  const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.42, 16), steel);
+  tableLeg.position.set(loungeX, 0.21, tableZ);
+  scene.add(tableLeg);
+  const tableFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.02, 24), steel);
+  tableFoot.position.set(loungeX, 0.01, tableZ);
+  scene.add(tableFoot);
+
+  const ceramic = new THREE.MeshStandardMaterial({ color: 0xe9eef6, roughness: 0.35, metalness: 0.05 });
+  for (const offset of [-0.16, 0.12]) {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.09, 20), ceramic);
+    cup.position.set(loungeX + offset, 0.49, tableZ + offset * 0.4);
+    scene.add(onAddShadow(cup));
+  }
+  const notebook = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, 0.02, 0.28),
+    new THREE.MeshStandardMaterial({ color: 0x25303c, roughness: 0.7 }),
+  );
+  notebook.position.set(loungeX - 0.24, 0.455, tableZ + 0.16);
+  notebook.rotation.y = 0.3;
+  scene.add(onAddShadow(notebook));
+  scene.add(contactShadow(1.2, 1.2, loungeX, tableZ, 0.36));
+
+  if (lampModel) {
+    const floorLamp = lampModel.scene.clone(true);
+    floorLamp.scale.setScalar(lampScale * 3.2);
+    floorLamp.position.set(loungeX + 1.6, 0.82, loungeZ + 0.2);
+    floorLamp.traverse((child) => {
+      if (child.isMesh) child.castShadow = true;
+    });
+    scene.add(floorLamp);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.82, 12), steel);
+    stem.position.set(loungeX + 1.6, 0.41, loungeZ + 0.2);
+    scene.add(stem);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.03, 20), steel);
+    base.position.set(loungeX + 1.6, 0.015, loungeZ + 0.2);
+    scene.add(base);
+    const glow = new THREE.PointLight(0xffc98a, 0.9, 4.6, 2);
+    glow.position.set(loungeX + 1.6, 1.45, loungeZ + 0.2);
+    scene.add(glow);
+  }
+
+  if (chair && chairScale) {
+    const side = chair.scene.clone(true);
+    side.scale.setScalar(chairScale);
+    side.position.set(loungeX - 1.95, 0, loungeZ - 0.15);
+    side.rotation.y = 0.9;
+    side.traverse((child) => {
+      if (child.isMesh) child.castShadow = true;
+    });
+    scene.add(side);
+    scene.add(contactShadow(1.1, 1.1, loungeX - 1.95, loungeZ - 0.15, 0.3));
+  }
 }
 
 /* ---------- the people ---------- */
@@ -735,20 +1044,38 @@ function prepareModel(gltf) {
   return scale;
 }
 
-function createCharacter({ root, scale, clips, name, isHero }) {
+function createCharacter({ root, scale, clips, name, isHero, height = 1.72, hairColour = null }) {
   const holder = new THREE.Group();
-  root.scale.setScalar(scale);
-  // The employees wear the company's colour; the founder keeps the model's own.
-  if (!isHero) {
+  // People are not one copy of the same body: the height differs a little, and
+  // so do the hair and the badge they wear.
+  root.scale.setScalar(scale * (height / 1.78));
+  if (hairColour) {
     root.traverse((child) => {
       if (!child.isMesh || !child.material) return;
+      if (!/hair|fringe|pony/i.test(String(child.name))) return;
       child.material = child.material.clone();
-      if (child.material.color) child.material.color.setRGB(0.62, 0.78, 0.95);
-      if (child.material.map) child.material.map = child.material.map;
+      if (child.material.color) child.material.color.setHex(hairColour);
       child.material.needsUpdate = true;
     });
   }
   holder.add(root);
+  // The badge on the chest of the spine: every person in the room wears one.
+  const chest = findBone(root, 'Spine2') || findBone(root, 'Spine');
+  if (chest) {
+    const badge = new THREE.Mesh(
+      new THREE.BoxGeometry(0.07, 0.095, 0.008),
+      new THREE.MeshStandardMaterial({
+        color: isHero ? 0xf5a524 : 0x1fa6a0,
+        emissive: isHero ? 0xf5a524 : 0x1fa6a0,
+        emissiveIntensity: 0.22,
+        roughness: 0.42,
+        metalness: 0.15,
+      }),
+    );
+    badge.position.set(0, 0.02, 0.14);
+    badge.rotation.x = 0.08;
+    chest.add(badge);
+  }
   view.scene.add(holder);
   const mixer = new THREE.AnimationMixer(root);
   const actions = {};
@@ -761,6 +1088,11 @@ function createCharacter({ root, scale, clips, name, isHero }) {
     mixer,
     actions,
     current: null,
+    currentName: 'idle',
+    // A model with no walk clip is still walked: its legs are posed by the gait
+    // below, driven by the speed it is really moving at.
+    procedural: !actions.walk,
+    walkSpeed: 1.05 + Math.random() * 0.45,
     speed: 0,
     state: 'idle',
     sitting: false,
@@ -771,19 +1103,26 @@ function createCharacter({ root, scale, clips, name, isHero }) {
     phase: Math.random() * 6,
     bones: {
       spine: findBone(root, 'Spine'),
+      spine2: findBone(root, 'Spine2'),
       leftUpLeg: findBone(root, 'LeftUpLeg'),
       rightUpLeg: findBone(root, 'RightUpLeg'),
       leftLeg: findBone(root, 'LeftLeg'),
       rightLeg: findBone(root, 'RightLeg'),
       leftForeArm: findBone(root, 'LeftForeArm'),
       rightForeArm: findBone(root, 'RightForeArm'),
+      leftArm: findBone(root, 'LeftArm'),
+      rightArm: findBone(root, 'RightArm'),
       head: findBone(root, 'Head'),
+      neck: findBone(root, 'Neck'),
     },
   };
   return character;
 }
 
 function playAction(character, name, fade = 0.22) {
+  character.currentName = name;
+  // A character with no clip of its own is posed by the gait and the sit pose.
+  if (character.procedural) return;
   const target = character.actions[name];
   if (!target) return;
   if (character.current === target) return;
@@ -796,15 +1135,68 @@ function playAction(character, name, fade = 0.22) {
   character.current = target;
 }
 
+/** The walk itself, when the model has no walk clip: a gait from the speed. */
+function applyGait(character, time) {
+  const bones = character.bones;
+  const speed = character.speed || 0;
+  if (character.sitting) return;
+  if (!character.procedural) return;
+  const moving = speed > 0.05;
+  const stride = moving ? (speed > 2.6 ? 1 : 0.62) : 0;
+  const phase = time * (speed > 2.6 ? 8.5 : 5.6) + character.phase;
+  const swing = Math.sin(phase) * 0.62 * stride;
+  const kneeLeft = Math.max(0, Math.cos(phase)) * 0.85 * stride;
+  const kneeRight = Math.max(0, Math.cos(phase + Math.PI)) * 0.85 * stride;
+  const breathe = Math.sin(time * 1.6 + character.phase) * 0.02;
+  const set = (bone, x, y, z) => {
+    if (!bone) return;
+    bone.rotation.x = x;
+    bone.rotation.y = y;
+    bone.rotation.z = z;
+  };
+  if (!moving) {
+    // A body at rest: arms down at the sides, breathing — never a T-pose.
+    set(bones.leftArm, -0.04, 0, -1.2);
+    set(bones.rightArm, -0.04, 0, 1.2);
+    set(bones.leftForeArm, -0.22, 0.1, 0);
+    set(bones.rightForeArm, -0.22, -0.1, 0);
+    set(bones.leftUpLeg, 0, 0, 0.03);
+    set(bones.rightUpLeg, 0, 0, -0.03);
+    set(bones.leftLeg, 0, 0, 0);
+    set(bones.rightLeg, 0, 0, 0);
+    if (bones.spine2) bones.spine2.rotation.x = breathe;
+    if (bones.head) bones.head.rotation.x = -breathe;
+    return;
+  }
+  set(bones.leftUpLeg, swing, 0, 0.04);
+  set(bones.rightUpLeg, -swing, 0, -0.04);
+  set(bones.leftLeg, kneeLeft, 0, 0);
+  set(bones.rightLeg, kneeRight, 0, 0);
+  // The arms hang down and swing with the opposite leg, never out to the sides.
+  set(bones.leftArm, -swing * 0.5, 0, -1.16);
+  set(bones.rightArm, swing * 0.5, 0, 1.16);
+  set(bones.leftForeArm, -0.28 - Math.max(0, swing) * 0.35, 0.1, 0);
+  set(bones.rightForeArm, -0.28 - Math.max(0, -swing) * 0.35, -0.1, 0);
+  if (bones.spine2) bones.spine2.rotation.x = breathe;
+  if (bones.head) bones.head.rotation.x = -breathe;
+}
+
 function buildCharacters() {
-  const model = view.models.hero;
+  const model = view.models.character;
   if (!model) {
     setError('character model did not load');
     return;
   }
   const scale = prepareModel(model);
   const clips = model.animations || [];
-  const hero = createCharacter({ root: model.scene, scale, clips, name: 'Founder', isHero: true });
+  const hero = createCharacter({
+    root: model.scene,
+    scale,
+    clips,
+    name: 'Founder',
+    isHero: true,
+    height: 1.72,
+  });
   hero.holder.position.set(0, 0, 0.5);
   hero.yaw = Math.PI;
   view.hero = hero;
@@ -813,7 +1205,7 @@ function buildCharacters() {
     [
       { x: DESK_X[0], z: DESK_Z + 0.75, sit: true },
       { x: -1.4, z: 0.6 },
-      { x: 3.6, z: 2.4 },
+      { x: 3.4, z: 0.9 },
       { x: 0.4, z: 1.1 },
     ],
     [
@@ -823,6 +1215,10 @@ function buildCharacters() {
       { x: -1.2, z: -0.4 },
     ],
   ];
+  const looks = [
+    { height: 1.78, hairColour: 0x6b4a2c },
+    { height: 1.66, hairColour: 0x241a14 },
+  ];
   routes.forEach((route, index) => {
     const clone = THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(model.scene) : model.scene.clone(true);
     const character = createCharacter({
@@ -831,6 +1227,8 @@ function buildCharacters() {
       clips,
       name: `Employee ${index + 1}`,
       isHero: false,
+      height: looks[index].height,
+      hairColour: looks[index].hairColour,
     });
     character.route = route;
     character.holder.position.set(route[1].x, 0, route[1].z);
@@ -952,15 +1350,73 @@ function updateHero(dt) {
 }
 
 function updateNpc(npc, dt, now) {
+  npc.speed = 0;
   if (npc.sitting) {
     npc.timer -= dt;
     if (npc.timer <= 0) standUp(npc);
     return;
   }
+  // Two employees who meet stop and talk: each faces the other and gestures.
+  if (npc.state === 'talk') {
+    npc.timer -= dt;
+    const partner = view.npcs.find((other) => other !== npc);
+    if (partner) {
+      const dx = partner.holder.position.x - npc.holder.position.x;
+      const dz = partner.holder.position.z - npc.holder.position.z;
+      npc.yaw = Math.atan2(dx, dz);
+      npc.holder.rotation.y = npc.yaw;
+    }
+    playAction(npc, 'idle');
+    if (npc.timer <= 0) {
+      npc.state = 'pause';
+      npc.timer = 1.2;
+    }
+    return;
+  }
+  if (npc.state === 'approach') {
+    const partner = view.npcs.find((other) => other !== npc);
+    if (!partner || partner.sitting) {
+      npc.state = 'pause';
+      npc.timer = 1;
+      return;
+    }
+    const dx = partner.holder.position.x - npc.holder.position.x;
+    const dz = partner.holder.position.z - npc.holder.position.z;
+    const distance = Math.hypot(dx, dz) || 1;
+    if (distance < 1.05) {
+      npc.state = 'talk';
+      npc.timer = 5 + Math.random() * 5;
+      return;
+    }
+    const speed = npc.walkSpeed || 1.15;
+    npc.holder.position.x += (dx / distance) * speed * dt;
+    npc.holder.position.z += (dz / distance) * speed * dt;
+    npc.yaw = Math.atan2(dx, dz);
+    npc.holder.rotation.y = npc.yaw;
+    npc.speed = speed;
+    npc.state = 'walk';
+    playAction(npc, 'walk');
+    return;
+  }
   if (npc.state === 'pause') {
     npc.timer -= dt;
     playAction(npc, 'idle');
+    // Someone passing turns a head: an employee at rest faces the founder.
+    const hero = view.hero;
+    if (hero) {
+      const dx = hero.holder.position.x - npc.holder.position.x;
+      const dz = hero.holder.position.z - npc.holder.position.z;
+      if (Math.hypot(dx, dz) < 1.6) {
+        npc.yaw = Math.atan2(dx, dz);
+        npc.holder.rotation.y = npc.yaw;
+      }
+    }
     if (npc.timer <= 0) {
+      const partner = view.npcs.find((other) => other !== npc);
+      if (partner && !partner.sitting && partner.state !== 'talk' && Math.random() < 0.45) {
+        npc.state = 'approach';
+        return;
+      }
       npc.routeIndex = (npc.routeIndex + 1) % npc.route.length;
       npc.state = 'walk';
     }
@@ -981,7 +1437,7 @@ function updateNpc(npc, dt, now) {
     npc.timer = 1.4 + Math.random() * 2.4;
     return;
   }
-  const speed = 1.25;
+  const speed = npc.walkSpeed || 1.25;
   npc.holder.position.x += (dx / distance) * speed * dt;
   npc.holder.position.z += (dz / distance) * speed * dt;
   const wanted = Math.atan2(dx, dz);
@@ -990,8 +1446,28 @@ function updateNpc(npc, dt, now) {
   while (diff < -Math.PI) diff += Math.PI * 2;
   npc.yaw += diff * Math.min(1, dt * 7);
   npc.holder.rotation.y = npc.yaw;
+  npc.speed = speed;
   npc.state = 'walk';
   playAction(npc, 'walk');
+}
+
+/** Talking: one arm rises and the head moves, on top of the standing pose. */
+function applyTalkPose(character, now) {
+  if (character.sitting || character.state !== 'talk') return;
+  const bones = character.bones;
+  const wave = Math.sin(now * 0.0045 + character.phase);
+  if (bones.rightArm) {
+    bones.rightArm.rotation.x = -0.3;
+    bones.rightArm.rotation.z = -0.45;
+  }
+  if (bones.rightForeArm) bones.rightForeArm.rotation.x = -1.15 - wave * 0.28;
+  if (bones.leftArm) {
+    bones.leftArm.rotation.x = -0.2;
+    bones.leftArm.rotation.z = 0.5;
+  }
+  if (bones.leftForeArm) bones.leftForeArm.rotation.x = -0.85 + wave * 0.16;
+  if (bones.head) bones.head.rotation.x = 0.05 + wave * 0.07;
+  if (bones.spine2) bones.spine2.rotation.x = 0.04 + wave * 0.03;
 }
 
 /* ---------- camera and input ---------- */
@@ -1221,14 +1697,18 @@ function frame(now) {
 
   if (view.hero) {
     updateHero(dt);
-    if (view.hero.state === 'work') view.hero.state = 'work';
-    applySitPose(view.hero, now);
     view.hero.mixer.update(dt);
+    // The pose comes after the clip: the gait and the seated pose sit on top of
+    // what the clip animated, so a model with no walk clip still walks.
+    applyGait(view.hero, view.clock);
+    applySitPose(view.hero, now);
   }
   for (const npc of view.npcs) {
     updateNpc(npc, dt, now);
-    applySitPose(npc, now);
     npc.mixer.update(dt);
+    applyGait(npc, view.clock);
+    applySitPose(npc, now);
+    applyTalkPose(npc, now);
   }
   updateCamera(dt);
 
@@ -1350,6 +1830,19 @@ window.startupHq = {
       heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
       people: state.people.map((person) => `${person.name}: ${person.state}`),
       sitting: state.sitting,
+      character: view.models.characterName || null,
+      clips: view.models.clips || [],
+      floorMaps: PROFILES[state.profile].floor2k ? '2K' : '1K',
+      areaLights: (view.areaLights || []).filter((light) => light.visible).length,
+      gpu: (() => {
+        try {
+          const gl = view.renderer.getContext();
+          const info = gl.getExtension('WEBGL_debug_renderer_info');
+          return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+        } catch {
+          return null;
+        }
+      })(),
       errors: state.errors,
     };
   },
