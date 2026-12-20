@@ -216,7 +216,7 @@ async function setMode(mode, options = {}) {
         },
         shouldStop: () => stopRef.stop,
       }).catch((error) => {
-        state.errors.push(`${key}: ${error.message || error}`);
+        state.errors.push(`${key}: ${error && error.stack ? error.stack : error}`);
         return null;
       }),
     ),

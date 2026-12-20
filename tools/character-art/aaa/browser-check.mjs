@@ -111,6 +111,7 @@ for (const profile of PROFILES) {
       streaming: window.aaaStudio.streaming(),
     }));
     console.log(`${profile.name}: ready in ${record.readyMs} ms, ${record.boot.people.length} people, three r${record.boot.info.three}`);
+    if (record.boot.info.errors.length) console.log(`${profile.name} boot errors: ${record.boot.info.errors.join(' | ')}`);
 
     if (profile.full) {
       // Looks: the three Business people in a row.
