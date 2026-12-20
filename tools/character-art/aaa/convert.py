@@ -100,17 +100,53 @@ fbx_files = sorted(f for f in os.listdir(where) if f.lower().endswith(".fbx"))
 facial = next((f for f in fbx_files if "facial" in f.lower()), None)
 base = next((f for f in fbx_files if "facial" not in f.lower()), None)
 source_file = facial or base
-report["importer"] = import_fbx(os.path.join(where, source_file))
-report["source_fbx"] = source_file
 
-armatures = [o for o in scene.objects if o.type == "ARMATURE"]
-meshes = [o for o in scene.objects if o.type == "MESH"]
+
+def biggest_mesh(objects):
+    found = [o for o in objects if o.type == "MESH"]
+    return max(found, key=lambda o: len(o.data.vertices)) if found else None
+
+
+# The base FBX carries the real material layout: which polygons wear the body
+# material, the head material and the hair cutout material. The facial FBX has
+# the same body, topology and blendshapes, but its material assignment can be
+# lost on import, so it is copied across polygon by polygon.
+base_layout = None
+report["importer"] = None
+if base:
+    before = set(scene.objects)
+    report["importer"] = import_fbx(os.path.join(where, base))
+    base_mesh = biggest_mesh([o for o in scene.objects if o not in before])
+    if base_mesh and base_mesh.material_slots:
+        base_layout = {
+            "materials": [slot.material for slot in base_mesh.material_slots],
+            "names": [slot.material.name if slot.material else None for slot in base_mesh.material_slots],
+            "poly_mats": [polygon.material_index for polygon in base_mesh.data.polygons],
+        }
+
+report["source_fbx"] = source_file
+before = set(scene.objects)
+report["importer"] = import_fbx(os.path.join(where, facial or base))
+added = [o for o in scene.objects if o not in before]
+armatures = [o for o in added if o.type == "ARMATURE"]
+meshes = [o for o in added if o.type == "MESH"]
 if not armatures or not meshes:
     raise RuntimeError("the avatar FBX held no armature or no mesh")
 armature = armatures[0]
-mesh = max(meshes, key=lambda o: len(o.data.vertices))
+mesh = biggest_mesh(added)
 for extra in [o for o in scene.objects if o not in (armature, mesh)]:
     bpy.data.objects.remove(extra, do_unlink=True)
+
+if base_layout and len(mesh.data.polygons) == len(base_layout["poly_mats"]):
+    while len(mesh.data.materials) < len(base_layout["materials"]):
+        mesh.data.materials.append(None)
+    for index, material in enumerate(base_layout["materials"]):
+        if material is not None:
+            mesh.data.materials[index] = material
+    for polygon, material_index in zip(mesh.data.polygons, base_layout["poly_mats"]):
+        polygon.material_index = material_index
+    report["warnings"].append("material layout copied from the base FBX")
+
 armature.name = "Armature"
 mesh.name = f"{key}_mesh"
 report["bones"] = len(armature.data.bones)
@@ -119,6 +155,10 @@ report["polys"] = len(mesh.data.polygons)
 report["materials"] = [slot.material.name if slot.material else None for slot in mesh.material_slots]
 report["fps"] = scene.render.fps
 report["unit_scale"] = scene.unit_settings.scale_length
+slot_polygons = {}
+for polygon in mesh.data.polygons:
+    slot_polygons[polygon.material_index] = slot_polygons.get(polygon.material_index, 0) + 1
+report["slot_polygons"] = {str(k): v for k, v in sorted(slot_polygons.items())}
 
 # Keep only the ARKit and viseme blendshapes, with short names.
 if mesh.data.shape_keys:
@@ -171,16 +211,31 @@ for clip in clips:
     track = animation_data.nla_tracks.new()
     track.name = clip
     strip = track.strips.new(clip, int(frame_range[0]), action)
+    # strips.new leaves a 1-frame strip behind: give it the action's real length
+    # so the exporter samples every mocap frame instead of two.
+    length = max(1.0, float(frame_range[1] - frame_range[0]))
+    try:
+        strip.action_frame_start = frame_range[0]
+        strip.action_frame_end = frame_range[1]
+        strip.frame_start = 0.0
+        strip.frame_end = length
+        strip.scale = 1.0
+        strip.repeat = 1.0
+    except Exception as error:  # noqa: BLE001
+        report["warnings"].append(f"{clip}: strip range: {error}")
     try:
         if len(action.slots) > 0:
             strip.action_slot = action.slots[0]
     except Exception:  # noqa: BLE001
         pass
+    fps_now = max(1, scene.render.fps)
     report["clips"].append(
         {
             "clip": clip,
             "frames": frame_range,
-            "seconds": round((frame_range[1] - frame_range[0]) / max(1, scene.render.fps), 3),
+            "seconds": round(length / fps_now, 3),
+            "fps": fps_now,
+            "strip": [float(strip.frame_start), float(strip.frame_end)],
             "fcurves": len(curve_list(action)),
         }
     )

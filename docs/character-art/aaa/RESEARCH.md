@@ -1,0 +1,104 @@
+# Startup HQ — AAA character upgrade: research and decisions
+
+Scope: replace the v1 plastic/mannequin/Mixamo people of Startup HQ with realistic
+human characters at AAA visual target — business formal clothing (suit, shirt,
+trousers, shoes), real skin/hair/eye/hand/fabric quality, real differences between
+Founder and Staff, facial blendshapes, eye motion and blinking, gaze, lip sync,
+independent fingers and hands, breathing and weight shift, and real mocap for
+Typing, Talking, Walking, Sitting and Gestures. Nothing of the main engine, the
+Startup HQ page or the Room system is touched.
+
+## 1. Sources investigated (real evidence, not links alone)
+
+### 1.1 Microsoft Rocketbox Avatar Library — **chosen**
+
+- Repository: https://github.com/microsoft/Microsoft-Rocketbox (README fetched).
+  115 rigged realistic humans built over 10 years, 417 animations, high-detail
+  textures, MIT licence since 12/2020.
+- Licence: `LICENSE.md` fetched verbatim: "MIT License, Copyright (c) 2020
+  Microsoft, Permission is hereby granted, free of charge, to any person obtaining
+  a copy of this software…". No attribution strings remain in the client.
+- "Business" avatars found in `Assets/Avatars/Professions/`:
+  `Business_Female_01..04`, `Business_Male_01..07`. Previews fetched and looked
+  at: `Business_Male_01` (young man, black three-piece suit, white shirt, red
+  tie, black shoes), `Business_Male_02` (man, navy suit, light shirt, dark tie),
+  `Business_Female_01` (woman, black blazer and trousers, white shirt, heels) —
+  realistic humans in real business formal clothing, exactly the brief.
+- Probed in Blender 5.0.1 (job log of `.github/workflows/character-art-aaa.yml`):
+  - one mesh `m005_hipoly_81_bones_opacity` with 3,925 vertices and 7,435
+    polygons, three material slots **`m005_body`, `m005_head`, `m005_opacity`**
+    (body / head / hair cutout) — the body texture carries the painted
+    shirt, jacket, tie, trousers and shoes.
+  - armature `Bip01` with **80 bones**: 22 core joints, 30 finger joints
+    (5 fingers × 3 bones per hand), 2 eyes, and a 26-bone facial rig (jaw, tongue,
+    lips, eyelids, brows, cheeks, masseter, nose).
+  - `*_facial.fbx` carries the same body with **176 shape keys**:
+    52 ARKit (`AK_01_BrowDownLeft` … `AK_52_TongueOut`), 15 visemes
+    (`AA_VI_00_Sil` … `AA_VI_14_U`), 48 FACS (`AU_*`) and more. We keep the
+    52 ARKit + 15 visemes (68 with Basis) — the ones Apple's ARKit and lip sync
+    address; FACS duplicates are dropped to halve the file.
+  - Textures are 2048² TGA (colour, normal, specular) and 1024² RGBA opacity.
+  - 326 static mocap FBX + 71 walk/run FBX + 74 more; licensed under the same
+    MIT licence. Chosen nine clips per gender (30 fps): idle 351f 11.67s,
+    idle_breathe 83f 2.73s, idle_look 140f 4.63s, talk 1068f 35.57s, wave 86f
+    2.83s, sit 1372f 45.7s, sit_chair 1084f 36.1s, walk 37f 1.2s, run 23f 0.73s.
+  - Each animation FBX holds its own 121-bone armature (the 80 avatar bones plus
+    `*Nub` helpers). The action's fcurves address the avatar's own bone names
+    (`pose.bones["Bip01 Head"].rotation_quaternion`, 827 fcurves), so the action
+    drives the avatar armature directly.
+  - There is **no typing clip** in Rocketbox; typing is the seated clip plus
+    procedural finger taps and head/eye look-down written in JS.
+
+### 1.2 Ready Player Me (v1 founder) — replaced
+
+Commercial licence risk recorded in the v1 pack: RPM shut down its public platform
+on 31 January 2026 and the avatar's upstream terms carry a no-redistribution
+clause, while this repository is published. Per the mission ("دارایی RPM فاقد مجوز
+بازتوزیع تجاری را وارد نسخه قابل انتشار نکن"), the AAA pack is **RPM-free**:
+the founder is Rocketbox `Business_Male_01` (MIT). The v1 pack stays untouched in
+`public/room/characters/`; the AAA publishable pack is `public/room/characters/aaa/`.
+
+### 1.3 Quaternius / MakeHuman — evaluated, not needed
+
+Both CC0, but Quaternius base characters have no business formal clothing and
+MakeHuman needs a manual Blender rig per person. Rocketbox already gives both the
+clothing and the rig with MIT.
+
+## 2. What was built
+
+| Part | File | What it does |
+| --- | --- | --- |
+| Source list | `tools/character-art/aaa/sources.mjs` | the 3 people and 9 clips with licence and source |
+| Fetch | `tools/character-art/aaa/fetch-sources.mjs` | downloads FBX + TGA + clips into `.cache` with sha256 (not committed) |
+| Textures | `tools/character-art/aaa/prepare-textures.py` | Pillow: albedo JPEG 512/1024/2048, OpenGL normal WebP (green flipped), roughness JPEG (1 − specular), RGBA hair cutout WebP |
+| Convert | `tools/character-art/aaa/convert.py` | Blender 5: facial FBX (keeps 52 ARKit + 15 visemes with short names), nine mocap clips stashed as NLA tracks, exports GLB without embedded textures |
+| Skeleton | `public/room/characters/aaa/src/skeleton-aaa.js` | Rocketbox Bip01 → standard biped names (22 core, 30 fingers, eyes, facial), coverage |
+| Finalize | `tools/character-art/aaa/finalize-glb.mjs` | renames joints and blendshapes, strips textures, prunes, writes the GLB + manifest + audit |
+| Streaming | `public/room/characters/aaa/src/textures.js` | 512 → 1024 → 2048 queue per material slot, byte budget, yields between files |
+| Runtime | `public/room/characters/aaa/src/character-aaa.js` | load, stream, nine mocap clips, facial driver, finger layers, look-at |
+| Facial | `public/room/characters/aaa/src/facial.js` | 8 expressions, blinking (with double blinks), saccades, gaze, text → 15 visemes lip sync with co-articulation |
+| Motion | `public/room/characters/aaa/src/motion.js` | posture drift (breath, weight shift), finger curl / typing taps / point, world-axis look-at |
+| Studio | `public/room/characters/aaa/studio.html`, `studio.js` | comparison and measurement page (r187), desktop + phone viewports |
+| Tests | `tests/character-art-aaa.test.js` | pure tests: sources/licences, skeleton map, textures plan, facial/lip-sync, motion, assets (when built) |
+| CI | `.github/workflows/character-art-aaa.yml` | converts in Blender, audits, runs Chromium checks, writes the report and before/after sheets |
+
+## 3. Rules respected
+
+- No engine file, no `public/room/hq.js`, `hq.html`, `index.html`, `room.js` or any
+  other existing file was rewritten; all new files live under
+  `public/room/characters/aaa/`, `tools/character-art/aaa/`, `tests/character-art-aaa.test.js`,
+  `docs/character-art/aaa/` and `.github/workflows/character-art-aaa.yml`.
+- Branch: `feature/one-room-character-art`; nothing merged, nothing deployed.
+- `public/room/characters/aaa/` holds no Ready Player Me or Mixamo asset: all
+  people and animations are Microsoft Rocketbox under MIT.
+
+## 4. Limits recorded honestly
+
+- Rocketbox meshes are the library's "hipoly" (~3,925 vertices): far above the v1
+  mannequin and carried by 2048² PBR maps (albedo, OpenGL normal, roughness,
+  hair cutout) and the ARKit/viseme blendshapes, but not a MetaHuman-level scan.
+  A sculpture-level face would need MakeHuman/MPFB or a scanned studio asset.
+- The nine clips are Rocketbox mocap; typing is the seated clip plus procedural
+  finger taps, not a recorded typing performance.
+- CI runs software WebGL (SwiftShader), so the FPS numbers are a floor for a GPU
+  phone/desktop; the draw-call, triangle, texture and load numbers are real.
