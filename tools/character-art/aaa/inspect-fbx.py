@@ -38,6 +38,23 @@ def import_fbx(filepath):
     raise RuntimeError("no FBX importer worked: " + " | ".join(errors))
 
 
+def action_curves(action):
+    """Blender 4.x keeps fcurves on the action; 5.0 uses layers/strips/bags."""
+    try:
+        return list(action.fcurves)
+    except Exception:  # noqa: BLE001
+        pass
+    curves = []
+    try:
+        for layer in action.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    curves.extend(list(bag.fcurves))
+    except Exception:  # noqa: BLE001
+        return None
+    return curves
+
+
 def describe(label):
     info = {"label": label, "objects": [], "armatures": [], "actions": [], "images": []}
     for obj in bpy.data.objects:
@@ -70,13 +87,18 @@ def describe(label):
             info["armatures"].append({"object": obj.name, "bones": len(names), "boneNames": names[:140], "roots": roots})
         info["objects"].append(record)
     for action in bpy.data.actions:
-        curves = action.fcurves
-        paths = sorted({curve.data_path for curve in curves})
+        curves = action_curves(action)
+        paths = sorted({curve.data_path for curve in curves}) if curves else []
+        frame_range = None
+        try:
+            frame_range = [round(v, 1) for v in action.frame_range]
+        except Exception:  # noqa: BLE001
+            frame_range = None
         info["actions"].append(
             {
                 "name": action.name,
-                "fcurves": len(curves),
-                "frameRange": [round(v, 1) for v in action.frame_range],
+                "fcurves": len(curves) if curves is not None else None,
+                "frameRange": frame_range,
                 "paths": paths[:12],
             }
         )
