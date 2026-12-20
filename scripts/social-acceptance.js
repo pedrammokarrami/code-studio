@@ -131,13 +131,25 @@ async function openUser(label, user, device) {
     }
   }, user.token);
   await context.addInitScript(() => {
+    // When the sky is really on screen: the page sizes its canvas in fit() just
+    // before its first draw, so the first frame it has fitted is its start-up.
     window.__nova = { glAt: null, errors: [] };
-    document.addEventListener('webglcontextcreated', () => {
-      if (window.__nova.glAt === null) window.__nova.glAt = Math.round(performance.now());
-    });
     window.addEventListener('error', (event) => {
       window.__nova.errors.push(String((event && event.message) || 'error'));
     });
+    const watch = () => {
+      const canvas = document.getElementById('stage');
+      const fitted =
+        canvas && canvas.width > 0 && canvas.height > 0 && (canvas.width !== 300 || canvas.height !== 150);
+      if (fitted && window.__nova.glAt === null) {
+        window.__nova.glAt = Math.round(performance.now());
+        return;
+      }
+      if (performance.now() < 20000) window.requestAnimationFrame(watch);
+    };
+    const begin = () => window.requestAnimationFrame(watch);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin);
+    else begin();
   });
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
@@ -276,9 +288,9 @@ try {
   record('unread: the dock counts the lounge that changed', unread, 'the lounges badge after the reload');
 
   await openLounge(a.page, 'Sunset Squad');
-  const persisted = await a.page.evaluate(
-    (text) => (document.getElementById('messages')?.textContent || '').includes(text),
-    secondText,
+  const persisted = await waitFor(
+    () => a.page.evaluate((text) => (document.getElementById('messages')?.textContent || '').includes(text), secondText),
+    15000,
   );
   record('persistence: the message survives a reload', persisted, secondText);
 
@@ -391,9 +403,13 @@ try {
     await viewing.page.screenshot({ path: path.join(shotsDir, `${device.name}-feed.png`) });
     await openLounge(viewing.page, 'Sunset Squad');
     await viewing.page.waitForTimeout(600);
-    const hasPersisted = await viewing.page.evaluate(
-      (text) => (document.getElementById('messages')?.textContent || '').includes(text),
-      firstText,
+    const hasPersisted = await waitFor(
+      () =>
+        viewing.page.evaluate(
+          (text) => (document.getElementById('messages')?.textContent || '').includes(text),
+          firstText,
+        ),
+      15000,
     );
     record(`viewport ${device.name}: the lounge shows the stored conversation`, hasPersisted, firstText);
     await viewing.page.screenshot({ path: path.join(shotsDir, `${device.name}-lounge.png`) });
