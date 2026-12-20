@@ -1,0 +1,1056 @@
+{
+  "generatedBy": "tools/character-art/aaa/finalize-glb.mjs",
+  "avatars": {
+    "founder": {
+      "key": "founder",
+      "file": "assets/founder.glb",
+      "bytes": 6666440,
+      "triangles": 7435,
+      "vertices": 4710,
+      "joints": 80,
+      "standardJoints": 54,
+      "coreJoints": 22,
+      "coverage": 1,
+      "missingBones": [],
+      "fingerBones": 30,
+      "facialBones": 26,
+      "morphTargets": 67,
+      "morphNames": [
+        "BrowDownLeft",
+        "BrowDownRight",
+        "BrowInnerUp",
+        "BrowOuterUpLeft",
+        "BrowOuterUpRight",
+        "CheekPuff",
+        "CheekSquintLeft",
+        "CheekSquintRight",
+        "EyeBlinkLeft",
+        "EyeBlinkRight",
+        "EyeLookDownLeft",
+        "EyeLookDownRight",
+        "EyeLookInLeft",
+        "EyeLookInRight",
+        "EyeLookOutLeft",
+        "EyeLookOutRight",
+        "EyeLookUpLeft",
+        "EyeLookUpRight",
+        "EyeSquintLeft",
+        "EyeSquintRight",
+        "EyeWideLeft",
+        "EyeWideRight",
+        "JawForward",
+        "JawLeft",
+        "JawOpen",
+        "JawRight",
+        "MouthClose",
+        "MouthDimpleLeft",
+        "MouthDimpleRight",
+        "MouthFrownLeft",
+        "MouthFrownRight",
+        "MouthFunnel",
+        "MouthLeft",
+        "MouthLowerDownLeft",
+        "MouthLowerDownRight",
+        "MouthPressLeft",
+        "MouthPressRight",
+        "MouthPucker",
+        "MouthRight",
+        "MouthRollLower",
+        "MouthRollUpper",
+        "MouthShrugLower",
+        "MouthShrugUpper",
+        "MouthSmileLeft",
+        "MouthSmileRight",
+        "MouthStretchLeft",
+        "MouthStretchRight",
+        "MouthUpperUpLeft",
+        "MouthUpperUpRight",
+        "NoseSneerLeft",
+        "NoseSneerRight",
+        "TongueOut",
+        "viseme_CH",
+        "viseme_DD",
+        "viseme_E",
+        "viseme_FF",
+        "viseme_I",
+        "viseme_KK",
+        "viseme_O",
+        "viseme_PP",
+        "viseme_RR",
+        "viseme_SS",
+        "viseme_TH",
+        "viseme_U",
+        "viseme_aa",
+        "viseme_nn",
+        "viseme_sil"
+      ],
+      "animations": [
+        {
+          "name": "idle",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "idle_breathe",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "idle_look",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "talk",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "wave",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "sit",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "sit_chair",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "walk",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "run",
+          "seconds": 0.067,
+          "channels": 240
+        }
+      ],
+      "materials": [
+        "m005_body",
+        "m005_opacity"
+      ],
+      "bounds": {
+        "min": [
+          -0.646,
+          -0.057,
+          -0.27
+        ],
+        "max": [
+          0.684,
+          1.739,
+          0.399
+        ]
+      },
+      "helperBones": 0,
+      "renamedBones": 80,
+      "renamedSample": [
+        "Bip01 REye -> RightEye",
+        "Bip01 LEye -> LeftEye",
+        "Bip01 MBottomLip -> Face_BottomLip",
+        "Bip01 MTongue -> Face_Tongue",
+        "Bip01 LMouthBottom -> Face_LeftMouthBottom",
+        "Bip01 RMouthBottom -> Face_RightMouthBottom",
+        "Bip01 MJaw -> Face_Jaw",
+        "Bip01 RMasseter -> Face_RightMasseter",
+        "Bip01 LMasseter -> Face_LeftMasseter",
+        "Bip01 MUpperLip -> Face_UpperLip",
+        "Bip01 RCaninus -> Face_RightCaninus",
+        "Bip01 LCaninus -> Face_LeftCaninus"
+      ],
+      "convertReport": {
+        "key": "founder",
+        "id": "Business_Male_01",
+        "clips": [
+          {
+            "clip": "idle",
+            "frames": [
+              1,
+              351
+            ],
+            "seconds": 11.667,
+            "fcurves": 827
+          },
+          {
+            "clip": "idle_breathe",
+            "frames": [
+              1,
+              83
+            ],
+            "seconds": 2.733,
+            "fcurves": 827
+          },
+          {
+            "clip": "idle_look",
+            "frames": [
+              1,
+              140
+            ],
+            "seconds": 4.633,
+            "fcurves": 827
+          },
+          {
+            "clip": "talk",
+            "frames": [
+              1,
+              1068
+            ],
+            "seconds": 35.567,
+            "fcurves": 827
+          },
+          {
+            "clip": "wave",
+            "frames": [
+              1,
+              86
+            ],
+            "seconds": 2.833,
+            "fcurves": 827
+          },
+          {
+            "clip": "sit",
+            "frames": [
+              1,
+              1372
+            ],
+            "seconds": 45.7,
+            "fcurves": 827
+          },
+          {
+            "clip": "sit_chair",
+            "frames": [
+              1,
+              1084
+            ],
+            "seconds": 36.1,
+            "fcurves": 827
+          },
+          {
+            "clip": "walk",
+            "frames": [
+              1,
+              37
+            ],
+            "seconds": 1.2,
+            "fcurves": 827
+          },
+          {
+            "clip": "run",
+            "frames": [
+              1,
+              23
+            ],
+            "seconds": 0.733,
+            "fcurves": 827
+          }
+        ],
+        "warnings": [],
+        "missing_clips": [],
+        "importer": "wm.fbx_import",
+        "source_fbx": "Business_Male_01_facial.fbx",
+        "bones": 80,
+        "verts": 3925,
+        "polys": 7435,
+        "materials": [
+          "m005_body",
+          "m005_head",
+          "m005_opacity"
+        ],
+        "fps": 24,
+        "unit_scale": 1,
+        "shape_keys": [
+          "Basis",
+          "viseme_sil",
+          "viseme_PP",
+          "viseme_FF",
+          "viseme_TH",
+          "viseme_DD",
+          "viseme_KK",
+          "viseme_CH",
+          "viseme_SS",
+          "viseme_nn",
+          "viseme_RR",
+          "viseme_aa",
+          "viseme_E",
+          "viseme_I",
+          "viseme_O",
+          "viseme_U",
+          "BrowDownLeft",
+          "BrowDownRight",
+          "BrowInnerUp",
+          "BrowOuterUpLeft",
+          "BrowOuterUpRight",
+          "CheekPuff",
+          "CheekSquintLeft",
+          "CheekSquintRight",
+          "EyeBlinkLeft",
+          "EyeBlinkRight",
+          "EyeLookDownLeft",
+          "EyeLookDownRight",
+          "EyeLookInLeft",
+          "EyeLookInRight",
+          "EyeLookOutLeft",
+          "EyeLookOutRight",
+          "EyeLookUpLeft",
+          "EyeLookUpRight",
+          "EyeSquintLeft",
+          "EyeSquintRight",
+          "EyeWideLeft",
+          "EyeWideRight",
+          "JawForward",
+          "JawLeft",
+          "JawOpen",
+          "JawRight",
+          "MouthClose",
+          "MouthDimpleLeft",
+          "MouthDimpleRight",
+          "MouthFrownLeft",
+          "MouthFrownRight",
+          "MouthFunnel",
+          "MouthLeft",
+          "MouthLowerDownLeft",
+          "MouthLowerDownRight",
+          "MouthPressLeft",
+          "MouthPressRight",
+          "MouthPucker",
+          "MouthRight",
+          "MouthRollLower",
+          "MouthRollUpper",
+          "MouthShrugLower",
+          "MouthShrugUpper",
+          "MouthSmileLeft",
+          "MouthSmileRight",
+          "MouthStretchLeft",
+          "MouthStretchRight",
+          "MouthUpperUpLeft",
+          "MouthUpperUpRight",
+          "NoseSneerLeft",
+          "NoseSneerRight",
+          "TongueOut"
+        ],
+        "export_args": [
+          "export_animation_mode",
+          "export_animations",
+          "export_apply",
+          "export_cameras",
+          "export_force_sampling",
+          "export_format",
+          "export_image_format",
+          "export_lights",
+          "export_materials",
+          "export_morph",
+          "export_skins",
+          "export_yup",
+          "filepath"
+        ],
+        "bytes": 6731836
+      }
+    },
+    "staff-male": {
+      "key": "staff-male",
+      "file": "assets/staff-male.glb",
+      "bytes": 6520864,
+      "triangles": 7448,
+      "vertices": 4641,
+      "joints": 80,
+      "standardJoints": 54,
+      "coreJoints": 22,
+      "coverage": 1,
+      "missingBones": [],
+      "fingerBones": 30,
+      "facialBones": 26,
+      "morphTargets": 67,
+      "morphNames": [
+        "BrowDownLeft",
+        "BrowDownRight",
+        "BrowInnerUp",
+        "BrowOuterUpLeft",
+        "BrowOuterUpRight",
+        "CheekPuff",
+        "CheekSquintLeft",
+        "CheekSquintRight",
+        "EyeBlinkLeft",
+        "EyeBlinkRight",
+        "EyeLookDownLeft",
+        "EyeLookDownRight",
+        "EyeLookInLeft",
+        "EyeLookInRight",
+        "EyeLookOutLeft",
+        "EyeLookOutRight",
+        "EyeLookUpLeft",
+        "EyeLookUpRight",
+        "EyeSquintLeft",
+        "EyeSquintRight",
+        "EyeWideLeft",
+        "EyeWideRight",
+        "JawForward",
+        "JawLeft",
+        "JawOpen",
+        "JawRight",
+        "MouthClose",
+        "MouthDimpleLeft",
+        "MouthDimpleRight",
+        "MouthFrownLeft",
+        "MouthFrownRight",
+        "MouthFunnel",
+        "MouthLeft",
+        "MouthLowerDownLeft",
+        "MouthLowerDownRight",
+        "MouthPressLeft",
+        "MouthPressRight",
+        "MouthPucker",
+        "MouthRight",
+        "MouthRollLower",
+        "MouthRollUpper",
+        "MouthShrugLower",
+        "MouthShrugUpper",
+        "MouthSmileLeft",
+        "MouthSmileRight",
+        "MouthStretchLeft",
+        "MouthStretchRight",
+        "MouthUpperUpLeft",
+        "MouthUpperUpRight",
+        "NoseSneerLeft",
+        "NoseSneerRight",
+        "TongueOut",
+        "viseme_CH",
+        "viseme_DD",
+        "viseme_E",
+        "viseme_FF",
+        "viseme_I",
+        "viseme_KK",
+        "viseme_O",
+        "viseme_PP",
+        "viseme_RR",
+        "viseme_SS",
+        "viseme_TH",
+        "viseme_U",
+        "viseme_aa",
+        "viseme_nn",
+        "viseme_sil"
+      ],
+      "animations": [
+        {
+          "name": "idle",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "idle_breathe",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "idle_look",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "talk",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "wave",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "sit",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "sit_chair",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "walk",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "run",
+          "seconds": 0.067,
+          "channels": 240
+        }
+      ],
+      "materials": [
+        "m008_body",
+        "m008_opacity"
+      ],
+      "bounds": {
+        "min": [
+          -0.646,
+          -0.057,
+          -0.252
+        ],
+        "max": [
+          0.684,
+          1.759,
+          0.399
+        ]
+      },
+      "helperBones": 0,
+      "renamedBones": 80,
+      "renamedSample": [
+        "Bip01 REye -> RightEye",
+        "Bip01 LEye -> LeftEye",
+        "Bip01 MBottomLip -> Face_BottomLip",
+        "Bip01 MTongue -> Face_Tongue",
+        "Bip01 LMouthBottom -> Face_LeftMouthBottom",
+        "Bip01 RMouthBottom -> Face_RightMouthBottom",
+        "Bip01 MJaw -> Face_Jaw",
+        "Bip01 RMasseter -> Face_RightMasseter",
+        "Bip01 LMasseter -> Face_LeftMasseter",
+        "Bip01 MUpperLip -> Face_UpperLip",
+        "Bip01 RCaninus -> Face_RightCaninus",
+        "Bip01 LCaninus -> Face_LeftCaninus"
+      ],
+      "convertReport": {
+        "key": "staff-male",
+        "id": "Business_Male_02",
+        "clips": [
+          {
+            "clip": "idle",
+            "frames": [
+              1,
+              351
+            ],
+            "seconds": 11.667,
+            "fcurves": 827
+          },
+          {
+            "clip": "idle_breathe",
+            "frames": [
+              1,
+              83
+            ],
+            "seconds": 2.733,
+            "fcurves": 827
+          },
+          {
+            "clip": "idle_look",
+            "frames": [
+              1,
+              140
+            ],
+            "seconds": 4.633,
+            "fcurves": 827
+          },
+          {
+            "clip": "talk",
+            "frames": [
+              1,
+              1068
+            ],
+            "seconds": 35.567,
+            "fcurves": 827
+          },
+          {
+            "clip": "wave",
+            "frames": [
+              1,
+              86
+            ],
+            "seconds": 2.833,
+            "fcurves": 827
+          },
+          {
+            "clip": "sit",
+            "frames": [
+              1,
+              1372
+            ],
+            "seconds": 45.7,
+            "fcurves": 827
+          },
+          {
+            "clip": "sit_chair",
+            "frames": [
+              1,
+              1084
+            ],
+            "seconds": 36.1,
+            "fcurves": 827
+          },
+          {
+            "clip": "walk",
+            "frames": [
+              1,
+              37
+            ],
+            "seconds": 1.2,
+            "fcurves": 827
+          },
+          {
+            "clip": "run",
+            "frames": [
+              1,
+              23
+            ],
+            "seconds": 0.733,
+            "fcurves": 827
+          }
+        ],
+        "warnings": [],
+        "missing_clips": [],
+        "importer": "wm.fbx_import",
+        "source_fbx": "Business_Male_02_facial.fbx",
+        "bones": 80,
+        "verts": 3863,
+        "polys": 7448,
+        "materials": [
+          "m008_body",
+          "m008_head",
+          "m008_opacity"
+        ],
+        "fps": 24,
+        "unit_scale": 1,
+        "shape_keys": [
+          "Basis",
+          "viseme_sil",
+          "viseme_PP",
+          "viseme_FF",
+          "viseme_TH",
+          "viseme_DD",
+          "viseme_KK",
+          "viseme_CH",
+          "viseme_SS",
+          "viseme_nn",
+          "viseme_RR",
+          "viseme_aa",
+          "viseme_E",
+          "viseme_I",
+          "viseme_O",
+          "viseme_U",
+          "BrowDownLeft",
+          "BrowDownRight",
+          "BrowInnerUp",
+          "BrowOuterUpLeft",
+          "BrowOuterUpRight",
+          "CheekPuff",
+          "CheekSquintLeft",
+          "CheekSquintRight",
+          "EyeBlinkLeft",
+          "EyeBlinkRight",
+          "EyeLookDownLeft",
+          "EyeLookDownRight",
+          "EyeLookInLeft",
+          "EyeLookInRight",
+          "EyeLookOutLeft",
+          "EyeLookOutRight",
+          "EyeLookUpLeft",
+          "EyeLookUpRight",
+          "EyeSquintLeft",
+          "EyeSquintRight",
+          "EyeWideLeft",
+          "EyeWideRight",
+          "JawForward",
+          "JawLeft",
+          "JawOpen",
+          "JawRight",
+          "MouthClose",
+          "MouthDimpleLeft",
+          "MouthDimpleRight",
+          "MouthFrownLeft",
+          "MouthFrownRight",
+          "MouthFunnel",
+          "MouthLeft",
+          "MouthLowerDownLeft",
+          "MouthLowerDownRight",
+          "MouthPressLeft",
+          "MouthPressRight",
+          "MouthPucker",
+          "MouthRight",
+          "MouthRollLower",
+          "MouthRollUpper",
+          "MouthShrugLower",
+          "MouthShrugUpper",
+          "MouthSmileLeft",
+          "MouthSmileRight",
+          "MouthStretchLeft",
+          "MouthStretchRight",
+          "MouthUpperUpLeft",
+          "MouthUpperUpRight",
+          "NoseSneerLeft",
+          "NoseSneerRight",
+          "TongueOut"
+        ],
+        "export_args": [
+          "export_animation_mode",
+          "export_animations",
+          "export_apply",
+          "export_cameras",
+          "export_force_sampling",
+          "export_format",
+          "export_image_format",
+          "export_lights",
+          "export_materials",
+          "export_morph",
+          "export_skins",
+          "export_yup",
+          "filepath"
+        ],
+        "bytes": 6586416
+      }
+    },
+    "staff-female": {
+      "key": "staff-female",
+      "file": "assets/staff-female.glb",
+      "bytes": 8321552,
+      "triangles": 8966,
+      "vertices": 6119,
+      "joints": 80,
+      "standardJoints": 54,
+      "coreJoints": 22,
+      "coverage": 1,
+      "missingBones": [],
+      "fingerBones": 30,
+      "facialBones": 26,
+      "morphTargets": 67,
+      "morphNames": [
+        "BrowDownLeft",
+        "BrowDownRight",
+        "BrowInnerUp",
+        "BrowOuterUpLeft",
+        "BrowOuterUpRight",
+        "CheekPuff",
+        "CheekSquintLeft",
+        "CheekSquintRight",
+        "EyeBlinkLeft",
+        "EyeBlinkRight",
+        "EyeLookDownLeft",
+        "EyeLookDownRight",
+        "EyeLookInLeft",
+        "EyeLookInRight",
+        "EyeLookOutLeft",
+        "EyeLookOutRight",
+        "EyeLookUpLeft",
+        "EyeLookUpRight",
+        "EyeSquintLeft",
+        "EyeSquintRight",
+        "EyeWideLeft",
+        "EyeWideRight",
+        "JawForward",
+        "JawLeft",
+        "JawOpen",
+        "JawRight",
+        "MouthClose",
+        "MouthDimpleLeft",
+        "MouthDimpleRight",
+        "MouthFrownLeft",
+        "MouthFrownRight",
+        "MouthFunnel",
+        "MouthLeft",
+        "MouthLowerDownLeft",
+        "MouthLowerDownRight",
+        "MouthPressLeft",
+        "MouthPressRight",
+        "MouthPucker",
+        "MouthRight",
+        "MouthRollLower",
+        "MouthRollUpper",
+        "MouthShrugLower",
+        "MouthShrugUpper",
+        "MouthSmileLeft",
+        "MouthSmileRight",
+        "MouthStretchLeft",
+        "MouthStretchRight",
+        "MouthUpperUpLeft",
+        "MouthUpperUpRight",
+        "NoseSneerLeft",
+        "NoseSneerRight",
+        "TongueOut",
+        "viseme_CH",
+        "viseme_DD",
+        "viseme_E",
+        "viseme_FF",
+        "viseme_I",
+        "viseme_KK",
+        "viseme_O",
+        "viseme_PP",
+        "viseme_RR",
+        "viseme_SS",
+        "viseme_TH",
+        "viseme_U",
+        "viseme_aa",
+        "viseme_nn",
+        "viseme_sil"
+      ],
+      "animations": [
+        {
+          "name": "idle",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "idle_breathe",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "idle_look",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "talk",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "wave",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "sit",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "sit_chair",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "walk",
+          "seconds": 0.067,
+          "channels": 240
+        },
+        {
+          "name": "run",
+          "seconds": 0.067,
+          "channels": 240
+        }
+      ],
+      "materials": [
+        "f014_body",
+        "f014_opacity"
+      ],
+      "bounds": {
+        "min": [
+          -0.612,
+          -0.059,
+          -0.232
+        ],
+        "max": [
+          0.601,
+          1.683,
+          0.188
+        ]
+      },
+      "helperBones": 0,
+      "renamedBones": 80,
+      "renamedSample": [
+        "Bip01 REye -> RightEye",
+        "Bip01 LEye -> LeftEye",
+        "Bip01 MBottomLip -> Face_BottomLip",
+        "Bip01 MTongue -> Face_Tongue",
+        "Bip01 LMouthBottom -> Face_LeftMouthBottom",
+        "Bip01 RMouthBottom -> Face_RightMouthBottom",
+        "Bip01 MJaw -> Face_Jaw",
+        "Bip01 RMasseter -> Face_RightMasseter",
+        "Bip01 LMasseter -> Face_LeftMasseter",
+        "Bip01 MUpperLip -> Face_UpperLip",
+        "Bip01 RCaninus -> Face_RightCaninus",
+        "Bip01 LCaninus -> Face_LeftCaninus"
+      ],
+      "convertReport": {
+        "key": "staff-female",
+        "id": "Business_Female_01",
+        "clips": [
+          {
+            "clip": "idle",
+            "frames": [
+              1,
+              467
+            ],
+            "seconds": 15.533,
+            "fcurves": 827
+          },
+          {
+            "clip": "idle_breathe",
+            "frames": [
+              1,
+              81
+            ],
+            "seconds": 2.667,
+            "fcurves": 827
+          },
+          {
+            "clip": "idle_look",
+            "frames": [
+              1,
+              135
+            ],
+            "seconds": 4.467,
+            "fcurves": 827
+          },
+          {
+            "clip": "talk",
+            "frames": [
+              1,
+              821
+            ],
+            "seconds": 27.333,
+            "fcurves": 827
+          },
+          {
+            "clip": "wave",
+            "frames": [
+              1,
+              167
+            ],
+            "seconds": 5.533,
+            "fcurves": 827
+          },
+          {
+            "clip": "sit",
+            "frames": [
+              1,
+              788
+            ],
+            "seconds": 26.233,
+            "fcurves": 827
+          },
+          {
+            "clip": "sit_chair",
+            "frames": [
+              1,
+              998
+            ],
+            "seconds": 33.233,
+            "fcurves": 827
+          },
+          {
+            "clip": "walk",
+            "frames": [
+              1,
+              37
+            ],
+            "seconds": 1.2,
+            "fcurves": 827
+          },
+          {
+            "clip": "run",
+            "frames": [
+              1,
+              24
+            ],
+            "seconds": 0.767,
+            "fcurves": 827
+          }
+        ],
+        "warnings": [],
+        "missing_clips": [],
+        "importer": "wm.fbx_import",
+        "source_fbx": "Business_Female_01_facial.fbx",
+        "bones": 80,
+        "verts": 4822,
+        "polys": 8966,
+        "materials": [
+          "f014_body",
+          "f014_head",
+          "f014_opacity"
+        ],
+        "fps": 24,
+        "unit_scale": 1,
+        "shape_keys": [
+          "Basis",
+          "viseme_sil",
+          "viseme_PP",
+          "viseme_FF",
+          "viseme_TH",
+          "viseme_DD",
+          "viseme_KK",
+          "viseme_CH",
+          "viseme_SS",
+          "viseme_nn",
+          "viseme_RR",
+          "viseme_aa",
+          "viseme_E",
+          "viseme_I",
+          "viseme_O",
+          "viseme_U",
+          "BrowDownLeft",
+          "BrowDownRight",
+          "BrowInnerUp",
+          "BrowOuterUpLeft",
+          "BrowOuterUpRight",
+          "CheekPuff",
+          "CheekSquintLeft",
+          "CheekSquintRight",
+          "EyeBlinkLeft",
+          "EyeBlinkRight",
+          "EyeLookDownLeft",
+          "EyeLookDownRight",
+          "EyeLookInLeft",
+          "EyeLookInRight",
+          "EyeLookOutLeft",
+          "EyeLookOutRight",
+          "EyeLookUpLeft",
+          "EyeLookUpRight",
+          "EyeSquintLeft",
+          "EyeSquintRight",
+          "EyeWideLeft",
+          "EyeWideRight",
+          "JawForward",
+          "JawLeft",
+          "JawOpen",
+          "JawRight",
+          "MouthClose",
+          "MouthDimpleLeft",
+          "MouthDimpleRight",
+          "MouthFrownLeft",
+          "MouthFrownRight",
+          "MouthFunnel",
+          "MouthLeft",
+          "MouthLowerDownLeft",
+          "MouthLowerDownRight",
+          "MouthPressLeft",
+          "MouthPressRight",
+          "MouthPucker",
+          "MouthRight",
+          "MouthRollLower",
+          "MouthRollUpper",
+          "MouthShrugLower",
+          "MouthShrugUpper",
+          "MouthSmileLeft",
+          "MouthSmileRight",
+          "MouthStretchLeft",
+          "MouthStretchRight",
+          "MouthUpperUpLeft",
+          "MouthUpperUpRight",
+          "NoseSneerLeft",
+          "NoseSneerRight",
+          "TongueOut"
+        ],
+        "export_args": [
+          "export_animation_mode",
+          "export_animations",
+          "export_apply",
+          "export_cameras",
+          "export_force_sampling",
+          "export_format",
+          "export_image_format",
+          "export_lights",
+          "export_materials",
+          "export_morph",
+          "export_skins",
+          "export_yup",
+          "filepath"
+        ],
+        "bytes": 8384836
+      }
+    }
+  },
+  "at": "2026-12-20T18:47:42.413Z"
+}

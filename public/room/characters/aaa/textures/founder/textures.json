@@ -1,0 +1,182 @@
+{
+  "id": "Business_Male_01",
+  "source": [
+    "m005_body_color.tga",
+    "m005_body_normal.tga",
+    "m005_body_specular.tga",
+    "m005_head_color.tga",
+    "m005_head_normal.tga",
+    "m005_head_specular.tga",
+    "m005_opacity_color.tga"
+  ],
+  "maps": {
+    "albedo:body": {
+      "source": "m005_body_color.tga",
+      "part": "body",
+      "sourceSize": [
+        2048,
+        2048
+      ],
+      "files": {
+        "512": {
+          "file": "body-albedo-512.jpg",
+          "bytes": 25767
+        },
+        "1024": {
+          "file": "body-albedo-1024.jpg",
+          "bytes": 74814
+        },
+        "2048": {
+          "file": "body-albedo-2048.jpg",
+          "bytes": 315940
+        }
+      }
+    },
+    "normal:body": {
+      "source": "m005_body_normal.tga",
+      "part": "body",
+      "sourceSize": [
+        2048,
+        2048
+      ],
+      "files": {
+        "512": {
+          "file": "body-normal-512.webp",
+          "bytes": 27818
+        },
+        "1024": {
+          "file": "body-normal-1024.webp",
+          "bytes": 75662
+        },
+        "2048": {
+          "file": "body-normal-2048.webp",
+          "bytes": 246514
+        }
+      }
+    },
+    "roughness:body": {
+      "source": "m005_body_specular.tga",
+      "part": "body",
+      "sourceSize": [
+        2048,
+        2048
+      ],
+      "files": {
+        "512": {
+          "file": "body-roughness-512.jpg",
+          "bytes": 9272
+        },
+        "1024": {
+          "file": "body-roughness-1024.jpg",
+          "bytes": 25558
+        }
+      }
+    },
+    "albedo:head": {
+      "source": "m005_head_color.tga",
+      "part": "head",
+      "sourceSize": [
+        2048,
+        2048
+      ],
+      "files": {
+        "512": {
+          "file": "head-albedo-512.jpg",
+          "bytes": 29920
+        },
+        "1024": {
+          "file": "head-albedo-1024.jpg",
+          "bytes": 104046
+        },
+        "2048": {
+          "file": "head-albedo-2048.jpg",
+          "bytes": 447409
+        }
+      }
+    },
+    "normal:head": {
+      "source": "m005_head_normal.tga",
+      "part": "head",
+      "sourceSize": [
+        2048,
+        2048
+      ],
+      "files": {
+        "512": {
+          "file": "head-normal-512.webp",
+          "bytes": 15526
+        },
+        "1024": {
+          "file": "head-normal-1024.webp",
+          "bytes": 76942
+        },
+        "2048": {
+          "file": "head-normal-2048.webp",
+          "bytes": 367166
+        }
+      }
+    },
+    "roughness:head": {
+      "source": "m005_head_specular.tga",
+      "part": "head",
+      "sourceSize": [
+        2048,
+        2048
+      ],
+      "files": {
+        "512": {
+          "file": "head-roughness-512.jpg",
+          "bytes": 15178
+        },
+        "1024": {
+          "file": "head-roughness-1024.jpg",
+          "bytes": 64851
+        }
+      }
+    },
+    "opacity:hair": {
+      "source": "m005_opacity_color.tga",
+      "part": "hair",
+      "sourceSize": [
+        1024,
+        1024
+      ],
+      "files": {
+        "512": {
+          "file": "hair-opacity-512.webp",
+          "bytes": 95368
+        },
+        "1024": {
+          "file": "hair-opacity-1024.webp",
+          "bytes": 276992
+        }
+      }
+    }
+  },
+  "tiers": {
+    "512": {
+      "body-albedo-512.jpg": 25767,
+      "body-normal-512.webp": 27818,
+      "body-roughness-512.jpg": 9272,
+      "head-albedo-512.jpg": 29920,
+      "head-normal-512.webp": 15526,
+      "head-roughness-512.jpg": 15178,
+      "hair-opacity-512.webp": 95368
+    },
+    "1024": {
+      "body-albedo-1024.jpg": 74814,
+      "body-normal-1024.webp": 75662,
+      "body-roughness-1024.jpg": 25558,
+      "head-albedo-1024.jpg": 104046,
+      "head-normal-1024.webp": 76942,
+      "head-roughness-1024.jpg": 64851,
+      "hair-opacity-1024.webp": 276992
+    },
+    "2048": {
+      "body-albedo-2048.jpg": 315940,
+      "body-normal-2048.webp": 246514,
+      "head-albedo-2048.jpg": 447409,
+      "head-normal-2048.webp": 367166
+    }
+  }
+}
