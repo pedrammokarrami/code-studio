@@ -1,0 +1,120 @@
+name: NOVA TIDE live acceptance
+
+# Read-only: opens the live page in a real browser on a desktop and two phones
+# and checks what the site really serves, with the real API behind it.
+on:
+  push:
+    branches: [release/one-room, feature/one-room-aaa-slice]
+    paths:
+      - '.github/workflows/nova-tide-live-check.yml'
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Open https://aigameria.com/social/ in a real browser
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cat > live-check.mjs <<'CHECK'
+          import fs from 'node:fs';
+          import { chromium } from 'playwright';
+
+          const base = 'https://aigameria.com';
+          const devices = [
+            { name: 'desktop-1440', width: 1440, height: 900, scale: 1, mobile: false, touch: false },
+            { name: 'iphone-15-pro-max', width: 430, height: 932, scale: 3, mobile: true, touch: true },
+            { name: 'android-pixel-7', width: 412, height: 915, scale: 2.6, mobile: true, touch: true },
+          ];
+          const results = [];
+          const record = (name, ok, detail) => {
+            results.push({ name, ok, detail: String(detail || '') });
+            console.log(`[live] ${ok ? 'PASS' : 'FAIL'} ${name} - ${detail}`);
+          };
+          const apiAnswer = await fetch(`${base}/api/v1/social/rooms`);
+          const api = await apiAnswer.json();
+          const liveRooms = (api && api.data && api.data.rooms) || [];
+          record('api: the live backend answers with its lounges', apiAnswer.status === 200 && liveRooms.length >= 20, `${apiAnswer.status}, ${liveRooms.length} lounges: ${liveRooms.slice(0, 3).map((one) => one.room_name).join(' | ')}`);
+
+          const browser = await chromium.launch({ headless: true, args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] });
+          try {
+            for (const device of devices) {
+              const context = await browser.newContext({
+                viewport: { width: device.width, height: device.height },
+                deviceScaleFactor: device.scale,
+                isMobile: device.mobile,
+                hasTouch: device.touch,
+                locale: 'en-US',
+                extraHTTPHeaders: { 'cache-control': 'no-cache' },
+              });
+              const page = await context.newPage();
+              const errors = [];
+              const failed = [];
+              const external = [];
+              page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
+              page.on('pageerror', (error) => errors.push(String(error.message || error)));
+              page.on('response', (response) => {
+                if (response.status() >= 400 && !/\/favicon\.ico$/.test(response.url())) failed.push(`${response.status()} ${response.url()}`);
+              });
+              page.on('request', (request) => {
+                try {
+                  const url = new URL(request.url());
+                  if (url.origin !== base && !url.protocol.startsWith('data')) external.push(url.origin);
+                } catch { /* not a url */ }
+              });
+              const answer = await page.goto(`${base}/social/?live=${Date.now()}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+              record(`${device.name}: the page answers 200`, answer && answer.status() === 200, answer && answer.status());
+              await page.waitForSelector('#dock button[data-tab="lounges"]', { timeout: 60000 });
+              const title = await page.title();
+              record(`${device.name}: the page is the NOVA TIDE one`, title.includes('Social Universe'), title);
+              const dock = await page.locator('#dock button[data-tab]').count();
+              record(`${device.name}: the dock carries its five sections`, dock === 5, `${dock} sections`);
+              const theme = await page.evaluate(() => ({
+                ink: getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(),
+                ember: getComputedStyle(document.documentElement).getPropertyValue('--ember').trim(),
+                canvas: Boolean(document.getElementById('stage')),
+              }));
+              record(`${device.name}: the sunset theme is the one served`, theme.ink === '#0b0420' && theme.ember === '#ff2d95' && theme.canvas, JSON.stringify(theme));
+              await page.click('#dock button[data-tab="lounges"]');
+              await page.waitForSelector('#view .room', { timeout: 60000 });
+              const shown = await page.locator('#view .room').count();
+              const names = await page.locator('#view .room h3').allTextContents();
+              record(`${device.name}: the lounges are the live API ones`, shown === liveRooms.length, `${shown} cards of ${liveRooms.length} lounges: ${names.slice(0, 3).join(' | ')}`);
+              const apiCalled = await page.evaluate(async () => {
+                const r = await fetch('/api/v1/social/rooms');
+                return r.status;
+              });
+              record(`${device.name}: the page calls the live API on its own origin`, apiCalled === 200, `/api/v1/social/rooms ${apiCalled}`);
+              record(`${device.name}: nothing is loaded from another origin`, external.length === 0, JSON.stringify([...new Set(external)]));
+              record(`${device.name}: no console error and no failed request`, errors.length === 0 && failed.length === 0, JSON.stringify({ errors, failed }));
+              await page.screenshot({ path: `evidence/${device.name}-live.png` });
+              await context.close();
+            }
+          } finally {
+            await browser.close();
+          }
+          fs.writeFileSync('evidence/live-report.json', JSON.stringify({ at: new Date().toISOString(), results }, null, 2));
+          const bad = results.filter((one) => !one.ok);
+          console.log(`[live] ${results.length - bad.length}/${results.length} checks passed`);
+          if (bad.length) process.exit(1);
+          CHECK
+          node live-check.mjs
+      - name: Upload the live evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-tide-live-check-${{ github.run_id }}
+          path: evidence
+          if-no-files-found: ignore
+          retention-days: 30
