@@ -25,7 +25,7 @@ permissions:
 
 concurrency:
   group: character-art-aaa-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -41,7 +41,10 @@ jobs:
           node-version: 22
 
       - name: Install Blender, Pillow and numpy (Blender's FBX importer needs numpy)
-        run: sudo apt-get update && sudo apt-get install -y blender python3-pil python3-numpy
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends blender python3-pil python3-numpy
+          blender --version | head -n 2
 
       - name: Install the conversion and browser tools (not saved to package.json)
         run: npm install --no-save --no-package-lock @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp playwright@1.66.0
