@@ -1,0 +1,59 @@
+{
+  "generatedBy": "tools/character-art/aaa/publish-size.mjs",
+  "at": "2026-12-20T23:47:32.166Z",
+  "films": [
+    {
+      "name": "story-bg.mp4",
+      "before": 11045991,
+      "after": 1911999
+    },
+    {
+      "name": "sport-bg.mp4",
+      "before": 6975948,
+      "after": 975892
+    }
+  ],
+  "images": [
+    {
+      "name": "Jungle Environment Background.png",
+      "webp": "Jungle Environment Background.webp",
+      "before": 2975521,
+      "after": 375374
+    },
+    {
+      "name": "Wumpa Fruit UI Icon.png",
+      "webp": "Wumpa Fruit UI Icon.webp",
+      "before": 980199,
+      "after": 94032
+    },
+    {
+      "name": "Aku Aku Tribal Mask.png",
+      "webp": "Aku Aku Tribal Mask.webp",
+      "before": 1762261,
+      "after": 303726
+    },
+    {
+      "name": "Wooden Crate & TNT Box Texture.png",
+      "webp": "Wooden Crate & TNT Box Texture.webp",
+      "before": 2008809,
+      "after": 261580
+    },
+    {
+      "name": "Title Logo.png",
+      "webp": "Title Logo.webp",
+      "before": 1662575,
+      "after": 276672
+    },
+    {
+      "name": "Hero Character Art.png",
+      "webp": "Hero Character Art.webp",
+      "before": 2604644,
+      "after": 255690
+    }
+  ],
+  "glbs": {
+    "founder": 6566444,
+    "staff-male": 6608696,
+    "staff-female": 7353504
+  }
+}

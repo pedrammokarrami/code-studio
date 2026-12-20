@@ -1,6 +1,6 @@
 {
   "generatedBy": "tools/character-art/aaa/browser-check.mjs",
-  "at": "2026-12-20T23:08:07.156Z",
+  "at": "2026-12-20T23:45:16.112Z",
   "node": "v22.24.0",
   "chromium": "160.0.8195.19",
   "clips": [
@@ -167,7 +167,7 @@
     {
       "name": "single-pixel-7.png",
       "caption": "The founder on the pixel-7 viewport, waving",
-      "bytes": 309956
+      "bytes": 309146
     },
     {
       "name": "looks-iphone-13.png",
@@ -189,7 +189,7 @@
       },
       "pixelRatio": 1,
       "pageErrors": [],
-      "readyMs": 5515,
+      "readyMs": 4871,
       "boot": {
         "info": {
           "three": "187",
@@ -2012,7 +2012,7 @@
       "tiers": [
         {
           "tier": "ultra",
-          "fps": 15,
+          "fps": 12,
           "calls": 20,
           "triangles": 47796,
           "textures": 81,
@@ -2023,7 +2023,7 @@
         },
         {
           "tier": "high",
-          "fps": 17,
+          "fps": 13,
           "calls": 20,
           "triangles": 47796,
           "textures": 90,
@@ -2054,7 +2054,7 @@
       },
       "pixelRatio": 2.625,
       "pageErrors": [],
-      "readyMs": 3288,
+      "readyMs": 3285,
       "boot": {
         "info": {
           "three": "187",
@@ -2294,7 +2294,7 @@
         },
         {
           "tier": "high",
-          "fps": 18,
+          "fps": 13,
           "calls": 20,
           "triangles": 47796,
           "textures": 65,
@@ -2314,7 +2314,7 @@
       },
       "pixelRatio": 3,
       "pageErrors": [],
-      "readyMs": 3389,
+      "readyMs": 3704,
       "boot": {
         "info": {
           "three": "187",
@@ -2543,7 +2543,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 23,
+          "fps": 22,
           "calls": 11,
           "triangles": 23947,
           "textures": 54,

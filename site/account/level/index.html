@@ -178,7 +178,7 @@
       width: 100%;
       height: 100%;
       z-index: 20;
-      background: linear-gradient(to bottom, rgba(11, 16, 33, 0.75), rgba(11, 16, 33, 0.94)), url('Jungle Environment Background.png') center/cover no-repeat;
+      background: linear-gradient(to bottom, rgba(11, 16, 33, 0.75), rgba(11, 16, 33, 0.94)), url('Jungle Environment Background.webp') center/cover no-repeat;
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       display: flex;
@@ -378,7 +378,7 @@
     <div class="hud-top">
       <div class="hud-card">
         <div class="hud-item">
-          <img src="Wumpa Fruit UI Icon.png" class="hud-icon-img" alt="Wumpa Fruit">
+          <img src="Wumpa Fruit UI Icon.webp" class="hud-icon-img" alt="Wumpa Fruit">
           <div>
             <div class="hud-value" id="fruit-count">0</div>
             <div class="hud-label">Wumpa</div>
@@ -412,7 +412,7 @@
         </div>
         <div style="width: 1px; height: 26px; background: rgba(255,255,255,0.15);"></div>
         <div class="hud-item">
-          <img src="Aku Aku Tribal Mask.png" class="hud-icon-img" alt="Aku Aku Shield">
+          <img src="Aku Aku Tribal Mask.webp" class="hud-icon-img" alt="Aku Aku Shield">
           <div>
             <div class="hud-value" id="shield-count" style="color: #38bdf8;">OFF</div>
             <div class="hud-label">Aku Mask</div>
@@ -437,7 +437,7 @@
 
   <!-- Start Overlay -->
   <div class="screen-overlay" id="start-screen">
-    <img src="Title Logo.png" class="title-logo-img" alt="Claude Bandicoot 2.0 Logo">
+    <img src="Title Logo.webp" class="title-logo-img" alt="Claude Bandicoot 2.0 Logo">
     <div class="subtitle">Shumer's Gauntlet Loop 2.0</div>
     <button class="btn-main" id="start-btn">Start Gauntlet v2.0</button>
 
@@ -479,7 +479,7 @@
 
   <!-- Game Over / Victory Overlay -->
   <div class="screen-overlay" id="gameover-screen" style="display: none; opacity: 0;">
-    <img src="Hero Character Art.png" id="gameover-img" alt="Claude Bandicoot Hero" style="max-width: 160px; width: 50%; height: auto; margin-bottom: 10px; filter: drop-shadow(0 10px 25px rgba(0,0,0,0.7));">
+    <img src="Hero Character Art.webp" id="gameover-img" alt="Claude Bandicoot Hero" style="max-width: 160px; width: 50%; height: auto; margin-bottom: 10px; filter: drop-shadow(0 10px 25px rgba(0,0,0,0.7));">
     <h1 class="title-logo" id="gameover-title" style="background: linear-gradient(180deg, #ff4d4d 0%, #990000 100%); -webkit-background-clip: text;">FAILED! TRY AGAIN</h1>
     <div class="subtitle" id="final-stats">Loops Survived: 0 | Score: 0</div>
     <button class="btn-main" id="retry-btn">TRY AGAIN</button>
@@ -921,7 +921,7 @@
     let activeParticles = [];
 
     const textureLoader = new THREE.TextureLoader();
-    const crateTexture = textureLoader.load('Wooden Crate & TNT Box Texture.png');
+    const crateTexture = textureLoader.load('Wooden Crate & TNT Box Texture.webp');
 
     const wumpaGeo = new THREE.SphereGeometry(0.35, 12, 12);
     wumpaGeo.scale(1, 1.2, 0.9);
