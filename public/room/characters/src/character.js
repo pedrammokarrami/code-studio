@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/loaders/GLTFLoader.js';
 import * as SkeletonUtils from '../vendor/three/utils/SkeletonUtils.js';
 import { BASES, LOD_FILES, PACK_ROOT } from './assets.js';
-import { CLIP_ORDER, sampleAllClips, toAnimationClip } from './clips.js';
+import { CLIP_ORDER, DEFAULT_HIP_HEIGHT, sampleAllClips, toAnimationClip } from './clips.js';
 import { QUALITY_TIERS, lodLevelFor, lodLevelsFor, pickTier } from './lod.js';
 import { clothRole, getLook, hides } from './looks.js';
 import { normalizeSkeleton } from './skeleton.js';
@@ -99,6 +99,55 @@ function dressLevel(root, look, tier) {
   });
 }
 
+/**
+ * Read what the loaded rig needs before any clip runs: each bone's own rest
+ * quaternion, and for the hips where it rests in its parent's space plus the
+ * local axes that point right, up and forward in the world. The rigs in the
+ * pack disagree about rest orientations and units, so the clips are deltas and
+ * these values turn a delta into the same motion on every one of them.
+ */
+function rigOptions(THREE, root, bones) {
+  const rests = {};
+  for (const [name, bone] of Object.entries(bones)) rests[name] = bone.quaternion.toArray();
+  const hips = bones.Hips;
+  const hipsPlacement = {
+    rest: hips ? hips.position.toArray() : [0, DEFAULT_HIP_HEIGHT, 0],
+    right: [1, 0, 0],
+    up: [0, 1, 0],
+    forward: [0, 0, 1],
+    unitsPerMetre: 1,
+  };
+  if (hips) {
+    root.updateMatrixWorld(true);
+    if (hips.parent) {
+      const inverse = hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+      hipsPlacement.right = new THREE.Vector3(1, 0, 0).applyQuaternion(inverse).toArray();
+      hipsPlacement.up = new THREE.Vector3(0, 1, 0).applyQuaternion(inverse).toArray();
+      hipsPlacement.forward = new THREE.Vector3(0, 0, 1).applyQuaternion(inverse).toArray();
+      const worldScale = hips.parent.getWorldScale(new THREE.Vector3());
+      const unit = (worldScale.x + worldScale.y + worldScale.z) / 3;
+      if (unit > 1e-6) hipsPlacement.unitsPerMetre = 1 / unit;
+    }
+  }
+  return { rests, hipsPlacement };
+}
+
+/** Build the seven actions on one loaded root. */
+function buildActions(THREE, root, bones, clips) {
+  const options = rigOptions(THREE, root, bones);
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = {};
+  for (const name of CLIP_ORDER) {
+    const sampled = clips[name];
+    if (!sampled) continue;
+    const clip = toAnimationClip(THREE, sampled, options);
+    const action = mixer.clipAction(clip);
+    action.setLoop(THREE.LoopRepeat, Infinity);
+    actions[name] = action;
+  }
+  return { mixer, actions, options };
+}
+
 function buildLevel(gltf, look, tier, clips) {
   const root = SkeletonUtils.clone(gltf.scene);
   const skeleton = normalizeSkeleton(root);
@@ -108,45 +157,21 @@ function buildLevel(gltf, look, tier, clips) {
   const scale = bind > 0.1 ? look.height / bind : 1;
   root.scale.multiplyScalar(scale);
   root.position.set(0, 0, 0);
+  root.updateMatrixWorld(true);
   dressLevel(root, look, tier);
   const hips = skeleton.bones.Hips;
-  const hipsRest = hips ? hips.position.clone() : new THREE.Vector3(0, 0.98, 0);
-  const mixer = new THREE.AnimationMixer(root);
-  const actions = {};
-  for (const name of CLIP_ORDER) {
-    const sampled = clips[name];
-    if (!sampled) continue;
-    const clip = toAnimationClip(THREE, withHips(sampled, hipsRest));
-    const action = mixer.clipAction(clip);
-    action.setLoop(THREE.LoopRepeat, Infinity);
-    actions[name] = action;
-  }
+  const hipsRest = hips ? hips.position.clone() : new THREE.Vector3(0, DEFAULT_HIP_HEIGHT, 0);
+  const built = buildActions(THREE, root, skeleton.bones, clips);
   return {
     root,
-    mixer,
-    actions,
+    mixer: built.mixer,
+    actions: built.actions,
     bones: skeleton.bones,
     skeleton: skeleton.summary,
     hipsRest,
     bindHeight: bind,
     triangles: countTriangles(root),
   };
-}
-
-/** Rebuild a clip's Hips track against the rig's own rest hip position. */
-function withHips(sampled, hipsRest) {
-  let touched = false;
-  const tracks = sampled.tracks.map((track) => {
-    if (track.name !== 'Hips.position') return track;
-    touched = true;
-    const rest = [0, 0.98, 0];
-    const values = track.values.map((value, index) => {
-      const axis = index % 3;
-      return value - rest[axis] + hipsRest.getComponent(axis);
-    });
-    return { ...track, values };
-  });
-  return touched ? { ...sampled, tracks } : sampled;
 }
 
 /**
@@ -302,15 +327,10 @@ export async function loadCharacterOn(THREE_NS, tools, lookName, options = {}) {
   const box = new THREE_NS.Box3().setFromObject(root);
   const bind = box.max.y - box.min.y;
   if (bind > 0.1) root.scale.multiplyScalar(look.height / bind);
+  root.updateMatrixWorld(true);
   dressLevel(root, look, tier);
-  const hips = skeleton.bones.Hips;
-  const hipsRest = hips ? hips.position.clone() : new THREE_NS.Vector3(0, 0.98, 0);
-  const mixer = new THREE_NS.AnimationMixer(root);
-  const actions = {};
-  for (const name of CLIP_ORDER) {
-    const clip = toAnimationClip(THREE_NS, withHips(clips[name], hipsRest));
-    actions[name] = mixer.clipAction(clip);
-  }
+  const built = buildActions(THREE_NS, root, skeleton.bones, clips);
+  const { mixer, actions } = built;
   const holder = new THREE_NS.Group();
   holder.add(root);
   return {

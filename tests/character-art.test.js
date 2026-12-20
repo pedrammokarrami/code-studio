@@ -11,7 +11,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runCommand } from '../server/util.js';
 import { BASES, LOD_FILES, PACK_ROOT, assetUrls } from '../public/room/characters/src/assets.js';
-import { CLIP_INFO, CLIP_ORDER, sampleAllClips, sampleClip } from '../public/room/characters/src/clips.js';
+import { CLIP_INFO, CLIP_ORDER, quaternionMultiply, sampleAllClips, sampleClip } from '../public/room/characters/src/clips.js';
 import { QUALITY_TIERS, TIER_ORDER, lodLevelFor, lodLevelsFor, pickTier, textureSizeFor } from '../public/room/characters/src/lod.js';
 import { LOOKS, MAX_HEIGHT, MIN_HEIGHT, hides, lookNames, looksFor } from '../public/room/characters/src/looks.js';
 import { CORE_BONES, OPTIONAL_BONES, normalizeBoneName, skeletonSummary } from '../public/room/characters/src/skeleton.js';
@@ -252,6 +252,21 @@ test('the pack scripts parse', async () => {
   }
   const preview = await runCommand(process.execPath, ['--check', path.join(packDir, 'preview.js')], { cwd: root, timeoutMs: 30000 });
   assert.equal(preview.exitCode, 0, `preview.js: ${preview.output}`);
+});
+
+test('a clip is a delta from the bind pose, never an absolute rotation', () => {
+  const identity = [0, 0, 0, 1];
+  const delta = [0.2, -0.3, 0.4, 0.8426149773];
+  const same = quaternionMultiply(identity, delta);
+  for (let index = 0; index < 4; index += 1) assert.ok(Math.abs(same[index] - delta[index]) < 1e-9);
+  const turned = quaternionMultiply([0, 0.7071068, 0, 0.7071068], [0, 0, 0.7071068, 0.7071068]);
+  assert.ok(Math.abs(Math.hypot(...turned) - 1) < 1e-5, 'rest x delta stays a unit quaternion');
+  assert.ok(turned[0] > 0.49 && turned[1] > 0.49, 'two 90 degree turns compose into a half turn');
+  for (const name of CLIP_ORDER) {
+    const clip = sampleClip(name);
+    const turned = clip.tracks.filter((track) => track.type === 'quaternion' && Math.abs(track.values[3]) < 0.9999);
+    assert.ok(turned.length >= 8, `${name} carries joint deltas from the bind pose, not a baked rest pose`);
+  }
 });
 
 test('every clip the room asks for has its info and a label', () => {

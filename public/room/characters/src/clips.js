@@ -310,6 +310,16 @@ export function quaternionFromEuler(x, y, z) {
   ];
 }
 
+/** Hamilton product a * b for quaternions [x, y, z, w]. */
+export function quaternionMultiply(a, b) {
+  return [
+    a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+    a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+    a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+  ];
+}
+
 function sameQuaternion(a, b) {
   let dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
   if (dot < 0) dot = -dot; // q and -q are the same rotation
@@ -405,12 +415,48 @@ export function sampleAllClips(options = {}) {
  * Hand one sampled clip to three.js: `THREE.QuaternionKeyframeTrack` and
  * `THREE.VectorKeyframeTrack`, wrapped in `THREE.AnimationClip`. The exact
  * same call works on r128 and on r187+ ES modules (the classes are unchanged).
+ *
+ * Every sample is a *delta* from the bind pose, never an absolute rotation:
+ * these rigs do not share one rest orientation (the founder's LeftUpLeg rests
+ * near a half turn, Michelle's root is rotated 90° about X), so `options.rests`
+ * carries each bone's own rest quaternion and the track becomes rest × delta.
+ * `options.hipsPlacement` carries where Hips rests in its parent's space and
+ * which local axes point right, up and forward, so the seated drop goes down
+ * in the world on every rig, whatever units it is modelled in.
  */
-export function toAnimationClip(THREE, clip) {
-  const tracks = clip.tracks.map((track) =>
-    track.type === 'vector'
-      ? new THREE.VectorKeyframeTrack(track.name, track.times, track.values)
-      : new THREE.QuaternionKeyframeTrack(track.name, track.times, track.values),
-  );
+export function toAnimationClip(THREE, clip, options = {}) {
+  const rests = options.rests || null;
+  const placement = options.hipsPlacement || null;
+  const tracks = clip.tracks.map((track) => {
+    if (track.type === 'quaternion') {
+      const bone = track.name.split('.')[0];
+      const rest = rests ? rests[bone] : null;
+      let values = track.values;
+      if (rest) {
+        values = [];
+        for (let index = 0; index < track.values.length; index += 4) {
+          const delta = quaternionMultiply(rest, track.values.slice(index, index + 4));
+          values.push(delta[0], delta[1], delta[2], delta[3]);
+        }
+      }
+      return new THREE.QuaternionKeyframeTrack(track.name, track.times, values);
+    }
+    if (track.type === 'vector' && track.name === 'Hips.position' && placement) {
+      const values = [];
+      const unit = placement.unitsPerMetre;
+      for (let index = 0; index < track.values.length; index += 3) {
+        const dx = track.values[index];
+        const dy = track.values[index + 1] - DEFAULT_HIP_HEIGHT;
+        const dz = track.values[index + 2];
+        for (let axis = 0; axis < 3; axis += 1) {
+          const local =
+            placement.right[axis] * dx + placement.up[axis] * dy + placement.forward[axis] * dz;
+          values.push(placement.rest[axis] + local * unit);
+        }
+      }
+      return new THREE.VectorKeyframeTrack(track.name, track.times, values);
+    }
+    return new THREE.VectorKeyframeTrack(track.name, track.times, track.values);
+  });
   return new THREE.AnimationClip(clip.name, clip.seconds, tracks);
 }

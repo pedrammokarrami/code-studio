@@ -59,9 +59,9 @@ const backdrop = new THREE.Mesh(
 backdrop.position.y = 4;
 scene.add(backdrop);
 
-const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x1a1d22, 1.15);
+const hemi = new THREE.HemisphereLight(0xe4ecff, 0x262a30, 1.5);
 scene.add(hemi);
-const key = new THREE.DirectionalLight(0xfff1dc, 2.4);
+const key = new THREE.DirectionalLight(0xfff1dc, 2.6);
 key.position.set(3.2, 6.2, 4.4);
 key.castShadow = true;
 key.shadow.mapSize.set(1024, 1024);
@@ -72,11 +72,11 @@ key.shadow.camera.right = 5;
 key.shadow.camera.top = 5;
 key.shadow.camera.bottom = -2;
 scene.add(key);
-const rim = new THREE.DirectionalLight(0x8fb8ff, 1.3);
+const rim = new THREE.DirectionalLight(0x9fc4ff, 1.5);
 rim.position.set(-4.2, 3.4, -3.6);
 scene.add(rim);
-const fill = new THREE.DirectionalLight(0xffd9b0, 0.55);
-fill.position.set(-2.4, 1.6, 3.8);
+const fill = new THREE.DirectionalLight(0xffe2c2, 0.85);
+fill.position.set(-2.4, 1.8, 4.2);
 scene.add(fill);
 
 function resize() {
@@ -90,38 +90,24 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
-function frameCamera(targets, spacing) {
-  const count = Math.max(1, targets.length);
-  const width = window.innerWidth;
-  const height = window.innerHeight;
-  const aspect = width / height;
-  const columns = Math.min(count, Math.max(1, Math.round(Math.sqrt(count * aspect * 0.95))));
-  const rows = Math.ceil(count / columns);
-  const spanX = Math.max(spacing, columns * spacing * 0.92);
-  const spanY = 1.9 * rows;
+function frameCamera(count, spacing) {
+  const aspect = window.innerWidth / window.innerHeight;
   const fov = (camera.fov * Math.PI) / 180;
+  const spanX = (Math.max(1, count) - 1) * spacing + 1.1;
+  const spanY = 2.05;
   const distanceForWidth = spanX / (2 * Math.tan(fov * 0.5) * aspect);
-  const distanceForHeight = (spanY + 0.6) / (2 * Math.tan(fov * 0.5));
-  const distance = Math.max(distanceForWidth, distanceForHeight) * 1.08 + 0.6;
-  camera.position.set(0, 1.42 + rows * 0.1, distance);
-  camera.lookAt(0, 1.0, 0);
+  const distanceForHeight = spanY / (2 * Math.tan(fov * 0.5));
+  const distance = Math.max(distanceForWidth, distanceForHeight, 2.6) * 1.04;
+  camera.position.set(0, 1.18, distance);
+  camera.lookAt(0, 0.93, 0);
 }
 
-function layoutPositions(count, spacing = 1.25) {
-  const positions = [];
+/** One row of people, shoulder to shoulder, so nobody hides anybody. */
+function layoutPositions(count, spacing) {
   if (count <= 1) return [{ x: 0, z: 0 }];
-  const width = window.innerWidth;
-  const height = window.innerHeight;
-  const aspect = width / height;
-  const columns = Math.min(count, Math.max(1, Math.round(Math.sqrt(count * aspect * 0.95))));
-  const rows = Math.ceil(count / columns);
-  const x0 = -((Math.min(count, columns) - 1) * spacing) / 2;
-  const z0 = -((rows - 1) * spacing) / 2;
-  for (let index = 0; index < count; index += 1) {
-    const row = Math.floor(index / columns);
-    const column = index % columns;
-    positions.push({ x: x0 + column * spacing, z: z0 + row * spacing });
-  }
+  const x0 = -((count - 1) * spacing) / 2;
+  const positions = [];
+  for (let index = 0; index < count; index += 1) positions.push({ x: x0 + index * spacing, z: 0 });
   return positions;
 }
 
@@ -162,7 +148,9 @@ async function setMode(mode, options = {}) {
     specs = list.map((look) => ({ look, level: null }));
   }
 
-  const spacing = mode === 'lod' ? 1.05 : narrow ? 0.85 : 1.15;
+  const spacing = narrow
+    ? Math.max(0.55, Math.min(0.8, 2.6 / specs.length))
+    : Math.max(0.8, Math.min(1.2, 7.2 / specs.length));
   const slots = layoutPositions(specs.length, spacing);
   const built = await Promise.all(
     specs.map((spec) =>
@@ -184,7 +172,7 @@ async function setMode(mode, options = {}) {
 
   const fraction = options.fraction ?? state.fraction;
   applyClip(options.clip || state.clip, fraction);
-  frameCamera(state.characters, spacing);
+  frameCamera(state.characters.length, spacing);
   resize();
   render();
   el.mode.textContent = `mode ${mode}`;
