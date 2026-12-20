@@ -1,0 +1,254 @@
+{
+  "schema": "one-room-graphics-budget/1",
+  "project": "ONE ROOM",
+  "baseline": {
+    "branch": "feature/one-room-aaa-slice",
+    "commit": "de919e1",
+    "reviewBranch": "benchmark/one-room-graphics",
+    "note": "public/room/next/ was untracked at first review and was then committed at 735ec21 by the main agent; no engine code was changed by this benchmark."
+  },
+  "testInfrastructure": {
+    "unitTests": "tests/hq.test.js, tests/room.test.js (735ec21 adds a vendored module-tree test for next/)",
+    "browserCheck": "scripts/hq-check.js drives either page; .github/workflows/hq-slice.yml runs Playwright with software WebGL at desktop, iPhone 13 and Pixel 7 sizes",
+    "deviceGpuRuns": "none yet"
+  },
+  "engines": {
+    "thirteenRoomWorld": {
+      "entry": "public/room/index.html",
+      "script": "public/room/room.js",
+      "three": "r128",
+      "vendor": "public/room/three.min.js"
+    },
+    "hqSlice": {
+      "entry": "public/room/hq.html",
+      "script": "public/room/hq.js",
+      "three": "r128",
+      "vendor": "public/room/vendor/three"
+    },
+    "hqNextPrototype": {
+      "entry": "public/room/next/hq-next.html",
+      "script": "public/room/next/hq-next.js",
+      "three": "r160",
+      "vendor": "public/room/next",
+      "tracked": true,
+      "commit": "735ec21"
+    }
+  },
+  "measurementContract": {
+    "infoAutoReset": false,
+    "resetPerFrame": true,
+    "counters": ["callsMain", "callsFrame", "trisMain", "trisFrame", "textures", "composerTargetPx", "textureMemoryMBEst", "renderTargetMBEst"],
+    "callsMain": "renderer.info.render.calls of the main color pass only",
+    "callsFrame": "sum of renderer.info.render.calls over every renderer.render() in one frame (main, shadow map, SSAO/DOF override, fullscreen passes)",
+    "textureMemoryMBEst": "sum over bound/loaded textures of W*H*4*1.333 bytes for RGBA8 with mips; HalfFloat counts 8 bytes per channel group",
+    "fpsRule": "report fps only with device, OS, browser, viewport, DPR, tier, scene state, duration and warmup; label software-rendered numbers explicitly"
+  },
+  "budgets": {
+    "hqSingleRoom": {
+      "low": {
+        "engine": "r160",
+        "dprCap": 1.0,
+        "pixelBudgetMP": 1.2,
+        "shadows": false,
+        "shadowMap": 512,
+        "lights": { "point": 1, "directional": 1, "hemisphere": 1 },
+        "trianglesMain": 120000,
+        "drawCallsMain": 60,
+        "drawCallsFrame": 80,
+        "textures": 12,
+        "textureMemoryMB": 48,
+        "renderTargetMemoryMB": 24,
+        "totalGpuMemoryMB": 80,
+        "jsHeapMB": 120,
+        "anisotropy": 2,
+        "textureSet": "1K wood/plaster, no 2K decode, canvas textures at half resolution",
+        "post": [],
+        "targetFrameMsP95": 33.3,
+        "loadMsMax": 6000
+      },
+      "high": {
+        "engine": "r160",
+        "dprCap": 1.5,
+        "pixelBudgetMP": 2.5,
+        "shadows": true,
+        "shadowMap": 1024,
+        "shadowType": "PCF",
+        "dynamicShadowCasters": "characters only",
+        "lights": { "point": 3, "directional": 1, "hemisphere": 1 },
+        "trianglesMain": 250000,
+        "drawCallsMain": 100,
+        "drawCallsFrame": 180,
+        "textures": 18,
+        "textureMemoryMB": 96,
+        "renderTargetMemoryMB": 64,
+        "totalGpuMemoryMB": 180,
+        "jsHeapMB": 200,
+        "anisotropy": 4,
+        "textureSet": "1K wood/plaster, optional 2K floor",
+        "post": ["RenderPass", "UnrealBloomPass", "Vignette", "OutputPass"],
+        "targetFrameMsP95": 22.0,
+        "loadMsMax": 4000
+      },
+      "ultra": {
+        "engine": "r160",
+        "pointer": "fine",
+        "dprCap": 2.0,
+        "pixelBudgetMP": 4.0,
+        "shadows": true,
+        "shadowMap": 2048,
+        "shadowType": "PCFSoft",
+        "dynamicShadowCasters": "characters only",
+        "lights": { "point": 5, "directional": 1, "hemisphere": 1 },
+        "trianglesMain": 400000,
+        "drawCallsMain": 140,
+        "drawCallsFrame": 260,
+        "textures": 24,
+        "textureMemoryMB": 160,
+        "renderTargetMemoryMB": 128,
+        "totalGpuMemoryMB": 300,
+        "jsHeapMB": 300,
+        "anisotropy": 8,
+        "textureSet": "2K floor + 1K walls (or 2K walls if budget allows), HDRI 1K",
+        "post": ["RenderPass", "UnrealBloomPass", "Vignette", "OutputPass", "optional half-res SSAO/GTAO", "optional desktop-only DOF"],
+        "targetFrameMsP95": 16.7,
+        "loadMsMax": 2000
+      }
+    },
+    "thirteenRoomWorld": {
+      "low": {
+        "dprCap": 1.1,
+        "triangles": 8000,
+        "drawCalls": 80,
+        "drawCallsTarget": 60,
+        "textures": 8,
+        "materials": "Lambert/Basic",
+        "shadows": false,
+        "idleDrawCalls": 0,
+        "targetFrameMsP95": 33.3
+      },
+      "high": {
+        "dprCap": 1.5,
+        "triangles": 12000,
+        "drawCalls": 90,
+        "textures": 10,
+        "materials": "Lambert/Basic with optional Standard accents",
+        "shadows": true,
+        "shadowMap": 512,
+        "idleDrawCalls": 0,
+        "targetFrameMsP95": 22.0
+      },
+      "ultra": {
+        "dprCap": 2.0,
+        "triangles": 20000,
+        "drawCalls": 110,
+        "textures": 12,
+        "materials": "Lambert/Basic with optional Standard accents",
+        "shadows": true,
+        "shadowMap": 1024,
+        "idleDrawCalls": 0,
+        "targetFrameMsP95": 16.7
+      }
+    }
+  },
+  "acceptance": [
+    { "id": "AC-1", "name": "instrumentation correctness", "check": "autoReset=false; reset per frame; empty scene callsMain<=2; full scene callsMain>20; callsFrame-callsMain equals shadow/post share" },
+    { "id": "AC-2", "name": "composer resolution matches tier", "check": "composer.renderTarget1.width/height == round(cssW*scale) within 1px before and after tier change; scale<=1 in low on mobile" },
+    { "id": "AC-3", "name": "resource budgets", "check": "all caps in budgets.hqSingleRoom[tier] and budgets.thirteenRoomWorld[tier] satisfied by stats()" },
+    { "id": "AC-4", "name": "frame time", "check": "60s after 15s warmup: low p95<=33.3ms, high p95<=22ms, ultra desktop p95<=16.7ms" },
+    { "id": "AC-5", "name": "thermal stability", "check": "10min soak: no context loss, no unhandled error, p50 drift<=30% or documented tier step-down" },
+    { "id": "AC-6", "name": "load time", "check": "time to first frame: desktop<=2-4s, mobile<=6s; low decodes zero 2K textures" },
+    { "id": "AC-7", "name": "visual parity", "check": "fixed-camera screenshots r128 vs r160: no black/missing materials, Khronos models show authored sheen/iridescence, highlight detail kept, OutputPass active and last" },
+    { "id": "AC-8", "name": "memory", "check": "texture + render-target estimates within cap; heap growth after tier cycle<=10% where performance.memory exists" },
+    { "id": "AC-9", "name": "hidden/idle behavior", "check": "hidden: 0 or <=1 render per second; idle slice within budget; thirteen-room idle draws 0" },
+    { "id": "AC-10", "name": "adaptive stability", "check": "max one step per 3s, at most 2 direction changes per 60s, manual override locks adaptive" },
+    { "id": "AC-11", "name": "capability fallback", "check": "WebGL1 or missing half-float render target still renders (or flat plan), no black page, no unhandled error" },
+    { "id": "AC-12", "name": "no regression", "check": "node --test tests/hq.test.js tests/room.test.js plus new next/ tests pass; r128 slice files unchanged" },
+    { "id": "AC-13", "name": "evidence validity", "check": "every fps carries device/OS/browser/viewport/DPR/tier/state/duration/warmup; software-rendered numbers labelled" }
+  ],
+  "scenarios": [
+    { "id": "D1", "device": "desktop 1280x800 DPR1", "browser": "Chromium", "tiers": ["ultra", "high", "low"], "durationMin": 10 },
+    { "id": "D2", "device": "desktop retina 1440x900 DPR2", "browser": "Chromium/Safari", "tiers": ["ultra"], "durationMin": 10 },
+    { "id": "P1", "device": "iPhone SE 2/3", "browser": "Safari", "viewport": "375x667@2x", "tiers": ["auto", "low", "high"], "durationMin": 10 },
+    { "id": "P2", "device": "iPhone 13/14/15", "browser": "Safari", "viewport": "390x844@3x", "tiers": ["auto", "high"], "durationMin": 10 },
+    { "id": "P3", "device": "iPhone 15 Pro/Pro Max", "browser": "Safari", "viewport": "430x932@3x", "tiers": ["high", "ultra"], "durationMin": 10 },
+    { "id": "T1", "device": "iPad 9th gen", "browser": "Safari", "viewport": "810x1080@2x", "tiers": ["high"], "durationMin": 10 },
+    { "id": "T2", "device": "iPad Pro 12.9 M-series", "browser": "Safari", "viewport": "1024x1366@2x", "tiers": ["high", "ultra"], "durationMin": 10 },
+    { "id": "A1", "device": "Pixel 7", "browser": "Chrome", "viewport": "412x915@2.6x", "tiers": ["auto", "high"], "durationMin": 10 },
+    { "id": "A2", "device": "Samsung Galaxy A mid/low", "browser": "Chrome", "viewport": "360x800@2x", "tiers": ["low"], "durationMin": 10 },
+    { "id": "A3", "device": "Chromium SwiftShader (software reference)", "browser": "Chromium", "tiers": ["low", "high", "ultra"], "durationMin": 5, "label": "software-rendered, never reported as device fps" }
+  ],
+  "scenarioSteps": [
+    "cold load: clear cache, measure loadMs to loading.hidden and first frame",
+    "warmup 15s, reset counters",
+    "idle 60s: record draw calls/triangles/textures (thirteen-room idle must be 0 draw calls)",
+    "movement 120s: W 10s, Shift+W 10s, A/D 10s, drag orbit 10s, sit/stand, watch NPC talk 30s",
+    "tier cycle manual ultra->high->low->ultra; record composerTargetPx and callsMain/callsFrame each step",
+    "background 10s hidden: count renders per second; return to foreground",
+    "rotation/resize portrait<->landscape",
+    "thermal soak 10min movement loop: compare p50/p95 first 30s vs last 30s, count context losses and errors",
+    "screenshots: initial view, after movement, near bright window/panel, per tier for r128/r160 visual diff"
+  ],
+  "metrics": [
+    "id", "device", "os", "browser", "userAgent", "gpuRenderer", "viewportCss", "dpr", "engine", "tier", "adaptive",
+    "durationSec", "warmupSec", "frames", "fpsAvg", "frameMsP50", "frameMsP95", "frameMsMax",
+    "callsMain", "callsFrame", "trisMain", "trisFrame", "textures", "textureMemoryMBEst", "renderTargetMBEst",
+    "heapMB", "contextLosses", "errors", "loadMs", "tierTimeline", "composerTargetPx",
+    "extensions: { webgl2, maxTextureSize, colorBufferFloat, colorBufferHalfFloat }"
+  ],
+  "knownCurrentViolations": [
+    "hq-next.js loads six 2K textures (wood and plaster) on every tier (~134 MB estimated), exceeding the low (48 MB) and high (96 MB) texture budgets",
+    "EffectComposer captures _pixelRatio at construction and setPixelRatio is never called in hq.js or hq-next.js, so composer buffers keep the initial DPR after a tier change (low/high on mobile render at the initial scale)",
+    "renderer.info.autoReset stays true, so drawCalls/triangles reported with EffectComposer reflect only the last pass",
+    "hq.js uses 9 point lights on the forward PBR path; hq-next.js uses 3",
+    "hq-next.js Ultra runs SSAO and DOF passes, each with an extra full-scene render (3 scene renders per frame)",
+    "HalfFloatType render targets/SSAO/Bokeh are created without checking EXT_color_buffer_float or EXT_color_buffer_half_float",
+    "hq.js and hq-next.js never pause rendering while document.hidden"
+  ],
+  "measuredBaselines": [
+    {
+      "source": "docs/validation/TEST_EVIDENCE.md#F25",
+      "scene": "thirteen-room world (room.js)",
+      "environment": "preview Chromium, software rendering, 1280x800",
+      "drawCallsEmpty": 8,
+      "drawCallsWithActors": 70,
+      "trianglesWithActors": 3754,
+      "fpsSoftware": "40-44 (auto tier: low)",
+      "idle": "61 rAF ticks, no draw call",
+      "deviceFps": null,
+      "note": "software-rendered numbers only; not device fps"
+    }
+  ],
+  "unmeasured": [
+    "device fps on iPhone, iPad, Android and desktop GPU",
+    "real draw calls / triangles / texture counts for hq.js slice and hq-next.js prototype with composer active",
+    "real GPU/JS heap memory",
+    "context-loss behavior on target devices",
+    "visual pixel diff between r128 slice and r160 prototype"
+  ],
+  "proposals": {
+    "p0": [
+      "Fix instrumentation: renderer.info.autoReset=false, reset per frame, split callsMain/callsFrame (hq.js:1722-1765, hq-next.js:815-917)",
+      "Call composer.setPixelRatio(scale) on every tier/resize change; apply pixel budget instead of fixed DPR (hq.js:172-214, hq-next.js:119-156)",
+      "Make r160 + OutputPass the visual baseline; ACES default with AgX A/B (hq-next.js:636-668)",
+      "Feature checks at boot: half-float render targets, MAX_TEXTURE_SIZE, context lost/restored fallback (hq-next.js:96-117, 636-668)",
+      "Per-tier light caps (low 1, high 3, ultra 5 point lights) (hq.js:662-673, 895, 999; hq-next.js:372-397)",
+      "Tier-gated texture loading: r160 walls 1K and floor 2K only on ultra; r128 1K set on low/high; one shared contact-shadow texture; smaller canvas textures (hq.js:309-326, 909-925; hq-next.js:42-54, 160-231)",
+      "Extend tests/CI for the r160 prototype (committed at 735ec21 with a module-tree test and a software-WebGL Playwright workflow): add AC-1/AC-2/AC-3 gate assertions and JSON metrics output to scripts/hq-check.js"
+    ],
+    "p1": [
+      "Dynamic shadow casters only; static furniture baked/contact; shadow.autoUpdate=false with event updates; PCF on high",
+      "InstancedMesh / static merge to cut draw calls to budget (hq.js:498-1015, hq-next.js:276-463)",
+      "SSAO/GTAO half-res ultra desktop only; DOF desktop-only; skip SSR for now",
+      "KTX2/Basis texture pipeline in next/ (add transcoder and KTX2Loader)",
+      "Bake retargeted clips into GLB instead of runtime retarget (hq-next.js:524-556)",
+      "Pause render when hidden and render-on-demand when idle (hq-next.js:815-858, hq.js:1692-1720)",
+      "Dispose replaced textures/geometries on tier change"
+    ],
+    "p2": [
+      "Add scripts/graphics-bench.js harness producing the metrics JSON for desktop and manual device runs",
+      "Use tools/replica/imgdiff.py for fixed-camera r128/r160 visual diffs",
+      "Optional software-rendered CI regression with explicit label",
+      "Upgrade beyond r160 only after all acceptance gates pass, checking color management, light units, removed APIs, GTAOPass/KTX2"
+    ]
+  }
+}
