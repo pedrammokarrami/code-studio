@@ -1,6 +1,6 @@
 {
   "schema": "one-room-graphics-bench/1",
-  "generatedAt": "2026-12-20T16:26:41.097Z",
+  "generatedAt": "2026-12-20T16:42:08.609Z",
   "environment": {
     "runner": "GitHub Actions ubuntu-latest, Chromium launched with --use-angle=swiftshader",
     "note": "All frame-time figures are software-rendered numbers from SwiftShader; they are not device GPU FPS."
@@ -120,9 +120,9 @@
       "url": "http://127.0.0.1:8099/room/next/hq-next-baseline.html",
       "tiers": {
         "ultra": {
-          "durationMs": 1586,
+          "durationMs": 1912,
           "frames": 1,
-          "fpsAvg": 0.6,
+          "fpsAvg": 0.5,
           "frameMsP50": 0,
           "frameMsP95": 0,
           "frameMsMax": 0,
@@ -148,7 +148,7 @@
             ],
             "tier": "ultra",
             "adaptive": false,
-            "fps": 46,
+            "fps": 48,
             "drawCalls": 1,
             "triangles": 1,
             "textures": 41,
@@ -158,7 +158,7 @@
             "shadows": true,
             "pixelRatio": 1,
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 45,
+            "heapMB": 51,
             "people": [
               "Founder: standing",
               "Colleague: walking"
@@ -168,14 +168,14 @@
           "imageRequests": []
         },
         "high": {
-          "durationMs": 4263,
-          "frames": 2,
-          "fpsAvg": 0.5,
-          "frameMsP50": 3933.2,
-          "frameMsP95": 3933.2,
-          "frameMsMax": 3933.2,
-          "glCalls": 172,
-          "glTriangles": 770184,
+          "durationMs": 3268,
+          "frames": 1,
+          "fpsAvg": 0.3,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 86,
+          "glTriangles": 385092,
           "glCallsPerFrame": 86,
           "glTrisPerFrame": 385092,
           "stats": {
@@ -196,7 +196,7 @@
             ],
             "tier": "high",
             "adaptive": false,
-            "fps": 42,
+            "fps": 44,
             "drawCalls": 1,
             "triangles": 1,
             "textures": 41,
@@ -206,7 +206,7 @@
             "shadows": true,
             "pixelRatio": 1,
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 45,
+            "heapMB": 51,
             "people": [
               "Founder: standing",
               "Colleague: walking"
@@ -216,14 +216,14 @@
           "imageRequests": []
         },
         "low": {
-          "durationMs": 2955,
-          "frames": 4,
-          "fpsAvg": 1.4,
-          "frameMsP50": 1449.9,
-          "frameMsP95": 1483.3,
-          "frameMsMax": 1483.3,
-          "glCalls": 108,
-          "glTriangles": 385376,
+          "durationMs": 11728,
+          "frames": 1,
+          "fpsAvg": 0.1,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 27,
+          "glTriangles": 96344,
           "glCallsPerFrame": 27,
           "glTrisPerFrame": 96344,
           "stats": {
@@ -244,7 +244,7 @@
             ],
             "tier": "low",
             "adaptive": false,
-            "fps": 38,
+            "fps": 42,
             "drawCalls": 1,
             "triangles": 1,
             "textures": 40,
@@ -254,7 +254,7 @@
             "shadows": false,
             "pixelRatio": 1,
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 45,
+            "heapMB": 51,
             "people": [
               "Founder: standing",
               "Colleague: walking"
@@ -391,7 +391,7 @@
         "shadows": true,
         "pixelRatio": 1,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-        "heapMB": 45,
+        "heapMB": 51,
         "people": [
           "Founder: standing",
           "Colleague: walking"
@@ -423,9 +423,9 @@
       "url": "http://127.0.0.1:8099/room/next/hq-next.html",
       "tiers": {
         "ultra": {
-          "durationMs": 1574,
+          "durationMs": 2870,
           "frames": 1,
-          "fpsAvg": 0.6,
+          "fpsAvg": 0.3,
           "frameMsP50": 0,
           "frameMsP95": 0,
           "frameMsMax": 0,
@@ -511,7 +511,7 @@
               "dpr": 1
             },
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 48,
+            "heapMB": 45,
             "people": [
               "Founder: standing",
               "Colleague: walking"
@@ -521,14 +521,14 @@
           "imageRequests": []
         },
         "high": {
-          "durationMs": 5270,
-          "frames": 1,
-          "fpsAvg": 0.2,
-          "frameMsP50": 0,
-          "frameMsP95": 0,
-          "frameMsMax": 0,
-          "glCalls": 50,
-          "glTriangles": 192553,
+          "durationMs": 2808,
+          "frames": 4,
+          "fpsAvg": 1.4,
+          "frameMsP50": 366.7,
+          "frameMsP95": 2416.5,
+          "frameMsMax": 2416.5,
+          "glCalls": 200,
+          "glTriangles": 770212,
           "glCallsPerFrame": 50,
           "glTrisPerFrame": 192553,
           "stats": {
@@ -569,7 +569,7 @@
               1280,
               800
             ],
-            "fps": 45,
+            "fps": 40,
             "drawCalls": 50,
             "triangles": 192553,
             "callsMain": 35,
@@ -607,10 +607,10 @@
               "dpr": 1
             },
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 48,
+            "heapMB": 45,
             "people": [
               "Founder: standing",
-              "Colleague: walking"
+              "Colleague: standing"
             ],
             "errors": []
           },
@@ -624,14 +624,14 @@
           ]
         },
         "low": {
-          "durationMs": 3881,
-          "frames": 4,
-          "fpsAvg": 1,
-          "frameMsP50": 1049.9,
-          "frameMsP95": 2816.5,
-          "frameMsMax": 2816.5,
-          "glCalls": 100,
-          "glTriangles": 385368,
+          "durationMs": 10247,
+          "frames": 1,
+          "fpsAvg": 0.1,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 25,
+          "glTriangles": 96342,
           "glCallsPerFrame": 25,
           "glTrisPerFrame": 96342,
           "stats": {
@@ -665,7 +665,7 @@
               1280,
               800
             ],
-            "fps": 40,
+            "fps": 39,
             "drawCalls": 25,
             "triangles": 96342,
             "callsMain": 25,
@@ -703,7 +703,7 @@
               "dpr": 1
             },
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 48,
+            "heapMB": 45,
             "people": [
               "Founder: standing",
               "Colleague: walking"
@@ -890,10 +890,10 @@
           "dpr": 1
         },
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-        "heapMB": 48,
+        "heapMB": 45,
         "people": [
           "Founder: standing",
-          "Colleague: standing"
+          "Colleague: walking"
         ],
         "errors": []
       },
@@ -922,9 +922,9 @@
       "url": "http://127.0.0.1:8099/room/next/hq-next-baseline.html",
       "tiers": {
         "ultra": {
-          "durationMs": 1515,
+          "durationMs": 3654,
           "frames": 1,
-          "fpsAvg": 0.7,
+          "fpsAvg": 0.3,
           "frameMsP50": 0,
           "frameMsP95": 0,
           "frameMsMax": 0,
@@ -950,7 +950,7 @@
             ],
             "tier": "ultra",
             "adaptive": false,
-            "fps": 48,
+            "fps": 44,
             "drawCalls": 1,
             "triangles": 1,
             "textures": 40,
@@ -970,14 +970,14 @@
           "imageRequests": []
         },
         "high": {
-          "durationMs": 2667,
-          "frames": 1,
-          "fpsAvg": 0.4,
-          "frameMsP50": 0,
-          "frameMsP95": 0,
-          "frameMsMax": 0,
-          "glCalls": 74,
-          "glTriangles": 384916,
+          "durationMs": 3201,
+          "frames": 2,
+          "fpsAvg": 0.6,
+          "frameMsP50": 2033.2,
+          "frameMsP95": 2033.2,
+          "frameMsMax": 2033.2,
+          "glCalls": 148,
+          "glTriangles": 769832,
           "glCallsPerFrame": 74,
           "glTrisPerFrame": 384916,
           "stats": {
@@ -998,7 +998,7 @@
             ],
             "tier": "high",
             "adaptive": false,
-            "fps": 42,
+            "fps": 39,
             "drawCalls": 1,
             "triangles": 1,
             "textures": 36,
@@ -1018,14 +1018,14 @@
           "imageRequests": []
         },
         "low": {
-          "durationMs": 1752,
-          "frames": 2,
-          "fpsAvg": 1.1,
-          "frameMsP50": 1116.7,
-          "frameMsP95": 1116.7,
-          "frameMsMax": 1116.7,
-          "glCalls": 42,
-          "glTriangles": 192512,
+          "durationMs": 2793,
+          "frames": 1,
+          "fpsAvg": 0.4,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 21,
+          "glTriangles": 96256,
           "glCallsPerFrame": 21,
           "glTrisPerFrame": 96256,
           "stats": {
@@ -1046,7 +1046,7 @@
             ],
             "tier": "low",
             "adaptive": false,
-            "fps": 38,
+            "fps": 37,
             "drawCalls": 1,
             "triangles": 1,
             "textures": 24,
@@ -1059,7 +1059,7 @@
             "heapMB": 48,
             "people": [
               "Founder: standing",
-              "Colleague: walking"
+              "Colleague: standing"
             ],
             "errors": []
           },
@@ -1179,19 +1179,21 @@
           "units: person 0.29 · donor 0.37 · scale 0.7901",
           "Idle: 49 tracks",
           "Run: 49 tracks",
-          "Walk: 49 tracks"
+          "Walk: 49 tracks",
+          "fit: posed 5.24 -> 1.72 (x0.33)",
+          "fit: posed 0.94 -> 1.68 (x1.79)"
         ],
-        "tier": "ultra",
+        "tier": "high",
         "adaptive": true,
-        "fps": 20,
+        "fps": 26,
         "drawCalls": 1,
         "triangles": 1,
-        "textures": 40,
-        "ssao": true,
+        "textures": 36,
+        "ssao": false,
         "dof": true,
         "bloom": true,
         "shadows": true,
-        "pixelRatio": 2,
+        "pixelRatio": 1.5,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "heapMB": 48,
         "people": [
@@ -1225,14 +1227,14 @@
       "url": "http://127.0.0.1:8099/room/next/hq-next.html",
       "tiers": {
         "ultra": {
-          "durationMs": 1730,
-          "frames": 26,
-          "fpsAvg": 15,
+          "durationMs": 1591,
+          "frames": 24,
+          "fpsAvg": 15.1,
           "frameMsP50": 16.7,
-          "frameMsP95": 533.3,
-          "frameMsMax": 799.9,
-          "glCalls": 2028,
-          "glTriangles": 10007920,
+          "frameMsP95": 16.8,
+          "frameMsMax": 1216.6,
+          "glCalls": 1872,
+          "glTriangles": 9238080,
           "glCallsPerFrame": 78,
           "glTrisPerFrame": 384920,
           "stats": {
@@ -1275,7 +1277,7 @@
               780,
               1328
             ],
-            "fps": 44,
+            "fps": 45,
             "drawCalls": 78,
             "triangles": 384920,
             "callsMain": 29,
@@ -1313,10 +1315,10 @@
               "dpr": 3
             },
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 69,
+            "heapMB": 73,
             "people": [
               "Founder: standing",
-              "Colleague: standing"
+              "Colleague: walking"
             ],
             "errors": []
           },
@@ -1330,12 +1332,12 @@
           ]
         },
         "high": {
-          "durationMs": 1768,
+          "durationMs": 2085,
           "frames": 5,
-          "fpsAvg": 2.8,
+          "fpsAvg": 2.4,
           "frameMsP50": 366.6,
-          "frameMsP95": 750,
-          "frameMsMax": 750,
+          "frameMsP95": 783.3,
+          "frameMsMax": 783.3,
           "glCalls": 220,
           "glTriangles": 962325,
           "glCallsPerFrame": 44,
@@ -1416,10 +1418,10 @@
               "dpr": 3
             },
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 69,
+            "heapMB": 73,
             "people": [
               "Founder: standing",
-              "Colleague: walking"
+              "Colleague: standing"
             ],
             "errors": []
           },
@@ -1433,12 +1435,12 @@
           ]
         },
         "low": {
-          "durationMs": 1850,
+          "durationMs": 1675,
           "frames": 3,
-          "fpsAvg": 1.6,
-          "frameMsP50": 783.3,
-          "frameMsP95": 800,
-          "frameMsMax": 800,
+          "fpsAvg": 1.8,
+          "frameMsP50": 683.3,
+          "frameMsP95": 700,
+          "frameMsMax": 700,
           "glCalls": 57,
           "glTriangles": 288762,
           "glCallsPerFrame": 19,
@@ -1474,7 +1476,7 @@
               390,
               664
             ],
-            "fps": 40,
+            "fps": 37,
             "drawCalls": 19,
             "triangles": 96254,
             "callsMain": 19,
@@ -1512,7 +1514,7 @@
               "dpr": 3
             },
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 69,
+            "heapMB": 73,
             "people": [
               "Founder: standing",
               "Colleague: standing"
@@ -1654,7 +1656,7 @@
           390,
           664
         ],
-        "fps": 20,
+        "fps": 0,
         "drawCalls": 19,
         "triangles": 96254,
         "callsMain": 19,
@@ -1692,7 +1694,7 @@
           "dpr": 3
         },
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-        "heapMB": 69,
+        "heapMB": 73,
         "people": [
           "Founder: standing",
           "Colleague: walking"
@@ -1724,9 +1726,9 @@
       "url": "http://127.0.0.1:8099/room/next/hq-next-baseline.html",
       "tiers": {
         "ultra": {
-          "durationMs": 2422,
+          "durationMs": 4493,
           "frames": 1,
-          "fpsAvg": 0.4,
+          "fpsAvg": 0.2,
           "frameMsP50": 0,
           "frameMsP95": 0,
           "frameMsMax": 0,
@@ -1752,7 +1754,7 @@
             ],
             "tier": "ultra",
             "adaptive": false,
-            "fps": 49,
+            "fps": 47,
             "drawCalls": 1,
             "triangles": 1,
             "textures": 39,
@@ -1762,7 +1764,7 @@
             "shadows": true,
             "pixelRatio": 2,
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 48,
+            "heapMB": 51,
             "people": [
               "Founder: standing",
               "Colleague: walking"
@@ -1772,14 +1774,14 @@
           "imageRequests": []
         },
         "high": {
-          "durationMs": 4016,
-          "frames": 2,
-          "fpsAvg": 0.5,
-          "frameMsP50": 3016.5,
-          "frameMsP95": 3016.5,
-          "frameMsMax": 3016.5,
-          "glCalls": 144,
-          "glTriangles": 769320,
+          "durationMs": 7462,
+          "frames": 1,
+          "fpsAvg": 0.1,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 72,
+          "glTriangles": 384660,
           "glCallsPerFrame": 72,
           "glTrisPerFrame": 384660,
           "stats": {
@@ -1800,7 +1802,7 @@
             ],
             "tier": "high",
             "adaptive": false,
-            "fps": 42,
+            "fps": 43,
             "drawCalls": 1,
             "triangles": 1,
             "textures": 35,
@@ -1810,19 +1812,19 @@
             "shadows": true,
             "pixelRatio": 1.5,
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 48,
+            "heapMB": 51,
             "people": [
               "Founder: standing",
-              "Colleague: standing"
+              "Colleague: walking"
             ],
             "errors": []
           },
           "imageRequests": []
         },
         "low": {
-          "durationMs": 2478,
+          "durationMs": 4595,
           "frames": 1,
-          "fpsAvg": 0.4,
+          "fpsAvg": 0.2,
           "frameMsP50": 0,
           "frameMsP95": 0,
           "frameMsMax": 0,
@@ -1858,7 +1860,7 @@
             "shadows": false,
             "pixelRatio": 1,
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 48,
+            "heapMB": 51,
             "people": [
               "Founder: standing",
               "Colleague: standing"
@@ -1986,19 +1988,19 @@
         "tier": "ultra",
         "adaptive": true,
         "fps": 0,
-        "drawCalls": 0,
-        "triangles": 0,
-        "textures": 0,
+        "drawCalls": 1,
+        "triangles": 1,
+        "textures": 39,
         "ssao": true,
         "dof": true,
         "bloom": true,
         "shadows": true,
         "pixelRatio": 2,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-        "heapMB": 48,
+        "heapMB": 51,
         "people": [
           "Founder: standing",
-          "Colleague: standing"
+          "Colleague: walking"
         ],
         "errors": []
       },
@@ -2027,14 +2029,14 @@
       "url": "http://127.0.0.1:8099/room/next/hq-next.html",
       "tiers": {
         "ultra": {
-          "durationMs": 4025,
-          "frames": 1,
-          "fpsAvg": 0.2,
-          "frameMsP50": 0,
-          "frameMsP95": 0,
-          "frameMsMax": 0,
-          "glCalls": 76,
-          "glTriangles": 384664,
+          "durationMs": 11128,
+          "frames": 3,
+          "fpsAvg": 0.3,
+          "frameMsP50": 16.6,
+          "frameMsP95": 11116.3,
+          "frameMsMax": 11116.3,
+          "glCalls": 228,
+          "glTriangles": 1153992,
           "glCallsPerFrame": 76,
           "glTrisPerFrame": 384664,
           "stats": {
@@ -2077,7 +2079,7 @@
               824,
               1678
             ],
-            "fps": 39,
+            "fps": 30,
             "drawCalls": 76,
             "triangles": 384664,
             "callsMain": 28,
@@ -2115,7 +2117,7 @@
               "dpr": 2.625
             },
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 38,
+            "heapMB": 36,
             "people": [
               "Founder: standing",
               "Colleague: walking"
@@ -2132,14 +2134,14 @@
           ]
         },
         "high": {
-          "durationMs": 1896,
-          "frames": 7,
-          "fpsAvg": 3.7,
-          "frameMsP50": 100,
-          "frameMsP95": 616.7,
-          "frameMsMax": 616.7,
-          "glCalls": 301,
-          "glTriangles": 1346359,
+          "durationMs": 2429,
+          "frames": 23,
+          "fpsAvg": 9.5,
+          "frameMsP50": 16.7,
+          "frameMsP95": 783.3,
+          "frameMsMax": 1300,
+          "glCalls": 989,
+          "glTriangles": 4423751,
           "glCallsPerFrame": 43,
           "glTrisPerFrame": 192337,
           "stats": {
@@ -2218,7 +2220,7 @@
               "dpr": 2.625
             },
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 38,
+            "heapMB": 36,
             "people": [
               "Founder: standing",
               "Colleague: standing"
@@ -2235,14 +2237,14 @@
           ]
         },
         "low": {
-          "durationMs": 2017,
-          "frames": 3,
-          "fpsAvg": 1.5,
-          "frameMsP50": 533.3,
-          "frameMsP95": 983.4,
-          "frameMsMax": 983.4,
-          "glCalls": 54,
-          "glTriangles": 288378,
+          "durationMs": 3040,
+          "frames": 2,
+          "fpsAvg": 0.7,
+          "frameMsP50": 1749.9,
+          "frameMsP95": 1749.9,
+          "frameMsMax": 1749.9,
+          "glCalls": 36,
+          "glTriangles": 192252,
           "glCallsPerFrame": 18,
           "glTrisPerFrame": 96126,
           "stats": {
@@ -2314,10 +2316,10 @@
               "dpr": 2.625
             },
             "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-            "heapMB": 38,
+            "heapMB": 36,
             "people": [
               "Founder: standing",
-              "Colleague: standing"
+              "Colleague: walking"
             ],
             "errors": []
           },
@@ -2437,9 +2439,7 @@
           "units: person 0.29 · donor 0.37 · scale 0.7901",
           "Idle: 49 tracks",
           "Run: 49 tracks",
-          "Walk: 49 tracks",
-          "fit: posed 5.24 -> 1.72 (x0.33)",
-          "fit: posed 0.94 -> 1.68 (x1.79)"
+          "Walk: 49 tracks"
         ],
         "tier": "low",
         "viewport": [
@@ -2456,7 +2456,7 @@
           412,
           839
         ],
-        "fps": 50,
+        "fps": 0,
         "drawCalls": 18,
         "triangles": 96126,
         "callsMain": 18,
@@ -2494,7 +2494,7 @@
           "dpr": 2.625
         },
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-        "heapMB": 38,
+        "heapMB": 36,
         "people": [
           "Founder: standing",
           "Colleague: walking"
@@ -2520,23 +2520,32 @@
     {
       "target": "baseline",
       "context": "desktop",
-      "shots": {},
-      "errors": [],
-      "failure": "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+      "shots": {
+        "ultra": "evidence/graphics/baseline-desktop-ultra.png",
+        "high": "evidence/graphics/baseline-desktop-high.png",
+        "low": "evidence/graphics/baseline-desktop-low.png"
+      },
+      "errors": []
     },
     {
       "target": "optimized",
       "context": "desktop",
-      "shots": {},
-      "errors": [],
-      "failure": "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+      "shots": {
+        "ultra": "evidence/graphics/optimized-desktop-ultra.png",
+        "high": "evidence/graphics/optimized-desktop-high.png",
+        "low": "evidence/graphics/optimized-desktop-low.png"
+      },
+      "errors": []
     },
     {
       "target": "baseline",
       "context": "iphone13",
-      "shots": {},
-      "errors": [],
-      "failure": "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+      "shots": {
+        "ultra": "evidence/graphics/baseline-iphone13-ultra.png",
+        "high": "evidence/graphics/baseline-iphone13-high.png",
+        "low": "evidence/graphics/baseline-iphone13-low.png"
+      },
+      "errors": []
     },
     {
       "target": "optimized",
@@ -2551,33 +2560,166 @@
     {
       "target": "baseline",
       "context": "pixel7",
-      "shots": {},
-      "errors": [],
-      "failure": "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+      "shots": {
+        "ultra": "evidence/graphics/baseline-pixel7-ultra.png",
+        "high": "evidence/graphics/baseline-pixel7-high.png",
+        "low": "evidence/graphics/baseline-pixel7-low.png"
+      },
+      "errors": []
     },
     {
       "target": "optimized",
       "context": "pixel7",
-      "shots": {},
-      "errors": [],
-      "failure": "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+      "shots": {
+        "ultra": "evidence/graphics/optimized-pixel7-ultra.png",
+        "high": "evidence/graphics/optimized-pixel7-high.png",
+        "low": "evidence/graphics/optimized-pixel7-low.png"
+      },
+      "errors": []
     }
   ],
-  "visualDiffs": [],
+  "visualDiffs": [
+    {
+      "context": "desktop",
+      "tier": "ultra",
+      "baseline": "evidence/graphics/baseline-desktop-ultra.png",
+      "optimized": "evidence/graphics/optimized-desktop-ultra.png",
+      "diffImage": "evidence/graphics/desktop-ultra-diff.png",
+      "width": 1280,
+      "height": 800,
+      "meanAbsDiff": 7.09,
+      "maxAbsDiff": 239,
+      "changedPixelsPct": 25.1,
+      "meanBrightnessBaseline": 84,
+      "meanBrightnessOptimized": 81.8
+    },
+    {
+      "context": "desktop",
+      "tier": "high",
+      "baseline": "evidence/graphics/baseline-desktop-high.png",
+      "optimized": "evidence/graphics/optimized-desktop-high.png",
+      "diffImage": "evidence/graphics/desktop-high-diff.png",
+      "width": 1280,
+      "height": 800,
+      "meanAbsDiff": 5.44,
+      "maxAbsDiff": 239,
+      "changedPixelsPct": 11.7,
+      "meanBrightnessBaseline": 99.6,
+      "meanBrightnessOptimized": 98.7
+    },
+    {
+      "context": "desktop",
+      "tier": "low",
+      "baseline": "evidence/graphics/baseline-desktop-low.png",
+      "optimized": "evidence/graphics/optimized-desktop-low.png",
+      "diffImage": "evidence/graphics/desktop-low-diff.png",
+      "width": 1280,
+      "height": 800,
+      "meanAbsDiff": 14.34,
+      "maxAbsDiff": 239,
+      "changedPixelsPct": 56.9,
+      "meanBrightnessBaseline": 99.7,
+      "meanBrightnessOptimized": 88.1
+    },
+    {
+      "context": "iphone13",
+      "tier": "ultra",
+      "baseline": "evidence/graphics/baseline-iphone13-ultra.png",
+      "optimized": "evidence/graphics/optimized-iphone13-ultra.png",
+      "diffImage": "evidence/graphics/iphone13-ultra-diff.png",
+      "width": 390,
+      "height": 664,
+      "meanAbsDiff": 3.19,
+      "maxAbsDiff": 152,
+      "changedPixelsPct": 6.3,
+      "meanBrightnessBaseline": 84.9,
+      "meanBrightnessOptimized": 84.5
+    },
+    {
+      "context": "iphone13",
+      "tier": "high",
+      "baseline": "evidence/graphics/baseline-iphone13-high.png",
+      "optimized": "evidence/graphics/optimized-iphone13-high.png",
+      "diffImage": "evidence/graphics/iphone13-high-diff.png",
+      "width": 390,
+      "height": 664,
+      "meanAbsDiff": 2.04,
+      "maxAbsDiff": 141,
+      "changedPixelsPct": 2.4,
+      "meanBrightnessBaseline": 103.9,
+      "meanBrightnessOptimized": 103.6
+    },
+    {
+      "context": "iphone13",
+      "tier": "low",
+      "baseline": "evidence/graphics/baseline-iphone13-low.png",
+      "optimized": "evidence/graphics/optimized-iphone13-low.png",
+      "diffImage": "evidence/graphics/iphone13-low-diff.png",
+      "width": 390,
+      "height": 664,
+      "meanAbsDiff": 17.25,
+      "maxAbsDiff": 187,
+      "changedPixelsPct": 75.4,
+      "meanBrightnessBaseline": 103.1,
+      "meanBrightnessOptimized": 86.1
+    },
+    {
+      "context": "pixel7",
+      "tier": "ultra",
+      "baseline": "evidence/graphics/baseline-pixel7-ultra.png",
+      "optimized": "evidence/graphics/optimized-pixel7-ultra.png",
+      "diffImage": "evidence/graphics/pixel7-ultra-diff.png",
+      "width": 412,
+      "height": 839,
+      "meanAbsDiff": 3.68,
+      "maxAbsDiff": 154,
+      "changedPixelsPct": 9.1,
+      "meanBrightnessBaseline": 86.8,
+      "meanBrightnessOptimized": 86.7
+    },
+    {
+      "context": "pixel7",
+      "tier": "high",
+      "baseline": "evidence/graphics/baseline-pixel7-high.png",
+      "optimized": "evidence/graphics/optimized-pixel7-high.png",
+      "diffImage": "evidence/graphics/pixel7-high-diff.png",
+      "width": 412,
+      "height": 839,
+      "meanAbsDiff": 2.1,
+      "maxAbsDiff": 142,
+      "changedPixelsPct": 2.2,
+      "meanBrightnessBaseline": 107.4,
+      "meanBrightnessOptimized": 107
+    },
+    {
+      "context": "pixel7",
+      "tier": "low",
+      "baseline": "evidence/graphics/baseline-pixel7-low.png",
+      "optimized": "evidence/graphics/optimized-pixel7-low.png",
+      "diffImage": "evidence/graphics/pixel7-low-diff.png",
+      "width": 412,
+      "height": 839,
+      "meanAbsDiff": 18.48,
+      "maxAbsDiff": 187,
+      "changedPixelsPct": 76.2,
+      "meanBrightnessBaseline": 106.2,
+      "meanBrightnessOptimized": 88
+    }
+  ],
   "fallback": {
     "target": "optimized",
     "context": "desktop",
     "url": "http://127.0.0.1:8099/room/next/hq-next.html?halfFloat=0&tier=ultra",
     "errors": [],
     "measurement": {
-      "durationMs": 1325,
-      "frames": 24,
-      "fpsAvg": 18.1,
-      "frameMsP50": 16.7,
-      "frameMsP95": 416.6,
-      "frameMsMax": 549.9,
-      "glCalls": 840,
-      "glTriangles": 4620912,
+      "durationMs": 1743,
+      "frames": 3,
+      "fpsAvg": 1.7,
+      "frameMsP50": 800,
+      "frameMsP95": 916.6,
+      "frameMsMax": 916.6,
+      "glCalls": 105,
+      "glTriangles": 577614,
       "glCallsPerFrame": 35,
       "glTrisPerFrame": 192538,
       "stats": {
@@ -2596,7 +2738,7 @@
           "fit: posed 5.24 -> 1.72 (x0.33)",
           "fit: posed 0.94 -> 1.68 (x1.79)"
         ],
-        "tier": "ultra",
+        "tier": "high",
         "viewport": [
           1280,
           800
@@ -2611,7 +2753,7 @@
           1280,
           800
         ],
-        "fps": 48,
+        "fps": 20,
         "drawCalls": 35,
         "triangles": 192538,
         "callsMain": 35,
@@ -2622,16 +2764,16 @@
         "sceneTextures": 9,
         "textureSet": "2k",
         "textureMemoryMBEst": 137.5,
-        "renderTargetMBEst": 16,
+        "renderTargetMBEst": 4,
         "pixelRatio": 1,
-        "dprCap": 2,
-        "pixelBudgetMP": 4,
+        "dprCap": 1.5,
+        "pixelBudgetMP": 2.5,
         "ssao": false,
         "dof": false,
         "bloom": false,
         "shadows": true,
-        "shadowMap": 2048,
-        "shadowType": "PCFSoft",
+        "shadowMap": 1024,
+        "shadowType": "PCF",
         "lights": {
           "pointVisible": 3,
           "pointTotal": 3
@@ -2649,7 +2791,7 @@
           "dpr": 1
         },
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-        "heapMB": 45,
+        "heapMB": 48,
         "people": [
           "Founder: standing",
           "Colleague: walking"
@@ -2658,7 +2800,7 @@
       }
     },
     "screenshot": "evidence/graphics/optimized-desktop-fallback.png",
-    "brightness": 100.1
+    "brightness": 99.9
   },
   "gates": [
     {
@@ -2668,13 +2810,13 @@
     },
     {
       "id": "no-errors",
-      "ok": false,
-      "detail": "desktop: page 0 console 98 · iphone13: page 0 console 98 · pixel7: page 0 console 98"
+      "ok": true,
+      "detail": "desktop: page 0 console 0 (98 known PropertyBinding) · iphone13: page 0 console 0 (98 known PropertyBinding) · pixel7: page 0 console 0 (98 known PropertyBinding)"
     },
     {
       "id": "screenshot-runs",
-      "ok": false,
-      "detail": "desktop/baseline:fail desktop/optimized:fail iphone13/baseline:fail iphone13/optimized:ok pixel7/baseline:fail pixel7/optimized:fail"
+      "ok": true,
+      "detail": "desktop/baseline:ok desktop/optimized:ok iphone13/baseline:ok iphone13/optimized:ok pixel7/baseline:ok pixel7/optimized:ok"
     },
     {
       "id": "scale-desktop/ultra",
@@ -2974,15 +3116,62 @@
     {
       "id": "fallback-half-float",
       "ok": true,
-      "detail": "pipeline direct composer false brightness 100.1"
+      "detail": "pipeline direct composer false brightness 99.9"
+    },
+    {
+      "id": "not-black-desktop/ultra",
+      "ok": true,
+      "detail": "brightness optimized 81.8"
+    },
+    {
+      "id": "ultra-visual-parity-desktop",
+      "ok": true,
+      "detail": "meanAbsDiff 7.09/255 changed 25.1%"
+    },
+    {
+      "id": "not-black-desktop/high",
+      "ok": true,
+      "detail": "brightness optimized 98.7"
+    },
+    {
+      "id": "not-black-desktop/low",
+      "ok": true,
+      "detail": "brightness optimized 88.1"
+    },
+    {
+      "id": "not-black-iphone13/ultra",
+      "ok": true,
+      "detail": "brightness optimized 84.5"
+    },
+    {
+      "id": "not-black-iphone13/high",
+      "ok": true,
+      "detail": "brightness optimized 103.6"
+    },
+    {
+      "id": "not-black-iphone13/low",
+      "ok": true,
+      "detail": "brightness optimized 86.1"
+    },
+    {
+      "id": "not-black-pixel7/ultra",
+      "ok": true,
+      "detail": "brightness optimized 86.7"
+    },
+    {
+      "id": "not-black-pixel7/high",
+      "ok": true,
+      "detail": "brightness optimized 107"
+    },
+    {
+      "id": "not-black-pixel7/low",
+      "ok": true,
+      "detail": "brightness optimized 88"
     }
   ],
   "summary": {
-    "gates": 63,
-    "failed": 2,
-    "failedIds": [
-      "no-errors",
-      "screenshot-runs"
-    ]
+    "gates": 73,
+    "failed": 0,
+    "failedIds": []
   }
 }
