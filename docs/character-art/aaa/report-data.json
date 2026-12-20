@@ -1,6 +1,6 @@
 {
   "generatedBy": "tools/character-art/aaa/browser-check.mjs",
-  "at": "2026-12-20T21:33:40.944Z",
+  "at": "2026-12-20T22:09:05.617Z",
   "node": "v22.24.0",
   "chromium": "160.0.8195.19",
   "clips": [
@@ -57,127 +57,127 @@
     {
       "name": "looks-desktop.png",
       "caption": "Founder and the two staff (Rocketbox Business, business formal), streamed PBR 2K",
-      "bytes": 296884
+      "bytes": 302361
     },
     {
       "name": "clip-idle.png",
       "caption": "The idle mocap clip on the three people",
-      "bytes": 297282
+      "bytes": 302485
     },
     {
       "name": "clip-idle-breathe.png",
       "caption": "The idle_breathe mocap clip on the three people",
-      "bytes": 300061
+      "bytes": 304730
     },
     {
       "name": "clip-idle-look.png",
       "caption": "The idle_look mocap clip on the three people",
-      "bytes": 270881
+      "bytes": 263949
     },
     {
       "name": "clip-talk.png",
       "caption": "The talk mocap clip on the three people",
-      "bytes": 304486
+      "bytes": 313340
     },
     {
       "name": "clip-wave.png",
       "caption": "The wave mocap clip on the three people",
-      "bytes": 287446
+      "bytes": 310317
     },
     {
       "name": "clip-sit.png",
       "caption": "The sit mocap clip on the three people",
-      "bytes": 308091
+      "bytes": 289262
     },
     {
       "name": "clip-sit-chair.png",
       "caption": "The sit_chair mocap clip on the three people",
-      "bytes": 309883
+      "bytes": 295895
     },
     {
       "name": "clip-walk.png",
       "caption": "The walk mocap clip on the three people",
-      "bytes": 304595
+      "bytes": 299204
     },
     {
       "name": "clip-run.png",
       "caption": "The run mocap clip on the three people",
-      "bytes": 286489
+      "bytes": 282322
     },
     {
       "name": "expression-smile.png",
       "caption": "The founder's face with the smile expression (ARKit blendshapes)",
-      "bytes": 336798
+      "bytes": 319700
     },
     {
       "name": "expression-surprise.png",
       "caption": "The founder's face with the surprise expression (ARKit blendshapes)",
-      "bytes": 338513
+      "bytes": 320735
     },
     {
       "name": "expression-thinking.png",
       "caption": "The founder's face with the thinking expression (ARKit blendshapes)",
-      "bytes": 336919
+      "bytes": 320071
     },
     {
       "name": "expression-skeptical.png",
       "caption": "The founder's face with the skeptical expression (ARKit blendshapes)",
-      "bytes": 337725
+      "bytes": 320005
     },
     {
       "name": "blink.png",
       "caption": "The founder mid-blink at 2.79 s (EyeBlink blendshapes)",
-      "bytes": 337209
+      "bytes": 321132
     },
     {
       "name": "gaze.png",
       "caption": "The founder looking left and up (EyeLook blendshapes + head turn)",
-      "bytes": 337907
+      "bytes": 324523
     },
     {
       "name": "lipsync.png",
       "caption": "The founder speaking \"Hello team, welcome to Startup HQ.\" at 0.117 s (viseme blendshapes + jaw)",
-      "bytes": 340745
+      "bytes": 323887
     },
     {
       "name": "typing.png",
       "caption": "The founder seated and typing (mocap sit + finger taps)",
-      "bytes": 274441
+      "bytes": 158545
     },
     {
       "name": "stream-partial.png",
       "caption": "Texture streaming stopped after 2 steps (512 albedo only)",
-      "bytes": 104361
+      "bytes": 105148
     },
     {
       "name": "stream-full.png",
       "caption": "Texture streaming complete (albedo + normal + roughness + hair cutout at 2K)",
-      "bytes": 109643
+      "bytes": 111635
     },
     {
       "name": "portrait-founder.png",
       "caption": "The founder close up (Business_Male_01, streamed 2K PBR, friendly)",
-      "bytes": 110004
+      "bytes": 112045
     },
     {
       "name": "looks-pixel-7.png",
       "caption": "The three people on the pixel-7 viewport at the phone tier",
-      "bytes": 370879
+      "bytes": 395929
     },
     {
       "name": "single-pixel-7.png",
       "caption": "The founder on the pixel-7 viewport, waving",
-      "bytes": 303849
+      "bytes": 339416
     },
     {
       "name": "looks-iphone-13.png",
       "caption": "The three people on the iphone-13 viewport at the phone tier",
-      "bytes": 405703
+      "bytes": 435482
     },
     {
       "name": "single-iphone-13.png",
       "caption": "The founder on the iphone-13 viewport, waving",
-      "bytes": 285455
+      "bytes": 300984
     }
   ],
   "profiles": [
@@ -189,7 +189,7 @@
       },
       "pixelRatio": 1,
       "pageErrors": [],
-      "readyMs": 3993,
+      "readyMs": 3383,
       "boot": {
         "info": {
           "three": "187",
@@ -588,55 +588,912 @@
           "clip": "idle",
           "people": 3,
           "triangles": 23849,
-          "seconds": 11.666666984558105
+          "seconds": 11.666666984558105,
+          "pose": {
+            "Hips": [
+              -0.846,
+              0.895,
+              0.004
+            ],
+            "Head": [
+              -0.853,
+              1.586,
+              0.013
+            ],
+            "LeftShoulder": [
+              -0.784,
+              1.459,
+              -0.03
+            ],
+            "RightShoulder": [
+              -0.93,
+              1.46,
+              -0.017
+            ],
+            "LeftHand": [
+              -0.582,
+              0.878,
+              0.011
+            ],
+            "RightHand": [
+              -1.12,
+              0.882,
+              0.052
+            ],
+            "LeftLeg": [
+              -0.753,
+              0.5,
+              0.022
+            ],
+            "RightLeg": [
+              -0.973,
+              0.501,
+              0.078
+            ],
+            "LeftFoot": [
+              -0.752,
+              0.105,
+              -0.019
+            ],
+            "RightFoot": [
+              -0.992,
+              0.107,
+              0.04
+            ]
+          }
         },
         {
           "clip": "idle_breathe",
           "people": 3,
           "triangles": 23849,
-          "seconds": 2.7333333492279053
+          "seconds": 2.7333333492279053,
+          "pose": {
+            "Hips": [
+              -0.854,
+              0.895,
+              -0.002
+            ],
+            "Head": [
+              -0.855,
+              1.586,
+              0.006
+            ],
+            "LeftShoulder": [
+              -0.789,
+              1.455,
+              -0.027
+            ],
+            "RightShoulder": [
+              -0.934,
+              1.462,
+              -0.023
+            ],
+            "LeftHand": [
+              -0.598,
+              0.87,
+              0.012
+            ],
+            "RightHand": [
+              -1.136,
+              0.887,
+              0.04
+            ],
+            "LeftLeg": [
+              -0.76,
+              0.5,
+              0.015
+            ],
+            "RightLeg": [
+              -0.981,
+              0.503,
+              0.082
+            ],
+            "LeftFoot": [
+              -0.757,
+              0.104,
+              -0.016
+            ],
+            "RightFoot": [
+              -0.998,
+              0.109,
+              0.042
+            ]
+          }
         },
         {
           "clip": "idle_look",
           "people": 3,
           "triangles": 23849,
-          "seconds": 4.633333206176758
+          "seconds": 4.633333206176758,
+          "pose": {
+            "Hips": [
+              -0.853,
+              0.893,
+              -0.022
+            ],
+            "Head": [
+              -0.868,
+              1.585,
+              -0.01
+            ],
+            "LeftShoulder": [
+              -0.816,
+              1.46,
+              0.057
+            ],
+            "RightShoulder": [
+              -0.852,
+              1.455,
+              -0.084
+            ],
+            "LeftHand": [
+              -0.731,
+              0.875,
+              0.215
+            ],
+            "RightHand": [
+              -1.091,
+              0.901,
+              -0.194
+            ],
+            "LeftLeg": [
+              -0.792,
+              0.494,
+              0.058
+            ],
+            "RightLeg": [
+              -0.984,
+              0.507,
+              0.014
+            ],
+            "LeftFoot": [
+              -0.762,
+              0.105,
+              -0.011
+            ],
+            "RightFoot": [
+              -0.997,
+              0.112,
+              0.041
+            ]
+          }
         },
         {
           "clip": "talk",
           "people": 3,
           "triangles": 23849,
-          "seconds": 35.56666564941406
+          "seconds": 35.56666564941406,
+          "pose": {
+            "Hips": [
+              -0.849,
+              0.896,
+              0.01
+            ],
+            "Head": [
+              -0.877,
+              1.58,
+              0.096
+            ],
+            "LeftShoulder": [
+              -0.808,
+              1.455,
+              0.05
+            ],
+            "RightShoulder": [
+              -0.953,
+              1.458,
+              0.051
+            ],
+            "LeftHand": [
+              -0.621,
+              0.872,
+              0.072
+            ],
+            "RightHand": [
+              -1.107,
+              0.871,
+              0.01
+            ],
+            "LeftLeg": [
+              -0.757,
+              0.498,
+              0.017
+            ],
+            "RightLeg": [
+              -0.978,
+              0.503,
+              0.074
+            ],
+            "LeftFoot": [
+              -0.753,
+              0.104,
+              -0.024
+            ],
+            "RightFoot": [
+              -0.995,
+              0.109,
+              0.031
+            ]
+          }
         },
         {
           "clip": "wave",
           "people": 3,
           "triangles": 23849,
-          "seconds": 2.8333332538604736
+          "seconds": 2.8333332538604736,
+          "pose": {
+            "Hips": [
+              -0.899,
+              0.903,
+              0.079
+            ],
+            "Head": [
+              -0.858,
+              1.593,
+              0.12
+            ],
+            "LeftShoulder": [
+              -0.802,
+              1.458,
+              0.084
+            ],
+            "RightShoulder": [
+              -0.946,
+              1.472,
+              0.1
+            ],
+            "LeftHand": [
+              -0.606,
+              0.869,
+              0.092
+            ],
+            "RightHand": [
+              -1.226,
+              1.806,
+              0.524
+            ],
+            "LeftLeg": [
+              -0.784,
+              0.506,
+              0.067
+            ],
+            "RightLeg": [
+              -1.009,
+              0.507,
+              0.137
+            ],
+            "LeftFoot": [
+              -0.762,
+              0.116,
+              -0.003
+            ],
+            "RightFoot": [
+              -1.005,
+              0.12,
+              0.051
+            ]
+          }
         },
         {
           "clip": "sit",
           "people": 3,
           "triangles": 23849,
-          "seconds": 45.70000076293945
+          "seconds": 45.70000076293945,
+          "pose": {
+            "Hips": [
+              -0.848,
+              0.579,
+              0
+            ],
+            "Head": [
+              -0.844,
+              1.247,
+              0.085
+            ],
+            "LeftShoulder": [
+              -0.778,
+              1.125,
+              0.027
+            ],
+            "RightShoulder": [
+              -0.923,
+              1.128,
+              0.037
+            ],
+            "LeftHand": [
+              -0.757,
+              0.789,
+              0.38
+            ],
+            "RightHand": [
+              -0.968,
+              0.811,
+              0.356
+            ],
+            "LeftLeg": [
+              -0.709,
+              0.492,
+              0.379
+            ],
+            "RightLeg": [
+              -1.013,
+              0.497,
+              0.376
+            ],
+            "LeftFoot": [
+              -0.742,
+              0.101,
+              0.437
+            ],
+            "RightFoot": [
+              -0.975,
+              0.105,
+              0.33
+            ]
+          }
         },
         {
           "clip": "sit_chair",
           "people": 3,
           "triangles": 23849,
-          "seconds": 36.099998474121094
+          "seconds": 36.099998474121094,
+          "pose": {
+            "Hips": [
+              -0.852,
+              0.594,
+              -0.004
+            ],
+            "Head": [
+              -0.873,
+              1.263,
+              -0.025
+            ],
+            "LeftShoulder": [
+              -0.791,
+              1.145,
+              -0.07
+            ],
+            "RightShoulder": [
+              -0.937,
+              1.133,
+              -0.066
+            ],
+            "LeftHand": [
+              -0.702,
+              0.661,
+              0.23
+            ],
+            "RightHand": [
+              -1.037,
+              0.632,
+              0.096
+            ],
+            "LeftLeg": [
+              -0.721,
+              0.484,
+              0.365
+            ],
+            "RightLeg": [
+              -1.024,
+              0.493,
+              0.358
+            ],
+            "LeftFoot": [
+              -0.742,
+              0.092,
+              0.426
+            ],
+            "RightFoot": [
+              -0.977,
+              0.101,
+              0.32
+            ]
+          }
         },
         {
           "clip": "walk",
           "people": 3,
           "triangles": 23849,
-          "seconds": 1.2000000476837158
+          "seconds": 1.2000000476837158,
+          "pose": {
+            "Hips": [
+              -0.85,
+              0.896,
+              0
+            ],
+            "Head": [
+              -0.869,
+              1.585,
+              0.042
+            ],
+            "LeftShoulder": [
+              -0.794,
+              1.464,
+              -0.006
+            ],
+            "RightShoulder": [
+              -0.938,
+              1.455,
+              0.012
+            ],
+            "LeftHand": [
+              -0.598,
+              0.892,
+              -0.119
+            ],
+            "RightHand": [
+              -1.111,
+              0.874,
+              0.094
+            ],
+            "LeftLeg": [
+              -0.76,
+              0.56,
+              0.215
+            ],
+            "RightLeg": [
+              -0.946,
+              0.496,
+              0.027
+            ],
+            "LeftFoot": [
+              -0.771,
+              0.199,
+              0.05
+            ],
+            "RightFoot": [
+              -0.93,
+              0.109,
+              -0.057
+            ]
+          }
         },
         {
           "clip": "run",
           "people": 3,
           "triangles": 23849,
-          "seconds": 0.7333333492279053
+          "seconds": 0.7333333492279053,
+          "pose": {
+            "Hips": [
+              -0.85,
+              0.841,
+              0
+            ],
+            "Head": [
+              -0.89,
+              1.512,
+              0.081
+            ],
+            "LeftShoulder": [
+              -0.798,
+              1.403,
+              0.032
+            ],
+            "RightShoulder": [
+              -0.942,
+              1.38,
+              0.03
+            ],
+            "LeftHand": [
+              -0.576,
+              0.973,
+              0.031
+            ],
+            "RightHand": [
+              -1.05,
+              0.973,
+              0.178
+            ],
+            "LeftLeg": [
+              -0.736,
+              0.569,
+              0.279
+            ],
+            "RightLeg": [
+              -0.91,
+              0.446,
+              0.047
+            ],
+            "LeftFoot": [
+              -0.751,
+              0.48,
+              -0.107
+            ],
+            "RightFoot": [
+              -0.905,
+              0.092,
+              -0.132
+            ]
+          }
+        }
+      ],
+      "wavePoses": [
+        {
+          "seconds": 0.57,
+          "pose": {
+            "Hips": [
+              -0.862,
+              0.896,
+              0.007
+            ],
+            "Head": [
+              -0.841,
+              1.587,
+              0.042
+            ],
+            "LeftShoulder": [
+              -0.777,
+              1.455,
+              0.008
+            ],
+            "RightShoulder": [
+              -0.923,
+              1.464,
+              0.01
+            ],
+            "LeftHand": [
+              -0.584,
+              0.868,
+              0.053
+            ],
+            "RightHand": [
+              -1.326,
+              1.46,
+              0.398
+            ],
+            "LeftLeg": [
+              -0.766,
+              0.499,
+              0.017
+            ],
+            "RightLeg": [
+              -0.989,
+              0.504,
+              0.085
+            ],
+            "LeftFoot": [
+              -0.756,
+              0.104,
+              -0.017
+            ],
+            "RightFoot": [
+              -0.997,
+              0.11,
+              0.041
+            ]
+          }
+        },
+        {
+          "seconds": 0.99,
+          "pose": {
+            "Hips": [
+              -0.891,
+              0.897,
+              0.055
+            ],
+            "Head": [
+              -0.836,
+              1.586,
+              0.09
+            ],
+            "LeftShoulder": [
+              -0.781,
+              1.45,
+              0.056
+            ],
+            "RightShoulder": [
+              -0.925,
+              1.466,
+              0.07
+            ],
+            "LeftHand": [
+              -0.596,
+              0.854,
+              0.064
+            ],
+            "RightHand": [
+              -1.229,
+              1.75,
+              0.495
+            ],
+            "LeftLeg": [
+              -0.781,
+              0.497,
+              0.043
+            ],
+            "RightLeg": [
+              -1.001,
+              0.502,
+              0.116
+            ],
+            "LeftFoot": [
+              -0.763,
+              0.105,
+              -0.011
+            ],
+            "RightFoot": [
+              -0.999,
+              0.112,
+              0.045
+            ]
+          }
+        },
+        {
+          "seconds": 1.42,
+          "pose": {
+            "Hips": [
+              -0.899,
+              0.903,
+              0.079
+            ],
+            "Head": [
+              -0.858,
+              1.593,
+              0.12
+            ],
+            "LeftShoulder": [
+              -0.802,
+              1.458,
+              0.084
+            ],
+            "RightShoulder": [
+              -0.946,
+              1.472,
+              0.1
+            ],
+            "LeftHand": [
+              -0.606,
+              0.869,
+              0.092
+            ],
+            "RightHand": [
+              -1.226,
+              1.806,
+              0.524
+            ],
+            "LeftLeg": [
+              -0.784,
+              0.506,
+              0.067
+            ],
+            "RightLeg": [
+              -1.009,
+              0.507,
+              0.137
+            ],
+            "LeftFoot": [
+              -0.762,
+              0.116,
+              -0.003
+            ],
+            "RightFoot": [
+              -1.005,
+              0.12,
+              0.051
+            ]
+          }
+        },
+        {
+          "seconds": 1.84,
+          "pose": {
+            "Hips": [
+              -0.884,
+              0.897,
+              0.045
+            ],
+            "Head": [
+              -0.836,
+              1.587,
+              0.062
+            ],
+            "LeftShoulder": [
+              -0.779,
+              1.452,
+              0.028
+            ],
+            "RightShoulder": [
+              -0.923,
+              1.467,
+              0.039
+            ],
+            "LeftHand": [
+              -0.596,
+              0.862,
+              0.071
+            ],
+            "RightHand": [
+              -1.229,
+              1.602,
+              0.52
+            ],
+            "LeftLeg": [
+              -0.774,
+              0.498,
+              0.047
+            ],
+            "RightLeg": [
+              -0.996,
+              0.505,
+              0.108
+            ],
+            "LeftFoot": [
+              -0.76,
+              0.106,
+              -0.014
+            ],
+            "RightFoot": [
+              -1.002,
+              0.113,
+              0.045
+            ]
+          }
+        },
+        {
+          "seconds": 2.27,
+          "pose": {
+            "Hips": [
+              -0.858,
+              0.897,
+              0.002
+            ],
+            "Head": [
+              -0.843,
+              1.588,
+              0.012
+            ],
+            "LeftShoulder": [
+              -0.781,
+              1.456,
+              -0.023
+            ],
+            "RightShoulder": [
+              -0.926,
+              1.465,
+              -0.01
+            ],
+            "LeftHand": [
+              -0.597,
+              0.867,
+              0.006
+            ],
+            "RightHand": [
+              -1.112,
+              0.916,
+              0.127
+            ],
+            "LeftLeg": [
+              -0.761,
+              0.5,
+              0.013
+            ],
+            "RightLeg": [
+              -0.978,
+              0.504,
+              0.078
+            ],
+            "LeftFoot": [
+              -0.759,
+              0.104,
+              -0.016
+            ],
+            "RightFoot": [
+              -1,
+              0.109,
+              0.044
+            ]
+          }
+        }
+      ],
+      "walkSteps": [
+        {
+          "seconds": 0.3,
+          "pose": {
+            "Hips": [
+              -0.85,
+              0.865,
+              0
+            ],
+            "Head": [
+              -0.852,
+              1.556,
+              0.035
+            ],
+            "LeftShoulder": [
+              -0.778,
+              1.43,
+              -0.003
+            ],
+            "RightShoulder": [
+              -0.924,
+              1.428,
+              0
+            ],
+            "LeftHand": [
+              -0.623,
+              0.875,
+              0.134
+            ],
+            "RightHand": [
+              -1.086,
+              0.882,
+              -0.198
+            ],
+            "LeftLeg": [
+              -0.765,
+              0.468,
+              -0.037
+            ],
+            "RightLeg": [
+              -0.938,
+              0.499,
+              0.165
+            ],
+            "LeftFoot": [
+              -0.783,
+              0.161,
+              -0.287
+            ],
+            "RightFoot": [
+              -0.919,
+              0.114,
+              0.255
+            ]
+          }
+        },
+        {
+          "seconds": 0.9,
+          "pose": {
+            "Hips": [
+              -0.85,
+              0.865,
+              0
+            ],
+            "Head": [
+              -0.846,
+              1.555,
+              0.037
+            ],
+            "LeftShoulder": [
+              -0.778,
+              1.428,
+              -0.007
+            ],
+            "RightShoulder": [
+              -0.923,
+              1.429,
+              0.007
+            ],
+            "LeftHand": [
+              -0.625,
+              0.853,
+              -0.164
+            ],
+            "RightHand": [
+              -1.104,
+              0.875,
+              0.154
+            ],
+            "LeftLeg": [
+              -0.764,
+              0.508,
+              0.18
+            ],
+            "RightLeg": [
+              -0.947,
+              0.467,
+              -0.042
+            ],
+            "LeftFoot": [
+              -0.774,
+              0.113,
+              0.216
+            ],
+            "RightFoot": [
+              -0.94,
+              0.162,
+              -0.295
+            ]
+          }
         }
       ],
       "expressionRuns": [
@@ -1155,7 +2012,7 @@
       "tiers": [
         {
           "tier": "ultra",
-          "fps": 14,
+          "fps": 16,
           "calls": 20,
           "triangles": 47796,
           "textures": 83,
@@ -1166,7 +2023,7 @@
         },
         {
           "tier": "high",
-          "fps": 12,
+          "fps": 17,
           "calls": 20,
           "triangles": 47796,
           "textures": 92,
@@ -1177,7 +2034,7 @@
         },
         {
           "tier": "low",
-          "fps": 2,
+          "fps": 4,
           "calls": 11,
           "triangles": 23947,
           "textures": 101,
@@ -1197,7 +2054,7 @@
       },
       "pixelRatio": 2.625,
       "pageErrors": [],
-      "readyMs": 2492,
+      "readyMs": 1867,
       "boot": {
         "info": {
           "three": "187",
@@ -1426,7 +2283,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 19,
+          "fps": 24,
           "calls": 11,
           "triangles": 23947,
           "textures": 59,
@@ -1437,7 +2294,7 @@
         },
         {
           "tier": "high",
-          "fps": 15,
+          "fps": 22,
           "calls": 20,
           "triangles": 47796,
           "textures": 70,
@@ -1457,7 +2314,7 @@
       },
       "pixelRatio": 3,
       "pageErrors": [],
-      "readyMs": 2494,
+      "readyMs": 1365,
       "boot": {
         "info": {
           "three": "187",
@@ -1686,7 +2543,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 23,
+          "fps": 24,
           "calls": 11,
           "triangles": 23947,
           "textures": 59,
@@ -1697,7 +2554,7 @@
         },
         {
           "tier": "high",
-          "fps": 20,
+          "fps": 23,
           "calls": 20,
           "triangles": 47796,
           "textures": 70,
@@ -1715,6 +2572,10 @@
     "threeRevision": "187",
     "allPeopleLoaded": true,
     "allClipsHaveRealMotion": true,
+    "idleArmsDown": true,
+    "waveRaisesHand": true,
+    "sitIsSeated": true,
+    "walkSwingsFeetInPlace": true,
     "expressionsDriveBlendshapes": true,
     "blinkClosesEyes": true,
     "gazeMovesEyes": true,
@@ -1723,5 +2584,46 @@
     "textureStreamingStages": true,
     "everyProfileAtTier": true,
     "passed": true
+  },
+  "poses": {
+    "idle": {
+      "hips": 0.895,
+      "rightHand": 0.882,
+      "leftHand": 0.878,
+      "leftFoot": 0.105
+    },
+    "wave": {
+      "rightHand": 1.806,
+      "samples": [
+        [
+          0.57,
+          1.46
+        ],
+        [
+          0.99,
+          1.75
+        ],
+        [
+          1.42,
+          1.806
+        ],
+        [
+          1.84,
+          1.602
+        ],
+        [
+          2.27,
+          0.916
+        ]
+      ]
+    },
+    "sit": {
+      "hips": 0.579,
+      "knee": 0.492,
+      "ankle": 0.101
+    },
+    "walk": {
+      "footSwing": 0.552
+    }
   }
 }
