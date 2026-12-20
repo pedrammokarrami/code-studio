@@ -1,6 +1,6 @@
 {
   "generatedBy": "tools/character-art/aaa/browser-check.mjs",
-  "at": "2026-12-20T21:06:09.044Z",
+  "at": "2026-12-20T21:14:37.708Z",
   "node": "v22.24.0",
   "chromium": "160.0.8195.19",
   "clips": [
@@ -57,127 +57,127 @@
     {
       "name": "looks-desktop.png",
       "caption": "Founder and the two staff (Rocketbox Business, business formal), streamed PBR 2K",
-      "bytes": 32348
+      "bytes": 297332
     },
     {
       "name": "clip-idle.png",
       "caption": "The idle mocap clip on the three people",
-      "bytes": 32341
+      "bytes": 297332
     },
     {
       "name": "clip-idle-breathe.png",
       "caption": "The idle_breathe mocap clip on the three people",
-      "bytes": 32895
+      "bytes": 298676
     },
     {
       "name": "clip-idle-look.png",
       "caption": "The idle_look mocap clip on the three people",
-      "bytes": 32940
+      "bytes": 298572
     },
     {
       "name": "clip-talk.png",
       "caption": "The talk mocap clip on the three people",
-      "bytes": 32491
+      "bytes": 296841
     },
     {
       "name": "clip-wave.png",
       "caption": "The wave mocap clip on the three people",
-      "bytes": 32442
+      "bytes": 296517
     },
     {
       "name": "clip-sit.png",
       "caption": "The sit mocap clip on the three people",
-      "bytes": 32122
+      "bytes": 309340
     },
     {
       "name": "clip-sit-chair.png",
       "caption": "The sit_chair mocap clip on the three people",
-      "bytes": 32673
+      "bytes": 310541
     },
     {
       "name": "clip-walk.png",
       "caption": "The walk mocap clip on the three people",
-      "bytes": 32455
+      "bytes": 298727
     },
     {
       "name": "clip-run.png",
       "caption": "The run mocap clip on the three people",
-      "bytes": 32311
+      "bytes": 284515
     },
     {
       "name": "expression-smile.png",
       "caption": "The founder's face with the smile expression (ARKit blendshapes)",
-      "bytes": 27841
+      "bytes": 336692
     },
     {
       "name": "expression-surprise.png",
       "caption": "The founder's face with the surprise expression (ARKit blendshapes)",
-      "bytes": 27776
+      "bytes": 337476
     },
     {
       "name": "expression-thinking.png",
       "caption": "The founder's face with the thinking expression (ARKit blendshapes)",
-      "bytes": 27867
+      "bytes": 335909
     },
     {
       "name": "expression-skeptical.png",
       "caption": "The founder's face with the skeptical expression (ARKit blendshapes)",
-      "bytes": 27814
+      "bytes": 334719
     },
     {
       "name": "blink.png",
       "caption": "The founder mid-blink at 2.79 s (EyeBlink blendshapes)",
-      "bytes": 27721
+      "bytes": 337209
     },
     {
       "name": "gaze.png",
       "caption": "The founder looking left and up (EyeLook blendshapes + head turn)",
-      "bytes": 27721
+      "bytes": 337907
     },
     {
       "name": "lipsync.png",
       "caption": "The founder speaking \"Hello team, welcome to Startup HQ.\" at 0.117 s (viseme blendshapes + jaw)",
-      "bytes": 27721
+      "bytes": 340745
     },
     {
       "name": "typing.png",
       "caption": "The founder seated and typing (mocap sit + finger taps)",
-      "bytes": 27572
+      "bytes": 283688
     },
     {
       "name": "stream-partial.png",
       "caption": "Texture streaming stopped after 2 steps (512 albedo only)",
-      "bytes": 31586
+      "bytes": 104527
     },
     {
       "name": "stream-full.png",
       "caption": "Texture streaming complete (albedo + normal + roughness + hair cutout at 2K)",
-      "bytes": 31586
+      "bytes": 110121
     },
     {
       "name": "portrait-founder.png",
       "caption": "The founder close up (Business_Male_01, streamed 2K PBR, friendly)",
-      "bytes": 31728
+      "bytes": 109730
     },
     {
       "name": "looks-pixel-7.png",
       "caption": "The three people on the pixel-7 viewport at the phone tier",
-      "bytes": 71687
+      "bytes": 369256
     },
     {
       "name": "single-pixel-7.png",
       "caption": "The founder on the pixel-7 viewport, waving",
-      "bytes": 69517
+      "bytes": 294644
     },
     {
       "name": "looks-iphone-13.png",
       "caption": "The three people on the iphone-13 viewport at the phone tier",
-      "bytes": 73563
+      "bytes": 404524
     },
     {
       "name": "single-iphone-13.png",
       "caption": "The founder on the iphone-13 viewport, waving",
-      "bytes": 72216
+      "bytes": 294139
     }
   ],
   "profiles": [
@@ -189,15 +189,15 @@
       },
       "pixelRatio": 1,
       "pageErrors": [],
-      "readyMs": 2115,
+      "readyMs": 3497,
       "boot": {
         "info": {
           "three": "187",
-          "calls": 2,
-          "triangles": 98,
-          "textures": 4,
-          "geometries": 3,
-          "programs": 3,
+          "calls": 20,
+          "triangles": 47796,
+          "textures": 43,
+          "geometries": 12,
+          "programs": 9,
           "shadows": true,
           "pixelRatio": 1,
           "canvas": [
@@ -1155,34 +1155,34 @@
       "tiers": [
         {
           "tier": "ultra",
-          "fps": 35,
-          "calls": 2,
-          "triangles": 98,
-          "textures": 4,
-          "geometries": 3,
-          "programs": 3,
+          "fps": 17,
+          "calls": 20,
+          "triangles": 47796,
+          "textures": 83,
+          "geometries": 12,
+          "programs": 10,
           "shadows": true,
           "pixelRatio": 1
         },
         {
           "tier": "high",
-          "fps": 23,
-          "calls": 2,
-          "triangles": 98,
-          "textures": 4,
-          "geometries": 3,
-          "programs": 3,
+          "fps": 17,
+          "calls": 20,
+          "triangles": 47796,
+          "textures": 92,
+          "geometries": 12,
+          "programs": 10,
           "shadows": true,
           "pixelRatio": 1
         },
         {
           "tier": "low",
-          "fps": 21,
-          "calls": 2,
-          "triangles": 98,
-          "textures": 4,
-          "geometries": 3,
-          "programs": 4,
+          "fps": 5,
+          "calls": 11,
+          "triangles": 23947,
+          "textures": 101,
+          "geometries": 12,
+          "programs": 15,
           "shadows": false,
           "pixelRatio": 1
         }
@@ -1197,15 +1197,15 @@
       },
       "pixelRatio": 2.625,
       "pageErrors": [],
-      "readyMs": 860,
+      "readyMs": 1300,
       "boot": {
         "info": {
           "three": "187",
-          "calls": 2,
-          "triangles": 98,
-          "textures": 2,
-          "geometries": 3,
-          "programs": 3,
+          "calls": 11,
+          "triangles": 23947,
+          "textures": 41,
+          "geometries": 12,
+          "programs": 7,
           "shadows": false,
           "pixelRatio": 1.25,
           "canvas": [
@@ -1426,23 +1426,23 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 59,
-          "calls": 2,
-          "triangles": 98,
-          "textures": 2,
-          "geometries": 3,
-          "programs": 3,
+          "fps": 27,
+          "calls": 11,
+          "triangles": 23947,
+          "textures": 59,
+          "geometries": 12,
+          "programs": 7,
           "shadows": false,
           "pixelRatio": 1.25
         },
         {
           "tier": "high",
-          "fps": 40,
-          "calls": 2,
-          "triangles": 98,
-          "textures": 4,
-          "geometries": 3,
-          "programs": 4,
+          "fps": 24,
+          "calls": 20,
+          "triangles": 47796,
+          "textures": 70,
+          "geometries": 12,
+          "programs": 14,
           "shadows": true,
           "pixelRatio": 1.5
         }
@@ -1457,15 +1457,15 @@
       },
       "pixelRatio": 3,
       "pageErrors": [],
-      "readyMs": 859,
+      "readyMs": 1138,
       "boot": {
         "info": {
           "three": "187",
-          "calls": 2,
-          "triangles": 98,
-          "textures": 2,
-          "geometries": 3,
-          "programs": 3,
+          "calls": 11,
+          "triangles": 23947,
+          "textures": 41,
+          "geometries": 12,
+          "programs": 7,
           "shadows": false,
           "pixelRatio": 1.25,
           "canvas": [
@@ -1686,23 +1686,23 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 60,
-          "calls": 2,
-          "triangles": 98,
-          "textures": 2,
-          "geometries": 3,
-          "programs": 3,
+          "fps": 27,
+          "calls": 11,
+          "triangles": 23947,
+          "textures": 59,
+          "geometries": 12,
+          "programs": 7,
           "shadows": false,
           "pixelRatio": 1.25
         },
         {
           "tier": "high",
-          "fps": 52,
-          "calls": 2,
-          "triangles": 98,
-          "textures": 4,
-          "geometries": 3,
-          "programs": 4,
+          "fps": 24,
+          "calls": 20,
+          "triangles": 47796,
+          "textures": 70,
+          "geometries": 12,
+          "programs": 14,
           "shadows": true,
           "pixelRatio": 1.5
         }
