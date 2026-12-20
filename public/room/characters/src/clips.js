@@ -423,7 +423,7 @@ export function sampleAllClips(options = {}) {
  * bone's own rest quaternion and `options.frames` the rest orientation of its
  * parent bone. The track becomes
  *
- *     q = frame⁻¹ · (delta · offset⁻¹) · frame · rest
+ *     q = frame⁻¹ · delta · offset⁻¹ · frame · rest
  *
  * the delta turned about the armature's own axes at rest — the convention the
  * room's Xbot already uses with `bone.rotation.set(...)` — so one clip bends
@@ -450,9 +450,11 @@ export function toAnimationClip(THREE, clip, options = {}) {
       let values = track.values;
       if (rest) {
         values = [];
-        const tail = quaternionMultiply(quaternionMultiply(opposite(frame), rest), opposite(offset));
+        const reversed = opposite(frame);
+        const middle = quaternionMultiply(opposite(offset), frame);
         for (let index = 0; index < track.values.length; index += 4) {
-          const posed = quaternionMultiply(quaternionMultiply(frame, track.values.slice(index, index + 4)), tail);
+          const delta = track.values.slice(index, index + 4);
+          const posed = quaternionMultiply(quaternionMultiply(reversed, quaternionMultiply(delta, middle)), rest);
           values.push(posed[0], posed[1], posed[2], posed[3]);
         }
       }
