@@ -1,9 +1,9 @@
 {
   "generatedBy": "tools/character-art/browser-check.mjs",
-  "at": "2026-12-20T15:17:41.097Z",
+  "at": "2026-12-20T15:25:03.838Z",
   "node": "v22.24.0",
   "chromium": "160.0.8195.19",
-  "origin": "http://127.0.0.1:40093",
+  "origin": "http://127.0.0.1:43103",
   "clips": {
     "idle": {
       "label": "Idle",
@@ -96,82 +96,82 @@
     {
       "name": "clip-idle.png",
       "caption": "The Idle clip on three people",
-      "bytes": 370529
+      "bytes": 367716
     },
     {
       "name": "clip-walk.png",
       "caption": "The Walk clip on three people",
-      "bytes": 353127
+      "bytes": 353511
     },
     {
       "name": "clip-run.png",
       "caption": "The Run clip on three people",
-      "bytes": 322957
+      "bytes": 336100
     },
     {
       "name": "clip-sit.png",
       "caption": "The Sit clip on three people",
-      "bytes": 334840
+      "bytes": 342376
     },
     {
       "name": "clip-talk.png",
       "caption": "The Talk clip on three people",
-      "bytes": 363508
+      "bytes": 375175
     },
     {
       "name": "clip-typing.png",
       "caption": "The Typing clip on three people",
-      "bytes": 322930
+      "bytes": 339651
     },
     {
       "name": "clip-gesture.png",
       "caption": "The Gesture clip on three people",
-      "bytes": 350619
+      "bytes": 377459
     },
     {
       "name": "looks-desktop.png",
       "caption": "Every appearance of the pack, founder and staff, in the studio",
-      "bytes": 250644
+      "bytes": 256703
     },
     {
       "name": "founder-looks.png",
       "caption": "The three founder appearances, business casual",
-      "bytes": 336406
+      "bytes": 345750
     },
     {
       "name": "staff-looks.png",
       "caption": "The staff appearances, including the fallback mannequin",
-      "bytes": 262497
+      "bytes": 261993
     },
     {
       "name": "lod-levels.png",
       "caption": "The same person at LOD0, LOD1 and LOD2 side by side",
-      "bytes": 322384
+      "bytes": 330113
     },
     {
       "name": "portrait-founder.png",
       "caption": "The founder close up, talking",
-      "bytes": 146238
+      "bytes": 154772
     },
     {
       "name": "looks-pixel-7.png",
       "caption": "The pack on a pixel-7 viewport at the phone tier",
-      "bytes": 299116
+      "bytes": 306309
     },
     {
       "name": "single-pixel-7.png",
       "caption": "The founder on a pixel-7 viewport at the phone tier",
-      "bytes": 431004
+      "bytes": 441281
     },
     {
       "name": "looks-iphone-13.png",
       "caption": "The pack on a iphone-13 viewport at the phone tier",
-      "bytes": 328442
+      "bytes": 337031
     },
     {
       "name": "single-iphone-13.png",
       "caption": "The founder on a iphone-13 viewport at the phone tier",
-      "bytes": 414598
+      "bytes": 424735
     }
   ],
   "profiles": [
@@ -184,7 +184,7 @@
       "pixelRatio": 1,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 1386,
+      "readyMs": 1047,
       "boot": {
         "three": "187",
         "info": {
@@ -383,62 +383,62 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 22.2,
+          "ms": 11.2,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 35.3,
+          "ms": 17.6,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 32.9,
+          "ms": 20.6,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 15.1,
+          "ms": 11.1,
           "bytes": 1209380
         },
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 9.7,
+          "ms": 9.3,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 21.1,
+          "ms": 20.4,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 15.4,
+          "ms": 16.3,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12,
+          "ms": 11.6,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 9.9,
+          "ms": 10.7,
           "bytes": 1450356
         }
       },
       "clips": [
         {
           "clip": "idle",
-          "maxDelta": 0.03903596539940485,
+          "maxDelta": 0.036662554630553554,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -451,7 +451,7 @@
         },
         {
           "clip": "walk",
-          "maxDelta": 0.9058792908991278,
+          "maxDelta": 0.907218454207347,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -464,7 +464,7 @@
         },
         {
           "clip": "run",
-          "maxDelta": 1.3069278180020487,
+          "maxDelta": 1.3075189211708294,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -477,7 +477,7 @@
         },
         {
           "clip": "sit",
-          "maxDelta": 0.03267302572059567,
+          "maxDelta": 0.03510960895876997,
           "movedBones": 49,
           "samples": 264,
           "finite": true,
@@ -490,7 +490,7 @@
         },
         {
           "clip": "talk",
-          "maxDelta": 0.18975119221115166,
+          "maxDelta": 0.14333731733361413,
           "movedBones": 60,
           "samples": 264,
           "finite": true,
@@ -503,8 +503,8 @@
         },
         {
           "clip": "typing",
-          "maxDelta": 0.024925956277982834,
-          "movedBones": 20,
+          "maxDelta": 0.02476927688692426,
+          "movedBones": 23,
           "samples": 264,
           "finite": true,
           "hipsY": [
@@ -516,7 +516,7 @@
         },
         {
           "clip": "gesture",
-          "maxDelta": 0.058259051603191926,
+          "maxDelta": 0.06635395806829614,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -537,14 +537,14 @@
               "base": "founder-rpm",
               "clip": "idle",
               "leftArm": [
-                0.314,
-                -0.914,
-                -0.258
+                0.354,
+                -0.93,
+                -0.095
               ],
               "rightArm": [
-                -0.313,
-                -0.915,
-                -0.254
+                -0.349,
+                -0.933,
+                -0.091
               ],
               "leftLeg": [
                 0.106,
@@ -562,14 +562,14 @@
               "base": "founder-rpm",
               "clip": "idle",
               "leftArm": [
-                0.314,
-                -0.914,
-                -0.258
+                0.354,
+                -0.93,
+                -0.095
               ],
               "rightArm": [
-                -0.313,
-                -0.915,
-                -0.254
+                -0.349,
+                -0.933,
+                -0.091
               ],
               "leftLeg": [
                 0.106,
@@ -587,14 +587,14 @@
               "base": "staff-michelle",
               "clip": "idle",
               "leftArm": [
-                0.879,
-                -0.463,
-                0.11
+                0.345,
+                -0.939,
+                0
               ],
               "rightArm": [
-                -0.876,
-                -0.478,
-                0.069
+                -0.321,
+                -0.947,
+                -0.021
               ],
               "leftLeg": [
                 0.126,
@@ -680,23 +680,23 @@
               "base": "founder-rpm",
               "clip": "sit",
               "leftArm": [
-                0.331,
-                -0.903,
-                -0.273
+                0.427,
+                -0.895,
+                -0.125
               ],
               "rightArm": [
-                -0.315,
-                -0.909,
-                -0.273
+                -0.409,
+                -0.904,
+                -0.125
               ],
               "leftLeg": [
-                0.188,
-                -0.158,
-                0.969
+                0.185,
+                -0.159,
+                0.97
               ],
               "rightLeg": [
-                -0.147,
-                -0.162,
+                -0.143,
+                -0.163,
                 0.976
               ]
             },
@@ -705,23 +705,23 @@
               "base": "founder-rpm",
               "clip": "sit",
               "leftArm": [
-                0.331,
-                -0.903,
-                -0.273
+                0.427,
+                -0.895,
+                -0.125
               ],
               "rightArm": [
-                -0.315,
-                -0.909,
-                -0.273
+                -0.409,
+                -0.904,
+                -0.125
               ],
               "leftLeg": [
-                0.188,
-                -0.158,
-                0.969
+                0.185,
+                -0.159,
+                0.97
               ],
               "rightLeg": [
-                -0.147,
-                -0.162,
+                -0.143,
+                -0.163,
                 0.976
               ]
             },
@@ -730,14 +730,14 @@
               "base": "staff-michelle",
               "clip": "sit",
               "leftArm": [
-                0.873,
-                -0.461,
-                0.16
+                0.417,
+                -0.908,
+                -0.027
               ],
               "rightArm": [
-                -0.869,
-                -0.483,
-                0.109
+                -0.383,
+                -0.922,
+                -0.057
               ],
               "leftLeg": [
                 0.166,
@@ -1051,7 +1051,7 @@
       "tiers": [
         {
           "tier": "ultra",
-          "fps": 14,
+          "fps": 17,
           "calls": 42,
           "triangles": 119090,
           "textures": 497,
@@ -1062,7 +1062,7 @@
         },
         {
           "tier": "high",
-          "fps": 2,
+          "fps": 3,
           "calls": 42,
           "triangles": 119090,
           "textures": 517,
@@ -1073,7 +1073,7 @@
         },
         {
           "tier": "low",
-          "fps": 3,
+          "fps": 4,
           "calls": 22,
           "triangles": 59586,
           "textures": 537,
@@ -1084,7 +1084,7 @@
         },
         {
           "tier": "phone",
-          "fps": 4,
+          "fps": 2,
           "calls": 22,
           "triangles": 59586,
           "textures": 557,
@@ -1104,7 +1104,7 @@
       "pixelRatio": 2.625,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 647,
+      "readyMs": 511,
       "boot": {
         "three": "187",
         "info": {
@@ -1189,62 +1189,62 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12.6,
+          "ms": 9.7,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 17.5,
+          "ms": 16.1,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 17.8,
+          "ms": 15.2,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 9.1,
+          "ms": 7,
           "bytes": 1209380
         },
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 18.8,
+          "ms": 21.8,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 21.2,
+          "ms": 12.6,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 16,
+          "ms": 11.7,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 14.3,
+          "ms": 9.9,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12.5,
+          "ms": 7.6,
           "bytes": 1450356
         }
       },
       "clips": [
         {
           "clip": "idle",
-          "maxDelta": 0.03903596539940487,
+          "maxDelta": 0.03666255463055346,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -1257,7 +1257,7 @@
         },
         {
           "clip": "walk",
-          "maxDelta": 0.9058792908991278,
+          "maxDelta": 0.907218454207347,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -1270,7 +1270,7 @@
         },
         {
           "clip": "run",
-          "maxDelta": 1.3069278180020487,
+          "maxDelta": 1.3075189211708294,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -1283,7 +1283,7 @@
         },
         {
           "clip": "sit",
-          "maxDelta": 0.03267302572059567,
+          "maxDelta": 0.03510960895876997,
           "movedBones": 49,
           "samples": 264,
           "finite": true,
@@ -1296,7 +1296,7 @@
         },
         {
           "clip": "talk",
-          "maxDelta": 0.18975119221115183,
+          "maxDelta": 0.14333731733361424,
           "movedBones": 60,
           "samples": 264,
           "finite": true,
@@ -1309,8 +1309,8 @@
         },
         {
           "clip": "typing",
-          "maxDelta": 0.024925956277982938,
-          "movedBones": 20,
+          "maxDelta": 0.024769276886924256,
+          "movedBones": 23,
           "samples": 264,
           "finite": true,
           "hipsY": [
@@ -1322,7 +1322,7 @@
         },
         {
           "clip": "gesture",
-          "maxDelta": 0.058259051603191926,
+          "maxDelta": 0.06635395806829605,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -1343,14 +1343,14 @@
               "base": "founder-rpm",
               "clip": "idle",
               "leftArm": [
-                0.314,
-                -0.914,
-                -0.258
+                0.354,
+                -0.93,
+                -0.095
               ],
               "rightArm": [
-                -0.313,
-                -0.915,
-                -0.254
+                -0.349,
+                -0.933,
+                -0.091
               ],
               "leftLeg": [
                 0.106,
@@ -1368,14 +1368,14 @@
               "base": "founder-rpm",
               "clip": "idle",
               "leftArm": [
-                0.314,
-                -0.914,
-                -0.258
+                0.354,
+                -0.93,
+                -0.095
               ],
               "rightArm": [
-                -0.313,
-                -0.915,
-                -0.254
+                -0.349,
+                -0.933,
+                -0.091
               ],
               "leftLeg": [
                 0.106,
@@ -1393,14 +1393,14 @@
               "base": "staff-michelle",
               "clip": "idle",
               "leftArm": [
-                0.879,
-                -0.463,
-                0.11
+                0.345,
+                -0.939,
+                0
               ],
               "rightArm": [
-                -0.876,
-                -0.478,
-                0.069
+                -0.321,
+                -0.947,
+                -0.021
               ],
               "leftLeg": [
                 0.126,
@@ -1486,23 +1486,23 @@
               "base": "founder-rpm",
               "clip": "sit",
               "leftArm": [
-                0.331,
-                -0.903,
-                -0.273
+                0.427,
+                -0.895,
+                -0.125
               ],
               "rightArm": [
-                -0.315,
-                -0.909,
-                -0.273
+                -0.409,
+                -0.904,
+                -0.125
               ],
               "leftLeg": [
-                0.188,
-                -0.158,
-                0.969
+                0.185,
+                -0.159,
+                0.97
               ],
               "rightLeg": [
-                -0.147,
-                -0.162,
+                -0.143,
+                -0.163,
                 0.976
               ]
             },
@@ -1511,23 +1511,23 @@
               "base": "founder-rpm",
               "clip": "sit",
               "leftArm": [
-                0.331,
-                -0.903,
-                -0.273
+                0.427,
+                -0.895,
+                -0.125
               ],
               "rightArm": [
-                -0.315,
-                -0.909,
-                -0.273
+                -0.409,
+                -0.904,
+                -0.125
               ],
               "leftLeg": [
-                0.188,
-                -0.158,
-                0.969
+                0.185,
+                -0.159,
+                0.97
               ],
               "rightLeg": [
-                -0.147,
-                -0.162,
+                -0.143,
+                -0.163,
                 0.976
               ]
             },
@@ -1536,14 +1536,14 @@
               "base": "staff-michelle",
               "clip": "sit",
               "leftArm": [
-                0.873,
-                -0.461,
-                0.16
+                0.417,
+                -0.908,
+                -0.027
               ],
               "rightArm": [
-                -0.869,
-                -0.483,
-                0.109
+                -0.383,
+                -0.922,
+                -0.057
               ],
               "leftLeg": [
                 0.166,
@@ -1684,7 +1684,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 23,
+          "fps": 25,
           "calls": 22,
           "triangles": 59586,
           "textures": 281,
@@ -1695,7 +1695,7 @@
         },
         {
           "tier": "high",
-          "fps": 6,
+          "fps": 8,
           "calls": 42,
           "triangles": 119090,
           "textures": 301,
@@ -1715,7 +1715,7 @@
       "pixelRatio": 3,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 612,
+      "readyMs": 501,
       "boot": {
         "three": "187",
         "info": {
@@ -1800,62 +1800,62 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 13.4,
+          "ms": 9.6,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 17.2,
+          "ms": 15.4,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 28.5,
+          "ms": 16,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 10.2,
+          "ms": 23,
           "bytes": 1209380
         },
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 6.8,
+          "ms": 5.1,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 17,
+          "ms": 12,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 13.3,
+          "ms": 10.6,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12,
+          "ms": 10.7,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 9.8,
+          "ms": 8.1,
           "bytes": 1450356
         }
       },
       "clips": [
         {
           "clip": "idle",
-          "maxDelta": 0.03903596539940487,
+          "maxDelta": 0.03666255463055346,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -1868,7 +1868,7 @@
         },
         {
           "clip": "walk",
-          "maxDelta": 0.9058792908991278,
+          "maxDelta": 0.907218454207347,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -1881,7 +1881,7 @@
         },
         {
           "clip": "run",
-          "maxDelta": 1.3069278180020487,
+          "maxDelta": 1.3075189211708294,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -1894,7 +1894,7 @@
         },
         {
           "clip": "sit",
-          "maxDelta": 0.03267302572059567,
+          "maxDelta": 0.03510960895876997,
           "movedBones": 49,
           "samples": 264,
           "finite": true,
@@ -1907,7 +1907,7 @@
         },
         {
           "clip": "talk",
-          "maxDelta": 0.18975119221115183,
+          "maxDelta": 0.14333731733361424,
           "movedBones": 60,
           "samples": 264,
           "finite": true,
@@ -1920,8 +1920,8 @@
         },
         {
           "clip": "typing",
-          "maxDelta": 0.024925956277982938,
-          "movedBones": 20,
+          "maxDelta": 0.024769276886924256,
+          "movedBones": 23,
           "samples": 264,
           "finite": true,
           "hipsY": [
@@ -1933,7 +1933,7 @@
         },
         {
           "clip": "gesture",
-          "maxDelta": 0.058259051603191926,
+          "maxDelta": 0.06635395806829605,
           "movedBones": 66,
           "samples": 264,
           "finite": true,
@@ -1954,14 +1954,14 @@
               "base": "founder-rpm",
               "clip": "idle",
               "leftArm": [
-                0.314,
-                -0.914,
-                -0.258
+                0.354,
+                -0.93,
+                -0.095
               ],
               "rightArm": [
-                -0.313,
-                -0.915,
-                -0.254
+                -0.349,
+                -0.933,
+                -0.091
               ],
               "leftLeg": [
                 0.106,
@@ -1979,14 +1979,14 @@
               "base": "founder-rpm",
               "clip": "idle",
               "leftArm": [
-                0.314,
-                -0.914,
-                -0.258
+                0.354,
+                -0.93,
+                -0.095
               ],
               "rightArm": [
-                -0.313,
-                -0.915,
-                -0.254
+                -0.349,
+                -0.933,
+                -0.091
               ],
               "leftLeg": [
                 0.106,
@@ -2004,14 +2004,14 @@
               "base": "staff-michelle",
               "clip": "idle",
               "leftArm": [
-                0.879,
-                -0.463,
-                0.11
+                0.345,
+                -0.939,
+                0
               ],
               "rightArm": [
-                -0.876,
-                -0.478,
-                0.069
+                -0.321,
+                -0.947,
+                -0.021
               ],
               "leftLeg": [
                 0.126,
@@ -2097,23 +2097,23 @@
               "base": "founder-rpm",
               "clip": "sit",
               "leftArm": [
-                0.331,
-                -0.903,
-                -0.273
+                0.427,
+                -0.895,
+                -0.125
               ],
               "rightArm": [
-                -0.315,
-                -0.909,
-                -0.273
+                -0.409,
+                -0.904,
+                -0.125
               ],
               "leftLeg": [
-                0.188,
-                -0.158,
-                0.969
+                0.185,
+                -0.159,
+                0.97
               ],
               "rightLeg": [
-                -0.147,
-                -0.162,
+                -0.143,
+                -0.163,
                 0.976
               ]
             },
@@ -2122,23 +2122,23 @@
               "base": "founder-rpm",
               "clip": "sit",
               "leftArm": [
-                0.331,
-                -0.903,
-                -0.273
+                0.427,
+                -0.895,
+                -0.125
               ],
               "rightArm": [
-                -0.315,
-                -0.909,
-                -0.273
+                -0.409,
+                -0.904,
+                -0.125
               ],
               "leftLeg": [
-                0.188,
-                -0.158,
-                0.969
+                0.185,
+                -0.159,
+                0.97
               ],
               "rightLeg": [
-                -0.147,
-                -0.162,
+                -0.143,
+                -0.163,
                 0.976
               ]
             },
@@ -2147,14 +2147,14 @@
               "base": "staff-michelle",
               "clip": "sit",
               "leftArm": [
-                0.873,
-                -0.461,
-                0.16
+                0.417,
+                -0.908,
+                -0.027
               ],
               "rightArm": [
-                -0.869,
-                -0.483,
-                0.109
+                -0.383,
+                -0.922,
+                -0.057
               ],
               "leftLeg": [
                 0.166,
@@ -2295,7 +2295,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 22,
+          "fps": 25,
           "calls": 22,
           "triangles": 59586,
           "textures": 281,
@@ -2306,7 +2306,7 @@
         },
         {
           "tier": "high",
-          "fps": 6,
+          "fps": 9,
           "calls": 42,
           "triangles": 119090,
           "textures": 301,
