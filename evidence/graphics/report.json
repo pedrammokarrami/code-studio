@@ -1,0 +1,2988 @@
+{
+  "schema": "one-room-graphics-bench/1",
+  "generatedAt": "2026-12-20T16:26:41.097Z",
+  "environment": {
+    "runner": "GitHub Actions ubuntu-latest, Chromium launched with --use-angle=swiftshader",
+    "note": "All frame-time figures are software-rendered numbers from SwiftShader; they are not device GPU FPS."
+  },
+  "targets": {
+    "baseline": "http://127.0.0.1:8099/room/next/hq-next-baseline.html",
+    "optimized": "http://127.0.0.1:8099/room/next/hq-next.html"
+  },
+  "tiers": [
+    "ultra",
+    "high",
+    "low"
+  ],
+  "budgets": {
+    "low": {
+      "engine": "r160",
+      "dprCap": 1,
+      "pixelBudgetMP": 1.2,
+      "shadows": false,
+      "shadowMap": 512,
+      "lights": {
+        "point": 1,
+        "directional": 1,
+        "hemisphere": 1
+      },
+      "trianglesMain": 120000,
+      "drawCallsMain": 60,
+      "drawCallsFrame": 80,
+      "textures": 12,
+      "textureMemoryMB": 48,
+      "renderTargetMemoryMB": 24,
+      "totalGpuMemoryMB": 80,
+      "jsHeapMB": 120,
+      "anisotropy": 2,
+      "textureSet": "1K wood/plaster, no 2K decode, canvas textures at half resolution",
+      "post": [],
+      "targetFrameMsP95": 33.3,
+      "loadMsMax": 6000
+    },
+    "high": {
+      "engine": "r160",
+      "dprCap": 1.5,
+      "pixelBudgetMP": 2.5,
+      "shadows": true,
+      "shadowMap": 1024,
+      "shadowType": "PCF",
+      "dynamicShadowCasters": "characters only",
+      "lights": {
+        "point": 3,
+        "directional": 1,
+        "hemisphere": 1
+      },
+      "trianglesMain": 250000,
+      "drawCallsMain": 100,
+      "drawCallsFrame": 180,
+      "textures": 18,
+      "textureMemoryMB": 96,
+      "renderTargetMemoryMB": 64,
+      "totalGpuMemoryMB": 180,
+      "jsHeapMB": 200,
+      "anisotropy": 4,
+      "textureSet": "1K wood/plaster, optional 2K floor",
+      "post": [
+        "RenderPass",
+        "UnrealBloomPass",
+        "Vignette",
+        "OutputPass"
+      ],
+      "targetFrameMsP95": 22,
+      "loadMsMax": 4000
+    },
+    "ultra": {
+      "engine": "r160",
+      "pointer": "fine",
+      "dprCap": 2,
+      "pixelBudgetMP": 4,
+      "shadows": true,
+      "shadowMap": 2048,
+      "shadowType": "PCFSoft",
+      "dynamicShadowCasters": "characters only",
+      "lights": {
+        "point": 5,
+        "directional": 1,
+        "hemisphere": 1
+      },
+      "trianglesMain": 400000,
+      "drawCallsMain": 140,
+      "drawCallsFrame": 260,
+      "textures": 24,
+      "textureMemoryMB": 160,
+      "renderTargetMemoryMB": 128,
+      "totalGpuMemoryMB": 300,
+      "jsHeapMB": 300,
+      "anisotropy": 8,
+      "textureSet": "2K floor + 1K walls (or 2K walls if budget allows), HDRI 1K",
+      "post": [
+        "RenderPass",
+        "UnrealBloomPass",
+        "Vignette",
+        "OutputPass",
+        "optional half-res SSAO/GTAO",
+        "optional desktop-only DOF"
+      ],
+      "targetFrameMsP95": 16.7,
+      "loadMsMax": 2000
+    }
+  },
+  "performanceRuns": [
+    {
+      "target": "baseline",
+      "context": "desktop",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "deviceScaleFactor": 1,
+      "url": "http://127.0.0.1:8099/room/next/hq-next-baseline.html",
+      "tiers": {
+        "ultra": {
+          "durationMs": 1586,
+          "frames": 1,
+          "fpsAvg": 0.6,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 125,
+          "glTriangles": 577634,
+          "glCallsPerFrame": 125,
+          "glTrisPerFrame": 577634,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "ultra",
+            "adaptive": false,
+            "fps": 46,
+            "drawCalls": 1,
+            "triangles": 1,
+            "textures": 41,
+            "ssao": true,
+            "dof": true,
+            "bloom": true,
+            "shadows": true,
+            "pixelRatio": 1,
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 45,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        },
+        "high": {
+          "durationMs": 4263,
+          "frames": 2,
+          "fpsAvg": 0.5,
+          "frameMsP50": 3933.2,
+          "frameMsP95": 3933.2,
+          "frameMsMax": 3933.2,
+          "glCalls": 172,
+          "glTriangles": 770184,
+          "glCallsPerFrame": 86,
+          "glTrisPerFrame": 385092,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "high",
+            "adaptive": false,
+            "fps": 42,
+            "drawCalls": 1,
+            "triangles": 1,
+            "textures": 41,
+            "ssao": false,
+            "dof": true,
+            "bloom": true,
+            "shadows": true,
+            "pixelRatio": 1,
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 45,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        },
+        "low": {
+          "durationMs": 2955,
+          "frames": 4,
+          "fpsAvg": 1.4,
+          "frameMsP50": 1449.9,
+          "frameMsP95": 1483.3,
+          "frameMsMax": 1483.3,
+          "glCalls": 108,
+          "glTriangles": 385376,
+          "glCallsPerFrame": 27,
+          "glTrisPerFrame": 96344,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "low",
+            "adaptive": false,
+            "fps": 38,
+            "drawCalls": 1,
+            "triangles": 1,
+            "textures": 40,
+            "ssao": false,
+            "dof": false,
+            "bloom": false,
+            "shadows": false,
+            "pixelRatio": 1,
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 45,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        }
+      },
+      "errors": [],
+      "consoleErrors": [
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding"
+      ],
+      "initial": {
+        "engine": "three r160",
+        "character": "Michelle + retargeted clips",
+        "clips": [
+          "Idle",
+          "Run",
+          "Walk"
+        ],
+        "retargeted": [
+          "units: person 0.29 · donor 0.37 · scale 0.7901",
+          "Idle: 49 tracks",
+          "Run: 49 tracks",
+          "Walk: 49 tracks"
+        ],
+        "tier": "ultra",
+        "adaptive": true,
+        "fps": 0,
+        "drawCalls": 1,
+        "triangles": 1,
+        "textures": 41,
+        "ssao": true,
+        "dof": true,
+        "bloom": true,
+        "shadows": true,
+        "pixelRatio": 1,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "heapMB": 45,
+        "people": [
+          "Founder: standing",
+          "Colleague: walking"
+        ],
+        "errors": []
+      },
+      "initialImageRequests": [
+        "studio_small_09_1k.hdr",
+        "Michelle.glb",
+        "Soldier.glb",
+        "Xbot.glb",
+        "SheenChair.glb",
+        "wood_floor_diff_2k.jpg",
+        "wood_floor_nor_gl_2k.jpg",
+        "wood_floor_arm_2k.jpg",
+        "plaster_diff_2k.jpg",
+        "plaster_nor_gl_2k.jpg",
+        "plaster_arm_2k.jpg"
+      ]
+    },
+    {
+      "target": "optimized",
+      "context": "desktop",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "deviceScaleFactor": 1,
+      "url": "http://127.0.0.1:8099/room/next/hq-next.html",
+      "tiers": {
+        "ultra": {
+          "durationMs": 1574,
+          "frames": 1,
+          "fpsAvg": 0.6,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 90,
+          "glTriangles": 385096,
+          "glCallsPerFrame": 90,
+          "glTrisPerFrame": 385096,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "ultra",
+            "viewport": [
+              1280,
+              800
+            ],
+            "adaptive": false,
+            "fallback": null,
+            "pipeline": "composer-ultra",
+            "passes": [
+              "render",
+              "ssao",
+              "bloom",
+              "dof",
+              "vignette"
+            ],
+            "composer": true,
+            "composerTargetPx": [
+              1280,
+              800
+            ],
+            "canvasPx": [
+              1280,
+              800
+            ],
+            "fps": 47,
+            "drawCalls": 90,
+            "triangles": 385096,
+            "callsMain": 35,
+            "callsFrame": 90,
+            "trisMain": 192538,
+            "trisFrame": 385096,
+            "textures": 41,
+            "sceneTextures": 9,
+            "textureSet": "2k",
+            "textureMemoryMBEst": 137.5,
+            "renderTargetMBEst": 66.1,
+            "pixelRatio": 1,
+            "dprCap": 2,
+            "pixelBudgetMP": 4,
+            "ssao": true,
+            "dof": true,
+            "bloom": true,
+            "shadows": true,
+            "shadowMap": 2048,
+            "shadowType": "PCFSoft",
+            "lights": {
+              "pointVisible": 3,
+              "pointTotal": 3
+            },
+            "halfFloat": true,
+            "capabilities": {
+              "webgl2": true,
+              "halfFloat": true,
+              "colorBufferFloat": true,
+              "colorBufferHalfFloat": true,
+              "maxTextureSize": 8192,
+              "coarsePointer": false,
+              "hardwareConcurrency": 4,
+              "deviceMemory": 16,
+              "dpr": 1
+            },
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 48,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        },
+        "high": {
+          "durationMs": 5270,
+          "frames": 1,
+          "fpsAvg": 0.2,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 50,
+          "glTriangles": 192553,
+          "glCallsPerFrame": 50,
+          "glTrisPerFrame": 192553,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "high",
+            "viewport": [
+              1280,
+              800
+            ],
+            "adaptive": false,
+            "fallback": null,
+            "pipeline": "composer-bloom",
+            "passes": [
+              "render",
+              "bloom",
+              "vignette"
+            ],
+            "composer": true,
+            "composerTargetPx": [
+              1280,
+              800
+            ],
+            "canvasPx": [
+              1280,
+              800
+            ],
+            "fps": 45,
+            "drawCalls": 50,
+            "triangles": 192553,
+            "callsMain": 35,
+            "callsFrame": 50,
+            "trisMain": 192538,
+            "trisFrame": 192553,
+            "textures": 37,
+            "sceneTextures": 9,
+            "textureSet": "1k",
+            "textureMemoryMBEst": 41.5,
+            "renderTargetMBEst": 26.8,
+            "pixelRatio": 1,
+            "dprCap": 1.5,
+            "pixelBudgetMP": 2.5,
+            "ssao": false,
+            "dof": false,
+            "bloom": true,
+            "shadows": true,
+            "shadowMap": 1024,
+            "shadowType": "PCF",
+            "lights": {
+              "pointVisible": 3,
+              "pointTotal": 3
+            },
+            "halfFloat": true,
+            "capabilities": {
+              "webgl2": true,
+              "halfFloat": true,
+              "colorBufferFloat": true,
+              "colorBufferHalfFloat": true,
+              "maxTextureSize": 8192,
+              "coarsePointer": false,
+              "hardwareConcurrency": 4,
+              "deviceMemory": 16,
+              "dpr": 1
+            },
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 48,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": [
+            "wood_floor_diff_1k.jpg",
+            "wood_floor_nor_gl_1k.jpg",
+            "wood_floor_arm_1k.jpg",
+            "plaster_diff_1k.jpg",
+            "plaster_nor_gl_1k.jpg",
+            "plaster_arm_1k.jpg"
+          ]
+        },
+        "low": {
+          "durationMs": 3881,
+          "frames": 4,
+          "fpsAvg": 1,
+          "frameMsP50": 1049.9,
+          "frameMsP95": 2816.5,
+          "frameMsMax": 2816.5,
+          "glCalls": 100,
+          "glTriangles": 385368,
+          "glCallsPerFrame": 25,
+          "glTrisPerFrame": 96342,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "low",
+            "viewport": [
+              1280,
+              800
+            ],
+            "adaptive": false,
+            "fallback": null,
+            "pipeline": "direct",
+            "passes": [],
+            "composer": false,
+            "composerTargetPx": null,
+            "canvasPx": [
+              1280,
+              800
+            ],
+            "fps": 40,
+            "drawCalls": 25,
+            "triangles": 96342,
+            "callsMain": 25,
+            "callsFrame": 25,
+            "trisMain": 96342,
+            "trisFrame": 96342,
+            "textures": 23,
+            "sceneTextures": 9,
+            "textureSet": "1k",
+            "textureMemoryMBEst": 41.5,
+            "renderTargetMBEst": 0,
+            "pixelRatio": 1,
+            "dprCap": 1,
+            "pixelBudgetMP": 1.2,
+            "ssao": false,
+            "dof": false,
+            "bloom": false,
+            "shadows": false,
+            "shadowMap": 0,
+            "shadowType": "off",
+            "lights": {
+              "pointVisible": 1,
+              "pointTotal": 3
+            },
+            "halfFloat": true,
+            "capabilities": {
+              "webgl2": true,
+              "halfFloat": true,
+              "colorBufferFloat": true,
+              "colorBufferHalfFloat": true,
+              "maxTextureSize": 8192,
+              "coarsePointer": false,
+              "hardwareConcurrency": 4,
+              "deviceMemory": 16,
+              "dpr": 1
+            },
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 48,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        }
+      },
+      "errors": [],
+      "consoleErrors": [
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding"
+      ],
+      "initial": {
+        "engine": "three r160",
+        "character": "Michelle + retargeted clips",
+        "clips": [
+          "Idle",
+          "Run",
+          "Walk"
+        ],
+        "retargeted": [
+          "units: person 0.29 · donor 0.37 · scale 0.7901",
+          "Idle: 49 tracks",
+          "Run: 49 tracks",
+          "Walk: 49 tracks"
+        ],
+        "tier": "ultra",
+        "viewport": [
+          1280,
+          800
+        ],
+        "adaptive": true,
+        "fallback": null,
+        "pipeline": "composer-ultra",
+        "passes": [
+          "render",
+          "ssao",
+          "bloom",
+          "dof",
+          "vignette"
+        ],
+        "composer": true,
+        "composerTargetPx": [
+          1280,
+          800
+        ],
+        "canvasPx": [
+          1280,
+          800
+        ],
+        "fps": 0,
+        "drawCalls": 90,
+        "triangles": 385096,
+        "callsMain": 35,
+        "callsFrame": 90,
+        "trisMain": 192538,
+        "trisFrame": 385096,
+        "textures": 40,
+        "sceneTextures": 9,
+        "textureSet": "2k",
+        "textureMemoryMBEst": 137.5,
+        "renderTargetMBEst": 66.1,
+        "pixelRatio": 1,
+        "dprCap": 2,
+        "pixelBudgetMP": 4,
+        "ssao": true,
+        "dof": true,
+        "bloom": true,
+        "shadows": true,
+        "shadowMap": 2048,
+        "shadowType": "PCFSoft",
+        "lights": {
+          "pointVisible": 3,
+          "pointTotal": 3
+        },
+        "halfFloat": true,
+        "capabilities": {
+          "webgl2": true,
+          "halfFloat": true,
+          "colorBufferFloat": true,
+          "colorBufferHalfFloat": true,
+          "maxTextureSize": 8192,
+          "coarsePointer": false,
+          "hardwareConcurrency": 4,
+          "deviceMemory": 16,
+          "dpr": 1
+        },
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "heapMB": 48,
+        "people": [
+          "Founder: standing",
+          "Colleague: standing"
+        ],
+        "errors": []
+      },
+      "initialImageRequests": [
+        "studio_small_09_1k.hdr",
+        "Michelle.glb",
+        "Soldier.glb",
+        "Xbot.glb",
+        "SheenChair.glb",
+        "wood_floor_diff_2k.jpg",
+        "wood_floor_nor_gl_2k.jpg",
+        "wood_floor_arm_2k.jpg",
+        "plaster_diff_2k.jpg",
+        "plaster_nor_gl_2k.jpg",
+        "plaster_arm_2k.jpg"
+      ]
+    },
+    {
+      "target": "baseline",
+      "context": "iphone13",
+      "viewport": {
+        "width": 390,
+        "height": 664
+      },
+      "deviceScaleFactor": 3,
+      "url": "http://127.0.0.1:8099/room/next/hq-next-baseline.html",
+      "tiers": {
+        "ultra": {
+          "durationMs": 1515,
+          "frames": 1,
+          "fpsAvg": 0.7,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 107,
+          "glTriangles": 577370,
+          "glCallsPerFrame": 107,
+          "glTrisPerFrame": 577370,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "ultra",
+            "adaptive": false,
+            "fps": 48,
+            "drawCalls": 1,
+            "triangles": 1,
+            "textures": 40,
+            "ssao": true,
+            "dof": true,
+            "bloom": true,
+            "shadows": true,
+            "pixelRatio": 2,
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 48,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        },
+        "high": {
+          "durationMs": 2667,
+          "frames": 1,
+          "fpsAvg": 0.4,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 74,
+          "glTriangles": 384916,
+          "glCallsPerFrame": 74,
+          "glTrisPerFrame": 384916,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "high",
+            "adaptive": false,
+            "fps": 42,
+            "drawCalls": 1,
+            "triangles": 1,
+            "textures": 36,
+            "ssao": false,
+            "dof": true,
+            "bloom": true,
+            "shadows": true,
+            "pixelRatio": 1.5,
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 48,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        },
+        "low": {
+          "durationMs": 1752,
+          "frames": 2,
+          "fpsAvg": 1.1,
+          "frameMsP50": 1116.7,
+          "frameMsP95": 1116.7,
+          "frameMsMax": 1116.7,
+          "glCalls": 42,
+          "glTriangles": 192512,
+          "glCallsPerFrame": 21,
+          "glTrisPerFrame": 96256,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "low",
+            "adaptive": false,
+            "fps": 38,
+            "drawCalls": 1,
+            "triangles": 1,
+            "textures": 24,
+            "ssao": false,
+            "dof": false,
+            "bloom": false,
+            "shadows": false,
+            "pixelRatio": 1,
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 48,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        }
+      },
+      "errors": [],
+      "consoleErrors": [
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding"
+      ],
+      "initial": {
+        "engine": "three r160",
+        "character": "Michelle + retargeted clips",
+        "clips": [
+          "Idle",
+          "Run",
+          "Walk"
+        ],
+        "retargeted": [
+          "units: person 0.29 · donor 0.37 · scale 0.7901",
+          "Idle: 49 tracks",
+          "Run: 49 tracks",
+          "Walk: 49 tracks"
+        ],
+        "tier": "ultra",
+        "adaptive": true,
+        "fps": 20,
+        "drawCalls": 1,
+        "triangles": 1,
+        "textures": 40,
+        "ssao": true,
+        "dof": true,
+        "bloom": true,
+        "shadows": true,
+        "pixelRatio": 2,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "heapMB": 48,
+        "people": [
+          "Founder: standing",
+          "Colleague: walking"
+        ],
+        "errors": []
+      },
+      "initialImageRequests": [
+        "studio_small_09_1k.hdr",
+        "Michelle.glb",
+        "Soldier.glb",
+        "Xbot.glb",
+        "SheenChair.glb",
+        "wood_floor_diff_2k.jpg",
+        "wood_floor_nor_gl_2k.jpg",
+        "wood_floor_arm_2k.jpg",
+        "plaster_diff_2k.jpg",
+        "plaster_nor_gl_2k.jpg",
+        "plaster_arm_2k.jpg"
+      ]
+    },
+    {
+      "target": "optimized",
+      "context": "iphone13",
+      "viewport": {
+        "width": 390,
+        "height": 664
+      },
+      "deviceScaleFactor": 3,
+      "url": "http://127.0.0.1:8099/room/next/hq-next.html",
+      "tiers": {
+        "ultra": {
+          "durationMs": 1730,
+          "frames": 26,
+          "fpsAvg": 15,
+          "frameMsP50": 16.7,
+          "frameMsP95": 533.3,
+          "frameMsMax": 799.9,
+          "glCalls": 2028,
+          "glTriangles": 10007920,
+          "glCallsPerFrame": 78,
+          "glTrisPerFrame": 384920,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "ultra",
+            "viewport": [
+              390,
+              664
+            ],
+            "adaptive": false,
+            "fallback": null,
+            "pipeline": "composer-ultra",
+            "passes": [
+              "render",
+              "ssao",
+              "bloom",
+              "dof",
+              "vignette"
+            ],
+            "composer": true,
+            "composerTargetPx": [
+              780,
+              1328
+            ],
+            "canvasPx": [
+              780,
+              1328
+            ],
+            "fps": 44,
+            "drawCalls": 78,
+            "triangles": 384920,
+            "callsMain": 29,
+            "callsFrame": 78,
+            "trisMain": 192450,
+            "trisFrame": 384920,
+            "textures": 39,
+            "sceneTextures": 9,
+            "textureSet": "2k",
+            "textureMemoryMBEst": 137.5,
+            "renderTargetMBEst": 40.5,
+            "pixelRatio": 2,
+            "dprCap": 2,
+            "pixelBudgetMP": 4,
+            "ssao": true,
+            "dof": true,
+            "bloom": true,
+            "shadows": true,
+            "shadowMap": 2048,
+            "shadowType": "PCFSoft",
+            "lights": {
+              "pointVisible": 3,
+              "pointTotal": 3
+            },
+            "halfFloat": true,
+            "capabilities": {
+              "webgl2": true,
+              "halfFloat": true,
+              "colorBufferFloat": true,
+              "colorBufferHalfFloat": true,
+              "maxTextureSize": 8192,
+              "coarsePointer": true,
+              "hardwareConcurrency": 4,
+              "deviceMemory": 16,
+              "dpr": 3
+            },
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 69,
+            "people": [
+              "Founder: standing",
+              "Colleague: standing"
+            ],
+            "errors": []
+          },
+          "imageRequests": [
+            "wood_floor_diff_2k.jpg",
+            "wood_floor_nor_gl_2k.jpg",
+            "wood_floor_arm_2k.jpg",
+            "plaster_diff_2k.jpg",
+            "plaster_nor_gl_2k.jpg",
+            "plaster_arm_2k.jpg"
+          ]
+        },
+        "high": {
+          "durationMs": 1768,
+          "frames": 5,
+          "fpsAvg": 2.8,
+          "frameMsP50": 366.6,
+          "frameMsP95": 750,
+          "frameMsMax": 750,
+          "glCalls": 220,
+          "glTriangles": 962325,
+          "glCallsPerFrame": 44,
+          "glTrisPerFrame": 192465,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "high",
+            "viewport": [
+              390,
+              664
+            ],
+            "adaptive": false,
+            "fallback": null,
+            "pipeline": "composer-bloom",
+            "passes": [
+              "render",
+              "bloom",
+              "vignette"
+            ],
+            "composer": true,
+            "composerTargetPx": [
+              585,
+              996
+            ],
+            "canvasPx": [
+              585,
+              996
+            ],
+            "fps": 41,
+            "drawCalls": 44,
+            "triangles": 192465,
+            "callsMain": 29,
+            "callsFrame": 44,
+            "trisMain": 192450,
+            "trisFrame": 192465,
+            "textures": 35,
+            "sceneTextures": 9,
+            "textureSet": "1k",
+            "textureMemoryMBEst": 41.5,
+            "renderTargetMBEst": 14.7,
+            "pixelRatio": 1.5,
+            "dprCap": 1.5,
+            "pixelBudgetMP": 2.5,
+            "ssao": false,
+            "dof": false,
+            "bloom": true,
+            "shadows": true,
+            "shadowMap": 1024,
+            "shadowType": "PCF",
+            "lights": {
+              "pointVisible": 3,
+              "pointTotal": 3
+            },
+            "halfFloat": true,
+            "capabilities": {
+              "webgl2": true,
+              "halfFloat": true,
+              "colorBufferFloat": true,
+              "colorBufferHalfFloat": true,
+              "maxTextureSize": 8192,
+              "coarsePointer": true,
+              "hardwareConcurrency": 4,
+              "deviceMemory": 16,
+              "dpr": 3
+            },
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 69,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": [
+            "wood_floor_diff_1k.jpg",
+            "wood_floor_nor_gl_1k.jpg",
+            "wood_floor_arm_1k.jpg",
+            "plaster_diff_1k.jpg",
+            "plaster_nor_gl_1k.jpg",
+            "plaster_arm_1k.jpg"
+          ]
+        },
+        "low": {
+          "durationMs": 1850,
+          "frames": 3,
+          "fpsAvg": 1.6,
+          "frameMsP50": 783.3,
+          "frameMsP95": 800,
+          "frameMsMax": 800,
+          "glCalls": 57,
+          "glTriangles": 288762,
+          "glCallsPerFrame": 19,
+          "glTrisPerFrame": 96254,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "low",
+            "viewport": [
+              390,
+              664
+            ],
+            "adaptive": false,
+            "fallback": null,
+            "pipeline": "direct",
+            "passes": [],
+            "composer": false,
+            "composerTargetPx": null,
+            "canvasPx": [
+              390,
+              664
+            ],
+            "fps": 40,
+            "drawCalls": 19,
+            "triangles": 96254,
+            "callsMain": 19,
+            "callsFrame": 19,
+            "trisMain": 96254,
+            "trisFrame": 96254,
+            "textures": 21,
+            "sceneTextures": 9,
+            "textureSet": "1k",
+            "textureMemoryMBEst": 41.5,
+            "renderTargetMBEst": 0,
+            "pixelRatio": 1,
+            "dprCap": 1,
+            "pixelBudgetMP": 1.2,
+            "ssao": false,
+            "dof": false,
+            "bloom": false,
+            "shadows": false,
+            "shadowMap": 0,
+            "shadowType": "off",
+            "lights": {
+              "pointVisible": 1,
+              "pointTotal": 3
+            },
+            "halfFloat": true,
+            "capabilities": {
+              "webgl2": true,
+              "halfFloat": true,
+              "colorBufferFloat": true,
+              "colorBufferHalfFloat": true,
+              "maxTextureSize": 8192,
+              "coarsePointer": true,
+              "hardwareConcurrency": 4,
+              "deviceMemory": 16,
+              "dpr": 3
+            },
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 69,
+            "people": [
+              "Founder: standing",
+              "Colleague: standing"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        }
+      },
+      "errors": [],
+      "consoleErrors": [
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding"
+      ],
+      "initial": {
+        "engine": "three r160",
+        "character": "Michelle + retargeted clips",
+        "clips": [
+          "Idle",
+          "Run",
+          "Walk"
+        ],
+        "retargeted": [
+          "units: person 0.29 · donor 0.37 · scale 0.7901",
+          "Idle: 49 tracks",
+          "Run: 49 tracks",
+          "Walk: 49 tracks",
+          "fit: posed 5.24 -> 1.72 (x0.33)",
+          "fit: posed 0.94 -> 1.68 (x1.79)"
+        ],
+        "tier": "low",
+        "viewport": [
+          390,
+          664
+        ],
+        "adaptive": true,
+        "fallback": null,
+        "pipeline": "direct",
+        "passes": [],
+        "composer": false,
+        "composerTargetPx": null,
+        "canvasPx": [
+          390,
+          664
+        ],
+        "fps": 20,
+        "drawCalls": 19,
+        "triangles": 96254,
+        "callsMain": 19,
+        "callsFrame": 19,
+        "trisMain": 96254,
+        "trisFrame": 96254,
+        "textures": 20,
+        "sceneTextures": 9,
+        "textureSet": "1k",
+        "textureMemoryMBEst": 41.5,
+        "renderTargetMBEst": 0,
+        "pixelRatio": 1,
+        "dprCap": 1,
+        "pixelBudgetMP": 1.2,
+        "ssao": false,
+        "dof": false,
+        "bloom": false,
+        "shadows": false,
+        "shadowMap": 0,
+        "shadowType": "off",
+        "lights": {
+          "pointVisible": 1,
+          "pointTotal": 3
+        },
+        "halfFloat": true,
+        "capabilities": {
+          "webgl2": true,
+          "halfFloat": true,
+          "colorBufferFloat": true,
+          "colorBufferHalfFloat": true,
+          "maxTextureSize": 8192,
+          "coarsePointer": true,
+          "hardwareConcurrency": 4,
+          "deviceMemory": 16,
+          "dpr": 3
+        },
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "heapMB": 69,
+        "people": [
+          "Founder: standing",
+          "Colleague: walking"
+        ],
+        "errors": []
+      },
+      "initialImageRequests": [
+        "studio_small_09_1k.hdr",
+        "Michelle.glb",
+        "Soldier.glb",
+        "Xbot.glb",
+        "SheenChair.glb",
+        "wood_floor_diff_1k.jpg",
+        "wood_floor_nor_gl_1k.jpg",
+        "wood_floor_arm_1k.jpg",
+        "plaster_diff_1k.jpg",
+        "plaster_nor_gl_1k.jpg",
+        "plaster_arm_1k.jpg"
+      ]
+    },
+    {
+      "target": "baseline",
+      "context": "pixel7",
+      "viewport": {
+        "width": 412,
+        "height": 839
+      },
+      "deviceScaleFactor": 2.625,
+      "url": "http://127.0.0.1:8099/room/next/hq-next-baseline.html",
+      "tiers": {
+        "ultra": {
+          "durationMs": 2422,
+          "frames": 1,
+          "fpsAvg": 0.4,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 104,
+          "glTriangles": 576986,
+          "glCallsPerFrame": 104,
+          "glTrisPerFrame": 576986,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "ultra",
+            "adaptive": false,
+            "fps": 49,
+            "drawCalls": 1,
+            "triangles": 1,
+            "textures": 39,
+            "ssao": true,
+            "dof": true,
+            "bloom": true,
+            "shadows": true,
+            "pixelRatio": 2,
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 48,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        },
+        "high": {
+          "durationMs": 4016,
+          "frames": 2,
+          "fpsAvg": 0.5,
+          "frameMsP50": 3016.5,
+          "frameMsP95": 3016.5,
+          "frameMsMax": 3016.5,
+          "glCalls": 144,
+          "glTriangles": 769320,
+          "glCallsPerFrame": 72,
+          "glTrisPerFrame": 384660,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "high",
+            "adaptive": false,
+            "fps": 42,
+            "drawCalls": 1,
+            "triangles": 1,
+            "textures": 35,
+            "ssao": false,
+            "dof": true,
+            "bloom": true,
+            "shadows": true,
+            "pixelRatio": 1.5,
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 48,
+            "people": [
+              "Founder: standing",
+              "Colleague: standing"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        },
+        "low": {
+          "durationMs": 2478,
+          "frames": 1,
+          "fpsAvg": 0.4,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 20,
+          "glTriangles": 96128,
+          "glCallsPerFrame": 20,
+          "glTrisPerFrame": 96128,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "low",
+            "adaptive": false,
+            "fps": 39,
+            "drawCalls": 1,
+            "triangles": 1,
+            "textures": 23,
+            "ssao": false,
+            "dof": false,
+            "bloom": false,
+            "shadows": false,
+            "pixelRatio": 1,
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 48,
+            "people": [
+              "Founder: standing",
+              "Colleague: standing"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        }
+      },
+      "errors": [],
+      "consoleErrors": [
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding"
+      ],
+      "initial": {
+        "engine": "three r160",
+        "character": "Michelle + retargeted clips",
+        "clips": [
+          "Idle",
+          "Run",
+          "Walk"
+        ],
+        "retargeted": [
+          "units: person 0.29 · donor 0.37 · scale 0.7901",
+          "Idle: 49 tracks",
+          "Run: 49 tracks",
+          "Walk: 49 tracks"
+        ],
+        "tier": "ultra",
+        "adaptive": true,
+        "fps": 0,
+        "drawCalls": 0,
+        "triangles": 0,
+        "textures": 0,
+        "ssao": true,
+        "dof": true,
+        "bloom": true,
+        "shadows": true,
+        "pixelRatio": 2,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "heapMB": 48,
+        "people": [
+          "Founder: standing",
+          "Colleague: standing"
+        ],
+        "errors": []
+      },
+      "initialImageRequests": [
+        "studio_small_09_1k.hdr",
+        "Michelle.glb",
+        "Soldier.glb",
+        "Xbot.glb",
+        "SheenChair.glb",
+        "wood_floor_diff_2k.jpg",
+        "wood_floor_nor_gl_2k.jpg",
+        "wood_floor_arm_2k.jpg",
+        "plaster_diff_2k.jpg",
+        "plaster_nor_gl_2k.jpg",
+        "plaster_arm_2k.jpg"
+      ]
+    },
+    {
+      "target": "optimized",
+      "context": "pixel7",
+      "viewport": {
+        "width": 412,
+        "height": 839
+      },
+      "deviceScaleFactor": 2.625,
+      "url": "http://127.0.0.1:8099/room/next/hq-next.html",
+      "tiers": {
+        "ultra": {
+          "durationMs": 4025,
+          "frames": 1,
+          "fpsAvg": 0.2,
+          "frameMsP50": 0,
+          "frameMsP95": 0,
+          "frameMsMax": 0,
+          "glCalls": 76,
+          "glTriangles": 384664,
+          "glCallsPerFrame": 76,
+          "glTrisPerFrame": 384664,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "ultra",
+            "viewport": [
+              412,
+              839
+            ],
+            "adaptive": false,
+            "fallback": null,
+            "pipeline": "composer-ultra",
+            "passes": [
+              "render",
+              "ssao",
+              "bloom",
+              "dof",
+              "vignette"
+            ],
+            "composer": true,
+            "composerTargetPx": [
+              824,
+              1678
+            ],
+            "canvasPx": [
+              824,
+              1678
+            ],
+            "fps": 39,
+            "drawCalls": 76,
+            "triangles": 384664,
+            "callsMain": 28,
+            "callsFrame": 76,
+            "trisMain": 192322,
+            "trisFrame": 384664,
+            "textures": 38,
+            "sceneTextures": 9,
+            "textureSet": "2k",
+            "textureMemoryMBEst": 137.5,
+            "renderTargetMBEst": 48.7,
+            "pixelRatio": 2,
+            "dprCap": 2,
+            "pixelBudgetMP": 4,
+            "ssao": true,
+            "dof": true,
+            "bloom": true,
+            "shadows": true,
+            "shadowMap": 2048,
+            "shadowType": "PCFSoft",
+            "lights": {
+              "pointVisible": 3,
+              "pointTotal": 3
+            },
+            "halfFloat": true,
+            "capabilities": {
+              "webgl2": true,
+              "halfFloat": true,
+              "colorBufferFloat": true,
+              "colorBufferHalfFloat": true,
+              "maxTextureSize": 8192,
+              "coarsePointer": true,
+              "hardwareConcurrency": 4,
+              "deviceMemory": 16,
+              "dpr": 2.625
+            },
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 38,
+            "people": [
+              "Founder: standing",
+              "Colleague: walking"
+            ],
+            "errors": []
+          },
+          "imageRequests": [
+            "wood_floor_diff_2k.jpg",
+            "wood_floor_nor_gl_2k.jpg",
+            "wood_floor_arm_2k.jpg",
+            "plaster_diff_2k.jpg",
+            "plaster_nor_gl_2k.jpg",
+            "plaster_arm_2k.jpg"
+          ]
+        },
+        "high": {
+          "durationMs": 1896,
+          "frames": 7,
+          "fpsAvg": 3.7,
+          "frameMsP50": 100,
+          "frameMsP95": 616.7,
+          "frameMsMax": 616.7,
+          "glCalls": 301,
+          "glTriangles": 1346359,
+          "glCallsPerFrame": 43,
+          "glTrisPerFrame": 192337,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "high",
+            "viewport": [
+              412,
+              839
+            ],
+            "adaptive": false,
+            "fallback": null,
+            "pipeline": "composer-bloom",
+            "passes": [
+              "render",
+              "bloom",
+              "vignette"
+            ],
+            "composer": true,
+            "composerTargetPx": [
+              618,
+              1258.5
+            ],
+            "canvasPx": [
+              618,
+              1258
+            ],
+            "fps": 38,
+            "drawCalls": 43,
+            "triangles": 192337,
+            "callsMain": 28,
+            "callsFrame": 43,
+            "trisMain": 192322,
+            "trisFrame": 192337,
+            "textures": 34,
+            "sceneTextures": 9,
+            "textureSet": "1k",
+            "textureMemoryMBEst": 41.5,
+            "renderTargetMBEst": 18.3,
+            "pixelRatio": 1.5,
+            "dprCap": 1.5,
+            "pixelBudgetMP": 2.5,
+            "ssao": false,
+            "dof": false,
+            "bloom": true,
+            "shadows": true,
+            "shadowMap": 1024,
+            "shadowType": "PCF",
+            "lights": {
+              "pointVisible": 3,
+              "pointTotal": 3
+            },
+            "halfFloat": true,
+            "capabilities": {
+              "webgl2": true,
+              "halfFloat": true,
+              "colorBufferFloat": true,
+              "colorBufferHalfFloat": true,
+              "maxTextureSize": 8192,
+              "coarsePointer": true,
+              "hardwareConcurrency": 4,
+              "deviceMemory": 16,
+              "dpr": 2.625
+            },
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 38,
+            "people": [
+              "Founder: standing",
+              "Colleague: standing"
+            ],
+            "errors": []
+          },
+          "imageRequests": [
+            "wood_floor_diff_1k.jpg",
+            "wood_floor_nor_gl_1k.jpg",
+            "wood_floor_arm_1k.jpg",
+            "plaster_diff_1k.jpg",
+            "plaster_nor_gl_1k.jpg",
+            "plaster_arm_1k.jpg"
+          ]
+        },
+        "low": {
+          "durationMs": 2017,
+          "frames": 3,
+          "fpsAvg": 1.5,
+          "frameMsP50": 533.3,
+          "frameMsP95": 983.4,
+          "frameMsMax": 983.4,
+          "glCalls": 54,
+          "glTriangles": 288378,
+          "glCallsPerFrame": 18,
+          "glTrisPerFrame": 96126,
+          "stats": {
+            "engine": "three r160",
+            "character": "Michelle + retargeted clips",
+            "clips": [
+              "Idle",
+              "Run",
+              "Walk"
+            ],
+            "retargeted": [
+              "units: person 0.29 · donor 0.37 · scale 0.7901",
+              "Idle: 49 tracks",
+              "Run: 49 tracks",
+              "Walk: 49 tracks",
+              "fit: posed 5.24 -> 1.72 (x0.33)",
+              "fit: posed 0.94 -> 1.68 (x1.79)"
+            ],
+            "tier": "low",
+            "viewport": [
+              412,
+              839
+            ],
+            "adaptive": false,
+            "fallback": null,
+            "pipeline": "direct",
+            "passes": [],
+            "composer": false,
+            "composerTargetPx": null,
+            "canvasPx": [
+              412,
+              839
+            ],
+            "fps": 36,
+            "drawCalls": 18,
+            "triangles": 96126,
+            "callsMain": 18,
+            "callsFrame": 18,
+            "trisMain": 96126,
+            "trisFrame": 96126,
+            "textures": 20,
+            "sceneTextures": 9,
+            "textureSet": "1k",
+            "textureMemoryMBEst": 41.5,
+            "renderTargetMBEst": 0,
+            "pixelRatio": 1,
+            "dprCap": 1,
+            "pixelBudgetMP": 1.2,
+            "ssao": false,
+            "dof": false,
+            "bloom": false,
+            "shadows": false,
+            "shadowMap": 0,
+            "shadowType": "off",
+            "lights": {
+              "pointVisible": 1,
+              "pointTotal": 3
+            },
+            "halfFloat": true,
+            "capabilities": {
+              "webgl2": true,
+              "halfFloat": true,
+              "colorBufferFloat": true,
+              "colorBufferHalfFloat": true,
+              "maxTextureSize": 8192,
+              "coarsePointer": true,
+              "hardwareConcurrency": 4,
+              "deviceMemory": 16,
+              "dpr": 2.625
+            },
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "heapMB": 38,
+            "people": [
+              "Founder: standing",
+              "Colleague: standing"
+            ],
+            "errors": []
+          },
+          "imageRequests": []
+        }
+      },
+      "errors": [],
+      "consoleErrors": [
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding",
+        "THREE.PropertyBinding: Can not bind to bones as node does not have a skeleton. PropertyBinding"
+      ],
+      "initial": {
+        "engine": "three r160",
+        "character": "Michelle + retargeted clips",
+        "clips": [
+          "Idle",
+          "Run",
+          "Walk"
+        ],
+        "retargeted": [
+          "units: person 0.29 · donor 0.37 · scale 0.7901",
+          "Idle: 49 tracks",
+          "Run: 49 tracks",
+          "Walk: 49 tracks",
+          "fit: posed 5.24 -> 1.72 (x0.33)",
+          "fit: posed 0.94 -> 1.68 (x1.79)"
+        ],
+        "tier": "low",
+        "viewport": [
+          412,
+          839
+        ],
+        "adaptive": true,
+        "fallback": null,
+        "pipeline": "direct",
+        "passes": [],
+        "composer": false,
+        "composerTargetPx": null,
+        "canvasPx": [
+          412,
+          839
+        ],
+        "fps": 50,
+        "drawCalls": 18,
+        "triangles": 96126,
+        "callsMain": 18,
+        "callsFrame": 18,
+        "trisMain": 96126,
+        "trisFrame": 96126,
+        "textures": 19,
+        "sceneTextures": 9,
+        "textureSet": "1k",
+        "textureMemoryMBEst": 41.5,
+        "renderTargetMBEst": 0,
+        "pixelRatio": 1,
+        "dprCap": 1,
+        "pixelBudgetMP": 1.2,
+        "ssao": false,
+        "dof": false,
+        "bloom": false,
+        "shadows": false,
+        "shadowMap": 0,
+        "shadowType": "off",
+        "lights": {
+          "pointVisible": 1,
+          "pointTotal": 3
+        },
+        "halfFloat": true,
+        "capabilities": {
+          "webgl2": true,
+          "halfFloat": true,
+          "colorBufferFloat": true,
+          "colorBufferHalfFloat": true,
+          "maxTextureSize": 8192,
+          "coarsePointer": true,
+          "hardwareConcurrency": 4,
+          "deviceMemory": 16,
+          "dpr": 2.625
+        },
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "heapMB": 38,
+        "people": [
+          "Founder: standing",
+          "Colleague: walking"
+        ],
+        "errors": []
+      },
+      "initialImageRequests": [
+        "studio_small_09_1k.hdr",
+        "Michelle.glb",
+        "Soldier.glb",
+        "Xbot.glb",
+        "SheenChair.glb",
+        "wood_floor_diff_1k.jpg",
+        "wood_floor_nor_gl_1k.jpg",
+        "wood_floor_arm_1k.jpg",
+        "plaster_diff_1k.jpg",
+        "plaster_nor_gl_1k.jpg",
+        "plaster_arm_1k.jpg"
+      ]
+    }
+  ],
+  "screenshotRuns": [
+    {
+      "target": "baseline",
+      "context": "desktop",
+      "shots": {},
+      "errors": [],
+      "failure": "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+    },
+    {
+      "target": "optimized",
+      "context": "desktop",
+      "shots": {},
+      "errors": [],
+      "failure": "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+    },
+    {
+      "target": "baseline",
+      "context": "iphone13",
+      "shots": {},
+      "errors": [],
+      "failure": "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+    },
+    {
+      "target": "optimized",
+      "context": "iphone13",
+      "shots": {
+        "ultra": "evidence/graphics/optimized-iphone13-ultra.png",
+        "high": "evidence/graphics/optimized-iphone13-high.png",
+        "low": "evidence/graphics/optimized-iphone13-low.png"
+      },
+      "errors": []
+    },
+    {
+      "target": "baseline",
+      "context": "pixel7",
+      "shots": {},
+      "errors": [],
+      "failure": "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+    },
+    {
+      "target": "optimized",
+      "context": "pixel7",
+      "shots": {},
+      "errors": [],
+      "failure": "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+    }
+  ],
+  "visualDiffs": [],
+  "fallback": {
+    "target": "optimized",
+    "context": "desktop",
+    "url": "http://127.0.0.1:8099/room/next/hq-next.html?halfFloat=0&tier=ultra",
+    "errors": [],
+    "measurement": {
+      "durationMs": 1325,
+      "frames": 24,
+      "fpsAvg": 18.1,
+      "frameMsP50": 16.7,
+      "frameMsP95": 416.6,
+      "frameMsMax": 549.9,
+      "glCalls": 840,
+      "glTriangles": 4620912,
+      "glCallsPerFrame": 35,
+      "glTrisPerFrame": 192538,
+      "stats": {
+        "engine": "three r160",
+        "character": "Michelle + retargeted clips",
+        "clips": [
+          "Idle",
+          "Run",
+          "Walk"
+        ],
+        "retargeted": [
+          "units: person 0.29 · donor 0.37 · scale 0.7901",
+          "Idle: 49 tracks",
+          "Run: 49 tracks",
+          "Walk: 49 tracks",
+          "fit: posed 5.24 -> 1.72 (x0.33)",
+          "fit: posed 0.94 -> 1.68 (x1.79)"
+        ],
+        "tier": "ultra",
+        "viewport": [
+          1280,
+          800
+        ],
+        "adaptive": true,
+        "fallback": "no-half-float",
+        "pipeline": "direct",
+        "passes": [],
+        "composer": false,
+        "composerTargetPx": null,
+        "canvasPx": [
+          1280,
+          800
+        ],
+        "fps": 48,
+        "drawCalls": 35,
+        "triangles": 192538,
+        "callsMain": 35,
+        "callsFrame": 35,
+        "trisMain": 192538,
+        "trisFrame": 192538,
+        "textures": 22,
+        "sceneTextures": 9,
+        "textureSet": "2k",
+        "textureMemoryMBEst": 137.5,
+        "renderTargetMBEst": 16,
+        "pixelRatio": 1,
+        "dprCap": 2,
+        "pixelBudgetMP": 4,
+        "ssao": false,
+        "dof": false,
+        "bloom": false,
+        "shadows": true,
+        "shadowMap": 2048,
+        "shadowType": "PCFSoft",
+        "lights": {
+          "pointVisible": 3,
+          "pointTotal": 3
+        },
+        "halfFloat": false,
+        "capabilities": {
+          "webgl2": true,
+          "halfFloat": false,
+          "colorBufferFloat": true,
+          "colorBufferHalfFloat": true,
+          "maxTextureSize": 8192,
+          "coarsePointer": false,
+          "hardwareConcurrency": 4,
+          "deviceMemory": 16,
+          "dpr": 1
+        },
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "heapMB": 45,
+        "people": [
+          "Founder: standing",
+          "Colleague: walking"
+        ],
+        "errors": []
+      }
+    },
+    "screenshot": "evidence/graphics/optimized-desktop-fallback.png",
+    "brightness": 100.1
+  },
+  "gates": [
+    {
+      "id": "runs-loaded",
+      "ok": true,
+      "detail": "optimized runs 3/3, baseline failures 0"
+    },
+    {
+      "id": "no-errors",
+      "ok": false,
+      "detail": "desktop: page 0 console 98 · iphone13: page 0 console 98 · pixel7: page 0 console 98"
+    },
+    {
+      "id": "screenshot-runs",
+      "ok": false,
+      "detail": "desktop/baseline:fail desktop/optimized:fail iphone13/baseline:fail iphone13/optimized:ok pixel7/baseline:fail pixel7/optimized:fail"
+    },
+    {
+      "id": "scale-desktop/ultra",
+      "ok": true,
+      "detail": "pixelRatio 1 expected 1"
+    },
+    {
+      "id": "composer-size-desktop/ultra",
+      "ok": true,
+      "detail": "composer target [1280,800] expected 1280.0x800.0"
+    },
+    {
+      "id": "pipeline-desktop/ultra",
+      "ok": true,
+      "detail": "pipeline composer-ultra ssao true dof true"
+    },
+    {
+      "id": "texture-set-desktop/ultra",
+      "ok": true,
+      "detail": "textureSet 2k expected 2k"
+    },
+    {
+      "id": "counters-desktop/ultra",
+      "ok": true,
+      "detail": "gl calls/frame 90 vs stats callsFrame 90 (main 35)"
+    },
+    {
+      "id": "budget-desktop/ultra",
+      "ok": true,
+      "detail": "calls 35/90 tris 192538 tex 9 · 137.5+66.1 MB vs caps 140/260/400000/24/160/128/300"
+    },
+    {
+      "id": "scale-desktop/high",
+      "ok": true,
+      "detail": "pixelRatio 1 expected 1"
+    },
+    {
+      "id": "composer-size-desktop/high",
+      "ok": true,
+      "detail": "composer target [1280,800] expected 1280.0x800.0"
+    },
+    {
+      "id": "pipeline-desktop/high",
+      "ok": true,
+      "detail": "pipeline composer-bloom ssao false dof false"
+    },
+    {
+      "id": "texture-set-desktop/high",
+      "ok": true,
+      "detail": "textureSet 1k expected 1k"
+    },
+    {
+      "id": "no-2k-switch-desktop/high",
+      "ok": true,
+      "detail": "requests 1K 6 / 2K 0"
+    },
+    {
+      "id": "counters-desktop/high",
+      "ok": true,
+      "detail": "gl calls/frame 50 vs stats callsFrame 50 (main 35)"
+    },
+    {
+      "id": "budget-desktop/high",
+      "ok": true,
+      "detail": "calls 35/50 tris 192538 tex 9 · 41.5+26.8 MB vs caps 100/180/250000/18/96/64/180"
+    },
+    {
+      "id": "scale-desktop/low",
+      "ok": true,
+      "detail": "pixelRatio 1 expected 1"
+    },
+    {
+      "id": "direct-desktop/low",
+      "ok": true,
+      "detail": "pipeline direct composer false"
+    },
+    {
+      "id": "texture-set-desktop/low",
+      "ok": true,
+      "detail": "textureSet 1k expected 1k"
+    },
+    {
+      "id": "no-2k-switch-desktop/low",
+      "ok": true,
+      "detail": "requests 1K 0 / 2K 0"
+    },
+    {
+      "id": "counters-desktop/low",
+      "ok": true,
+      "detail": "gl calls/frame 25 vs stats callsFrame 25 (main 25)"
+    },
+    {
+      "id": "budget-desktop/low",
+      "ok": true,
+      "detail": "calls 25/25 tris 96342 tex 9 · 41.5+0 MB vs caps 60/80/120000/12/48/24/80"
+    },
+    {
+      "id": "no-2k-initial-iphone13",
+      "ok": true,
+      "detail": "initial texture requests 1K 6 / 2K 0"
+    },
+    {
+      "id": "scale-iphone13/ultra",
+      "ok": true,
+      "detail": "pixelRatio 2 expected 2"
+    },
+    {
+      "id": "composer-size-iphone13/ultra",
+      "ok": true,
+      "detail": "composer target [780,1328] expected 780.0x1328.0"
+    },
+    {
+      "id": "pipeline-iphone13/ultra",
+      "ok": true,
+      "detail": "pipeline composer-ultra ssao true dof true"
+    },
+    {
+      "id": "texture-set-iphone13/ultra",
+      "ok": true,
+      "detail": "textureSet 2k expected 2k"
+    },
+    {
+      "id": "counters-iphone13/ultra",
+      "ok": true,
+      "detail": "gl calls/frame 78 vs stats callsFrame 78 (main 29)"
+    },
+    {
+      "id": "budget-iphone13/ultra",
+      "ok": true,
+      "detail": "calls 29/78 tris 192450 tex 9 · 137.5+40.5 MB vs caps 140/260/400000/24/160/128/300"
+    },
+    {
+      "id": "scale-iphone13/high",
+      "ok": true,
+      "detail": "pixelRatio 1.5 expected 1.5"
+    },
+    {
+      "id": "composer-size-iphone13/high",
+      "ok": true,
+      "detail": "composer target [585,996] expected 585.0x996.0"
+    },
+    {
+      "id": "pipeline-iphone13/high",
+      "ok": true,
+      "detail": "pipeline composer-bloom ssao false dof false"
+    },
+    {
+      "id": "texture-set-iphone13/high",
+      "ok": true,
+      "detail": "textureSet 1k expected 1k"
+    },
+    {
+      "id": "no-2k-switch-iphone13/high",
+      "ok": true,
+      "detail": "requests 1K 6 / 2K 0"
+    },
+    {
+      "id": "counters-iphone13/high",
+      "ok": true,
+      "detail": "gl calls/frame 44 vs stats callsFrame 44 (main 29)"
+    },
+    {
+      "id": "budget-iphone13/high",
+      "ok": true,
+      "detail": "calls 29/44 tris 192450 tex 9 · 41.5+14.7 MB vs caps 100/180/250000/18/96/64/180"
+    },
+    {
+      "id": "scale-iphone13/low",
+      "ok": true,
+      "detail": "pixelRatio 1 expected 1"
+    },
+    {
+      "id": "direct-iphone13/low",
+      "ok": true,
+      "detail": "pipeline direct composer false"
+    },
+    {
+      "id": "texture-set-iphone13/low",
+      "ok": true,
+      "detail": "textureSet 1k expected 1k"
+    },
+    {
+      "id": "no-2k-switch-iphone13/low",
+      "ok": true,
+      "detail": "requests 1K 0 / 2K 0"
+    },
+    {
+      "id": "counters-iphone13/low",
+      "ok": true,
+      "detail": "gl calls/frame 19 vs stats callsFrame 19 (main 19)"
+    },
+    {
+      "id": "budget-iphone13/low",
+      "ok": true,
+      "detail": "calls 19/19 tris 96254 tex 9 · 41.5+0 MB vs caps 60/80/120000/12/48/24/80"
+    },
+    {
+      "id": "no-2k-initial-pixel7",
+      "ok": true,
+      "detail": "initial texture requests 1K 6 / 2K 0"
+    },
+    {
+      "id": "scale-pixel7/ultra",
+      "ok": true,
+      "detail": "pixelRatio 2 expected 2"
+    },
+    {
+      "id": "composer-size-pixel7/ultra",
+      "ok": true,
+      "detail": "composer target [824,1678] expected 824.0x1678.0"
+    },
+    {
+      "id": "pipeline-pixel7/ultra",
+      "ok": true,
+      "detail": "pipeline composer-ultra ssao true dof true"
+    },
+    {
+      "id": "texture-set-pixel7/ultra",
+      "ok": true,
+      "detail": "textureSet 2k expected 2k"
+    },
+    {
+      "id": "counters-pixel7/ultra",
+      "ok": true,
+      "detail": "gl calls/frame 76 vs stats callsFrame 76 (main 28)"
+    },
+    {
+      "id": "budget-pixel7/ultra",
+      "ok": true,
+      "detail": "calls 28/76 tris 192322 tex 9 · 137.5+48.7 MB vs caps 140/260/400000/24/160/128/300"
+    },
+    {
+      "id": "scale-pixel7/high",
+      "ok": true,
+      "detail": "pixelRatio 1.5 expected 1.5"
+    },
+    {
+      "id": "composer-size-pixel7/high",
+      "ok": true,
+      "detail": "composer target [618,1258.5] expected 618.0x1258.5"
+    },
+    {
+      "id": "pipeline-pixel7/high",
+      "ok": true,
+      "detail": "pipeline composer-bloom ssao false dof false"
+    },
+    {
+      "id": "texture-set-pixel7/high",
+      "ok": true,
+      "detail": "textureSet 1k expected 1k"
+    },
+    {
+      "id": "no-2k-switch-pixel7/high",
+      "ok": true,
+      "detail": "requests 1K 6 / 2K 0"
+    },
+    {
+      "id": "counters-pixel7/high",
+      "ok": true,
+      "detail": "gl calls/frame 43 vs stats callsFrame 43 (main 28)"
+    },
+    {
+      "id": "budget-pixel7/high",
+      "ok": true,
+      "detail": "calls 28/43 tris 192322 tex 9 · 41.5+18.3 MB vs caps 100/180/250000/18/96/64/180"
+    },
+    {
+      "id": "scale-pixel7/low",
+      "ok": true,
+      "detail": "pixelRatio 1 expected 1"
+    },
+    {
+      "id": "direct-pixel7/low",
+      "ok": true,
+      "detail": "pipeline direct composer false"
+    },
+    {
+      "id": "texture-set-pixel7/low",
+      "ok": true,
+      "detail": "textureSet 1k expected 1k"
+    },
+    {
+      "id": "no-2k-switch-pixel7/low",
+      "ok": true,
+      "detail": "requests 1K 0 / 2K 0"
+    },
+    {
+      "id": "counters-pixel7/low",
+      "ok": true,
+      "detail": "gl calls/frame 18 vs stats callsFrame 18 (main 18)"
+    },
+    {
+      "id": "budget-pixel7/low",
+      "ok": true,
+      "detail": "calls 18/18 tris 96126 tex 9 · 41.5+0 MB vs caps 60/80/120000/12/48/24/80"
+    },
+    {
+      "id": "fallback-half-float",
+      "ok": true,
+      "detail": "pipeline direct composer false brightness 100.1"
+    }
+  ],
+  "summary": {
+    "gates": 63,
+    "failed": 2,
+    "failedIds": [
+      "no-errors",
+      "screenshot-runs"
+    ]
+  }
+}
