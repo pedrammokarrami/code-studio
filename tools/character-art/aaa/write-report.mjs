@@ -109,10 +109,11 @@ if (audit?.avatars) {
       (entry.meshPieces || []).join(', ') || '—',
     ]),
   );
-  lines.push('The facial shape keys stay on the head mesh only (the body and hair targets moved no');
-  lines.push('vertex beyond 0.1 mm) and keys that move a bone less than 0.2° or 1 mm between frames are');
-  lines.push('interpolated instead of stored, so the three GLBs fit the published site limit without');
-  lines.push('dropping a blend shape, a joint or a clip.');
+  lines.push('The facial shape keys stay only on the primitives whose vertices move: the body targets');
+  lines.push('moved no vertex beyond 0.1 mm (the male hair too; the female hair moves 11 mm with her');
+  lines.push('head and keeps its targets), and keys that move a bone less than 0.2° or 1 mm between');
+  lines.push('frames are interpolated instead of stored, so the three GLBs fit the published site');
+  lines.push('limit without dropping a blend shape, a joint or a clip.');
 } else {
   lines.push('No audit recorded.');
 }
@@ -265,8 +266,9 @@ lines.push('  place at the holder while the take\'s height and facing stay.');
 lines.push('- The v1 pack stays in `public/room/characters/` for comparison; the AAA publishable pack is');
 lines.push('  `public/room/characters/aaa/` and contains no Ready Player Me or Mixamo asset.');
 lines.push('- The published site is capped at 100 MB and the app was 105.3 MB: the GLBs now carry the');
-lines.push('  facial targets only on the head mesh and interpolate keys that move less than 0.2° or 1 mm,');
-lines.push('  which takes the app back under the cap without losing a blend shape, a joint or a clip.');
+lines.push('  facial targets only on the primitives that move and interpolate keys that move less');
+lines.push('  than 0.2° or 1 mm, which takes the app back under the cap without losing a blend shape,');
+lines.push('  a joint or a clip.');
 lines.push('');
 
 await fsp.writeFile(path.join(docs, 'REPORT.md'), `${lines.join('\n')}\n`);

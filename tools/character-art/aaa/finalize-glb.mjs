@@ -73,10 +73,11 @@ for (const mesh of gltfRoot.listMeshes()) {
 
 // The facial FBX holds the same 67 shape keys on the whole mesh, but only the
 // head's vertices really move: on the body and hair primitives every target
-// stays under 0.1 mm (measured: body 1e-7 m, hair 2e-7 m; the head 25 mm).
-// glTF needs one target count per mesh, so a primitive whose targets do not
-// move becomes a mesh of its own without targets — 11 MB of zeroes over the
-// three people, nothing on screen changes.
+// stays under 0.1 mm (measured: the body 1e-7 m, the male hair 2e-7 m; the
+// female's hair moves 11 mm with her head and keeps its targets; the head
+// 25 mm). glTF needs one target count per mesh, so a primitive whose targets
+// do not move becomes a mesh of its own without targets — about 10 MB of
+// zeroes over the three people, nothing on screen changes.
 function targetReach(primitive) {
   let reach = 0;
   for (const target of primitive.listTargets()) {
