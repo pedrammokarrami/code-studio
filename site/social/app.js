@@ -380,31 +380,34 @@
       '  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);',
       '  float t = u_time;',
       '  float horizon = 0.44 - (u_scroll - 0.5) * 0.08;',
-      '  vec3 ember = vec3(1.0, 0.48, 0.26);',
-      '  vec3 gold = vec3(1.0, 0.8, 0.5);',
-      '  vec3 cyan = vec3(0.32, 0.8, 1.0);',
-      '  vec3 violet = vec3(0.62, 0.5, 1.0);',
-      '  vec3 col = mix(vec3(0.012, 0.024, 0.05), vec3(0.03, 0.06, 0.115), uv.y);',
+      '  vec3 ember = vec3(1.0, 0.18, 0.58);',
+      '  vec3 gold = vec3(1.0, 0.72, 0.36);',
+      '  vec3 cyan = vec3(0.16, 0.9, 1.0);',
+      '  vec3 violet = vec3(0.58, 0.3, 1.0);',
+      '  vec3 col = mix(vec3(0.043, 0.016, 0.125), vec3(0.145, 0.045, 0.29), uv.y);',
       '  float sx = (0.5 + (u_mouse.x - 0.5) * 0.1 - 0.5) * aspect;',
-      '  vec2 sunPos = vec2(sx, horizon - 0.3);',
+      '  vec2 sunPos = vec2(sx, horizon - 0.18);',
       '  float sun = exp(-6.0 * length(p - sunPos));',
       '  float core = exp(-32.0 * length(p - sunPos));',
-      '  col += mix(ember, gold, 0.35) * sun * 0.34;',
-      '  col += gold * core * 0.3;',
+      '  float cut = step(0.42, fract((p.y - sunPos.y) * 34.0 + t * 0.04));',
+      '  sun *= mix(1.0, cut, 1.0 - smoothstep(sunPos.y - 0.02, sunPos.y + 0.075, p.y));',
+      '  col += mix(ember, gold, 0.32) * sun * 0.55;',
+      '  col += gold * core * 0.34;',
+      '  col += mix(gold, ember, uv.x) * exp(-5.5 * abs(uv.y - horizon)) * 0.2;',
       '  float rib = noise(vec2(uv.x * 2.3 + t * 0.02, uv.y * 2.7 - t * 0.012)) * 0.62;',
       '  rib += noise(vec2(uv.x * 4.8 - t * 0.03, uv.y * 4.3 + t * 0.022)) * 0.38;',
       '  float band = smoothstep(0.16, 0.02, abs(uv.y - (horizon + 0.17 + (u_mouse.y - 0.5) * 0.06))) ',
       '    + 0.55 * smoothstep(0.12, 0.015, abs(uv.y - (horizon + 0.3 + (u_mouse.y - 0.5) * 0.09)));',
-      '  col += mix(cyan, violet, uv.x) * band * smoothstep(0.45, 0.95, rib) * 0.3;',
+      '  col += mix(cyan, ember, uv.x) * band * smoothstep(0.45, 0.95, rib) * 0.32;',
       '  float water = smoothstep(horizon, horizon - 0.015, uv.y);',
       '  float ripple = noise(vec2(uv.x * 14.0 + sin(t * 0.22) * 0.5, uv.y * 90.0 + t * 0.07));',
-      '  col += mix(ember, cyan, uv.x) * water * smoothstep(0.62, 1.0, ripple) * 0.12 * exp(-3.4 * abs(uv.y - horizon));',
+      '  col += mix(ember, cyan, uv.x) * water * smoothstep(0.62, 1.0, ripple) * 0.14 * exp(-3.4 * abs(uv.y - horizon));',
       '  float coast = exp(-190.0 * abs(uv.y - horizon));',
-      '  col += mix(gold, cyan, uv.x) * coast * 0.5;',
+      '  col += mix(gold, cyan, uv.x) * coast * 0.55;',
       '  float star = step(0.9974, hash(floor(gl_FragCoord.xy / 2.0))) * smoothstep(horizon + 0.02, horizon + 0.3, uv.y);',
-      '  col += vec3(0.82, 0.9, 1.0) * star * 0.5;',
+      '  col += vec3(1.0, 0.82, 0.96) * star * 0.5;',
       '  float drift = noise(vec2(uv.x * 3.1 + t * 0.014, uv.y * 3.1 - t * 0.018));',
-      '  col += vec3(0.72, 0.86, 1.0) * smoothstep(0.76, 1.0, drift) * 0.05;',
+      '  col += vec3(1.0, 0.55, 0.88) * smoothstep(0.76, 1.0, drift) * 0.06;',
       '  col *= 1.0 - 0.46 * smoothstep(0.28, 1.2, length(p * vec2(0.85, 1.12)));',
       '  col += (hash(gl_FragCoord.xy + t * 0.7) - 0.5) * 0.012;',
       '  gl_FragColor = vec4(col, 1.0);',
@@ -3107,7 +3110,7 @@
         item.type = 'button';
         item.style.alignItems = 'center';
         var isNew = !hasWatched(state.seenAlerts, one.id);
-        if (isNew) item.style.borderColor = 'rgba(255, 201, 120, 0.4)';
+        if (isNew) item.style.borderColor = 'rgba(255, 179, 71, 0.4)';
         if (one.kind === 'follow') {
           item.appendChild(avatarEl(one.person, 'sm'));
           var col = el('span');
@@ -3204,7 +3207,7 @@
 
   function inviteCard(from) {
     var card = el('section', 'card');
-    card.style.borderColor = 'rgba(255, 201, 120, 0.35)';
+    card.style.borderColor = 'rgba(255, 179, 71, 0.35)';
     var top = el('div', 'card-head');
     top.appendChild(icon('i-users'));
     var titles = el('div', 'card-titles');

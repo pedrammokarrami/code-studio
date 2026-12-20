@@ -18,7 +18,6 @@ import { TOOLS, runTool, toolCatalogue } from './tools.js';
 import { packCatalogue } from './skills.js';
 import { firecrawlStatus, scrapePage, searchWeb } from './firecrawl.js';
 import { consult, isQuestion, publicAdvice } from './consultant.js';
-import { improvementPlans } from './proposals.js';
 import { refurbish, refurbishCommand, refurbishStatus } from './refurbish.js';
 import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile, sendFile } from './remote/repair.js';
@@ -233,8 +232,6 @@ function publicMission(mission) {
     pathways: publicPathways(mission.pathways),
     // The specification the build reads, the technical proof and who built what.
     spec: publicSpec(mission.spec),
-    // The two improvement plans from the two newest models and the founder's pick.
-    proposals: mission.proposals || null,
     probes: publicProbes(mission.probes),
     workforce: publicWorkforce(mission.workforce),
     // The independent auditor's two scorecards and verdict.
@@ -307,31 +304,6 @@ async function submitMessage(mission, rawText) {
   }
   store.addMessage(mission, 'user', text);
   await store.save(mission);
-
-  // The founder's choice between the two improvement plans: "plan 1" or "plan 2".
-  const planPick = text.match(/^(?:طرح|plan)\s*([12۱۲])(?:\s|$)/i);
-  if (planPick && mission.proposals?.ok && Array.isArray(mission.proposals.plans)) {
-    const index = /[۱]/.test(planPick[1]) || planPick[1] === '1' ? 1 : 2;
-    const chosen = mission.proposals.plans[index - 1] || null;
-    mission.proposals.chosen = {
-      index,
-      model: chosen?.model || null,
-      name: chosen?.name || null,
-      title: chosen?.plan?.title || null,
-      answer: text,
-      at: new Date().toISOString(),
-    };
-    await store.save(mission);
-    store.addMessage(
-      mission,
-      'factory',
-      chosen?.plan
-        ? `Plan ${index} is chosen: ${chosen.plan.title} (${chosen.name || chosen.model}).`
-        : `Plan ${index} was noted.`,
-    );
-    await store.save(mission);
-    return publicMission(mission);
-  }
 
   const finished = ['COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status);
   if (!factory.isRunning(mission.id) && !finished) {
@@ -632,27 +604,6 @@ async function handleApi(req, res, url) {
     });
     const status = result.kind === 'invalid' ? 400 : result.kind === 'blocked' ? 503 : 200;
     return send(res, status, result);
-  }
-
-  // Two improvement plans from the two newest models the router can call: two
-  // different models (different makers first), each asked for one concrete plan.
-  if (method === 'POST' && pathname === '/api/proposals') {
-    const body = await readBody(req);
-    const prompt = String(body.prompt || '').replace(/\s+/g, ' ').trim();
-    if (prompt.length < 6) return send(res, 400, { error: 'Describe the improvement you want in a sentence.' });
-    await ensureLocalModels().catch(() => {});
-    if (config.aiFree !== false) await ensureAiFreeModels().catch(() => {});
-    const settings = await store.getSettings();
-    const provider = await providerNow();
-    const result = await improvementPlans({
-      prompt,
-      target: String(body.target || '').replace(/\s+/g, ' ').trim(),
-      count: Math.max(1, Math.min(4, Number(body.count) || 2)),
-      settings: { ...settings, provider },
-    });
-    // The request itself was handled: `ok` says whether both models proposed a
-    // plan, and `error` says why not — never a 502 page over the JSON answer.
-    return send(res, 200, result);
   }
 
   // The model endpoint the operator set, asked for one real word: the answer is
