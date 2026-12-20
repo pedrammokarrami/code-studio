@@ -40,8 +40,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install Blender and Pillow
-        run: sudo apt-get update && sudo apt-get install -y blender python3-pil
+      - name: Install Blender, Pillow and numpy (Blender's FBX importer needs numpy)
+        run: sudo apt-get update && sudo apt-get install -y blender python3-pil python3-numpy
 
       - name: Blender version
         run: blender --version | head -n 3
