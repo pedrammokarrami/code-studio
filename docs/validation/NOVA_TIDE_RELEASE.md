@@ -226,7 +226,7 @@ What the numbers say:
 
 | What | Branch | Commit | Base |
 | --- | --- | --- | --- |
-| Source (verified, working branch) | `feature/venture-os` | `25b7056`, `ec3f40a`, and the commit that adds this report | `8da3d8d` |
+| Source (verified, working branch) | `feature/venture-os` | `25b7056`, `ec3f40a`, `c3ea159` | `8da3d8d` |
 | Destination (isolated, for review) | `feature/nova-tide-social` | `9e671653bb9239a55153afa3769a9980e4ec360e` | `8a44a1e8ae2acb10795610e0c0ecb9cc1e3ea05d` (`feature/assembly-engine`) |
 
 - `25b7056` — the page, the controlled backend, the edge, the data layer, the
@@ -234,9 +234,14 @@ What the numbers say:
   `Dockerfile` line that starts the edge.
 - `ec3f40a` — the acceptance run waits for the room history it reloaded, and
   measures the sky from the frame it fitted.
+- `c3ea159` — this report.
 - `9e671653bb9239a55153afa3769a9980e4ec360e` — the same 15 files carried onto
   `feature/nova-tide-social`, cut from `feature/assembly-engine`, made by the
   workflow itself after the tests passed.
+- The branch was pushed with the workflow's own token, and a push made with that
+  token does not start another run: the branch's verification is the run that
+  created it, on the same files. A fresh run can be started on that branch from
+  the Actions page (`NOVA TIDE release readiness` → Run workflow).
 - Nothing was pushed to `feature/assembly-engine`, nothing was merged and no
   pull request was opened.
 
@@ -289,3 +294,8 @@ it was.
 - Acceptance: `scripts/social-acceptance.js`, artifacts of the workflow run.
 - Preview: `https://code-studio-yuvo--preview.freemilk.app/social/`.
 - The page itself: `site/social/index.html`, `app.css`, `app.js`.
+- The preview opened in the app's browser against its own backend:
+  `/scratchpad/screenshots/nova-tide-on-the-preview-against-its-own-real-backend.jpg`
+  and `/scratchpad/screenshots/feed-read-from-the-preview-s-own-real-api.jpg`.
+- Workflow run 50610614744: `verify` passed (14 of 14 tests, 41 of 41
+  acceptance checks, the restart proof) and `release-branch` passed.
