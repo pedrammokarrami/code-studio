@@ -1,0 +1,69 @@
+# ONE ROOM — AAA character upgrade (Microsoft Rocketbox, MIT).
+#
+# probe  : fetch the Rocketbox Business avatars + mocap clips into .cache, build
+#          the streamed texture tiers with Pillow, read the FBX files in Blender
+#          and print what is really inside (bones, shape keys, actions)
+# build  : convert to GLB (Blender), rename to the standard skeleton, build LODs
+# check  : load, animate, lip-sync and photograph in Chromium (desktop, iPhone
+#          13, Pixel 7), write the before/after sheets and the measured report
+name: Character art AAA
+
+on:
+  push:
+    branches: ['feature/one-room-character-art']
+    paths:
+      - 'tools/character-art/aaa/**'
+      - 'public/room/characters/aaa/**'
+      - 'docs/character-art/aaa/**'
+      - 'tests/character-art-aaa.test.js'
+      - 'docs/character-art/images/**'
+      - '.github/workflows/character-art-aaa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: character-art-aaa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Blender and Pillow
+        run: sudo apt-get update && sudo apt-get install -y blender python3-pil
+
+      - name: Blender version
+        run: blender --version | head -n 3
+
+      - name: Fetch the Rocketbox Business avatars and mocap clips
+        run: node tools/character-art/aaa/fetch-sources.mjs
+
+      - name: Build the streamed texture tiers for the founder
+        run: |
+          python3 tools/character-art/aaa/prepare-textures.py \
+            --in .cache/aaa/avatars/founder \
+            --out /tmp/tex/founder \
+            --id Business_Male_01
+          ls -la /tmp/tex/founder | head -n 40
+          cat /tmp/tex/founder/textures.json | head -n 40
+
+      - name: Read the avatar, facial and clip FBX files in Blender
+        run: |
+          mkdir -p .cache/aaa/avatars/founder/anims
+          cp .cache/aaa/anims/m/*.fbx .cache/aaa/avatars/founder/anims/
+          blender -b --python tools/character-art/aaa/inspect-fbx.py -- \
+            .cache/aaa/avatars/founder /tmp/inspect.json > /tmp/blender.log 2>&1 || true
+          grep -a "ROCKETBOX_INSPECT" /tmp/blender.log | head -c 60000
+          echo
+          tail -n 20 /tmp/blender.log
