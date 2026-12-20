@@ -4,7 +4,7 @@
     "founder": {
       "key": "founder",
       "file": "assets/founder.glb",
-      "bytes": 12586368,
+      "bytes": 12507996,
       "triangles": 7435,
       "vertices": 4710,
       "joints": 80,
@@ -88,47 +88,47 @@
         {
           "name": "idle",
           "seconds": 11.667,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "idle_breathe",
           "seconds": 2.733,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "idle_look",
           "seconds": 4.633,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "talk",
           "seconds": 35.567,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "wave",
           "seconds": 2.833,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "sit",
           "seconds": 45.7,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "sit_chair",
           "seconds": 36.1,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "walk",
           "seconds": 1.2,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "run",
           "seconds": 0.733,
-          "channels": 242
+          "channels": 82
         }
       ],
       "materials": [
@@ -168,7 +168,7 @@
     "staff-male": {
       "key": "staff-male",
       "file": "assets/staff-male.glb",
-      "bytes": 12443336,
+      "bytes": 12364964,
       "triangles": 7448,
       "vertices": 4641,
       "joints": 80,
@@ -252,47 +252,47 @@
         {
           "name": "idle",
           "seconds": 11.667,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "idle_breathe",
           "seconds": 2.733,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "idle_look",
           "seconds": 4.633,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "talk",
           "seconds": 35.567,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "wave",
           "seconds": 2.833,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "sit",
           "seconds": 45.7,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "sit_chair",
           "seconds": 36.1,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "walk",
           "seconds": 1.2,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "run",
           "seconds": 0.733,
-          "channels": 242
+          "channels": 82
         }
       ],
       "materials": [
@@ -332,7 +332,7 @@
     "staff-female": {
       "key": "staff-female",
       "file": "assets/staff-female.glb",
-      "bytes": 13232180,
+      "bytes": 13153808,
       "triangles": 8966,
       "vertices": 6119,
       "joints": 80,
@@ -416,47 +416,47 @@
         {
           "name": "idle",
           "seconds": 15.533,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "idle_breathe",
           "seconds": 2.667,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "idle_look",
           "seconds": 4.467,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "talk",
           "seconds": 27.333,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "wave",
           "seconds": 5.533,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "sit",
           "seconds": 26.233,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "sit_chair",
           "seconds": 33.233,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "walk",
           "seconds": 1.2,
-          "channels": 242
+          "channels": 82
         },
         {
           "name": "run",
           "seconds": 0.767,
-          "channels": 242
+          "channels": 82
         }
       ],
       "materials": [
@@ -494,5 +494,5 @@
       ]
     }
   },
-  "at": "2026-12-20T19:11:11.292Z"
+  "at": "2026-12-20T21:05:59.256Z"
 }
