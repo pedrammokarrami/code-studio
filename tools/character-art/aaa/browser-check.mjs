@@ -223,8 +223,10 @@ for (const profile of PROFILES) {
       report.images.push(await shot(page, 'lipsync', `The founder speaking "${TEXT}" at ${record.lipsync.peak.t} s (viseme blendshapes + jaw)`));
       console.log(`${profile.name} lipsync: ${record.lipsync.seconds} s, peak ${record.lipsync.peak.viseme} at ${record.lipsync.peak.t} s`);
 
-      // Typing: seated at a desk with the finger layer.
+      // Typing: seated at a desk with the finger layer (the typing scene frames
+      // the seated person; the expression scene frames a standing face).
       record.typing = await page.evaluate(async (time) => {
+        await window.aaaStudio.setMode('typing', { tier: 'high', time });
         window.aaaStudio.say('');
         window.aaaStudio.setGaze(null);
         window.aaaStudio.setClip('sit', time);

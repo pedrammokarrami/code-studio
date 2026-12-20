@@ -128,7 +128,8 @@ const SCENES = {
     people: ['founder', 'staff-male', 'staff-female'],
     clip: 'idle',
     spacing: 0.85,
-    frame: { height: 2.2, lookY: 0.96 },
+    // The wave raises the hand to ~1.9 m: frame high enough to keep it in view.
+    frame: { height: 2.4, lookY: 1.0 },
   },
   lod: {
     people: ['founder', 'staff-male', 'staff-female'],
@@ -164,7 +165,8 @@ const SCENES = {
     people: ['founder'],
     clip: 'sit',
     spacing: 0.6,
-    frame: { height: 1.5, lookY: 0.95, eyeY: 1.05, pad: 1.1 },
+    // The sit clip is a seated person (hips 0.58 m, head 1.3 m): frame the desk.
+    frame: { height: 1.55, lookY: 0.78, eyeY: 1.0, pad: 1.1 },
   },
   stream: {
     people: ['founder'],
@@ -176,7 +178,8 @@ const SCENES = {
     people: ['founder'],
     clip: 'idle',
     spacing: 0.6,
-    frame: { height: 2.2, lookY: 0.96 },
+    // Waving is captured here too: keep the raised hand of the phone portrait.
+    frame: { height: 2.4, lookY: 1.0 },
   },
 };
 

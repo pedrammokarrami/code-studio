@@ -115,7 +115,7 @@ if (audit?.avatars) {
           clip.name,
           clip.seconds,
           clip.channels,
-          converted ? `${converted.aligned}/${converted.rest_bones} bones · max ${converted.max_rest_shift}°` : '—',
+          converted ? `${converted.rest_bones} bones · ${converted.aligned} curve groups · max shift ${converted.max_rest_shift}°` : '—',
         ];
       }),
     ),
@@ -242,6 +242,10 @@ lines.push('- The Rocketbox meshes are the library hipoly (~3.9k–4.8k vertices
 lines.push('  detail comes from the 2K PBR maps and the blendshapes, not from a scan-level mesh.');
 lines.push('- Typing has no mocap clip in Rocketbox: it is the mocap sit clip plus the procedural finger');
 lines.push('  taps and head look-down.');
+lines.push('- The Rocketbox mocap takes keep the pose itself in their armature\'s rest pose and only the');
+lines.push('  motion in the action: the conversion composes each clip\'s rest pose into every shared bone');
+lines.push('  (shift measured per clip above), and the runtime holds the walk and run root motion in');
+lines.push('  place at the holder while the take\'s height and facing stay.');
 lines.push('- The v1 pack stays in `public/room/characters/` for comparison; the AAA publishable pack is');
 lines.push('  `public/room/characters/aaa/` and contains no Ready Player Me or Mixamo asset.');
 lines.push('');
