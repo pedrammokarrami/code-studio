@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#07090c" />
+    <title>ONE ROOM</title>
+    <link rel="stylesheet" href="/room/room.css" />
+  </head>
+  <body>
+    <!-- The world. The 3D stage is drawn here; the flat plan takes its place
+         when the device has no WebGL, so the room is never a blank page. -->
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <canvas id="plan" hidden aria-hidden="true"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+
+    <div class="hud" id="hud">
+      <header class="bar glass">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"></span>
+          <div class="brand-text">
+            <strong id="brand-name">ONE ROOM</strong>
+            <span class="brand-sub">
+              <span class="dot" id="live-dot"></span>
+              <span id="brand-stage" data-i18n="idea"></span>
+            </span>
+          </div>
+        </div>
+        <div class="bar-right">
+          <span class="chip" id="cost" hidden></span>
+          <span class="chip warn" id="pending" hidden></span>
+          <button class="glass-btn" id="labels-toggle" type="button" data-i18n="labels" aria-label="labels"></button>
+          <button class="glass-btn" id="plan-toggle" type="button" aria-label="plan"></button>
+          <button class="glass-btn" id="quality" type="button" data-i18n="quality" aria-label="quality"></button>
+          <button class="glass-btn" id="feed-toggle" type="button" data-i18n="feed" aria-label="feed"></button>
+          <a class="glass-btn" id="chat-link" href="/chat" data-i18n="chat" aria-label="chat"></a>
+        </div>
+      </header>
+
+      <nav class="rail glass" id="rail" aria-label="departments"></nav>
+
+      <section class="threshold" id="threshold">
+        <h1 data-i18n="question">چه کسب‌وکاری می‌خواهی بسازی؟</h1>
+        <p data-i18n="threshold-hint">یک جمله بنویس؛ جهان شرکت را می‌سازیم، نه فقط کد را.</p>
+      </section>
+
+      <section class="approvals" id="approvals" aria-live="polite"></section>
+
+      <form class="composer glass" id="composer">
+        <textarea id="input" rows="1" placeholder="چه کاری برایت انجام دهم؟" autocomplete="off" autocapitalize="sentences"></textarea>
+        <button class="send" id="send" type="submit" aria-label="send">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l15-7-5.4 15-3-6.2L4 12z" fill="currentColor" /></svg>
+        </button>
+      </form>
+    </div>
+
+    <aside class="inspector glass" id="inspector" hidden aria-live="polite">
+      <header class="sheet-head">
+        <strong id="inspector-title"></strong>
+        <button class="glass-btn" id="inspector-close" type="button" aria-label="close">✕</button>
+      </header>
+      <div class="sheet-body" id="inspector-body"></div>
+    </aside>
+
+    <aside class="feed glass" id="feed" hidden aria-live="polite">
+      <header class="sheet-head">
+        <strong id="feed-title"></strong>
+        <button class="glass-btn" id="feed-close" type="button" aria-label="close">✕</button>
+      </header>
+      <div class="sheet-body" id="feed-body"></div>
+    </aside>
+
+    <div class="toast glass" id="toast" hidden></div>
+    <div class="stopped" id="stopped" hidden></div>
+
+    <script>
+      // The room never fails in silence: a script error is shown, not swallowed.
+      window.addEventListener('error', function (event) {
+        var banner = document.getElementById('stopped');
+        if (!banner) return;
+        banner.hidden = false;
+        banner.textContent = (event && (event.message || (event.target && event.target.src))) || 'Script error';
+      });
+      window.addEventListener('unhandledrejection', function (event) {
+        var banner = document.getElementById('stopped');
+        if (!banner) return;
+        banner.hidden = false;
+        banner.textContent = (event && event.reason && (event.reason.message || event.reason)) || 'Error';
+      });
+    </script>
+    <script src="/room/three.min.js"></script>
+    <script type="module" src="/room/room.js"></script>
+  </body>
+</html>

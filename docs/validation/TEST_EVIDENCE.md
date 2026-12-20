@@ -464,6 +464,229 @@ pre-existing `tests/site-auth.test.js` F7 deploy-workflow assertions). The whole
 request still hits the preview proxy 55 s cut (HTTP 504), and `tests/arena-adapter.test.js` alone
 was cut at 60 s (HTTP 504, pre-existing F8).
 
+### F22 — social UI/UX redesign and two improvement plans from the two newest models
+
+Asked: a new mission — two of the newest models of the router propose two improvement plans for
+the whole UI/UX of the social section, with three-dimensional buttons, a GTA 6 feel, smooth
+animations and cool sounds.
+
+Built (`site/social/app.css`, `site/social/index.html`, `site/social/app.js`): one evening sky
+with a sunset and skyline, raised 3D keys (dock, buttons, avatar, cards) that tilt toward the
+pointer, glass cards with gradient edges that lift on hover, staggered entrance and message pop
+animations, reduced-motion support, and Web Audio synthesised sounds (hover, click, tab, send,
+receive, reaction, error) toggled by the sound button. The page still reads only the API; the
+preview serves it at `/social/`.
+
+Built (`server/agents/aifree.js`, `server/routing.js`, `server/proposals.js`, `server/scheduler.js`,
+`server/report.js`, `server/index.js`, `server/config.js`, `tests/proposals.test.js`,
+`tests/aifree.test.js`): `newestAiFreeModels` picks the newest models with a different maker
+first; `versionOf` no longer reads parameter counts ("20B") or dates ("2502") as versions;
+`newestModels` / `providerForModel` hand the two newest to `improvementPlans`, which asks both
+at the same time for one JSON plan each; the mission's `proposals` phase, the report section,
+`POST /api/proposals`, `publicMission.proposals` and the chat's "plan 1" / "plan 2" choice were
+added. `askAiFree` now retries an email-gate answer with `declineEmail` and raises an explicit
+error when the gate stays.
+
+| # | Build | Files | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | After F22 | proposals, aifree, routing | 11 | 11 | 0 | 0 | 1449 ms |
+| 2 | After F22, batch 1 | aifree, agents, architecture-mission, assembly, audit, chat, clarify, consultant, firecrawl, graph | 59 | 59 | 0 | 0 | 4834 ms |
+| 3 | After F22, batch 2 | refurbish, remote, repair, report, research, routing, site-ai, skills, spec | 31 | 31 | 0 | 0 | 3202 ms |
+| 4 | After F22, site-auth | site-auth | 18 | 16 | 2 | 1 | 530 ms |
+| 5 | After F22, batch 3 | interview, learning, loop, memory, pathways, planner, pool, preview, probe, quality | 59 | 59 | 0 | 0 | 4112 ms |
+| 6 | After F22, mission | mission | 2 | 2 | 0 | 0 | 24481 ms |
+| 7 | After F22, batch 4 | store, telegram, tools, venture, wallet-service, workforce | 34 | 34 | 0 | 0 | 3058 ms |
+
+`site-auth` improved from 3 failures to 2: the social page's own API-only test now passes; the
+two remaining failures are the pre-existing deploy-workflow assertions.
+
+LIVE on the preview build: `GET /api/system` → `aiFree.models: 101` (the container reaches
+aifreeforever.com); `POST /api/proposals` picked `GPT-6.3 Astra` and `Claude Opus 5.5` (two
+different makers, newest first) and called the site in about 1.9 s, but the site answered
+“Please connect your email to keep chatting…” — the anonymous email gate for the container's IP;
+the `declineEmail` retry was sent and the gate stayed, so `askAiFree` now reports it as an
+explicit error. Two live plans were therefore NOT produced yet; the two-model flow is verified
+by `tests/proposals.test.js` and `tests/aifree.test.js` with stub servers. The social page was
+inspected in the in-app browser: screenshots of the redesigned page and the social tab with
+club cards, no console errors on the page (the Google Translate copy of the site showed
+React hydration errors that belong to the proxy, not the app).
+
+### F23 — AIGAMERIA Social: AAA experience transformation (NOVA TIDE)
+
+Asked: transform the whole experience at https://aigameria.com/social/ with an original AAA visual
+identity (no GTA branding), a complete social platform (feed, messaging, profiles, discover,
+notifications), real 3D/WebGL design, responsive layout, speed, real functionality on the real
+API, and real browser testing.
+
+What the live API actually carries (probed same-origin on https://aigameria.com, 2026-12-19):
+`GET /api/v1/games` (200), `GET /api/v1/social/rooms` (21), `GET /api/v1/social/rooms/:id/messages`,
+`GET /api/v1/clubs`, `GET /api/v1/clubs/:id/members`, `POST /api/v1/clubs/:id/join|leave`,
+`GET /api/v1/arena/matches`, `GET /api/v1/storefront/items`,
+`GET /api/v1/users/session?token=`, `GET /api/v1/users/:id/followers`,
+`POST /api/v1/users/:id/follow`. Missing on the backend (404): posts/feed/comments, notifications,
+direct messages/conversations, friends/following, public user profile, block/mute/report, room
+creation, message edit/delete, voice notes.
+
+Built (`site/social/index.html`, `site/social/app.css`, `site/social/app.js` — still three files,
+nothing fetched from another origin):
+- NOVA TIDE identity: a bespoke WebGL shader sky (night sea, ember sun, aurora ribbons, stars,
+  drifting dust, vignette; adaptive resolution, paused when hidden, static under reduced motion;
+  CSS cascade when WebGL is unavailable), glass cards, raised 3D keys that tilt toward the pointer,
+  layered depth, synthesised Web Audio sounds (hover, click, tab, open, send, receive, react, follow,
+  error).
+- Five sections: FEED (real lounge messages, new clubs and arena matches from the API, like/save/
+  reply/share, search, load-more, skeletons, error retry, empty states, composer that posts to a
+  real lounge), EXPLORE (search across games, lounges, clubs, players, arena and store; highest
+  rated games, trending lounges), LOUNGES (rooms with unread state, pin, mute, search, filters)
+  and the real-time ROOM (history from the API, `/ws/social/:room` for messages/reactions/typing/
+  presence/reconnect, optimistic send with retry, reply prefill, per-message reactions, room
+  search, day lines, link and picture previews, lightbox), SOCIAL (clubs, players, my clubs;
+  create club via `POST /api/v1/clubs`, join/leave, owner, real members roster, follow, profile
+  sheet, clubs owned), ALERTS (real followers, unread lounges, invite, saved posts, mark read).
+- Device-only notes are labelled as such: saved posts, pinned/muted lounges, last read, blocked
+  players, accent, seen alerts, invite seen.
+- Accessibility/responsive: skip link, focus-visible rings, aria labels and live regions, Escape
+  and Alt+1–5, safe-area padding, no horizontal overflow, purpose-built phone layout and a wider
+  two/three-column layout from 700px.
+
+Problems found and fixed while testing: profile handle doubled the `@` for email usernames; a
+device that signed in from another tab kept a stale token on the profile button; the profile sheet
+showed "no followers" before the API was read; a room header squeezed the lounge name to "S…"; the
+new test checked the dock grid on the wrong file.
+
+| # | Build | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | After F23 | tests/social-experience.test.js | 3 | 0 | 0 | — |
+| 2 | After F23 | tests/site-auth.test.js | 16 | 2 | 1 | 530 ms |
+| 3 | After F23 | social-experience + site-auth | 19 | 2 | 1 | — |
+
+The two `site-auth` failures are the pre-existing deploy-workflow assertions (F7); the social page's
+own API-only test passes. Browser checks on the preview `/social/`: the page was driven in the in-app
+browser with a stand-in API shaped like the live responses (since the preview origin has no `/api/v1`)
+and with the live API probed on `aigameria.com`; feed, explore, lounges, room send, reply, reaction
+UI, social, profile and alerts were exercised, no page console errors, and screenshots were kept:
+`/scratchpad/screenshots/aigameria-social-feed-on-iphone-nova-tide-sky-glass-post-car.jpg`,
+`.../explore-live-games-trending-lounges-clubs-arena-and-store-fr.jpg`,
+`.../lounges-real-rooms-from-the-api-with-unread-dots-counts-and-.jpg`,
+`.../lounge-sunset-squad-realtime-bubbles-reactions-reply-and-s.jpg`.
+
+NOT DONE / blocked on the backend: a real feed of user-authored posts and comments (no posts
+endpoint), direct messages, server-side notifications, voice/files in messages, message edit/delete,
+server-side pin/mute/block/report, following list, profile editing, and room creation. The page
+says which preferences are kept on this device only and never fakes those features. The real WebSocket
+and real writes were not exercised on aigameria.com (that needs the branch deployed); they were
+verified on the preview with a stand-in API and against the live API's own response shapes. The repo
+was not re-branched for this (other uncommitted work shares the working tree); nothing was committed.
+
+### F24 — ONE ROOM phase A: validation and quality gate
+
+Asked: validate and stabilise the existing ONE ROOM implementation (no redesign, no roadmap work):
+run the tests, exercise the four room routes, check the thirteen departments, the employees, the
+handover parcels, the amber cards, the inspector, the chat, three.js and the 2D fallback, at desktop
+and phone sizes, and report console errors, API failures and performance.
+
+How it was run: no shell here, so every command ran inside the deployed container through
+`POST /api/system/self-test` (which runs `node --test <files>` in the image and returns the exit code,
+TAP counts and output) and every API route was called from the preview page in the in-app browser
+(same origin). Nothing is claimed that was not executed.
+
+| # | Build | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Before the fixes | room | 9 | 0 | 0 | 698 ms |
+| 2 | After the projection fixes | room | 9 | 0 | 0 | 684 ms |
+| 3 | After the plan view and colour fixes | room | 9 | 0 | 0 | 600 ms |
+| 4 | Final | room | 9 | 0 | 0 | 600 ms |
+| 5 | Final | store, graph, chat, clarify, interview, memory, workforce, routing, tools, room | 60 | 0 | 0 | 5.7 s |
+| 6 | Final | planner, venture, pathways, spec, probe, audit, quality, report, preview, learning, consultant, proposals | 65 | 0 | 0 | 6.4 s |
+| 7 | Final | agents, pool, telegram, skills | 18 | 0 | 0 | 3.4 s |
+| 8 | Final | aifree, remote, repair, loop | 17 | 0 | 0 | 3.4 s |
+| 9 | Final | wallet-service, social-experience, site-ai, site-auth | 29 | 2 | 1 | 4.5 s |
+| 10 | Final | mission | 2 | 0 | 0 | 34.0 s |
+
+Run 11 (assembly, refurbish, arena-adapter, research, firecrawl) did NOT complete: the preview proxy
+cut the response with an HTML error page after about 55 s (`tests/arena-adapter.test.js` never completes
+on a preview — pre-existing F8), so no result is claimed for those five files.
+
+The two failures in run 9 are `tests/site-auth.test.js`'s deploy-workflow assertions ("the hub is
+re-pointed at it"): they read `.github/workflows/deploy-hub.yml`, which this work does not touch, so
+they are pre-existing (the same two F7/F22 recorded). The chat's own suite passes.
+
+Defects found in the real run and fixed (each re-checked afterwards):
+
+1. Room names were drawn off the screen on an RTL page: the absolutely positioned label had no
+   `left/top`, so `translate(x, y)` started from the right edge (measured `left: 1392` on a 1280 wide
+   viewport). Fixed with `left: 0; top: 0` — the 13 names now sit on their rooms.
+2. Locked departments looked lit (coloured door strips and monitors at full department colour). Fixed:
+   locked rooms take a grey strip, dimmer walls, no floor glow and an almost dark monitor; on a phone the
+   world names only the rooms that are open (the rail names the rest).
+3. A room opened for a department whose output is mission data (the venture analysis, the pathways, the
+   specification, the technical proof, the auditor's scorecards, the research findings) and then said it
+   had nothing to open. Fixed: those outputs are real, openable records in `server/hq.js`
+   (`artifacts[].virtual`), opened from the mission in the inspector — verified live: the strategy room
+   opened its venture analysis with the Venture Brain's goal, verdict, seven scores, two ways to stand
+   apart and its pushback with the real GitHub/npm numbers.
+4. The world said "interview" while the factory was already past the interview and planning (a
+   `CLARIFYING` mission with no question pending). Fixed in the stage projection; the bar now reads
+   «طرح» in that state and «مصاحبه» only while a question waits.
+5. A room opened with no company yet never looked for one: a mission started from the API or the chat
+   did not appear until a reload. Fixed in the room's 8 s tick — verified live: the new mission appeared
+   with its approval card without any reload.
+6. Colours were washed out (sRGB output with sRGB-authored colours) and then too dark when the output
+   encoding was removed. Fixed properly: `outputEncoding = sRGBEncoding` with the palette converted to
+   linear once (`linear()` / `linearize()`).
+7. In portrait the overview cut the hall off at both sides; the phone now looks along the hall, the
+   overview distance follows the aspect, the fog closes in, and touch devices start without the shadow
+   pass (medium quality). The bar's buttons and brand name were sized down and the brand name is a
+   single line with an ellipsis.
+8. The flat plan was unreadable on a phone (canvas pixels as the font unit) and had no way to be reached
+   on purpose. Fixed: it is drawn in CSS pixels with named pills, dark locked rooms, people and real
+   handovers, and the bar has a «پلان» button (also reachable when WebGL is missing — the fallback the
+   design always had).
+
+Exercised live on the preview build (in-app browser, real API calls, same origin):
+
+| Check | Result |
+| --- | --- |
+| `GET /api/room/world` | 13 rooms, the mission's snapshot; a mission with no work: 13 locked, 0 actors, 0 artifacts |
+| `GET /api/room/journal` | SSE; the world arrived again as the mission changed, no reload |
+| `POST /api/room/command` `answer` | the Venture Brain decision became `accept`; the next question followed |
+| `POST /api/missions/<id>/messages` | the same mission advanced from the chat, and the room updated over SSE |
+| Venture Brain card | shown with the two options; answering moved the mission to the interview |
+| Founder interview card | shown with 3 options; the chat answer left the card empty |
+| Resume card | a real failure (aifreeforever's email gate) showed «مأموریت متوقف شد. دوباره تلاش کنم؟» with ادامه/بعداً/توقف |
+| Inspector, records, files | the room sheet listed its employee and its output; the output opened as text |
+| Company Feed | the chat messages of the mission, read from the world |
+| One employee at work | the chief of strategy stood at its desk while the mission was in the venture phase |
+| Waiting for the founder | the same chief walked to the founder's desk with the amber ring, no fake task actor |
+| Delivery | the code path is covered by `tests/room.test.js` (a finished dependency carries a parcel to the room that needs it); not observed live, because the plan stopped before the build |
+| Plan view (`پلان`) | 2560×1600 canvas, stage hidden, labels hidden, dark locked rooms, named pills, waiting ring |
+| `/chat` | still served, same mission, same approval card, ONE ROOM link in the header |
+| Uncaught script errors | none in any run (`window.onerror` and `unhandledrejection` watched; the page's own banner stayed hidden) |
+
+Screenshots (in `/scratchpad/screenshots/`): the room before the fixes
+(`one-room-with-the-venture-brain-approval-waiting-on-the-foun.jpg`), after the RTL label and dark-room
+fixes (`one-room-reloaded-on-the-new-build-check-whether-locked-room.jpg`), the flat plan
+(`one-room-flat-plan-after-the-redraw-dark-locked-rooms-named-.jpg`), the phone viewport
+(`one-room-phone-portrait-overview-along-the-hall-only-the-ope.jpg`), the desktop view
+(`one-room-desktop-night-hq-one-lit-room-the-amber-card-all-de.jpg`) and `/chat`
+(`the-chat-that-came-before-still-served-at-chat-with-its-link.jpg`).
+
+NOT verified / limits of this pass:
+
+- Frame rate: 20 fps measured in this preview browser (software rendering, 1280×800, labels on, one
+  open room) and 23 fps before the shadow pass was made opt-in. That is below the design's ≥55 fps
+  target; a real iPhone or Android device was NOT measured.
+- iPhone and Android device layouts were NOT tested on those devices: the in-app browser at a phone
+  viewport (393×852) was used, and the desktop viewport at 1280×800.
+- The "delivery parcel in flight" and the "employee at a desk with a lit monitor" states were NOT
+  observed live: they need a resolved plan and a running task, and this container has no model provider,
+  so the mission stopped at the plan phase. `tests/room.test.js` covers both projections.
+- The `preview` card and its framed preview were NOT reached live for the same reason.
+- Leaving a department dark after its task stopped, and a later mission overwriting the world, were NOT
+  observed live; the projection is covered by the tests.
+- A memory-leak measurement was NOT taken (no heap sampling in this browser session); the actors and
+  parcels are removed and their geometries disposed in `syncActors` / `syncDeliveries` by code review.
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.

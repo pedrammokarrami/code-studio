@@ -19,7 +19,7 @@
  * route, the model and the cost are recorded on each agent run.
  */
 
-import { aiFreeModels, pickAiFreeModel, resetAiFree } from './agents/aifree.js';
+import { aiFreeModels, newestAiFreeModels, pickAiFreeModel, resetAiFree } from './agents/aifree.js';
 
 // The rotation: how many turns the models of one endpoint have taken.
 const cursors = new Map();
@@ -190,6 +190,54 @@ export function routeForTask(task, settings = {}) {
 export function resetRouting() {
   cursors.clear();
   resetAiFree();
+}
+
+/**
+ * The newest models the factory can call, two of them by default: the newest
+ * the founder's own site offers (a different maker for each), then the
+ * configured endpoint's models and the local servers of this machine.
+ */
+export function newestModels(settings = {}, count = 2) {
+  const wanted = Math.max(1, Math.min(4, Number(count) || 2));
+  const found = [];
+  const seen = new Set();
+  const add = (entry) => {
+    if (found.length >= wanted) return;
+    const model = String(entry?.model || '').trim();
+    if (!model || seen.has(model)) return;
+    seen.add(model);
+    found.push({
+      baseUrl: String(entry?.baseUrl || ''),
+      model,
+      name: String(entry?.name || model),
+      endpoint: String(entry?.endpoint || ''),
+      source: String(entry?.source || 'configured-model'),
+    });
+  };
+  for (const model of newestAiFreeModels(wanted)) {
+    add({ baseUrl: model.baseUrl, model: model.id, name: model.name, endpoint: model.endpoint, source: 'aifreeforever' });
+  }
+  const provider = settings?.provider || {};
+  if (provider.baseUrl) {
+    for (const model of modelsFor(settings)) add({ baseUrl: provider.baseUrl, model, name: model, source: 'configured-model' });
+  }
+  for (const entry of local.models) {
+    add({ baseUrl: entry.baseUrl, model: entry.model, name: entry.model, source: 'local-model' });
+  }
+  return found;
+}
+
+/** The provider one model entry is called with (the site, local, or configured). */
+export function providerForModel(entry, provider = {}) {
+  const base = provider || {};
+  if (!entry) return base;
+  if (entry.source === 'aifreeforever') {
+    return { ...base, baseUrl: entry.baseUrl, model: entry.model, aiff: true, aiffEndpoint: entry.endpoint || '/api/chat', apiKey: '' };
+  }
+  if (entry.source === 'local-model') {
+    return { ...base, baseUrl: entry.baseUrl, model: entry.model, aiff: false, aiffEndpoint: '', apiKey: '' };
+  }
+  return { ...base, model: entry.model, aiff: false, aiffEndpoint: '' };
 }
 
 /**

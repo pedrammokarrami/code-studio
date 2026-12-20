@@ -3,6 +3,7 @@ import http from 'node:http';
 import test from 'node:test';
 import {
   aiFreeModels,
+  askAiFree,
   pickAiFreeModel,
   probeAiFreeModels,
   setAiFreeModels,
@@ -147,4 +148,41 @@ test('a site that does not answer leaves the configured model in force', async (
   await assert.rejects(() => probeAiFreeModels({ base: 'http://127.0.0.1:9', timeoutMs: 400 }), /aifreeforever/);
   assert.deepEqual(aiFreeModels(), []);
   resetRouting();
+});
+
+test('an email gate answer is asked again with declineEmail, and nothing is invented', async (t) => {
+  const seen = [];
+  const server = http.createServer(async (req, res) => {
+    if (String(req.url).startsWith('/api/chat-nonce')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ nonce: 'nonce-2' }));
+      return;
+    }
+    if (req.method === 'POST') {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+      seen.push(body);
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ answer: body.declineEmail ? 'a real answer' : 'Please connect your email to keep chatting.' }));
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const { port } = server.address();
+  const answer = await askAiFree({
+    baseUrl: `http://127.0.0.1:${port}`,
+    endpoint: '/api/chat',
+    model: 'gpt-6-3-astra',
+    prompt: 'hello',
+    timeoutMs: 5000,
+  });
+  assert.equal(answer, 'a real answer');
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].declineEmail, undefined);
+  assert.equal(seen[1].declineEmail, true);
+  assert.equal(seen[1].interactionProof.nonce, 'nonce-2');
 });

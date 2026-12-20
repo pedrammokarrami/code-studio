@@ -111,9 +111,28 @@ body {
 .chat-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   padding: 14px 4px 10px;
   flex: none;
+}
+
+/* The chat is one panel beside the room; the room itself is the page at /. */
+.room-link {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hair, rgba(120, 130, 150, 0.28));
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  opacity: 0.75;
+}
+
+.room-link:hover {
+  opacity: 1;
 }
 
 .brand {

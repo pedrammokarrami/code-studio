@@ -28,6 +28,41 @@ The container image needs nothing but Node and git; the app has **no npm depende
 - Everything else the API carries (mission detail, report, files, settings) is still served at
   `/api/`, and the mission's own thread says what happened.
 
+## ONE ROOM — the HQ at `/`
+
+`/` is ONE ROOM: the same mission, drawn as a company HQ of thirteen departments.
+The world is a projection, not a second store — `server/hq.js` derives every room,
+employee, handover and file from the mission snapshot the factory already persists:
+
+- A room opens only when its department really produced something: a task's evidence,
+  the venture brain, the spec, the research, the audit or the report. Until then it is
+  dark and empty, and nobody stands in it.
+- An employee is a task: it sits at a desk of its own room while the task runs (its
+  monitor is lit), stands idle when the task finished, and turns red when it stopped.
+  The department head stands behind the desks, and leaves for the founder's desk when
+  the mission is waiting on the founder.
+- A finished dependency (`deps`) is a parcel carried down the hall to the room of the
+  task that needs it. When the task is done, the parcel is gone.
+- The founder's desk holds the approvals: the Venture Brain's question, the founder
+  interview, the mission's questions, a paused mission, and the preview of what was
+  built. Answering there is the same `POST /api/missions/<id>/messages` the chat uses.
+- The ledger and the inspector open the real files (`/api/missions/<id>/file`), the
+  mission report, and the built project (`/api/missions/<id>/preview`).
+
+| Route | What it answers |
+| --- | --- |
+| `GET /` | the room (`public/room/`, three.js kept beside it, no build step) |
+| `GET /chat` | the chat that came before, on the same mission API |
+| `GET /api/room/world?mission=` | the whole world as JSON, derived from the mission |
+| `GET /api/room/journal?mission=` | SSE: the world again whenever the mission changes |
+| `POST /api/room/command` | `answer`, `reply`, `resume`, `stop`, `preview` |
+| `GET /api/missions/<id>/file?path=` | a real file of the mission, opened in the room |
+
+When the device has no WebGL, the room draws the same HQ as a flat plan on a canvas
+with the same rail, cards and files. `tests/room.test.js` checks the projection: a
+mission with no work has a dark HQ, a room opens only with real output, and the
+client script parses (`node --check`).
+
 ## How a mission runs
 
 | Phase | What happens | Persisted |
@@ -270,6 +305,43 @@ answer (JSON or SSE) comes back; no key, no account and no subscription. With no
 (it did not answer, or `FACTORY_AIFREE=0`), the router falls back to the configured endpoint's models
 and the local model servers, round-robin in turn, and with no model at all the factory's own agent
 does the work. Every route, model, token count and cost is recorded on the agent run.
+
+### Two improvement plans from two different models
+
+For a request that changes something that already exists (`server/proposals.js`, the mission's
+`proposals` phase, `POST /api/proposals` and the chat's "plan 1" / "plan 2" reply), the router
+picks the two newest models it can call — a different maker for each (on aifreeforever.com:
+`GPT-6.3 Astra` and `Claude Opus 5.5` as the site's list stands) — and asks both, at the same
+time, for one concrete improvement plan each (title, summary, changes, steps, files, risks,
+effort). Both plans are kept in the mission snapshot, shown in the chat and in the report with
+the model that wrote each; a model that fails is recorded with its reason and the other plan
+still stands. The chat reply "plan 1" or "plan 2" records the founder's choice on the mission.
+The site's answer is parsed strictly (JSON only); a version number is taken only from a real
+version token, never from a parameter count ("20B") or a date ("2502").
+
+The social page (`site/social/`) is served at `/social/` in the server preview too: one evening
+sky with a sunset, raised three-dimensional keys, glass cards that lift under the pointer, and
+synthesised Web Audio sounds for hover, press, tab, send, receive and reaction.
+
+### AIGAMERIA Social — NOVA TIDE
+
+`site/social/index.html`, `app.css` and `app.js` are three self-contained files (nothing loaded
+from another origin). The identity is an original WebGL shader sky (night sea, ember sun, aurora
+ribbons, stars, dust, vignette; adapts its resolution, pauses when hidden, draws one still frame
+under reduced motion, and falls back to CSS gradients without WebGL) behind glass cards, raised
+3D keys and synthesised sounds. The five sections are the live feed (lounge messages, new clubs
+and arena matches from the API, with like/save/reply/share and a composer that posts to a lounge),
+explore (games, lounges, clubs, players, arena, store), lounges and the real-time room
+(`/ws/social/:room` for messages, reactions, typing, presence and reconnect), social (clubs,
+players, create/join/leave, real member rosters, follow and profiles) and alerts (real
+followers, unread lounges, invite and saved posts).
+The backend endpoints are the ones the API actually has (`/games`, `/social/rooms`,
+`/social/rooms/:id/messages`, `/clubs`, `/clubs/:id/members`, `/clubs/:id/join|leave`,
+`/arena/matches`, `/storefront/items`, `/users/session`, `/users/:id/follow`,
+`/users/:id/followers`). Saved posts, pinned and muted lounges, last read, blocked players,
+the accent and seen alerts are kept on this device and the page says so. Posts/comments, DMs,
+server notifications, message edit/delete, voice/files in messages and profile editing have no
+backend endpoint yet, and the page does not pretend otherwise.
 
 ## What is verified, and what is not
 

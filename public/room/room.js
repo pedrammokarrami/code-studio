@@ -1,0 +1,2004 @@
+/* ONE ROOM — the spatial client.
+ *
+ * The world on this screen is a projection of the mission the factory already
+ * persists: no room, employee or file is drawn here unless the mission has the
+ * work behind it. Every movement follows the world state the server sends, and
+ * every command goes back through the same API the chat uses.
+ */
+
+const THREE = window.THREE;
+
+const $ = (selector) => document.querySelector(selector);
+
+const el = {
+  stage: $('#stage'),
+  plan: $('#plan'),
+  labels: $('#labels'),
+  brandName: $('#brand-name'),
+  brandStage: $('#brand-stage'),
+  liveDot: $('#live-dot'),
+  cost: $('#cost'),
+  pending: $('#pending'),
+  labelsToggle: $('#labels-toggle'),
+  planToggle: $('#plan-toggle'),
+  qualityBtn: $('#quality'),
+  feedToggle: $('#feed-toggle'),
+  feedTitle: $('#feed-title'),
+  chatLink: $('#chat-link'),
+  rail: $('#rail'),
+  threshold: $('#threshold'),
+  thresholdTitle: $('#threshold h1'),
+  thresholdHint: $('#threshold p'),
+  approvals: $('#approvals'),
+  composer: $('#composer'),
+  input: $('#input'),
+  send: $('#send'),
+  inspector: $('#inspector'),
+  inspectorTitle: $('#inspector-title'),
+  inspectorBody: $('#inspector-body'),
+  inspectorClose: $('#inspector-close'),
+  feed: $('#feed'),
+  feedBody: $('#feed-body'),
+  feedClose: $('#feed-close'),
+  toast: $('#toast'),
+  stopped: $('#stopped'),
+};
+
+/* ---------- words: the interface speaks the founder's language ---------- */
+
+const STRINGS = {
+  fa: {
+    question: 'چه کسب‌وکاری می‌خواهی بسازی؟',
+    hint: 'یک جمله بنویس؛ جهان شرکت را می‌سازیم، نه فقط کد را.',
+    placeholder: 'چه کاری برایت انجام دهم؟',
+    send: 'ارسال',
+    labelsButton: 'نام‌ها',
+    planButton: 'پلان',
+    qualityButton: 'کیفیت',
+    feedButton: 'دفترچه',
+    feedTitle: 'دفترچهٔ شرکت',
+    chat: 'چت',
+    idea: 'ایده',
+    departments: 'دپارتمان‌ها',
+    waiting: 'منتظر تو',
+    approve: 'تأیید',
+    deny: 'رد',
+    later: 'بعداً',
+    resume: 'ادامه',
+    stop: 'توقف',
+    preview: 'پیش‌نمایش',
+    openRoom: 'رفتن به اتاق',
+    openActor: 'برگهٔ کار',
+    openFile: 'باز کردن',
+    level1: 'سطح ۱ · خودکار',
+    level2: 'سطح ۲ · تأیید تو',
+    level3: 'سطح ۳ · اجازهٔ صریح',
+    employees: 'کارمندان',
+    outputs: 'خروجی‌ها',
+    cost: 'مصرف',
+    tokens: 'توکن',
+    models: 'مدل‌ها',
+    tasks: 'وظیفه‌ها',
+    noOutputs: 'هنوز خروجی واقعی ندارد',
+    none: 'چیزی ثبت نشده',
+    room: 'اتاق',
+    actor: 'کارمند',
+    file: 'فایل',
+    disconnected: 'ارتباط قطع شد؛ دوباره وصل می‌شوم…',
+    live: 'زنده',
+    stopped: 'متوقف',
+    stopHint: 'کارِ در حال اجرا تمام می‌شود و بعد مأموریت بسته می‌شود.',
+    emptyFeed: 'هنوز پیامی نیست',
+    companies: 'کسب‌وکارها',
+    newVenture: 'کسب‌وکار تازه',
+    note: 'یادداشت ثبت شد؛ مأموریت در حال اجراست.',
+    working: 'در حال انجام',
+    fileTooLarge: 'این فایل برای نمایش در جهان بزرگ است.',
+    close: 'بستن',
+    states: { active: 'در حال کار', idle: 'آماده', locked: 'قفل', waiting: 'منتظر تأیید', blocked: 'متوقف' },
+    kinds: {
+      file: 'فایل',
+      doc: 'سند',
+      code: 'کد',
+      json: 'داده',
+      image: 'تصویر',
+      video: 'ویدئو',
+      text: 'متن',
+      venture: 'تحلیل ایده',
+      pathways: 'مسیرها و رأی داور',
+      spec: 'مشخصات محصول',
+      audit: 'کارت امتیاز',
+      probes: 'اثبات فنی',
+      research: 'یافته‌های تحقیق',
+      verification: 'بررسی‌های تأیید',
+      report: 'گزارش',
+    },
+    jobStates: { working: 'در حال کار', waiting: 'منتظر تو', blocked: 'متوقف', idle: 'آماده' },
+    stages: {
+      IDEA: 'ایده',
+      RESEARCH: 'تحقیق',
+      INTERVIEW: 'مصاحبه',
+      PLAN: 'طرح',
+      BUILD: 'ساخت',
+      VERIFY: 'بازبینی',
+      REVIEW: 'بازبینی نهایی',
+      LAUNCH: 'راه‌اندازی',
+      PAUSED: 'متوقف',
+    },
+  },
+  en: {
+    question: 'What business do you want to build?',
+    hint: 'One sentence is enough. We build the company around it, not only the code.',
+    placeholder: 'What should I do for you?',
+    send: 'Send',
+    labelsButton: 'Labels',
+    planButton: 'Plan',
+    qualityButton: 'Quality',
+    feedButton: 'Feed',
+    feedTitle: 'Company feed',
+    chat: 'Chat',
+    idea: 'idea',
+    departments: 'Departments',
+    waiting: 'Waiting for you',
+    approve: 'Approve',
+    deny: 'Decline',
+    later: 'Later',
+    resume: 'Continue',
+    stop: 'Stop',
+    preview: 'Preview',
+    openRoom: 'Go to the room',
+    openActor: 'Work card',
+    openFile: 'Open',
+    level1: 'Level 1 · autonomous',
+    level2: 'Level 2 · your approval',
+    level3: 'Level 3 · explicit permission',
+    employees: 'Employees',
+    outputs: 'Outputs',
+    cost: 'Spent',
+    tokens: 'tokens',
+    models: 'Models',
+    tasks: 'Tasks',
+    noOutputs: 'No real output yet',
+    none: 'Nothing recorded',
+    room: 'Room',
+    actor: 'Employee',
+    file: 'File',
+    disconnected: 'Connection lost. Reconnecting…',
+    live: 'live',
+    stopped: 'stopped',
+    stopHint: 'Work in flight finishes, then the mission closes.',
+    emptyFeed: 'No messages yet',
+    companies: 'Businesses',
+    newVenture: 'New business',
+    note: 'Recorded as a note; the mission is already running.',
+    working: 'In progress',
+    fileTooLarge: 'This file is too large to show in the world.',
+    close: 'Close',
+    states: { active: 'Working', idle: 'Ready', locked: 'Locked', waiting: 'Waiting for approval', blocked: 'Stopped' },
+    jobStates: { working: 'Working', waiting: 'Waiting for you', blocked: 'Stopped', idle: 'Ready' },
+    kinds: {
+      file: 'file',
+      doc: 'document',
+      code: 'code',
+      json: 'data',
+      image: 'image',
+      video: 'video',
+      text: 'text',
+      venture: 'idea analysis',
+      pathways: 'pathways and judge',
+      spec: 'product specification',
+      audit: 'auditor scorecards',
+      probes: 'technical proof',
+      research: 'research findings',
+      verification: 'verification checks',
+      report: 'report',
+    },
+    stages: {
+      IDEA: 'Idea',
+      RESEARCH: 'Research',
+      INTERVIEW: 'Interview',
+      PLAN: 'Plan',
+      BUILD: 'Build',
+      VERIFY: 'Verify',
+      REVIEW: 'Review',
+      LAUNCH: 'Launch',
+      PAUSED: 'Stopped',
+    },
+  },
+};
+
+/** The room's own icon: a line drawing per department, never a word in a box. */
+const ICONS = {
+  compass: '<circle cx="12" cy="12" r="8"/><path d="M15.2 8.8l-1.8 4.6-4.6 1.8 1.8-4.6z"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M15.6 15.6L20 20"/>',
+  blueprint: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/>',
+  code: '<path d="M9.5 8.5L6 12l3.5 3.5M14.5 8.5L18 12l-3.5 3.5"/>',
+  pen: '<path d="M4 20l1-4 10-10 3 3L8 19z"/><path d="M14 6l3 3"/>',
+  megaphone: '<path d="M4 11l4-1 8-4v10l-8-4-4-1z"/><path d="M8 12.5V17"/><path d="M19 9.5v5"/>',
+  tag: '<path d="M4 12l7-7h8v8l-7 7z"/><circle cx="15" cy="9" r="1.4"/>',
+  coin: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.6 10.4h4.8M9.6 13.6h4.8"/>',
+  shield: '<path d="M12 4l7 3v5c0 4.2-3 7.2-7 8.2C8 19.2 5 16.2 5 12V7z"/>',
+  chat: '<path d="M5 6h14v9H9.5L5 18z"/>',
+  list: '<path d="M5 8h14M5 12h14M5 16h9"/>',
+  spark: '<path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z"/>',
+  bars: '<path d="M6.5 18v-4M12 18V8M17.5 18v-8"/>',
+};
+
+function iconOf(glyph) {
+  const body = ICONS[glyph] || ICONS.spark;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+}
+
+/* ---------- state ---------- */
+
+const state = {
+  world: null,
+  missionId: null,
+  missions: [],
+  selected: null,
+  file: null,
+  source: null,
+  lang: '',
+  quality: 'high',
+  labels: true,
+  flat: false,
+  connected: false,
+  dismissed: new Set(),
+  signatures: {},
+};
+
+function t(key) {
+  const words = STRINGS[state.lang] || STRINGS.fa;
+  return words[key] ?? STRINGS.en[key] ?? key;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
+}
+
+function clamp(value, low, high) {
+  return Math.min(high, Math.max(low, value));
+}
+
+function usd(value) {
+  if (!Number.isFinite(value)) return '';
+  if (value > 0 && value < 0.01) return `$${value.toFixed(4)}`;
+  return `$${value.toFixed(2)}`;
+}
+
+function timeOf(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
+
+function toast(message) {
+  el.toast.textContent = message;
+  el.toast.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => {
+    el.toast.hidden = true;
+  }, 3600);
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    method: options.method || 'GET',
+    headers: { 'content-type': 'application/json' },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+  const text = await response.text();
+  let payload = null;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    payload = null;
+  }
+  if (!response.ok) {
+    throw new Error((payload && (payload.error || payload.reason)) || `Request failed (${response.status})`);
+  }
+  return payload || {};
+}
+
+/* ---------- the world, in three dimensions ---------- */
+
+const view = {
+  renderer: null,
+  scene: null,
+  camera: null,
+  raycaster: null,
+  pointer: null,
+  rooms: new Map(),
+  actors: new Map(),
+  parcels: new Map(),
+  labels: new Map(),
+  roomList: [],
+  roomsKnown: false,
+  founder: { x: 0, z: 0 },
+  review: { x: 16.5, z: 0 },
+  bounds: { x0: -22.4, x1: 22.4, z0: -8.6, z1: 8.6 },
+  cameras: {
+    now: { radius: 46, theta: 0.2, phi: 0.92 },
+    goal: { radius: 46, theta: 0.2, phi: 0.92 },
+    targetNow: null,
+    targetGoal: null,
+    overview: { radius: 46, theta: 0.2, phi: 0.92 },
+    focus: false,
+  },
+  pointerState: { down: false, id: null, x: 0, y: 0, moved: 0, at: 0, pinch: 0 },
+  reduced: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  lastFrame: 0,
+  aspect: 1,
+};
+
+function hasWebGL() {
+  try {
+    const probe = document.createElement('canvas');
+    return Boolean(probe.getContext('webgl2') || probe.getContext('webgl') || probe.getContext('experimental-webgl'));
+  } catch {
+    return false;
+  }
+}
+
+const LINEAR_COLOURS = new Map();
+
+/** One palette colour in the space the renderer draws in. */
+function linear(value) {
+  const key = typeof value === 'number' ? value : Number.parseInt(String(value || '#8fb8f5').replace('#', ''), 16) || 0x8fb8f5;
+  if (!LINEAR_COLOURS.has(key)) LINEAR_COLOURS.set(key, new THREE.Color(key).convertSRGBToLinear());
+  return LINEAR_COLOURS.get(key).clone();
+}
+
+/** Every material built from the palette is converted exactly once. */
+function linearize(object) {
+  object.traverse((child) => {
+    const material = child.material;
+    if (!material) return;
+    if (material.color) material.color.convertSRGBToLinear();
+    if (material.emissive) material.emissive.convertSRGBToLinear();
+  });
+  return object;
+}
+
+function initStage() {
+  // The flat plan is also reachable on purpose: `#flat` (or `?flat=1`) shows the
+  // same HQ as a plan, so a slow device can choose it and anyone can check it.
+  const params = new URLSearchParams(window.location.search);
+  const forcedFlat = params.get('flat') === '1' || params.get('mode') === 'flat' || window.location.hash.replace('#', '') === 'flat';
+  if (!THREE || forcedFlat || !hasWebGL()) {
+    state.flat = true;
+    el.stage.hidden = true;
+    el.plan.hidden = false;
+    return;
+  }
+  try {
+    view.renderer = new THREE.WebGLRenderer({ canvas: el.stage, antialias: true, powerPreference: 'high-performance' });
+  } catch {
+    state.flat = true;
+    el.stage.hidden = true;
+    el.plan.hidden = false;
+    return;
+  }
+  // The palette is written as the stylesheet writes it. The renderer outputs
+  // sRGB, so every colour is converted once on the way in (`linear`) and the
+  // room on screen is the room the design names, neither washed out nor dark.
+  view.renderer.outputEncoding = THREE.sRGBEncoding;
+  // A touch device starts without the shadow pass, so a phone keeps its frames.
+  view.renderer.shadowMap.enabled = state.quality === 'high';
+  view.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x080b10);
+  scene.fog = new THREE.Fog(0x080b10, 60, 150);
+  view.scene = scene;
+
+  view.camera = new THREE.PerspectiveCamera(46, 1, 0.1, 300);
+  view.cameras.targetNow = new THREE.Vector3(0, 0, 0);
+  view.cameras.targetGoal = new THREE.Vector3(0, 0, 0);
+  view.raycaster = new THREE.Raycaster();
+  view.pointer = new THREE.Vector2();
+
+  scene.add(new THREE.HemisphereLight(0xa8c4ff, 0x11151c, 0.62));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.22));
+  const sun = new THREE.DirectionalLight(0xffe7c4, 1.5);
+  sun.position.set(-18, 30, 16);
+  sun.castShadow = state.quality === 'high';
+  sun.shadow.mapSize.set(512, 512);
+  sun.shadow.camera.left = -30;
+  sun.shadow.camera.right = 30;
+  sun.shadow.camera.top = 22;
+  sun.shadow.camera.bottom = -22;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 90;
+  sun.shadow.bias = -0.0009;
+  sun.shadow.camera.updateProjectionMatrix();
+  scene.add(sun);
+  view.sun = sun;
+
+  // The ground the hall stands on, then the hall itself.
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(96, 62),
+    new THREE.MeshStandardMaterial({ color: 0x0c1017, roughness: 0.96, metalness: 0.02 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.02;
+  ground.receiveShadow = true;
+  scene.add(linearize(ground));
+
+  const grid = new THREE.GridHelper(96, 48, 0x18202c, 0x121820);
+  grid.position.y = 0.005;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.5;
+  scene.add(grid);
+
+  const corridor = new THREE.Mesh(
+    new THREE.BoxGeometry(44, 0.1, 4.8),
+    new THREE.MeshStandardMaterial({ color: 0x141a23, roughness: 0.7, metalness: 0.2 }),
+  );
+  corridor.position.set(0, 0.05, 0);
+  corridor.receiveShadow = true;
+  corridor.userData = { kind: 'floor' };
+  scene.add(linearize(corridor));
+
+  buildFounderDesk();
+  bindPointer();
+  requestAnimationFrame(frame);
+  return undefined;
+}
+
+/** The founder's desk at the centre of the hall, where approvals are answered. */
+function buildFounderDesk() {
+  const scene = view.scene;
+  const wood = new THREE.MeshStandardMaterial({ color: 0x3b2f26, roughness: 0.55, metalness: 0.15 });
+  const glassTop = new THREE.MeshStandardMaterial({ color: 0x9fc8ff, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.42 });
+  const group = new THREE.Group();
+  group.position.set(0, 0, 0);
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 1.5), wood);
+  base.position.y = 0.78;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  group.add(base);
+
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.06, 1.6), glassTop);
+  top.position.y = 0.86;
+  group.add(top);
+
+  for (const x of [-1.2, 1.2]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.78, 0.5), wood);
+    leg.position.set(x, 0.39, 0);
+    leg.castShadow = true;
+    group.add(leg);
+  }
+
+  // The lamp above the desk: amber when something waits for the founder.
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0xf5a524, emissive: 0xf5a524, emissiveIntensity: 0.15, roughness: 0.5 });
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), lampMat);
+  lamp.position.set(0, 2.5, 0);
+  group.add(lamp);
+  view.lamp = lampMat;
+
+  scene.add(linearize(group));
+  return group;
+}
+
+function roomColor(room) {
+  return linear(room.color || '#8fb8f5');
+}
+
+/** The thirteen rooms of the HQ, built once, lit by the state they are in. */
+function syncRooms(rooms) {
+  if (!view.scene) {
+    view.roomList = rooms;
+    return;
+  }
+  if (!view.roomsKnown) {
+    view.roomList = rooms;
+    for (const room of rooms) buildRoom(room);
+    view.roomsKnown = true;
+  }
+  for (const room of rooms) {
+    const built = view.rooms.get(room.id);
+    if (!built) continue;
+    const roomState = room.state;
+    const locked = roomState === 'locked';
+    const lit = roomState === 'active' || roomState === 'waiting' || roomState === 'blocked' ? 1 : roomState === 'idle' ? 0.45 : 0.06;
+    const tint = locked
+      ? linear(0x2c3746)
+      : roomState === 'waiting'
+        ? linear(0xf5a524)
+        : roomState === 'blocked'
+          ? linear(0xe5484d)
+          : linear(room.color);
+
+    built.strip.material.color.copy(tint);
+    built.strip.material.emissive.copy(tint);
+    built.strip.material.emissiveIntensity = locked ? 0.05 : 0.25 + lit * 1.1;
+    built.walls.forEach((material) => {
+      material.opacity = locked ? 0.09 : roomState === 'active' ? 0.62 : 0.4;
+      material.color.copy(linear(locked ? 0x161c25 : 0x2a3542));
+    });
+    built.floor.material.color.copy(linear(locked ? 0x0d1219 : 0x1a212c));
+    built.floor.material.emissive.copy(tint);
+    built.floor.material.emissiveIntensity = locked ? 0 : lit * 0.14;
+    const occupied = new Set(
+      (state.world?.actors || []).filter((actor) => actor.dept === room.id).map((actor) => `${actor.at[0]}:${actor.at[2]}`),
+    );
+    built.monitors.forEach((entry) => {
+      const busy = occupied.has(entry.at);
+      entry.material.color.copy(tint);
+      entry.material.emissive.copy(tint);
+      entry.material.emissiveIntensity = locked ? 0.02 : busy ? 0.95 : 0.18;
+    });
+  }
+}
+
+function buildRoom(room) {
+  const scene = view.scene;
+  const group = new THREE.Group();
+  group.position.set(room.x, 0, room.z);
+
+  const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x121821, roughness: 0.9, metalness: 0.05, emissive: 0x000000, emissiveIntensity: 0 });
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(room.w, 0.12, room.d), floorMaterial);
+  floor.position.y = 0.06;
+  floor.receiveShadow = true;
+  floor.userData = { kind: 'room', id: room.id };
+  group.add(floor);
+
+  const height = 1.7;
+  const thickness = 0.16;
+  const doorWidth = 1.25;
+  const walls = [];
+  const wallMaterial = () => {
+    const material = new THREE.MeshStandardMaterial({ color: 0x2a3542, roughness: 0.6, metalness: 0.1, transparent: true, opacity: 0.16 });
+    walls.push(material);
+    return material;
+  };
+  const doorSign = room.side === 'north' ? 1 : -1;
+  const doorZ = doorSign * (room.d / 2);
+  const backZ = -doorZ;
+
+  for (const x of [-room.w / 2, room.w / 2]) {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(thickness, height, room.d), wallMaterial());
+    side.position.set(x, height / 2, 0);
+    side.castShadow = true;
+    group.add(side);
+  }
+  const back = new THREE.Mesh(new THREE.BoxGeometry(room.w, height, thickness), wallMaterial());
+  back.position.set(0, height / 2, backZ);
+  back.castShadow = true;
+  group.add(back);
+
+  const segment = (room.w - doorWidth) / 2;
+  for (const x of [-(segment + doorWidth) / 2, (segment + doorWidth) / 2]) {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(segment, height, thickness), wallMaterial());
+    side.position.set(x, height / 2, doorZ);
+    side.castShadow = true;
+    group.add(side);
+  }
+
+  // The light strip over the door: the department's own colour when it works.
+  const stripMaterial = new THREE.MeshStandardMaterial({ color: 0x8fb8f5, emissive: 0x8fb8f5, emissiveIntensity: 0.1, roughness: 0.4 });
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(room.w - 0.8, 0.09, 0.12), stripMaterial);
+  strip.position.set(0, height + 0.05, doorZ);
+  group.add(strip);
+
+  const monitors = [];
+  const deskMaterial = new THREE.MeshStandardMaterial({ color: 0x2c2418, roughness: 0.7, metalness: 0.1 });
+  const monitorMaterial = () => {
+    const material = new THREE.MeshStandardMaterial({ color: 0x8fb8f5, emissive: 0x8fb8f5, emissiveIntensity: 0.1, roughness: 0.3 });
+    return material;
+  };
+  for (const at of [...room.desks, room.head]) {
+    const lx = at[0] - room.x;
+    const lz = at[2] - room.z;
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.7), deskMaterial);
+    desk.position.set(lx, 0.72, lz);
+    desk.castShadow = true;
+    group.add(desk);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.72, 0.5), deskMaterial);
+    leg.position.set(lx, 0.36, lz);
+    group.add(leg);
+    const material = monitorMaterial();
+    const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.4, 0.05), material);
+    monitor.position.set(lx, 1.06, lz - doorSign * 0.16);
+    monitor.rotation.y = room.side === 'north' ? 0 : Math.PI;
+    group.add(monitor);
+    monitors.push({ material, at: `${at[0]}:${at[2]}` });
+  }
+
+  scene.add(linearize(group));
+  view.rooms.set(room.id, { group, floor, walls, strip, monitors });
+}
+
+/** The people: a chief per open room and one employee per task in flight. */
+function syncActors(actors) {
+  if (!view.scene) return;
+  const seen = new Set();
+  for (const data of actors) {
+    seen.add(data.id);
+    let built = view.actors.get(data.id);
+    if (!built) built = buildActor(data);
+    built.data = data;
+    const destination = new THREE.Vector3(data.at[0], 0, data.at[2]);
+    const far = built.group.position.distanceTo(destination) > 0.4;
+    if (far || built.path.length === 0) {
+      built.path = routeTo(built.group.position.x, built.group.position.z, destination.x, destination.z);
+    }
+    built.state = data.state;
+    built.target = destination;
+  }
+  for (const [id, built] of [...view.actors]) {
+    if (seen.has(id)) continue;
+    view.scene.remove(built.group);
+    built.group.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    });
+    view.actors.delete(id);
+  }
+}
+
+function buildActor(data) {
+  const color = new THREE.Color(roomColorById(data.dept));
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.2, 0.26, 0.92, 10),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.15, emissive: color, emissiveIntensity: 0.16 }),
+  );
+  body.position.y = 0.62;
+  body.castShadow = true;
+  body.userData = { kind: 'actor', id: data.id };
+
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.19, 12, 12),
+    new THREE.MeshStandardMaterial({ color: 0xdfe7f2, roughness: 0.55 }),
+  );
+  head.position.y = 1.3;
+  head.castShadow = true;
+  head.userData = { kind: 'actor', id: data.id };
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.34, 0.44, 22),
+    new THREE.MeshBasicMaterial({ color: 0xf5a524, transparent: true, opacity: 0, side: THREE.DoubleSide }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.03;
+
+  const group = new THREE.Group();
+  group.add(body, head, ring);
+  group.position.set(data.at[0], 0, data.at[2]);
+  view.scene.add(linearize(group));
+  const built = { group, body, head, ring, path: [], state: data.state, data, phase: Math.random() * 6 };
+  view.actors.set(data.id, built);
+  return built;
+}
+
+function roomColorById(id) {
+  const room = view.roomList.find((item) => item.id === id);
+  return room?.color || '#8fb8f5';
+}
+
+/** A real handover: a dependency that is done and a task that still waits. */
+function syncDeliveries(deliveries) {
+  if (!view.scene) return;
+  const seen = new Set();
+  for (const delivery of deliveries) {
+    seen.add(delivery.id);
+    const existing = view.parcels.get(delivery.id);
+    if (existing) {
+      existing.data = delivery;
+      continue;
+    }
+    const from = view.roomList.find((room) => room.id === delivery.from);
+    const to = view.roomList.find((room) => room.id === delivery.to);
+    if (!from || !to) continue;
+    const path = routeTo(from.door[0], from.door[2], to.door[0], to.door[2]);
+    const points = path.map(([x, z]) => new THREE.Vector3(x, 1.1, z));
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xf5a524,
+      emissive: 0xf5a524,
+      emissiveIntensity: 0.7,
+      roughness: 0.3,
+      metalness: 0.2,
+    });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), material);
+    mesh.position.copy(points[0]);
+    mesh.userData = { kind: 'delivery', id: delivery.id };
+    view.scene.add(linearize(mesh));
+    view.parcels.set(delivery.id, { mesh, points, progress: 0, total: pathLength(points), data: delivery });
+  }
+  for (const [id, built] of [...view.parcels]) {
+    if (seen.has(id)) continue;
+    view.scene.remove(built.mesh);
+    built.mesh.geometry.dispose();
+    built.mesh.material.dispose();
+    view.parcels.delete(id);
+  }
+}
+
+function pathLength(points) {
+  let total = 0;
+  for (let index = 1; index < points.length; index += 1) total += points[index - 1].distanceTo(points[index]);
+  return total;
+}
+
+/** From anywhere to anywhere through the hall: never through a wall. */
+function roomAt(x, z) {
+  for (const room of view.roomList) {
+    if (Math.abs(x - room.x) <= room.w / 2 + 0.5 && Math.abs(z - room.z) <= room.d / 2 + 0.5) return room;
+  }
+  return null;
+}
+
+function routeTo(fromX, fromZ, toX, toZ) {
+  const roomA = roomAt(fromX, fromZ);
+  const roomB = roomAt(toX, toZ);
+  if (roomA && roomB && roomA.id === roomB.id) return [[fromX, fromZ], [toX, toZ]];
+  const points = [[fromX, fromZ]];
+  if (roomA) {
+    points.push([roomA.door[0], roomA.door[2]]);
+    points.push([roomA.door[0], 0]);
+  } else {
+    points.push([fromX, 0]);
+  }
+  if (roomB) {
+    points.push([roomB.door[0], 0]);
+    points.push([roomB.door[0], roomB.door[2]]);
+  } else {
+    points.push([toX, 0]);
+  }
+  points.push([toX, toZ]);
+  return points;
+}
+
+/* ---------- the camera and the pointer ---------- */
+
+/** Where the overview camera stands: a portrait screen looks along the hall. */
+function overviewFraming(aspect) {
+  if (aspect < 0.8) return { radius: 54, theta: 1.16, phi: 0.86 };
+  if (aspect < 1.2) return { radius: 58, theta: 0.5, phi: 0.9 };
+  return { radius: 46, theta: 0.2, phi: 0.92 };
+}
+
+function focusOn(kind, id) {
+  if (!view.camera) return;
+  const cameras = view.cameras;
+  if (kind === 'room') {
+    const room = view.roomList.find((item) => item.id === id);
+    if (!room) return;
+    cameras.focus = true;
+    cameras.targetGoal.set(room.x, 0.8, room.z);
+    cameras.goal.radius = 13;
+    cameras.goal.phi = 1.02;
+  } else if (kind === 'actor') {
+    const built = view.actors.get(id);
+    if (!built) return;
+    cameras.focus = true;
+    cameras.targetGoal.set(built.group.position.x, 0.9, built.group.position.z);
+    cameras.goal.radius = 9;
+    cameras.goal.phi = 1.08;
+  } else if (kind === 'founder') {
+    cameras.focus = true;
+    cameras.targetGoal.set(view.founder.x, 1, view.founder.z);
+    cameras.goal.radius = 10;
+    cameras.goal.phi = 1.1;
+  } else if (kind === 'overview') {
+    cameras.focus = false;
+    cameras.targetGoal.set(0, 0, 0);
+    cameras.goal.radius = cameras.overview.radius;
+    cameras.goal.phi = cameras.overview.phi;
+    cameras.goal.theta = cameras.overview.theta;
+  }
+}
+
+function bindPointer() {
+  const canvas = el.stage;
+  const pointers = new Map();
+
+  canvas.addEventListener('pointerdown', (event) => {
+    canvas.setPointerCapture?.(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const pointer = view.pointerState;
+    pointer.down = true;
+    pointer.id = event.pointerId;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    pointer.moved = 0;
+    pointer.at = Date.now();
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pointer.pinch = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    const previous = pointers.get(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const pointer = view.pointerState;
+    if (!pointer.down) return;
+
+    if (pointers.size >= 2) {
+      const [a, b] = [...pointers.values()];
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pointer.pinch > 0) {
+        const factor = pointer.pinch / Math.max(distance, 1);
+        view.cameras.goal.radius = clamp(view.cameras.goal.radius * factor, 6, 70);
+        view.cameras.now.radius = view.cameras.goal.radius;
+      }
+      pointer.pinch = distance;
+      return;
+    }
+
+    const dx = event.clientX - previous.x;
+    const dy = event.clientY - previous.y;
+    pointer.moved += Math.abs(dx) + Math.abs(dy);
+    view.cameras.goal.theta -= dx * 0.006;
+    view.cameras.goal.phi = clamp(view.cameras.goal.phi - dy * 0.005, 0.22, 1.45);
+    view.cameras.now.theta = view.cameras.goal.theta;
+    view.cameras.now.phi = view.cameras.goal.phi;
+  });
+
+  const release = (event) => {
+    pointers.delete(event.pointerId);
+    const pointer = view.pointerState;
+    if (!pointer.down || pointer.id !== event.pointerId) return;
+    pointer.down = false;
+    const quick = Date.now() - pointer.at < 600;
+    if (quick && pointer.moved < 8) pick(event);
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+
+  canvas.addEventListener(
+    'wheel',
+    (event) => {
+      event.preventDefault();
+      view.cameras.goal.radius = clamp(view.cameras.goal.radius * (1 + event.deltaY * 0.0012), 6, 70);
+    },
+    { passive: false },
+  );
+}
+
+/** A tap in the world selects what is really there: a room or an employee. */
+function pick(event) {
+  if (!view.camera || !view.raycaster) return;
+  const rect = el.stage.getBoundingClientRect();
+  view.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  view.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  view.raycaster.setFromCamera(view.pointer, view.camera);
+  const hits = view.raycaster.intersectObjects(view.scene.children, true);
+  for (const hit of hits) {
+    const data = hit.object.userData;
+    if (data?.kind === 'actor') {
+      select({ kind: 'actor', id: data.id });
+      return;
+    }
+    if (data?.kind === 'room') {
+      select({ kind: 'room', id: data.id });
+      return;
+    }
+  }
+}
+
+function bindResize() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  if (view.renderer) {
+    const ratio = state.quality === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : state.quality === 'medium' ? 1.5 : 1.1;
+    view.renderer.setPixelRatio(ratio);
+    view.renderer.setSize(width, height, false);
+  }
+  if (view.camera) {
+    view.aspect = width / Math.max(height, 1);
+    view.camera.aspect = view.aspect;
+    view.camera.updateProjectionMatrix();
+    // A portrait screen looks along the hall, so nothing is cut off at its sides.
+    view.cameras.overview = overviewFraming(view.aspect);
+    if (!view.cameras.focus) {
+      view.cameras.goal.radius = view.cameras.overview.radius;
+      view.cameras.goal.theta = view.cameras.overview.theta;
+      view.cameras.goal.phi = view.cameras.overview.phi;
+    }
+    if (view.scene?.fog) {
+      view.scene.fog.near = view.aspect < 1.2 ? 36 : 60;
+      view.scene.fog.far = view.aspect < 1.2 ? 112 : 150;
+    }
+  }
+  const plan = el.plan;
+  if (plan && !plan.hidden) {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    plan.width = Math.floor(width * ratio);
+    plan.height = Math.floor(height * ratio);
+    plan.style.width = `${width}px`;
+    plan.style.height = `${height}px`;
+    plan.dataset.ratio = String(ratio);
+    drawFlat();
+  }
+  resizeInput();
+}
+
+function frame(now) {
+  view.lastFrame = now;
+  if (!view.renderer) return;
+  requestAnimationFrame(frame);
+  // On the flat plan the three-dimensional stage draws nothing, so the device
+  // keeps its battery for the plan and the tools over it.
+  if (document.hidden || state.flat) return;
+  const cameras = view.cameras;
+  const speed = view.reduced ? 1 : 0.14;
+  cameras.now.radius += (cameras.goal.radius - cameras.now.radius) * speed;
+  cameras.now.theta += (cameras.goal.theta - cameras.now.theta) * speed;
+  cameras.now.phi += (cameras.goal.phi - cameras.now.phi) * speed;
+  cameras.targetNow.lerp(cameras.targetGoal, speed);
+
+  const { radius, theta, phi } = cameras.now;
+  const target = cameras.targetNow;
+  view.camera.position.set(
+    target.x + radius * Math.sin(phi) * Math.sin(theta),
+    target.y + radius * Math.cos(phi),
+    target.z + radius * Math.sin(phi) * Math.cos(theta),
+  );
+  view.camera.lookAt(target);
+
+  animateActors(now);
+  animateParcels(now);
+  animateLamp(now);
+
+  view.renderer.render(view.scene, view.camera);
+  placeLabels();
+}
+
+function animateActors(now) {
+  const delta = Math.min((now - (animateActors.last || now)) / 1000, 0.1);
+  animateActors.last = now;
+  for (const built of view.actors.values()) {
+    const group = built.group;
+
+    // Walking to the destination the mission gave: the path goes through the hall.
+    while (built.path.length > 1) {
+      const next = built.path[0];
+      const distance = Math.hypot(next[0] - group.position.x, next[1] - group.position.z);
+      if (distance > 0.24) break;
+      built.path.shift();
+    }
+    const goal = built.path[0];
+    if (goal) {
+      const dx = goal[0] - group.position.x;
+      const dz = goal[1] - group.position.z;
+      const length = Math.hypot(dx, dz);
+      if (length > 0.12) {
+        const step = Math.min(length, 3.1 * delta);
+        group.position.x += (dx / length) * step;
+        group.position.z += (dz / length) * step;
+        group.rotation.y = Math.atan2(dx, dz);
+        built.body.position.y = 0.62 + Math.abs(Math.sin(now * 0.011)) * 0.05;
+      }
+    }
+
+    // Working is shown on the body, and it is bound to a task really running.
+    if (built.state === 'working') {
+      built.body.material.emissiveIntensity = 0.28 + Math.abs(Math.sin(now * 0.004 + built.phase)) * 0.5;
+      built.head.position.y = 1.3 + Math.abs(Math.sin(now * 0.007 + built.phase)) * 0.03;
+    } else {
+      built.body.material.emissiveIntensity = 0.14;
+      built.head.position.y = 1.3;
+    }
+
+    // Waiting for the founder: the amber ring on the floor.
+    const waiting = built.state === 'waiting';
+    built.ring.material.opacity = waiting ? 0.45 + Math.abs(Math.sin(now * 0.004)) * 0.4 : 0;
+    built.ring.visible = waiting;
+    if (built.state === 'blocked') built.body.material.color.copy(linear(0xe5484d));
+  }
+}
+
+function animateParcels(now) {
+  const delta = Math.min((now - (animateParcels.last || now)) / 1000, 0.1);
+  animateParcels.last = now;
+  for (const built of view.parcels.values()) {
+    const { mesh, points } = built;
+    if (built.progress < built.total) {
+      built.progress = Math.min(built.total, built.progress + 3.4 * delta);
+      let walked = 0;
+      for (let index = 1; index < points.length; index += 1) {
+        const length = points[index - 1].distanceTo(points[index]);
+        if (built.progress <= walked + length) {
+          const ratio = length ? (built.progress - walked) / length : 0;
+          mesh.position.lerpVectors(points[index - 1], points[index], ratio);
+          break;
+        }
+        walked += length;
+      }
+    } else {
+      // Delivered and still waiting at the door of the room that needs it.
+      mesh.position.copy(points[points.length - 1]);
+    }
+    mesh.rotation.y += delta * 1.2;
+    mesh.material.emissiveIntensity = 0.5 + Math.abs(Math.sin(now * 0.005)) * 0.5;
+  }
+}
+
+function animateLamp(now) {
+  if (!view.lamp) return;
+  const waiting = (state.world?.approvals || []).some((item) => item.blocking);
+  view.lamp.emissiveIntensity = waiting ? 0.7 + Math.abs(Math.sin(now * 0.003)) * 0.9 : 0.12;
+  view.lamp.color.copy(linear(waiting ? 0xf5a524 : 0x6d7a8c));
+  view.lamp.emissive.copy(linear(waiting ? 0xf5a524 : 0x6d7a8c));
+  view.lamp.transparent = !waiting;
+  view.lamp.opacity = waiting ? 1 : 0.25;
+}
+
+/* ---------- the room names over the world ---------- */
+
+function ensureLabel(room) {
+  let label = view.labels.get(room.id);
+  if (!label) {
+    label = document.createElement('div');
+    label.className = 'label';
+    el.labels.appendChild(label);
+    view.labels.set(room.id, label);
+  }
+  return label;
+}
+
+function labelText(room) {
+  const words = STRINGS[state.lang] || STRINGS.en;
+  const name = state.lang === 'fa' ? room.name : room.nameEn;
+  return `${name} · ${words.states[room.state] || room.state}`;
+}
+
+function placeLabels() {
+  if (!view.camera || !state.labels) {
+    el.labels.hidden = true;
+    return;
+  }
+  el.labels.hidden = false;
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  // On a phone the world carries only the rooms that are open; the rail names
+  // the rest, so thirteen names never pile up over a small screen.
+  const narrow = width < 720;
+  for (const room of view.roomList) {
+    const label = ensureLabel(room);
+    if (narrow && room.state === 'locked') {
+      label.classList.remove('show');
+      continue;
+    }
+    const position = new THREE.Vector3(room.x, 2.35, room.z);
+    position.project(view.camera);
+    const visible = position.z < 1;
+    if (!visible) {
+      label.classList.remove('show');
+      continue;
+    }
+    const x = (position.x * 0.5 + 0.5) * width;
+    const y = (-position.y * 0.5 + 0.5) * height;
+    label.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+    label.textContent = labelText(room);
+    label.className = `label show ${room.state === 'locked' ? 'locked' : room.state === 'waiting' ? 'waiting' : ''}`;
+  }
+}
+
+/* ---------- the flat plan, when there is no WebGL ---------- */
+
+function roundedRect(context, x, y, width, height, radius) {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + width, y, x + width, y + height, r);
+  context.arcTo(x + width, y + height, x, y + height, r);
+  context.arcTo(x, y + height, x, y, r);
+  context.arcTo(x, y, x + width, y, r);
+  context.closePath();
+}
+
+function drawFlat() {
+  if (!state.flat) return;
+  const canvas = el.plan;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  // The plan is drawn in CSS pixels: a name stays the size a phone can read.
+  const ratio = Number(canvas.dataset.ratio) || 1;
+  const width = canvas.width / ratio;
+  const height = canvas.height / ratio;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+  context.fillStyle = '#080b10';
+  context.fillRect(0, 0, width, height);
+
+  const world = state.world;
+  if (!world) return;
+  const bounds = { x0: -22.4, x1: 22.4, z0: -8.6, z1: 8.6 };
+  const scale = Math.min(width / (bounds.x1 - bounds.x0), height / (bounds.z1 - bounds.z0)) * 0.92;
+  const toX = (x) => width / 2 + (x - (bounds.x0 + bounds.x1) / 2) * scale;
+  const toY = (z) => height / 2 + (z - (bounds.z0 + bounds.z1) / 2) * scale;
+  const words = STRINGS[state.lang] || STRINGS.fa;
+
+  // The hall the rooms open onto.
+  context.fillStyle = '#141a23';
+  context.fillRect(toX(-21.8), toY(-2.4), 43.6 * scale, 4.8 * scale);
+
+  for (const room of world.rooms) {
+    const x = toX(room.x - room.w / 2);
+    const y = toY(room.z - room.d / 2);
+    const w = room.w * scale;
+    const d = room.d * scale;
+    const locked = room.state === 'locked';
+
+    context.globalAlpha = 1;
+    context.fillStyle = locked ? '#0f141b' : '#1a212c';
+    context.fillRect(x, y, w, d);
+    if (!locked) {
+      context.globalAlpha = room.state === 'active' ? 0.32 : 0.2;
+      context.fillStyle = room.state === 'waiting' ? '#f5a524' : room.state === 'blocked' ? '#e5484d' : room.color;
+      context.fillRect(x, y, w, d);
+    }
+    context.globalAlpha = 1;
+    context.lineWidth = Math.max(1, scale * 0.06);
+    context.strokeStyle = locked ? 'rgba(255, 255, 255, 0.12)' : room.state === 'waiting' ? '#f5a524' : room.color;
+    context.strokeRect(x, y, w, d);
+
+    // The name on a pill: the plan says what each room is and how it stands.
+    const name = state.lang === 'fa' ? room.name : room.nameEn;
+    const label = `${name} · ${words.states[room.state] || room.state}`;
+    context.font = `${Math.max(11, Math.min(15, scale * 0.32))}px -apple-system, system-ui, sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    const pillWidth = Math.min(context.measureText(label).width + 16, w - 6);
+    const pillHeight = 22;
+    const px = x + w / 2;
+    const py = y + d - pillHeight / 2 - 8;
+    context.globalAlpha = locked ? 0.55 : 1;
+    context.fillStyle = 'rgba(6, 9, 14, 0.78)';
+    roundedRect(context, px - pillWidth / 2, py - pillHeight / 2, pillWidth, pillHeight, 10);
+    context.fill();
+    context.fillStyle = locked ? '#7d8a99' : room.state === 'waiting' ? '#ffd899' : '#e9eef6';
+    context.fillText(label, px, py, Math.max(pillWidth - 8, 10));
+    context.globalAlpha = 1;
+  }
+
+  // A handover in flight: a line from the room it left to the room that needs it.
+  for (const delivery of world.deliveries || []) {
+    const from = world.rooms.find((room) => room.id === delivery.from);
+    const to = world.rooms.find((room) => room.id === delivery.to);
+    if (!from || !to) continue;
+    context.strokeStyle = 'rgba(245, 165, 36, 0.65)';
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(toX(from.door[0]), toY(from.door[2]));
+    context.lineTo(toX(to.door[0]), toY(to.door[2]));
+    context.stroke();
+    context.fillStyle = '#f5a524';
+    context.beginPath();
+    context.arc((toX(from.door[0]) + toX(to.door[0])) / 2, (toY(from.door[2]) + toY(to.door[2])) / 2, 4, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  // The people, where the mission really put them.
+  for (const actor of world.actors) {
+    const colour = roomColorById(actor.dept);
+    context.fillStyle = actor.state === 'blocked' ? '#e5484d' : colour;
+    context.globalAlpha = actor.state === 'idle' ? 0.55 : 1;
+    context.beginPath();
+    context.arc(toX(actor.at[0]), toY(actor.at[2]), Math.max(4, scale * 0.16), 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 1;
+    if (actor.state === 'waiting') {
+      context.strokeStyle = '#f5a524';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(toX(actor.at[0]), toY(actor.at[2]), Math.max(7, scale * 0.26), 0, Math.PI * 2);
+      context.stroke();
+    }
+  }
+
+  // The founder's desk at the centre of the hall.
+  context.fillStyle = '#9fc8ff';
+  roundedRect(context, toX(0) - 9, toY(0) - 5, 18, 10, 3);
+  context.fill();
+}
+
+/* ---------- the interface over the world ---------- */
+
+function setLanguage(lang) {
+  if (!STRINGS[lang]) return;
+  if (state.lang === lang) return;
+  state.lang = lang;
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+  el.thresholdTitle.textContent = t('question');
+  el.thresholdHint.textContent = t('hint');
+  el.input.placeholder = t('placeholder');
+  el.send.setAttribute('aria-label', t('send'));
+  el.labelsToggle.textContent = t('labelsButton');
+  el.planToggle.textContent = t('planButton');
+  el.qualityBtn.textContent = t('qualityButton');
+  el.feedToggle.textContent = t('feedButton');
+  el.feedTitle.textContent = t('feedTitle');
+  el.chatLink.textContent = t('chat');
+  el.rail.setAttribute('aria-label', t('departments'));
+  el.inspectorClose.setAttribute('aria-label', t('close') || '×');
+  state.signatures = {};
+  renderAll();
+}
+
+function renderBar() {
+  const world = state.world;
+  const signature = JSON.stringify([world?.mission?.title, world?.mission?.stage, world?.mission?.running, world?.cost?.usd, world?.cost?.tokens, world?.approvals?.length, state.connected]);
+  if (state.signatures.bar === signature) return;
+  state.signatures.bar = signature;
+
+  if (!world) {
+    el.brandStage.textContent = t('idea');
+    el.liveDot.className = 'dot';
+    el.cost.hidden = true;
+    el.pending.hidden = true;
+    return;
+  }
+  el.brandName.textContent = world.mission.title || 'ONE ROOM';
+  const stage = (STRINGS[state.lang]?.stages || STRINGS.en.stages)[world.stage] || world.stage;
+  el.brandStage.textContent = stage;
+
+  const waiting = world.approvals.filter((item) => item.blocking).length;
+  el.liveDot.className = `dot ${waiting ? 'waiting' : world.mission.running ? 'live' : world.mission.status === 'COMPLETED' ? 'live' : 'stopped'}`;
+  el.pending.hidden = !waiting;
+  if (waiting) el.pending.textContent = `${waiting} ${t('waiting')}`;
+
+  const parts = [];
+  if (Number.isFinite(world.cost.usd)) parts.push(usd(world.cost.usd));
+  if (world.cost.tokens) parts.push(`${Math.round(world.cost.tokens / 1000).toLocaleString()}k ${t('tokens')}`);
+  el.cost.hidden = parts.length === 0;
+  if (parts.length) el.cost.textContent = parts.join(' · ');
+}
+
+function renderRail() {
+  const world = state.world;
+  const rooms = world?.rooms || [];
+  const signature = JSON.stringify([rooms.map((room) => [room.id, room.state, room.counts?.outputs]), state.selected?.kind === 'room' ? state.selected.id : null, state.lang]);
+  if (state.signatures.rail === signature) return;
+  state.signatures.rail = signature;
+
+  el.rail.innerHTML = rooms
+    .map(
+      (room) => `
+      <button type="button" data-action="room" data-room="${escapeHtml(room.id)}" class="${escapeHtml(room.state)}${state.selected?.kind === 'room' && state.selected.id === room.id ? ' selected' : ''}" style="--room:${escapeHtml(room.color)}" title="${escapeHtml((state.lang === 'fa' ? room.name : room.nameEn) + ' — ' + ((STRINGS[state.lang]?.states || STRINGS.en.states)[room.state] || room.state))}" aria-label="${escapeHtml(state.lang === 'fa' ? room.name : room.nameEn)}">
+        ${iconOf(room.glyph)}
+      </button>`,
+    )
+    .join('');
+}
+
+function renderApprovals() {
+  const world = state.world;
+  const all = world?.approvals || [];
+  // An approval that was answered is gone from the world: it is not kept here.
+  for (const id of [...state.dismissed]) {
+    if (!all.some((item) => item.id === id)) state.dismissed.delete(id);
+  }
+  const approvals = all.filter((item) => !state.dismissed.has(item.id));
+  const previewReady = world?.preview?.state === 'ready';
+  const signature = JSON.stringify([approvals, [...state.dismissed], previewReady, state.lang]);
+  if (state.signatures.approvals === signature) return;
+  state.signatures.approvals = signature;
+
+  const cards = approvals
+    .map((approval) => {
+      const label = t(`level${approval.level}`) || '';
+      const options = (approval.options || []).length
+        ? approval.options
+            .map(
+              (option, index) =>
+                `<button class="option${index === 0 ? ' primary' : ''}" type="button" data-action="answer" data-question="${escapeHtml(approval.question)}" data-option="${escapeHtml(option)}">${escapeHtml(option)}</button>`,
+            )
+            .join('')
+        : approval.kind === 'resume'
+          ? `<button class="option primary" type="button" data-action="resume">${escapeHtml(t('resume'))}</button>`
+          : approval.kind === 'preview'
+            ? `<button class="option primary" type="button" data-action="preview">${escapeHtml(t('preview'))}</button>`
+            : '';
+      const later = approval.blocking ? `<button class="option" type="button" data-action="later">${escapeHtml(t('later'))}</button>` : '';
+      const stop = approval.kind === 'resume' ? `<button class="option" type="button" data-action="stop">${escapeHtml(t('stop'))}</button>` : '';
+      return `
+        <article class="card${approval.blocking ? '' : ' soft'}" data-approval="${escapeHtml(approval.id)}">
+          <header class="card-head">
+            <span class="level">${escapeHtml(label)}</span>
+            <span>${escapeHtml(state.lang === 'fa' ? roomName(approval.dept) : roomNameEn(approval.dept))}</span>
+          </header>
+          <p>${escapeHtml(approval.question)}</p>
+          ${approval.detail ? `<p class="detail">${escapeHtml(approval.detail)}</p>` : ''}
+          <div class="options">${options}${later}${stop}</div>
+        </article>`;
+    })
+    .join('');
+
+  const previewCard = previewReady
+    ? `
+      <article class="card soft">
+        <header class="card-head"><span>${escapeHtml(t('preview'))}</span></header>
+        <p>${escapeHtml(state.lang === 'fa' ? 'پروژهٔ ساخته‌شده آمادهٔ دیدن است.' : 'The built project is ready to open.')}</p>
+        <div class="options"><button class="option primary" type="button" data-action="open-preview">${escapeHtml(t('preview'))}</button></div>
+      </article>`
+    : '';
+
+  el.approvals.innerHTML = cards + previewCard;
+}
+
+function roomName(id) {
+  return (state.world?.rooms || []).find((room) => room.id === id)?.name || id;
+}
+
+function roomNameEn(id) {
+  return (state.world?.rooms || []).find((room) => room.id === id)?.nameEn || id;
+}
+
+function renderFeed() {
+  const world = state.world;
+  const signature = JSON.stringify([world?.feed?.map((message) => message.id), state.lang, state.missions.length]);
+  if (state.signatures.feed === signature) return;
+  state.signatures.feed = signature;
+
+  const messages = world?.feed || [];
+  const list = messages.length
+    ? messages
+        .map(
+          (message) => `
+        <div class="message${message.role === 'user' ? ' user' : ''}">${escapeHtml(message.text)}<time>${escapeHtml(timeOf(message.at))} · ${escapeHtml(message.role === 'user' ? (state.lang === 'fa' ? 'تو' : 'you') : 'ONE ROOM')}</time></div>`,
+        )
+        .join('')
+    : `<p class="muted">${escapeHtml(t('emptyFeed'))}</p>`;
+
+  const companies = state.missions.length
+    ? `<h3>${escapeHtml(t('companies'))}</h3>${state.missions
+        .slice(0, 8)
+        .map(
+          (mission) => `
+        <button class="item" type="button" data-action="mission" data-mission="${escapeHtml(mission.id)}">
+          <strong>${escapeHtml(mission.title || mission.id)}</strong>
+          <span>${escapeHtml(mission.status)} · ${escapeHtml(timeOf(mission.updatedAt))}</span>
+        </button>`,
+        )
+        .join('')}`
+    : '';
+
+  el.feedBody.innerHTML = `${companies}<h3>${escapeHtml(t('feedButton'))}</h3>${list}`;
+}
+
+function renderInspector() {
+  const world = state.world;
+  const selected = state.selected;
+  if (!world || !selected) {
+    el.inspector.hidden = true;
+    return;
+  }
+  el.inspector.hidden = false;
+  const signature = JSON.stringify([
+    selected,
+    state.file?.path,
+    state.file?.contents?.length || 0,
+    world.rooms.map((room) => [room.id, room.state, room.artifacts]),
+    world.actors.map((actor) => [actor.id, actor.state, actor.taskStatus]),
+    world.preview?.state || null,
+    world.preview?.url || null,
+    state.lang,
+  ]);
+  if (state.signatures.inspector === signature) return;
+  state.signatures.inspector = signature;
+
+  if (selected.kind === 'room') renderRoomSheet(world, selected.id);
+  else if (selected.kind === 'actor') renderActorSheet(world, selected.id);
+  else if (selected.kind === 'preview') renderPreviewSheet(world);
+  else if (selected.kind === 'artifact') renderFileSheet();
+}
+
+/** The built project, opened inside the room: the world never leaves the page. */
+function renderPreviewSheet(world) {
+  const preview = world.preview || {};
+  el.inspectorTitle.textContent = t('preview');
+  const url = preview.url || `/preview/${world.mission.id}/`;
+  const ready = preview.state === 'ready';
+  el.inspectorBody.innerHTML = ready
+    ? `<iframe class="frame" src="${escapeHtml(url)}" title="${escapeHtml(t('preview'))}" loading="lazy"></iframe>
+       <a class="item" href="${escapeHtml(url)}" target="_blank" rel="noopener"><strong>${escapeHtml(url)}</strong><span>${escapeHtml(state.lang === 'fa' ? 'در زبانهٔ دیگر باز شود' : 'Open in another tab')}</span></a>`
+    : `<p class="muted">${escapeHtml(preview.error || preview.note || (state.lang === 'fa' ? 'پروژه هنوز بالا نیامده.' : 'The project is not up yet.'))}</p>`;
+}
+
+function stateTag(value) {
+  return `<span class="tag state ${escapeHtml(value)}">${escapeHtml(value)}</span>`;
+}
+
+/** What an output is, in words: a department record, or a file with its path. */
+function artifactNote(artifact) {
+  const words = STRINGS[state.lang] || STRINGS.fa;
+  const kind = (words.kinds || {})[artifact.kind] || artifact.kind;
+  if (artifact.virtual) return `${kind} · ${state.lang === 'fa' ? 'سند دپارتمان' : 'department record'}`;
+  return `${artifact.path} · ${kind}`;
+}
+
+function renderRoomSheet(world, id) {
+  const room = world.rooms.find((item) => item.id === id);
+  if (!room) {
+    el.inspector.hidden = true;
+    return;
+  }
+  const words = STRINGS[state.lang] || STRINGS.en;
+  el.inspectorTitle.textContent = state.lang === 'fa' ? room.name : room.nameEn;
+
+  const actors = world.actors.filter((actor) => actor.dept === id);
+  const artifacts = world.artifacts.filter((artifact) => artifact.dept === id);
+  const approval = world.approvals.find((item) => item.dept === id);
+
+  el.inspectorBody.innerHTML = `
+    <div class="row">${stateTag(room.state)}<span class="tag">${escapeHtml(room.counts.tasks)} ${escapeHtml(t('tasks'))}</span><span class="tag">${escapeHtml(room.counts.outputs)} ${escapeHtml(t('outputs'))}</span></div>
+    <p>${escapeHtml(state.lang === 'fa' ? room.duty : room.dutyEn)}</p>
+    ${approval ? `<p class="muted">${escapeHtml(approval.question)}</p>` : ''}
+    <h3>${escapeHtml(t('employees'))}</h3>
+    ${
+      actors.length
+        ? actors
+            .map(
+              (actor) => `
+          <button class="item" type="button" data-action="actor" data-actor="${escapeHtml(actor.id)}">
+            <strong>${escapeHtml(actor.name)}</strong>
+            <span>${escapeHtml(words.jobStates[actor.state] || actor.state)} · ${escapeHtml(actor.duty)}</span>
+          </button>`,
+            )
+            .join('')
+        : `<p class="muted">${escapeHtml(t('none'))}</p>`
+    }
+    <h3>${escapeHtml(t('outputs'))}</h3>
+    ${
+      artifacts.length
+        ? artifacts
+            .map(
+              (artifact) => `
+          <button class="item" type="button" data-action="artifact" data-artifact="${escapeHtml(artifact.id)}">
+            <strong>${escapeHtml(artifact.label)}</strong>
+            <span>${escapeHtml(artifactNote(artifact))}</span>
+          </button>`,
+            )
+            .join('')
+        : `<p class="muted">${escapeHtml(t('noOutputs'))}</p>`
+    }`;
+}
+
+function renderActorSheet(world, id) {
+  const actor = world.actors.find((item) => item.id === id);
+  if (!actor) {
+    el.inspector.hidden = true;
+    return;
+  }
+  const words = STRINGS[state.lang] || STRINGS.fa;
+  el.inspectorTitle.textContent = actor.name;
+  const artifacts = world.artifacts.filter((artifact) => artifact.taskId && artifact.taskId === actor.taskId);
+
+  el.inspectorBody.innerHTML = `
+    <div class="row">${stateTag(actor.state)}<span class="tag">${escapeHtml(state.lang === 'fa' ? roomName(actor.dept) : roomNameEn(actor.dept))}</span>${actor.taskStatus ? `<span class="tag">${escapeHtml(actor.taskStatus)}</span>` : ''}</div>
+    <p>${escapeHtml(actor.duty)}</p>
+    ${actor.approvalId ? `<p class="muted">${escapeHtml(t('waiting'))}</p>` : ''}
+    <button class="item" type="button" data-action="room" data-room="${escapeHtml(actor.dept)}"><strong>${escapeHtml(t('openRoom'))}</strong><span>${escapeHtml(state.lang === 'fa' ? roomName(actor.dept) : roomNameEn(actor.dept))}</span></button>
+    ${actor.cost ? `<p class="muted">${escapeHtml(t('cost'))}: ${escapeHtml(usd(actor.cost))}</p>` : ''}
+    ${
+      artifacts.length
+        ? `<h3>${escapeHtml(t('working'))}</h3>${artifacts
+            .map(
+              (artifact) => `
+          <button class="item" type="button" data-action="artifact" data-artifact="${escapeHtml(artifact.id)}">
+            <strong>${escapeHtml(artifact.label)}</strong>
+            <span>${escapeHtml(artifactNote(artifact))}</span>
+          </button>`,
+            )
+            .join('')}`
+        : ''
+    }`;
+}
+
+function renderFileSheet() {
+  const file = state.file;
+  el.inspectorTitle.textContent = file?.path || t('file');
+  if (!file) {
+    el.inspectorBody.innerHTML = '';
+    return;
+  }
+  const contents = String(file.contents ?? '');
+  const looksSvg = /^\s*<svg[\s>]/i.test(contents);
+  el.inspectorBody.innerHTML = looksSvg
+    ? `<div class="preview">${contents}</div>`
+    : `<div class="preview">${escapeHtml(contents || t('none'))}</div>`;
+}
+
+function renderThreshold() {
+  const world = state.world;
+  el.threshold.hidden = Boolean(world);
+}
+
+function renderAll() {
+  renderBar();
+  renderRail();
+  renderApprovals();
+  renderFeed();
+  renderInspector();
+  renderThreshold();
+}
+
+/* ---------- the founder's actions ---------- */
+
+function select(selection) {
+  state.selected = selection;
+  state.file = null;
+  state.signatures.inspector = '';
+  el.feed.hidden = true;
+  el.feedToggle.classList.remove('on');
+  if (selection?.kind === 'room') focusOn('room', selection.id);
+  if (selection?.kind === 'actor') focusOn('actor', selection.id);
+  renderRail();
+  renderInspector();
+}
+
+async function sendCommand(body) {
+  const world = await api('/api/room/command', { method: 'POST', body: { mission: state.missionId, ...body } });
+  if (world.world) applyWorld(world.world);
+  return world;
+}
+
+async function answer(question, option) {
+  try {
+    await sendCommand({ type: 'answer', question, option });
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function reply(text) {
+  const world = state.world;
+  if (!world) return;
+  try {
+    // A running mission records the message as a note; a mission that waits on
+    // an answer takes it as the answer. Both go through the chat's own path.
+    await sendCommand({ type: 'reply', text });
+    if (world.mission.running) toast(t('note'));
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function startVenture(text) {
+  try {
+    const payload = await api('/api/missions', { method: 'POST', body: { prompt: text } });
+    if (payload.mission?.id) await openMission(payload.mission.id, true);
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function openArtifact(artifact) {
+  state.selected = { kind: 'artifact', id: artifact.id };
+  state.file = { path: artifact.label || artifact.path, contents: '…' };
+  state.signatures.inspector = '';
+  renderInspector();
+  try {
+    if (artifact.virtual) {
+      // A department's own record — the venture analysis, the pathway choice,
+      // the specification, the technical proof, the auditor's scorecards — opens
+      // from the mission it wrote, never from a file the mission does not have.
+      const payload = await api(`/api/missions/${state.missionId}`);
+      state.file = {
+        path: artifact.label || artifact.path,
+        contents: describeVirtual(artifact.kind, payload, state.lang === 'fa'),
+      };
+    } else {
+      const payload = await api(`/api/missions/${state.missionId}/file?path=${encodeURIComponent(artifact.path)}`);
+      state.file = { path: payload.path || artifact.path, contents: payload.contents || '' };
+    }
+  } catch (error) {
+    state.file = { path: artifact.label || artifact.path, contents: error.message };
+  }
+  state.signatures.inspector = '';
+  renderInspector();
+}
+
+function textLines(list) {
+  return list
+    .filter((line) => line !== null && line !== undefined && line !== '')
+    .join('\n')
+    .slice(0, 20000);
+}
+
+/** What a department wrote, written out the way the founder reads it. */
+function describeVirtual(kind, payload, fa) {
+  const mission = payload?.mission || {};
+  const report = payload?.report || null;
+  if (kind === 'report') return report?.markdown || (fa ? 'گزارش هنوز نوشته نشده.' : 'The report is not written yet.');
+
+  if (kind === 'venture') {
+    const venture = mission.venture || {};
+    const scores = venture.scores || {};
+    const weaknesses = Array.isArray(venture.pushback?.reasons) ? venture.pushback.reasons : [];
+    return textLines([
+      `${fa ? 'هدف' : 'Goal'}: ${venture.goal || ''}`,
+      `${fa ? 'داوری' : 'Verdict'}: ${venture.verdict || ''}`,
+      `${fa ? 'نمرهٔ کل' : 'Overall'}: ${Number.isFinite(venture.overall) ? venture.overall : '—'}`,
+      ...Object.entries(scores)
+        .filter(([key, value]) => key !== 'overall' && Number.isFinite(value))
+        .map(([key, value]) => `${key}: ${value}`),
+      '',
+      fa ? 'راه‌های متمایز شدن:' : 'Ways to stand apart:',
+      ...(venture.differentiation || []).map((item, index) => `${index + 1}. ${item}`),
+      ...(weaknesses.length ? ['', fa ? 'اشکال‌ها:' : 'Where it is weak:', ...weaknesses.map((item) => `• ${item}`)] : []),
+      venture.site?.label ? `\n${fa ? 'کسب‌وکار خوانده‌شده' : 'Business read'}: ${venture.site.label}` : '',
+    ]);
+  }
+
+  if (kind === 'pathways') {
+    const outcome = mission.pathways || {};
+    if (!outcome.ran) return outcome.reason || (fa ? 'مسیرها ساخته نشدند.' : 'No pathway was built.');
+    const lines = [];
+    for (const pathway of outcome.pathways || []) {
+      lines.push(`${pathway.name || pathway.id || ''}: ${pathway.concept || ''}`);
+      lines.push(`  ${fa ? 'مشتری' : 'Customer'}: ${pathway.customer || ''}`);
+      lines.push(`  ${fa ? 'ارزش' : 'Value'}: ${pathway.value || ''}`);
+      lines.push(`  ${fa ? 'مزیت' : 'Advantage'}: ${pathway.advantage || ''}`);
+      lines.push(`  ${fa ? 'ریسک' : 'Risks'}: ${pathway.risks || ''}`);
+      lines.push('');
+    }
+    const judge = outcome.judge || {};
+    lines.push(`${fa ? 'داور مستقل انتخاب کرد' : 'The independent judge chose'}: ${judge.winner || '—'}`);
+    for (const reason of judge.reasons || []) lines.push(`• ${reason}`);
+    const others = judge.weaknesses;
+    if (Array.isArray(others)) for (const item of others) lines.push(`- ${item}`);
+    else if (others && typeof others === 'object') for (const [name, text] of Object.entries(others)) lines.push(`- ${name}: ${text}`);
+    return textLines(lines);
+  }
+
+  if (kind === 'spec') {
+    const spec = mission.spec || {};
+    return textLines([
+      `${fa ? 'چشم‌انداز' : 'Vision'}: ${spec.vision || ''}`,
+      `${fa ? 'کاربر' : 'Persona'}: ${spec.persona?.name || ''}${spec.persona?.goal ? ` — ${spec.persona.goal}` : ''}`,
+      `${fa ? 'نیاز' : 'Pain'}: ${spec.persona?.pain || ''}`,
+      '',
+      fa ? 'قابلیت‌ها:' : 'Features:',
+      ...(spec.features || []).map((feature) => `• ${feature}`),
+      '',
+      `${fa ? 'معیارهای پذیرش' : 'Acceptance criteria'}: ${spec.acceptanceCount ?? 0}`,
+      ...(spec.requirements || []).map((item) => `- ${item}`),
+    ]);
+  }
+
+  if (kind === 'audit') {
+    const audit = mission.audit || {};
+    return textLines([
+      `${fa ? 'رأی' : 'Verdict'}: ${audit.verdict || ''}`,
+      `${fa ? 'کیفیت مهندسی' : 'Engineering quality'}: ${audit.scores?.engineering ?? '—'}/100`,
+      `${fa ? 'کیفیت محصول' : 'Product quality'}: ${audit.scores?.product ?? '—'}/100`,
+      audit.returnTo ? `${fa ? 'برگشت به فاز' : 'Returned to'}: ${audit.returnTo}` : '',
+      '',
+      ...(audit.reasons || []).map((reason) => `• ${reason}`),
+      audit.source ? `\n${fa ? 'منبع' : 'Source'}: ${audit.source}` : '',
+    ]);
+  }
+
+  if (kind === 'probes') {
+    const probe = mission.probes || {};
+    return textLines([
+      `${fa ? 'پرسش' : 'Query'}: ${probe.query || '—'}`,
+      ...(probe.candidates || []).map(
+        (candidate) => `• ${candidate.name}: ${candidate.decision}${candidate.reason ? ` — ${candidate.reason}` : ''}`,
+      ),
+    ]);
+  }
+
+  if (kind === 'research') {
+    const research = mission.research || {};
+    const lines = [];
+    for (const finding of (research.findings || []).slice(0, 40)) {
+      const title = finding.title || finding.name || finding.url || JSON.stringify(finding);
+      lines.push(`• ${title}`);
+      if (finding.url) lines.push(`  ${finding.url}`);
+      const licence = finding.licence || finding.license;
+      if (licence) lines.push(`  ${fa ? 'مجوز' : 'Licence'}: ${licence}`);
+      if (finding.summary) lines.push(`  ${String(finding.summary).slice(0, 200)}`);
+    }
+    return lines.length ? textLines(lines) : fa ? 'یافته‌ای ثبت نشده.' : 'No finding was recorded.';
+  }
+
+  if (kind === 'verification') {
+    const verification = mission.verification || {};
+    const tests = verification.tests || {};
+    const lines = [];
+    if (tests.total !== undefined) {
+      lines.push(
+        `${fa ? 'تست‌های پروژه' : 'Project tests'}: ${tests.passed ?? 0}/${tests.total ?? 0}${tests.failed ? ` · ${fa ? 'خطا' : 'failed'} ${tests.failed}` : ''}`,
+      );
+    }
+    for (const check of verification.checks || []) lines.push(`• ${check.name}: exit ${check.exitCode ?? '—'}`);
+    return textLines(lines.length ? lines : [JSON.stringify(verification, null, 2)]);
+  }
+
+  return JSON.stringify(mission, null, 2);
+}
+
+async function runAction(action, target) {
+  const world = state.world;
+  if (action === 'room') {
+    if (world?.rooms.some((room) => room.id === target.dataset.room)) select({ kind: 'room', id: target.dataset.room });
+    return;
+  }
+  if (action === 'actor') {
+    if (world?.actors.some((actor) => actor.id === target.dataset.actor)) select({ kind: 'actor', id: target.dataset.actor });
+    return;
+  }
+  if (action === 'artifact') {
+    const artifact = world?.artifacts.find((item) => item.id === target.dataset.artifact);
+    if (artifact) await openArtifact(artifact);
+    return;
+  }
+  if (action === 'answer') {
+    await answer(target.dataset.question || '', target.dataset.option || '');
+    return;
+  }
+  if (action === 'later') {
+    // “Not now”: the card goes quiet, the mission still waits for the answer.
+    const card = target.closest('.card');
+    const id = card?.dataset.approval;
+    if (id) state.dismissed.add(id);
+    state.signatures.approvals = '';
+    renderApprovals();
+    return;
+  }
+  if (action === 'resume' || action === 'stop' || action === 'preview') {
+    try {
+      await sendCommand({ type: action });
+    } catch (error) {
+      toast(error.message);
+    }
+    return;
+  }
+  if (action === 'open-preview') {
+    select({ kind: 'preview', id: 'preview' });
+    return;
+  }
+  if (action === 'mission') {
+    await openMission(target.dataset.mission, true);
+  }
+}
+
+/* ---------- the world's life: from the mission stream ---------- */
+
+function applyWorld(world) {
+  state.world = world;
+  if (!world) {
+    state.missionId = null;
+    renderAll();
+    drawFlat();
+    return;
+  }
+  if (state.missionId !== world.mission.id) state.missionId = world.mission.id;
+  if (state.lang !== world.lang) setLanguage(world.lang);
+
+  view.founder = world.layout.founder;
+  view.review = world.layout.review;
+  view.bounds = world.layout.bounds;
+  view.roomList = world.rooms;
+
+  syncRooms(world.rooms);
+  syncActors(world.actors);
+  syncDeliveries(world.deliveries);
+  renderAll();
+  if (!view.roomList.length) view.roomList = world.rooms;
+  drawFlat();
+}
+
+function connectJournal(missionId) {
+  if (state.source) {
+    state.source.close();
+    state.source = null;
+  }
+  const source = new EventSource(`/api/room/journal?mission=${encodeURIComponent(missionId)}`);
+  state.source = source;
+  source.onopen = () => {
+    state.connected = true;
+    el.stopped.hidden = true;
+    state.signatures.bar = '';
+    renderBar();
+  };
+  source.onmessage = (event) => {
+    try {
+      const payload = JSON.parse(event.data);
+      if (payload.world) applyWorld(payload.world);
+    } catch {
+      /* a broken frame must never stop the room */
+    }
+  };
+  source.onerror = () => {
+    state.connected = false;
+    el.stopped.hidden = false;
+    el.stopped.textContent = t('disconnected');
+    state.signatures.bar = '';
+    renderBar();
+  };
+}
+
+async function refetch() {
+  if (!state.missionId) return;
+  try {
+    const payload = await api(`/api/room/world?mission=${encodeURIComponent(state.missionId)}`);
+    if (payload.world) applyWorld(payload.world);
+  } catch {
+    /* the stream keeps trying; a failed refetch changes nothing */
+  }
+}
+
+async function openMission(id, refocus) {
+  const payload = await api(`/api/room/world?mission=${encodeURIComponent(id)}`);
+  if (!payload.world) {
+    applyWorld(null);
+    return;
+  }
+  applyWorld(payload.world);
+  if (refocus) focusOn('overview');
+  if (state.source) state.source.close();
+  connectJournal(id);
+  try {
+    const list = await api('/api/missions');
+    state.missions = list.missions || [];
+  } catch {
+    state.missions = [];
+  }
+  state.signatures.feed = '';
+  renderFeed();
+}
+
+async function boot() {
+  // A touch device starts one step down: the same HQ, without the shadow pass.
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) state.quality = 'medium';
+  initStage();
+  // The stage is sized here, so a device without WebGL still gets its flat plan.
+  bindResize();
+  window.addEventListener('resize', bindResize);
+  setLanguage('fa');
+  bindInterface();
+
+  el.labelsToggle.classList.add('on');
+  try {
+    const list = await api('/api/missions');
+    state.missions = list.missions || [];
+  } catch {
+    state.missions = [];
+  }
+  const open = state.missions.find((mission) => !['COMPLETED', 'CANCELLED', 'FAILED', 'ANSWERED'].includes(mission.status));
+  const chosen = open || state.missions[0];
+  if (!chosen) {
+    applyWorld(null);
+    return;
+  }
+  await openMission(chosen.id);
+}
+
+/* ---------- the interface's own events ---------- */
+
+function bindInterface() {
+  el.rail.addEventListener('click', (event) => {
+    const target = event.target.closest('button[data-action="room"]');
+    if (target) runAction('room', target);
+  });
+  el.approvals.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-action]');
+    if (target) runAction(target.dataset.action, target);
+  });
+  el.inspectorBody.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-action]');
+    if (target) runAction(target.dataset.action, target);
+  });
+  el.feedBody.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-action]');
+    if (target) runAction(target.dataset.action, target);
+  });
+
+  el.inspectorClose.addEventListener('click', () => {
+    state.selected = null;
+    state.file = null;
+    state.signatures.inspector = '';
+    renderRail();
+    renderInspector();
+  });
+  el.feedToggle.addEventListener('click', () => {
+    const open = el.feed.hidden;
+    el.feed.hidden = !open;
+    el.inspector.hidden = true;
+    el.feedToggle.classList.toggle('on', open);
+    if (open) renderFeed();
+  });
+  el.feedClose.addEventListener('click', () => {
+    el.feed.hidden = true;
+    el.feedToggle.classList.remove('on');
+    if (state.selected) renderInspector();
+  });
+  el.labelsToggle.addEventListener('click', () => {
+    state.labels = !state.labels;
+    el.labelsToggle.classList.toggle('on', state.labels);
+    if (!state.labels) el.labels.hidden = true;
+  });
+  el.planToggle.addEventListener('click', () => {
+    // A device without WebGL already shows the plan: there is nothing to switch.
+    if (!view.renderer) return;
+    state.flat = !state.flat;
+    el.planToggle.classList.toggle('on', state.flat);
+    el.stage.hidden = state.flat;
+    el.plan.hidden = !state.flat;
+    if (state.flat) el.labels.hidden = true;
+    else if (state.labels) el.labels.hidden = false;
+    bindResize();
+    if (state.flat) drawFlat();
+  });
+  el.qualityBtn.addEventListener('click', () => {
+    state.quality = state.quality === 'high' ? 'medium' : state.quality === 'medium' ? 'low' : 'high';
+    el.qualityBtn.textContent = `${t('qualityButton')} · ${state.quality === 'high' ? '1' : state.quality === 'medium' ? '2' : '3'}`;
+    if (view.renderer) {
+      view.renderer.shadowMap.enabled = state.quality !== 'low';
+      view.renderer.shadowMap.needsUpdate = true;
+      const ratio = state.quality === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : state.quality === 'medium' ? 1.5 : 1.1;
+      view.renderer.setPixelRatio(ratio);
+      bindResize();
+    }
+    if (view.sun) view.sun.castShadow = state.quality !== 'low';
+  });
+
+  el.composer.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const text = el.input.value.trim();
+    if (!text) return;
+    el.input.value = '';
+    resizeInput();
+    const world = state.world;
+    const closed = !world || ['COMPLETED', 'FAILED', 'CANCELLED', 'ANSWERED'].includes(world.mission.status);
+    if (closed) await startVenture(text);
+    else await reply(text);
+  });
+
+  el.input.addEventListener('input', resizeInput);
+  el.input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      el.composer.dispatchEvent(new Event('submit', { cancelable: true }));
+    }
+  });
+
+  // A world that is not streaming still reloads: the room never shows a stale truth.
+  // With no company yet the room watches for one, so a mission started in the
+  // chat appears here instead of being missed until a reload.
+  setInterval(async () => {
+    if (!state.missionId) {
+      try {
+        const list = await api('/api/missions');
+        state.missions = list.missions || [];
+        const open =
+          state.missions.find((mission) => !['COMPLETED', 'CANCELLED', 'FAILED', 'ANSWERED'].includes(mission.status)) ||
+          state.missions[0];
+        if (open) await openMission(open.id);
+      } catch {
+        /* the next tick tries again */
+      }
+      return;
+    }
+    if (!state.source || state.source.readyState !== 1) refetch();
+  }, 8000);
+}
+
+function resizeInput() {
+  const input = el.input;
+  if (!input) return;
+  input.style.height = 'auto';
+  input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+}
+
+boot().catch((error) => {
+  el.stopped.hidden = false;
+  el.stopped.textContent = String(error?.message || error);
+});

@@ -188,11 +188,17 @@ export async function ensureAiFreeModels({ maxAgeMs = MODELS_MAX_AGE_MS, now = D
   return probeAiFreeModels(options);
 }
 
-/** The version of a model's name (or its id when it has no name), newest last. */
+/**
+ * The version of a model's name (or its id when it has no name), newest last:
+ * a version number is one or two digits (optionally with a minor) that is not a
+ * parameter count ("20B", "120B") and not a four-digit date ("2502").
+ */
 function versionOf(model) {
-  const text = String(`${model?.name || ''}`).trim();
-  const fromName = text.match(/(\d{1,2})(?:\.(\d{1,2}))?/);
-  const fromId = String(model?.id || '').replace(/[-_]/g, ' ').match(/(\d{1,2})(?:\.(\d{1,2}))?/);
+  const pattern = /(?:^|[^\d])(?:v(?:ersion)?\.?\s*|r|k|m)?(\d{1,2})(?:\.(\d{1,2}))?(?![\dB])/i;
+  const name = String(model?.name || '');
+  const id = String(model?.id || '').replace(/[-_]/g, ' ');
+  const fromName = name.match(pattern);
+  const fromId = id.match(pattern);
   const date = String(`${model?.name || ''} ${model?.id || ''}`).match(/\b(1[0-2]\d{2})\b/);
   return [
     Number(fromName?.[1] ?? fromId?.[1] ?? 0) || 0,
@@ -227,6 +233,44 @@ export function pickAiFreeModel(tier = 'standard', models = state.models) {
   scored.sort((a, b) => a.best - b.best || compareVersions(b.version, a.version));
   const top = scored[0];
   return { ...top.model, best: top.best < patterns.length };
+}
+
+/** The maker family a model belongs to (claude, gpt, gemini…), from its name or id. */
+function familyOf(model) {
+  const text = `${model?.name || ''} ${model?.id || ''}`.toLowerCase();
+  const families = ['claude', 'gpt', 'gemini', 'gemma', 'grok', 'deepseek', 'qwen', 'kimi', 'glm', 'llama', 'mistral', 'minimax', 'nemotron', 'amazon', 'seed', 'hy4', 'phi', 'command', 'granite', 'reka', 'inkling', 'mimo', 'nex', 'muse', 'pixtral'];
+  for (const family of families) if (text.includes(family)) return family;
+  return String(text).trim().split(/[\s-]/)[0] || 'unknown';
+}
+
+/**
+ * The newest models the site offers, one per maker family first (so two
+ * different makers and two different models), newest version first; a family
+ * with nothing left is filled from the rest of the list.
+ */
+export function newestAiFreeModels(limit = 2) {
+  const wanted = Math.max(1, Math.min(8, Number(limit) || 2));
+  const list = (state.models || []).filter((model) => model && model.id && model.endpoint && model.available !== false);
+  const ranked = list
+    .map((model) => ({ model, version: versionOf(model), family: familyOf(model) }))
+    .sort((a, b) => compareVersions(b.version, a.version));
+  const picked = [];
+  const seenModels = new Set();
+  const seenFamilies = new Set();
+  for (const entry of ranked) {
+    if (picked.length >= wanted) break;
+    if (seenFamilies.has(entry.family)) continue;
+    seenFamilies.add(entry.family);
+    seenModels.add(entry.model.id);
+    picked.push(entry.model);
+  }
+  for (const entry of ranked) {
+    if (picked.length >= wanted) break;
+    if (seenModels.has(entry.model.id)) continue;
+    seenModels.add(entry.model.id);
+    picked.push(entry.model);
+  }
+  return picked;
 }
 
 /** A provider that talks to the site's chosen model, on top of what was configured. */
@@ -329,6 +373,11 @@ function streamAnswer(raw) {
   return out.trim();
 }
 
+/** The site asking a new visitor to connect an email before it answers. */
+function isEmailGate(text) {
+  return /(?:connect|verify|confirm) your email|email confirmation|check your inbox/i.test(String(text || ''));
+}
+
 /**
  * Put the prompt into the site's own chat and take the answer back.
  *
@@ -382,44 +431,62 @@ export async function askAiFree({
       },
       timeZone: 'UTC',
     };
-    for (let attempt = 0; attempt < MAX_QUEUE_TRIES; attempt += 1) {
-      let response;
-      try {
-        response = await fetchImpl(url, {
-          method: 'POST',
-          headers: {
-            ...browserHeaders(base),
-            'content-type': 'application/json',
-            accept: 'application/json, text/event-stream',
-            'x-chat-id': chatId,
-          },
-          body: JSON.stringify(body),
-          signal: controller.signal,
-        });
-      } catch (error) {
-        throw new AiFreeError(`aifreeforever is unreachable: ${error.message}`);
+    const sendOnce = async () => {
+      for (let attempt = 0; attempt < MAX_QUEUE_TRIES; attempt += 1) {
+        let response;
+        try {
+          response = await fetchImpl(url, {
+            method: 'POST',
+            headers: {
+              ...browserHeaders(base),
+              'content-type': 'application/json',
+              accept: 'application/json, text/event-stream',
+              'x-chat-id': chatId,
+            },
+            body: JSON.stringify(body),
+            signal: controller.signal,
+          });
+        } catch (error) {
+          throw new AiFreeError(`aifreeforever is unreachable: ${error.message}`);
+        }
+        if (response.status === 202) {
+          const queued = await response.json().catch(() => null);
+          const ticket = String(queued?.tk || '');
+          if (!ticket) throw new AiFreeError('aifreeforever queued the question without a ticket.', { status: 202 });
+          body = { ...body, tk: ticket };
+          await sleep(Math.max(0, Math.min(Number(queued?.ms) || 1500, 5000)), controller.signal);
+          continue;
+        }
+        const raw = await response.text().catch(() => '');
+        if (!response.ok) {
+          throw new AiFreeError(`aifreeforever answered ${response.status}: ${raw.replace(/\s+/g, ' ').slice(0, 300)}`, {
+            status: response.status,
+            retryable: response.status === 429 || response.status >= 500,
+          });
+        }
+        const type = String(response.headers.get('content-type') || '').toLowerCase();
+        const answer = type.includes('text/event-stream') ? streamAnswer(raw) : answerOf(raw);
+        if (!answer) throw new AiFreeError('aifreeforever answered with no text.', { status: response.status });
+        return answer;
       }
-      if (response.status === 202) {
-        const queued = await response.json().catch(() => null);
-        const ticket = String(queued?.tk || '');
-        if (!ticket) throw new AiFreeError('aifreeforever queued the question without a ticket.', { status: 202 });
-        body = { ...body, tk: ticket };
-        await sleep(Math.max(0, Math.min(Number(queued?.ms) || 1500, 5000)), controller.signal);
-        continue;
-      }
-      const raw = await response.text().catch(() => '');
-      if (!response.ok) {
-        throw new AiFreeError(`aifreeforever answered ${response.status}: ${raw.replace(/\s+/g, ' ').slice(0, 300)}`, {
-          status: response.status,
-          retryable: response.status === 429 || response.status >= 500,
-        });
-      }
-      const type = String(response.headers.get('content-type') || '').toLowerCase();
-      const answer = type.includes('text/event-stream') ? streamAnswer(raw) : answerOf(raw);
-      if (!answer) throw new AiFreeError('aifreeforever answered with no text.', { status: response.status });
-      return answer;
+      throw new AiFreeError('aifreeforever kept the question queued for too long.');
+    };
+    let answer = await sendOnce();
+    // The site may ask a new visitor to connect an email before it answers:
+    // its own "Not now" answer (`declineEmail`) is sent and the question is
+    // asked again, so the free site still answers without an account.
+    if (!body.declineEmail && isEmailGate(answer)) {
+      body = { ...body, declineEmail: true };
+      const next = await sendOnce().catch(() => '');
+      if (next) answer = next;
     }
-    throw new AiFreeError('aifreeforever kept the question queued for too long.');
+    if (isEmailGate(answer)) {
+      throw new AiFreeError(
+        `aifreeforever asked to connect an email before answering: ${String(answer).replace(/\s+/g, ' ').slice(0, 160)}`,
+        { retryable: false },
+      );
+    }
+    return answer;
   } finally {
     clearTimeout(timer);
   }

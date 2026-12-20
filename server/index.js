@@ -18,10 +18,12 @@ import { TOOLS, runTool, toolCatalogue } from './tools.js';
 import { packCatalogue } from './skills.js';
 import { firecrawlStatus, scrapePage, searchWeb } from './firecrawl.js';
 import { consult, isQuestion, publicAdvice } from './consultant.js';
+import { improvementPlans } from './proposals.js';
 import { refurbish, refurbishCommand, refurbishStatus } from './refurbish.js';
 import { runRemote, testConnection } from './remote/ssh.js';
 import { applyPatch, readRemoteFile, sendFile } from './remote/repair.js';
 import { runRepairLoop } from './remote/repair-loop.js';
+import { buildWorld } from './hq.js';
 import { handleIntent, parseIntent } from './chat/router.js';
 import { receiveAnswer } from './interview.js';
 import { publicPathways } from './pathways.js';
@@ -35,6 +37,8 @@ import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, whic
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.join(here, '..');
 const publicDir = path.join(appRoot, 'public');
+// The social page is served from its own folder too, so the preview shows it.
+const socialDir = path.join(appRoot, 'site', 'social');
 
 const config = loadConfig();
 const store = new Store({ dataDir: config.dataDir });
@@ -229,6 +233,8 @@ function publicMission(mission) {
     pathways: publicPathways(mission.pathways),
     // The specification the build reads, the technical proof and who built what.
     spec: publicSpec(mission.spec),
+    // The two improvement plans from the two newest models and the founder's pick.
+    proposals: mission.proposals || null,
     probes: publicProbes(mission.probes),
     workforce: publicWorkforce(mission.workforce),
     // The independent auditor's two scorecards and verdict.
@@ -287,9 +293,190 @@ function findMission(id) {
   return mission;
 }
 
+/**
+ * One message to a mission: the founder's answer, the approval, the interview
+ * reply or the next word of the conversation. The chat and ONE ROOM both come
+ * through here, so an approval in the room is the same action as one in the chat.
+ */
+async function submitMessage(mission, rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) {
+    const error = new Error('Message is empty');
+    error.status = 400;
+    throw error;
+  }
+  store.addMessage(mission, 'user', text);
+  await store.save(mission);
+
+  // The founder's choice between the two improvement plans: "plan 1" or "plan 2".
+  const planPick = text.match(/^(?:طرح|plan)\s*([12۱۲])(?:\s|$)/i);
+  if (planPick && mission.proposals?.ok && Array.isArray(mission.proposals.plans)) {
+    const index = /[۱]/.test(planPick[1]) || planPick[1] === '1' ? 1 : 2;
+    const chosen = mission.proposals.plans[index - 1] || null;
+    mission.proposals.chosen = {
+      index,
+      model: chosen?.model || null,
+      name: chosen?.name || null,
+      title: chosen?.plan?.title || null,
+      answer: text,
+      at: new Date().toISOString(),
+    };
+    await store.save(mission);
+    store.addMessage(
+      mission,
+      'factory',
+      chosen?.plan
+        ? `Plan ${index} is chosen: ${chosen.plan.title} (${chosen.name || chosen.model}).`
+        : `Plan ${index} was noted.`,
+    );
+    await store.save(mission);
+    return publicMission(mission);
+  }
+
+  const finished = ['COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status);
+  if (!factory.isRunning(mission.id) && !finished) {
+    const approval = mission.venture?.approval;
+    if (approval?.required && approval.decision == null) {
+      // The founder's answer to the Venture Brain: only a clear acceptance
+      // changes the direction; anything else keeps the founder's own idea.
+      mission.venture.approval = {
+        ...approval,
+        decision: readApprovalDecision(text, approval),
+        answer: text,
+        decidedAt: new Date().toISOString(),
+      };
+      await store.save(mission);
+    } else if (mission.interview?.current) {
+      // One answer to the founder interview: recorded, the next question follows.
+      const outcome = receiveAnswer(mission, text);
+      if (outcome?.message) store.addMessage(mission, 'factory', outcome.message);
+      await store.save(mission);
+    } else if (mission.status === 'CLARIFYING' || mission.phase === 'clarify') {
+      // The answers to the factory's questions: the build starts from them.
+      mission.clarify = mission.clarify || { answers: [] };
+      mission.clarify.answers = [...(mission.clarify.answers || []), text];
+      await store.save(mission);
+    } else {
+      store.addMessage(mission, 'factory', 'Resuming from the persisted state.');
+    }
+    factory.start(mission);
+  } else if (!factory.isRunning(mission.id)) {
+    store.addMessage(
+      mission,
+      'factory',
+      'This mission is closed. Send a new mission to start another one; its report stays available below.',
+    );
+    await store.save(mission);
+  }
+  return publicMission(mission);
+}
+
 async function handleApi(req, res, url) {
   const method = req.method || 'GET';
   const pathname = url.pathname;
+
+  // ---- ONE ROOM: the world, its journal and the founder's commands. ----
+  // The world is read from the mission; a command here is one of the actions
+  // the chat already has, so there is never a second way to change a mission.
+  // The built project's preview is the one thing the world reads live, so a
+  // finished venture is opened from the room itself.
+  const roomWorld = (mission) => {
+    const world = buildWorld(mission);
+    if (world) world.preview = preview.status(mission);
+    return world;
+  };
+
+  if (pathname.startsWith('/api/room/')) {
+    const asked = url.searchParams.get('mission');
+    if (method === 'GET' && pathname === '/api/room/world') {
+      const mission = asked ? findMission(asked) : store.list()[0] || null;
+      return send(res, 200, { world: roomWorld(mission) });
+    }
+    if (method === 'GET' && pathname === '/api/room/journal') {
+      const mission = asked ? findMission(asked) : store.list()[0] || null;
+      res.writeHead(200, {
+        'content-type': 'text/event-stream; charset=utf-8',
+        'cache-control': 'no-cache, no-transform',
+        connection: 'keep-alive',
+        'x-accel-buffering': 'no',
+      });
+      if (!mission) {
+        res.write(`data: ${JSON.stringify({ seq: 1, world: null })}\n\n`);
+        res.end();
+        return undefined;
+      }
+      let seq = 0;
+      const push = () => {
+        // The mission object is the store's own, so it already holds every change.
+        const fresh = store.get(mission.id) || mission;
+        seq += 1;
+        res.write(`data: ${JSON.stringify({ seq, world: roomWorld(fresh) })}\n\n`);
+      };
+      push();
+      let timer = null;
+      let queued = false;
+      const schedule = () => {
+        if (queued) return;
+        queued = true;
+        timer = setTimeout(() => {
+          queued = false;
+          timer = null;
+          try {
+            push();
+          } catch {
+            /* a closed stream must never break a mission */
+          }
+        }, 250);
+      };
+      const unsubscribe = store.subscribe(mission.id, schedule);
+      const heartbeat = setInterval(() => res.write(': keep-alive\n\n'), 20000);
+      req.on('close', () => {
+        if (timer) clearTimeout(timer);
+        clearInterval(heartbeat);
+        unsubscribe();
+      });
+      return undefined;
+    }
+    if (method === 'POST' && pathname === '/api/room/command') {
+      const body = await readBody(req);
+      const mission = body.mission ? findMission(body.mission) : store.list()[0] || null;
+      if (!mission) return send(res, 404, { error: 'No mission exists yet.' });
+      const type = String(body.type || '');
+      if (type === 'answer') {
+        const option = String(body.option || '').trim();
+        if (!option) return send(res, 400, { error: 'Choose an option.' });
+        const question = String(body.question || '').trim();
+        await submitMessage(mission, question ? `1. ${question} → ${option}` : option);
+        return send(res, 200, { world: roomWorld(mission) });
+      }
+      if (type === 'reply') {
+        const text = String(body.text || '').trim();
+        if (!text) return send(res, 400, { error: 'Message is empty' });
+        await submitMessage(mission, text);
+        return send(res, 200, { world: roomWorld(mission) });
+      }
+      if (type === 'resume') {
+        if (mission.status === 'CANCELLED') {
+          return send(res, 409, { error: 'This mission was cancelled; start a new mission instead.' });
+        }
+        mission.cancelRequested = false;
+        await store.save(mission);
+        factory.start(mission);
+        return send(res, 200, { world: roomWorld(mission) });
+      }
+      if (type === 'stop') {
+        factory.cancel(mission);
+        await store.save(mission);
+        return send(res, 200, { world: roomWorld(mission) });
+      }
+      if (type === 'preview') {
+        const opened = await preview.open(mission);
+        return send(res, 202, { preview: opened, world: roomWorld(mission) });
+      }
+      return send(res, 400, { error: 'Unknown command' });
+    }
+    return send(res, 404, { error: 'Not found' });
+  }
 
   if (method === 'GET' && pathname === '/api/health') {
     return send(res, 200, {
@@ -445,6 +632,27 @@ async function handleApi(req, res, url) {
     });
     const status = result.kind === 'invalid' ? 400 : result.kind === 'blocked' ? 503 : 200;
     return send(res, status, result);
+  }
+
+  // Two improvement plans from the two newest models the router can call: two
+  // different models (different makers first), each asked for one concrete plan.
+  if (method === 'POST' && pathname === '/api/proposals') {
+    const body = await readBody(req);
+    const prompt = String(body.prompt || '').replace(/\s+/g, ' ').trim();
+    if (prompt.length < 6) return send(res, 400, { error: 'Describe the improvement you want in a sentence.' });
+    await ensureLocalModels().catch(() => {});
+    if (config.aiFree !== false) await ensureAiFreeModels().catch(() => {});
+    const settings = await store.getSettings();
+    const provider = await providerNow();
+    const result = await improvementPlans({
+      prompt,
+      target: String(body.target || '').replace(/\s+/g, ' ').trim(),
+      count: Math.max(1, Math.min(4, Number(body.count) || 2)),
+      settings: { ...settings, provider },
+    });
+    // The request itself was handled: `ok` says whether both models proposed a
+    // plan, and `error` says why not — never a 502 page over the JSON answer.
+    return send(res, 200, result);
   }
 
   // The model endpoint the operator set, asked for one real word: the answer is
@@ -762,47 +970,7 @@ async function handleApi(req, res, url) {
 
     if (method === 'POST' && action === '/messages') {
       const body = await readBody(req);
-      const text = String(body.text || '').trim();
-      if (!text) return send(res, 400, { error: 'Message is empty' });
-      store.addMessage(mission, 'user', text);
-      await store.save(mission);
-
-      const finished = ['COMPLETED', 'FAILED', 'CANCELLED'].includes(mission.status);
-      if (!factory.isRunning(mission.id) && !finished) {
-        const approval = mission.venture?.approval;
-        if (approval?.required && approval.decision == null) {
-          // The founder's answer to the Venture Brain: only a clear acceptance
-          // changes the direction; anything else keeps the founder's own idea.
-          mission.venture.approval = {
-            ...approval,
-            decision: readApprovalDecision(text, approval),
-            answer: text,
-            decidedAt: new Date().toISOString(),
-          };
-          await store.save(mission);
-        } else if (mission.interview?.current) {
-          // One answer to the founder interview: recorded, the next question follows.
-          const outcome = receiveAnswer(mission, text);
-          if (outcome?.message) store.addMessage(mission, 'factory', outcome.message);
-          await store.save(mission);
-        } else if (mission.status === 'CLARIFYING' || mission.phase === 'clarify') {
-          // The answers to the factory's questions: the build starts from them.
-          mission.clarify = mission.clarify || { answers: [] };
-          mission.clarify.answers = [...(mission.clarify.answers || []), text];
-          await store.save(mission);
-        } else {
-          store.addMessage(mission, 'factory', 'Resuming from the persisted state.');
-        }
-        factory.start(mission);
-      } else if (!factory.isRunning(mission.id)) {
-        store.addMessage(
-          mission,
-          'factory',
-          'This mission is closed. Send a new mission to start another one; its report stays available below.',
-        );
-        await store.save(mission);
-      }
-      return send(res, 200, { mission: publicMission(mission) });
+      return send(res, 200, { mission: await submitMessage(mission, body.text) });
     }
 
     if (method === 'POST' && action === '/cancel') {
@@ -866,23 +1034,53 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
+async function sendStaticFile(res, target) {
+  const body = await fsp.readFile(target);
+  res.writeHead(200, { 'content-type': MIME[path.extname(target)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+  res.end(body);
+}
+
 async function serveStatic(res, pathname) {
-  const relative = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
+  // The social page: its own folder, its own scripts and styles, held in public
+  // paths (/social/, /social/app.js, /social/app.css) so the preview opens it.
+  if (pathname === '/social' || pathname.startsWith('/social/')) {
+    const relative = pathname.replace(/^\/+/, '').replace(/^social\/?/, '') || 'index.html';
+    const target = safeJoin(socialDir, relative);
+    try {
+      if (!target) throw new Error('forbidden');
+      await sendStaticFile(res, target);
+    } catch {
+      await sendStaticFile(res, path.join(socialDir, 'index.html'));
+    }
+    return;
+  }
+  // ONE ROOM is the product: its world is the page at the root.
+  if (pathname === '/' || pathname === '/room' || pathname === '/room/') {
+    await sendStaticFile(res, path.join(publicDir, 'room', 'index.html'));
+    return;
+  }
+  // The chat is still here, at /chat, on the same server and the same mission API.
+  if (pathname === '/chat' || pathname === '/chat/') {
+    await sendStaticFile(res, path.join(publicDir, 'index.html'));
+    return;
+  }
+  const relative = decodeURIComponent(pathname).replace(/^\/+/, '');
   const target = safeJoin(publicDir, relative);
   try {
     if (!target) throw new Error('forbidden');
-    const body = await fsp.readFile(target);
-    res.writeHead(200, { 'content-type': MIME[path.extname(target)] || 'application/octet-stream', 'cache-control': 'no-cache' });
-    res.end(body);
+    await sendStaticFile(res, target);
   } catch {
     try {
-      const body = await fsp.readFile(path.join(publicDir, 'index.html'));
-      res.writeHead(200, { 'content-type': MIME['.html'] });
-      res.end(body);
+      await sendStaticFile(res, path.join(publicDir, 'room', 'index.html'));
     } catch {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
       res.end('Not found');

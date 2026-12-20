@@ -243,6 +243,47 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     specLines.push('');
   }
 
+  // The two improvement plans from the two newest models, and the founder's choice.
+  const proposals = mission.proposals || null;
+  const proposalLines = [];
+  if (proposals) {
+    proposalLines.push('## Improvement plans', '');
+    const writers = (proposals.plans || []).filter((entry) => entry && (entry.plan || entry.error));
+    if (!writers.length) {
+      proposalLines.push(`No improvement plan was proposed: ${proposals.error || 'no model answered'}.`, '');
+    } else {
+      proposalLines.push(
+        table(
+          ['#', 'Model', 'Source', 'Plan', 'Summary'],
+          writers.map((entry, index) => [
+            index + 1,
+            entry.name || entry.model,
+            entry.source || '—',
+            entry.plan?.title || (entry.error ? `failed: ${entry.error}` : '—'),
+            entry.plan?.summary || '—',
+          ]),
+        ),
+      );
+      proposalLines.push('');
+      writers.forEach((entry, index) => {
+        if (!entry.plan) return;
+        proposalLines.push(`### Plan ${index + 1} — ${entry.plan.title} (${entry.name || entry.model})`, '');
+        for (const change of entry.plan.changes || []) proposalLines.push(`- Change: ${change}`);
+        for (const step of entry.plan.steps || []) proposalLines.push(`- Step: ${step}`);
+        if (entry.plan.files?.length) proposalLines.push(`- Files: ${entry.plan.files.join(', ')}`);
+        if (entry.plan.risks?.length) proposalLines.push(`- Risks: ${entry.plan.risks.join(' · ')}`);
+        if (entry.plan.effort) proposalLines.push(`- Effort: ${entry.plan.effort}`);
+        proposalLines.push('');
+      });
+      proposalLines.push(
+        proposals.chosen
+          ? `**Founder's choice:** plan ${proposals.chosen.index} — ${proposals.chosen.title || ''} (${proposals.chosen.name || proposals.chosen.model || ''})`
+          : 'The founder has not chosen a plan yet.',
+      );
+      proposalLines.push('');
+    }
+  }
+
   // Technical proof: what was really installed and run, and why the rest was refused.
   const probes = mission.probes || null;
   const probeLines = [];
@@ -323,6 +364,7 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     ...ventureLines,
     ...pathwayLines,
     ...specLines,
+    ...proposalLines,
     ...probeLines,
     ...workforceLines,
     ...auditLines,
@@ -441,6 +483,7 @@ export function buildReport({ mission, verification, gitLog, stats }) {
     venture,
     pathways,
     spec,
+    proposals,
     probes,
     workforce,
     audit,

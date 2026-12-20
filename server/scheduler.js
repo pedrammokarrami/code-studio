@@ -3,6 +3,7 @@ import { asksQuestions, briefFor, briefMessage } from './clarify.js';
 import { initInterview, interviewIntro, nextQuestionFor } from './interview.js';
 import { createMemory } from './memory.js';
 import { planMission } from './planner.js';
+import { improvementPlans, isImprovementRequest, proposalMessages } from './proposals.js';
 import { pathwayBrief, pathwayMessages, runPathways } from './pathways.js';
 import { probeBrief, probeMessage, probeTechnical } from './probe.js';
 import { auditMessage, runAudit } from './quality.js';
@@ -180,6 +181,11 @@ export class Factory {
       if (asksQuestions(mission) && !mission.spec) {
         await this.specPhase(mission);
       }
+      // Two improvement plans from two different, newest models — for a request
+      // that changes something that already exists.
+      if (isImprovementRequest(mission.prompt) && !mission.proposals) {
+        await this.proposalsPhase(mission, settings);
+      }
       // Technical proof: a candidate is installed and run before the plan reads it.
       if (asksQuestions(mission) && !mission.probes) {
         await this.probesPhase(mission, settings);
@@ -278,6 +284,31 @@ export class Factory {
     this.store.addMessage(mission, 'factory', specMessage(spec));
     await this.store.save(mission);
     this.store.emit(mission.id, { type: 'spec', vision: spec.vision });
+  }
+
+  /**
+   * Two improvement plans from the two newest models the router can call: two
+   * different models (and makers first), both kept in the mission and shown in
+   * the chat with the model that wrote each. The founder chooses one; a model
+   * that does not answer is recorded with its reason and the other still stands.
+   */
+  async proposalsPhase(mission, settings) {
+    mission.phase = 'proposals';
+    await this.store.save(mission);
+    const outcome = await improvementPlans({
+      prompt: mission.prompt,
+      target: mission.spec?.vision || mission.blueprint?.name || '',
+      count: 2,
+      settings,
+    });
+    mission.proposals = outcome;
+    for (const text of proposalMessages(outcome)) this.store.addMessage(mission, 'factory', text);
+    await this.store.save(mission);
+    this.store.emit(mission.id, {
+      type: 'proposals',
+      ok: outcome.ok,
+      plans: (outcome.plans || []).filter((entry) => entry.plan).length,
+    });
   }
 
   /** Prove one candidate for real: install, load, licence, freshness, vulnerabilities. */
