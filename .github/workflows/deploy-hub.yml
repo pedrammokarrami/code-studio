@@ -598,11 +598,25 @@ jobs:
           # a server that keeps the last page for a moment is read again, not
           # taken for a page that is not there. The old room's title carried
           # "AI Petros" too, so the new academy's name is what is waited for.
+          served=''
           for attempt in 1 2 3 4 5 6; do
             bust=$(date +%s)
             curl --http1.1 --retry 3 --retry-all-errors -fsS \
               "https://aigameria.com/coach/?deploy=$bust" > live-coach.html || true
-            if grep -q 'Game Coaching Academy' live-coach.html; then break; fi
+            asset=$(grep -o '/coach/assets/[A-Za-z0-9._-]*\.js' live-coach.html | head -1 || true)
+            if grep -q 'Game Coaching Academy' live-coach.html \
+              && test -n "$asset" \
+              && ! grep -q 'coach-read-game' live-coach.html; then
+              bust=$(date +%s)
+              curl --http1.1 --retry 3 --retry-all-errors -fsS \
+                "https://aigameria.com${asset}?deploy=$bust" > live-coach.js || true
+              if grep -q 'coach-page' live-coach.js \
+                && grep -q 'creation-core' live-coach.js \
+                && grep -q 'media-insights' live-coach.js; then
+                served='yes'
+                break
+              fi
+            fi
             echo "the room served is not the one just written: attempt $attempt"
             sleep 10
           done
@@ -620,15 +634,13 @@ jobs:
             echo 'the coach room still carries the old lesson script' >&2
             exit 1
           fi
-          bust=$(date +%s)
-          curl --http1.1 --retry 3 --retry-all-errors -fsS \
-            "https://aigameria.com${asset}?deploy=$bust" > live-coach.js
           grep -q 'coach-page' live-coach.js \
             || { echo 'the coach room serves no creation page' >&2; exit 1; }
           grep -q 'creation-core' live-coach.js \
             || { echo 'the coach room serves no creation core' >&2; exit 1; }
           grep -q 'media-insights' live-coach.js \
             || { echo 'the coach room serves no media reading' >&2; exit 1; }
+          test -n "$served" || { echo 'the room served is still the old one' >&2; exit 1; }
           echo "the coach room is the creation workspace: $asset"
 
       - name: Publish the social page
