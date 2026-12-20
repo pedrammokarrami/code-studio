@@ -37,7 +37,7 @@ comes from a measurement made here, it says so.
 - Ready Player Me's avatar format is a GLB on the same Mixamo-named skeleton. three.js r187 ships
   one such file: `examples/models/gltf/readyplayer.me.glb`.
 - Measured here: 1,838,884 bytes, 15,817 triangles, 67 joints named without prefix
-  (`Hips`, `Spine`, …, `RightToe_End`), 19 embedded JPEG/PNG textures, 10 materials
+  (`Hips`, `Spine`, …, `RightToe_End`), 19 embedded JPEG/PNG textures, 10 meshes and 9 materials
   (`Wolf3D_Eye`, `Wolf3D_Skin`, `Wolf3D_Teeth`, `Wolf3D_Beard`, `Wolf3D_Headwear`, `Wolf3D_Body`,
   `Wolf3D_Outfit_Bottom`, `Wolf3D_Outfit_Footwear`, `Wolf3D_Outfit_Top`), **no animation clips**.
 - The separate outfit meshes are the reason this file became the founder base: each garment

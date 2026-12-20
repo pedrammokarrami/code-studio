@@ -178,6 +178,7 @@ async function setMode(mode, options = {}) {
     if (specs[index].level !== null) character.setLevel(specs[index].level);
     character.holder.position.set(slots[index].x, 0, slots[index].z);
     character.holder.rotation.y = Math.PI * 0.02;
+    scene.add(character.holder);
     state.characters.push(character);
   }
 
@@ -222,6 +223,7 @@ function measureClip(name) {
   let movedBones = 0;
   let samples = 0;
   let finite = true;
+  const hipsY = [];
   for (const character of state.characters) {
     const info = CLIP_INFO[name];
     character.play(name, 0);
@@ -236,6 +238,7 @@ function measureClip(name) {
         if (!point.every((value) => Number.isFinite(value))) finite = false;
       }
     }
+    if (poses[0].Hips) hipsY.push(Number(poses[0].Hips[1].toFixed(3)));
     for (const bone of Object.keys(poses[0])) {
       let boneDelta = 0;
       for (let index = 1; index < poses.length; index += 1) {
@@ -247,7 +250,7 @@ function measureClip(name) {
       maxDelta = Math.max(maxDelta, boneDelta);
     }
   }
-  return { clip: name, maxDelta, movedBones, samples, finite };
+  return { clip: name, maxDelta, movedBones, samples, finite, hipsY };
 }
 
 function measureFps(durationMs = 2500) {
@@ -289,6 +292,7 @@ window.characterStudio = {
   setClip: (name, fraction = 0.35) => {
     applyClip(name, fraction);
     render();
+    updateSummary();
     return true;
   },
   setTier(tier) {

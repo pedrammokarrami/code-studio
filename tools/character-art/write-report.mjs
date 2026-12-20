@@ -171,7 +171,7 @@ if (data?.profiles) {
     lines.push('## The seven motions');
     lines.push('');
     table(
-      ['Clip', 'What it is for', 'Seconds', 'FPS sampled', 'Loop', 'People', 'Moved joints', 'Largest joint move', 'Finite'],
+      ['Clip', 'What it is for', 'Seconds', 'FPS sampled', 'Loop', 'People', 'Moved joints', 'Largest joint move', 'Hips height', 'Finite'],
       desktop.clips.map((clip) => {
         const info = data.clips[clip.clip] || {};
         return [
@@ -183,6 +183,7 @@ if (data?.profiles) {
           clip.people,
           clip.movedBones,
           `${clip.maxDelta.toFixed(3)} m`,
+          clip.hipsY?.length ? `${clip.hipsY.join(' / ')} m` : '—',
           clip.finite ? 'yes' : 'no',
         ];
       }),
