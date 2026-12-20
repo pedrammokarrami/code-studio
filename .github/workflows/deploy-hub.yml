@@ -121,31 +121,45 @@ jobs:
           send() {
             base64 -w0 "$1" | ssh_run "base64 -d > $2"
           }
-          # The account page was never published from here: the hub's index named
-          # `/js/account.js?v=813af7cd`, a hash of a page from December, and the
-          # server still served that page, so no change of this one ever reached
-          # it. It is now part of the deploy: the script must parse first (a
-          # browser that meets a script it cannot read shows nothing at all), the
-          # page it replaces is kept, and the hub names the new one by its hash.
-          node --check site/account/account.js
+          # The account page is the front repository's own page, never a copy of
+          # this one: it is read from the checkout of aigameria-v5.01 that the
+          # hub step above made, so a deploy from here cannot put an older page
+          # back over the one that repository publishes (a page without the
+          # Game Sub panel, which left the hub's Game Sub button doing nothing).
+          if [ ! -f front-src/site/account/account.js ]; then
+            git clone --depth 1 --branch main https://github.com/pedrammokarrami/aigameria-v5.01.git front-src
+          fi
+          page=front-src/site/account/account.js
+          git -C front-src log -1 --format='the account page is aigameria-v5.01 %h · %s'
+          # The script must parse first (a browser that meets a script it cannot
+          # read shows nothing at all), and it must carry the Game Sub panel
+          # the hub's Game Sub button opens.
+          node --check "$page"
+          grep -q 'function bindGameSub' "$page" \
+            || { echo 'the account page has no Game Sub binding' >&2; exit 1; }
+          grep -q 'window.AigameriaGameSub' "$page" \
+            || { echo 'the account page exposes no Game Sub panel' >&2; exit 1; }
           stamp=$(date -u +%Y%m%d-%H%M%S)
           ssh_run "mkdir -p /root/code-studio-backups &&
                    cp -a $TARGET/js/account.js /root/code-studio-backups/account.js.$stamp 2>/dev/null || true;
                    ls -t /root/code-studio-backups | head -1"
-          send site/account/account.js "$TARGET/js/account.js"
-          # The free game is kept in this repository and served from this site:
-          # its page, its licence, its Three.js and its art go to /level/ as
-          # they are, so the game plays on this site's own origin and its
-          # record (cb_scores) is the record the profile reads.
+          send "$page" "$TARGET/js/account.js"
+          # The free game is the front repository's own game: its page, its
+          # licence, its Three.js and its art go to /level/ as they are, so the
+          # game plays on this site's own origin and its record (cb_scores) is
+          # the record the profile reads. A checkout that carries none keeps the
+          # files this repository has.
+          level=front-src/site/account/level
+          [ -d "$level" ] || level=site/account/level
           send_to() {
             base64 -w0 "$1" | ssh_run "base64 -d > '$2'"
           }
           ssh_run "mkdir -p $TARGET/level"
-          for asset in site/account/level/*; do
+          for asset in "$level"/*; do
             send_to "$asset" "$TARGET/level/$(basename "$asset")"
           done
           ssh_run "ls -l $TARGET/level"
-          version=$(md5sum site/account/account.js | cut -c1-8)
+          version=$(md5sum "$page" | cut -c1-8)
           ssh_run "sed -i -E 's|/js/account\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/account.js?v=$version\"|g' $TARGET/index.html &&
                    grep -n 'account\\.js' $TARGET/index.html &&
                    md5sum $TARGET/js/account.js"
@@ -156,7 +170,9 @@ jobs:
           set -euo pipefail
           # The page is asked under a fresh address each time: a cache that keeps
           # the old one is not read as the page that was just written.
-          version=$(md5sum site/account/account.js | cut -c1-8)
+          page=front-src/site/account/account.js
+          [ -f "$page" ] || page=site/account/account.js
+          version=$(md5sum "$page" | cut -c1-8)
           bust=$(date +%s)
           for attempt in 1 2 3 4 5 6; do
             curl --http1.1 --retry 3 --retry-all-errors -fsS \
@@ -183,6 +199,10 @@ jobs:
             || { echo 'the live account page shows no record of the game' >&2; exit 1; }
           grep -q 'ps-fullbtn' live-account.js \
             || { echo 'the live account page has no full screen button' >&2; exit 1; }
+          grep -q 'function bindGameSub' live-account.js \
+            || { echo 'the live account page has no Game Sub binding' >&2; exit 1; }
+          grep -q 'window.AigameriaGameSub' live-account.js \
+            || { echo 'the live account page exposes no Game Sub panel' >&2; exit 1; }
           # The hub names the page by its hash, so a browser never keeps the
           # page that was there under the same address. The hub is asked for
           # until it names the page that was written: an edge that keeps the
