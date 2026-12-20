@@ -242,6 +242,7 @@ async function setMode(mode, options = {}) {
 
   for (const person of state.people) {
     person.play(options.clip || config.clip, 0);
+    if (options.text) person.say(options.text);
   }
   if (options.waitStream !== false) {
     await Promise.all(state.people.map((person) => person.whenStreamed()));
@@ -372,6 +373,18 @@ window.aaaStudio = {
   },
   look(look) {
     state.look = look || null;
+    return seek(state.time ?? 0.2);
+  },
+  setGaze(gaze) {
+    state.look = gaze || null;
+    for (const person of state.people) {
+      const g = gaze || { yaw: 0, pitch: 0 };
+      person.lookAt(new THREE.Vector3(0.8 * (g.yaw >= 0 ? 1 : -1), 1.5 + g.pitch, 1.2));
+    }
+    return seek(state.time ?? 0.2);
+  },
+  setLookAt(point) {
+    for (const person of state.people) person.lookAt(point ? new THREE.Vector3(point[0], point[1], point[2]) : null);
     return seek(state.time ?? 0.2);
   },
   facial() {

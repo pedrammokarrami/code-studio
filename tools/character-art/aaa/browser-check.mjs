@@ -118,13 +118,12 @@ for (const profile of PROFILES) {
       record.looks = await page.evaluate(() => ({ people: window.aaaStudio.people(), rig: window.aaaStudio.rig() }));
       report.images.push(await shot(page, 'looks-desktop', 'Founder and the two staff (Rocketbox Business, business formal), streamed PBR 2K'));
 
-      // Nine mocap clips.
+      // Nine mocap clips on the same three people (the GLB is parsed once).
       record.clipRuns = [];
+      await page.evaluate(() => window.aaaStudio.setMode('clips', { clip: 'idle', tier: 'ultra', time: 0.4 }));
       for (const clip of CLIPS) {
-        const stats = await page.evaluate(async (name) => {
-          await window.aaaStudio.setMode('clips', { clip: name, tier: 'ultra', time: 0.4 });
-          return window.aaaStudio.people();
-        }, clip);
+        await page.evaluate((name) => window.aaaStudio.setClip(name, 0.4), clip);
+        const stats = await page.evaluate(() => window.aaaStudio.people());
         record.clipRuns.push({ clip, people: stats.length, triangles: stats.reduce((sum, entry) => sum + entry.triangles, 0), seconds: stats[0] ? stats[0].clipSeconds[clip] : 0 });
         report.images.push(await shot(page, `clip-${clip.replace('_', '-')}`, `The ${clip} mocap clip on the three people`));
         console.log(`${profile.name} clip ${clip}: ${stats[0]?.clipSeconds?.[clip] ?? '–'} s`);
@@ -132,9 +131,10 @@ for (const profile of PROFILES) {
 
       // Expressions: measure every preset, photograph the four clearest.
       record.expressionRuns = [];
+      await page.evaluate(() => window.aaaStudio.setMode('expression', { expression: 'neutral', tier: 'high', time: 0.3 }));
       for (const name of expressionNames()) {
-        const weights = await page.evaluate(async (expression) => {
-          await window.aaaStudio.setMode('expression', { expression, tier: 'high', time: 0.3 });
+        const weights = await page.evaluate((expression) => {
+          window.aaaStudio.setExpression(expression);
           return window.aaaStudio.facial()[0].weights;
         }, name);
         const active = Object.entries(weights).filter(([, value]) => value > 0.05).sort((a, b) => b[1] - a[1]);
@@ -146,22 +146,28 @@ for (const profile of PROFILES) {
 
       // Blink: seek into the first real blink of the founder's schedule.
       const blinkAtTime = await page.evaluate(() => window.aaaStudio.blinkTimes(0, 1)[0]);
-      await page.evaluate(async (t) => window.aaaStudio.setMode('blink', { tier: 'high', time: t + 0.08 }), blinkAtTime);
-      record.blink = { time: Number((blinkAtTime + 0.08).toFixed(2)), weights: (await page.evaluate(() => window.aaaStudio.facial()[0].weights)) };
+      record.blink = await page.evaluate((t) => {
+        window.aaaStudio.setExpression('neutral');
+        window.aaaStudio.setClip('idle', t + 0.08);
+        return { time: Number((t + 0.08).toFixed(2)), weights: window.aaaStudio.facial()[0].weights };
+      }, blinkAtTime);
       report.images.push(await shot(page, 'blink', `The founder mid-blink at ${record.blink.time} s (EyeBlink blendshapes)`));
       console.log(`${profile.name} blink: EyeBlinkLeft ${record.blink.weights.EyeBlinkLeft} at ${record.blink.time} s`);
 
       // Gaze: eyes turned to the founder's left and up.
-      await page.evaluate(() => window.aaaStudio.setMode('gaze', { gaze: { yaw: 0.36, pitch: 0.12 }, tier: 'high', time: 0.3 }));
-      record.gaze = await page.evaluate(() => window.aaaStudio.facial()[0].weights);
+      record.gaze = await page.evaluate(() => {
+        window.aaaStudio.setGaze({ yaw: 0.36, pitch: 0.12 });
+        return window.aaaStudio.facial()[0].weights;
+      });
       report.images.push(await shot(page, 'gaze', 'The founder looking left and up (EyeLook blendshapes + head turn)'));
       console.log(`${profile.name} gaze: EyeLookOutLeft ${record.gaze.EyeLookOutLeft}, EyeLookUpLeft ${record.gaze.EyeLookUpLeft}`);
 
       // Lip sync: speak a sentence, seek to the strongest mouth shape.
       record.lipsync = await page.evaluate(async (text) => {
-        const seconds = await window.aaaStudio.say(text);
+        window.aaaStudio.setGaze({ yaw: 0, pitch: 0 });
+        const seconds = window.aaaStudio.say(text);
         const peak = window.aaaStudio.speakPeak(text);
-        await window.aaaStudio.setMode('lipsync', { text, tier: 'high', time: peak.t });
+        window.aaaStudio.seek(peak.t);
         const weights = window.aaaStudio.facial()[0].weights;
         const active = Object.entries(weights).filter(([, value]) => value > 0.02).sort((a, b) => b[1] - a[1]).slice(0, 6);
         return { text, seconds, peak, active };
@@ -171,7 +177,11 @@ for (const profile of PROFILES) {
 
       // Typing: seated at a desk with the finger layer.
       record.typing = await page.evaluate(async () => {
-        await window.aaaStudio.setMode('typing', { tier: 'high', time: 0.6 });
+        window.aaaStudio.say('');
+        window.aaaStudio.setGaze(null);
+        window.aaaStudio.setClip('sit', 0.6);
+        window.aaaStudio.setFinger('typing');
+        window.aaaStudio.setLookAt([0, 0.82, 0.55]);
         const motion = window.aaaStudio.fingerMotion();
         const weights = window.aaaStudio.facial()[0].weights;
         return { motion, jaw: weights.JawOpen, headPitch: weights.EyeLookDownLeft };
