@@ -1,0 +1,186 @@
+name: NOVA TIDE release readiness
+
+# The social page is checked against a real backend: the preview edge, its own
+# API, its own sockets and its own database — two signed-in players in a real
+# Chromium, on a desktop, two iPhones and an Android phone. Nothing is mocked.
+# When the run on feature/venture-os is green, the social files are carried to
+# an isolated branch made from feature/assembly-engine, which is the branch the
+# site deploys from. Nothing here deploys to production or merges anything.
+on:
+  push:
+    branches: [feature/venture-os, feature/nova-tide-social]
+    paths:
+      - 'site/social/**'
+      - 'server/social/**'
+      - 'scripts/social-acceptance.js'
+      - 'tests/social-*.test.js'
+      - '.github/workflows/nova-tide-release.yml'
+      - 'Dockerfile'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nova-tide-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Node dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: The social page, the backend and its security tests
+        run: node --test tests/social-experience.test.js tests/social-backend.test.js
+
+      - name: Boot the preview edge on its own port
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/nova-tide-data && mkdir -p /tmp/nova-tide-data
+          PORT=8080 DATA_DIR=/tmp/nova-tide-data nohup node server/social/edge.js > /tmp/nova-tide-edge.log 2>&1 &
+          ready=''
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/api/v1/games > /dev/null; then ready=yes; break; fi
+            sleep 1
+          done
+          test -n "$ready" || { echo 'the preview edge did not answer' >&2; cat /tmp/nova-tide-edge.log >&2; exit 1; }
+          echo '--- the real API through the preview edge'
+          curl -fsS http://127.0.0.1:8080/api/v1/games | head -c 200; echo
+          curl -fsS http://127.0.0.1:8080/api/v1/social/rooms | head -c 200; echo
+          curl -fsS -o /dev/null -w 'the social page answers %{http_code}\n' http://127.0.0.1:8080/social/
+          curl -fsS -o /dev/null -w 'the factory root answers %{http_code}\n' http://127.0.0.1:8080/
+
+      - name: Live browser acceptance with two real accounts
+        run: node scripts/social-acceptance.js http://127.0.0.1:8080 evidence/social
+
+      - name: A restart of the preview edge keeps the database
+        run: |
+          set -euo pipefail
+          before=$(curl -fsS http://127.0.0.1:8080/api/v1/social/rooms/lounge_sunset/messages | grep -c 'Tide check' || true)
+          pkill -f 'server/social/edge.js' || true
+          pkill -f 'server/index.js' || true
+          sleep 2
+          PORT=8080 DATA_DIR=/tmp/nova-tide-data nohup node server/social/edge.js > /tmp/nova-tide-edge-restart.log 2>&1 &
+          ready=''
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/api/v1/games > /dev/null; then ready=yes; break; fi
+            sleep 1
+          done
+          test -n "$ready" || { echo 'the preview edge did not come back' >&2; cat /tmp/nova-tide-edge-restart.log >&2; exit 1; }
+          after=$(curl -fsS http://127.0.0.1:8080/api/v1/social/rooms/lounge_sunset/messages | grep -c 'Tide check' || true)
+          echo "messages before the restart: $before, after: $after"
+          test "$after" -ge 1
+          test "$after" -ge "$before"
+
+      - name: Write the acceptance summary
+        if: always()
+        run: |
+          {
+            echo '### NOVA TIDE live acceptance'
+            echo ''
+            if [ -f evidence/social/acceptance-report.json ]; then
+              node -e '
+                const fs = require("node:fs");
+                const report = JSON.parse(fs.readFileSync("evidence/social/acceptance-report.json", "utf8"));
+                console.log(`Checks: ${report.passed}/${report.total}`);
+                console.log("");
+                console.log("| Check | Result | Evidence |");
+                console.log("| --- | --- | --- |");
+                for (const one of report.results) console.log(`| ${one.name} | ${one.status} | ${String(one.detail).replace(/\|/g, "/").slice(0, 140)} |`);
+                console.log("");
+                console.log("| Viewport | TTFB ms | DOM ms | Requests | Bytes | Images | WebGL at ms | FPS | Heap MB |");
+                console.log("| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+                for (const one of report.performance) console.log(`| ${one.device} | ${one.ttfbMs} | ${one.domContentLoadedMs} | ${one.resources} | ${one.resourceBytes} | ${one.images} | ${one.glAtMs ?? "n/a"} | ${one.framesPerSecond} | ${one.heapBytes ? (one.heapBytes / 1048576).toFixed(1) : "n/a"} |`);
+              '
+            else
+              echo 'No acceptance report was produced.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-tide-acceptance-${{ github.run_id }}
+          path: |
+            evidence/social
+            /tmp/nova-tide-edge.log
+            /tmp/nova-tide-edge-restart.log
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Show the edge log when the run failed
+        if: failure()
+        run: |
+          tail -n 80 /tmp/nova-tide-edge.log || true
+          tail -n 40 /tmp/nova-tide-edge-restart.log || true
+
+  release-branch:
+    needs: verify
+    if: success() && github.event_name == 'push' && github.ref_name == 'feature/venture-os'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the verified commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Carry only the social files onto a branch made from feature/assembly-engine
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          source="${{ github.sha }}"
+          git fetch origin feature/assembly-engine feature/venture-os
+          if git ls-remote --exit-code --heads origin feature/nova-tide-social > /dev/null 2>&1; then
+            git switch -c feature/nova-tide-social --track origin/feature/nova-tide-social
+          else
+            git switch -c feature/nova-tide-social origin/feature/assembly-engine
+          fi
+          echo "--- the branch starts at $(git log -1 --format='%H %s')"
+          files=(
+            site/social/index.html
+            site/social/app.css
+            site/social/app.js
+            server/social/store.js
+            server/social/ws.js
+            server/social/world.js
+            server/social/backend.js
+            server/social/site.js
+            server/social/server.js
+            server/social/edge.js
+            scripts/social-acceptance.js
+            tests/social-experience.test.js
+            tests/social-backend.test.js
+            .github/workflows/nova-tide-release.yml
+            Dockerfile
+          )
+          git checkout "$source" -- "${files[@]}"
+          echo '--- what this branch carries of the social work'
+          git status --short
+          if git diff --cached --quiet; then
+            echo 'The branch already carries these files.'
+          else
+            git commit -m "feat: NOVA TIDE social on the site's real API and database"
+            git push origin HEAD:feature/nova-tide-social
+          fi
+          git log -1 --format='the social branch is at %H'
+          echo "source: ${source}" >> "$GITHUB_STEP_SUMMARY"
+          echo "destination: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"

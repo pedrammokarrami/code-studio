@@ -18,4 +18,6 @@ RUN mkdir -p /app/data && git config --global user.email "factory@localhost" && 
 
 EXPOSE 8080
 
-CMD ["node", "server/index.js"]
+# One port: NOVA TIDE's page, API, sockets and database at /social/, /api/v1/
+# and /ws/social/, and the factory server behind it on the same origin.
+CMD ["node", "server/social/edge.js"]
