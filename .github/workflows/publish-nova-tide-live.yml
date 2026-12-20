@@ -1,12 +1,14 @@
 name: Publish NOVA TIDE social on the live server
 
-# The three social files of the verified commit are written over the ones the
-# site serves from (/var/www/aigameria-hub/social), after a backup of what is
-# there. nginx is not touched: its own lines already serve that folder, and the
-# owner and the mode of every file are kept. The origin is read back on the
-# server itself first, then the public page is read until the edge gives it,
-# and a real browser opens it on a desktop and two phones. When anything fails
-# the backup is put back.
+# The three social files of the verified commit are written onto the server
+# that serves aigameria.com, after a backup of everything that is replaced.
+# The stylesheet and the script are served from /var/www/aigameria-hub/social.
+# The page is served from whichever file the origin itself answers with: that
+# file is found by matching the origin's own answer to the files on the disk,
+# backed up, and written too, so the live page is the NOVA TIDE one whatever
+# nginx points /social/ at. No nginx line, no other page, no route and no
+# database row is touched, every owner and mode is kept, and the backup is put
+# back when any check fails.
 on:
   push:
     branches: [release/one-room, feature/one-room-aaa-slice]
@@ -73,26 +75,38 @@ jobs:
           fi
           wc -c staged/index.html staged/app.css staged/app.js
           md5sum staged/index.html staged/app.css staged/app.js
-          echo "source commit: $(git rev-parse --short ${SOURCE_COMMIT}) $(git log -1 --format='%s' ${SOURCE_COMMIT})"
 
-      - name: Read the page that is served now and back the three files up
+      - name: Find the file the origin answers with, and back everything up
         run: |
           set -euo pipefail
           ssh_run() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- the folder nginx serves /social/ from'
-          ssh_run "nginx -T 2>/dev/null | grep -n -A4 'location /social/ ' | head -20"
-          ssh_run "nginx -T 2>/dev/null | grep -n 'root /var/www/aigameria-hub' | head -3"
+          echo '--- the origin answer right now'
+          ssh_run "curl -sk -H 'Host: aigameria.com' https://127.0.0.1/social/ -o /tmp/origin-before.html"
+          ssh_run "grep -o '<title>[^<]*' /tmp/origin-before.html | head -1"
+          md5=$(ssh_run "md5sum /tmp/origin-before.html | cut -d' ' -f1")
+          echo "the origin serves md5 $md5"
+          echo "served_md5=$md5" >> "$GITHUB_ENV"
+          echo '--- the files on disk that are that page'
+          ssh_run "find /var/www /opt/aigameria /srv -maxdepth 6 -type f -name '*.html' -size -100k -exec md5sum {} + 2>/dev/null | grep '^$md5 ' | cut -d' ' -f3-" > served-files.txt || true
+          cat served-files.txt
+          echo '--- the three files the deploy has always written'
           ssh_run "ls -l $TARGET/index.html $TARGET/app.css $TARGET/app.js"
-          echo '--- the origin answer before any change'
-          ssh_run "curl -sk -H 'Host: aigameria.com' https://127.0.0.1/social/ -o /tmp/before-origin.html; grep -o '<title>[^<]*' /tmp/before-origin.html | head -1"
           stamp=$(date -u +%Y%m%d-%H%M%S)
           echo "stamp=$stamp" >> "$GITHUB_ENV"
-          ssh_run "mkdir -p /root/code-studio-backups/nova-tide-$stamp &&
-                   cp -a $TARGET/index.html $TARGET/app.css $TARGET/app.js /root/code-studio-backups/nova-tide-$stamp/ &&
-                   ls -l /root/code-studio-backups/nova-tide-$stamp/ &&
-                   md5sum /root/code-studio-backups/nova-tide-$stamp/*"
+          ssh_run "mkdir -p /root/code-studio-backups/nova-tide-$stamp/extra"
+          ssh_run "cp -a $TARGET/index.html $TARGET/app.css $TARGET/app.js /root/code-studio-backups/nova-tide-$stamp/"
+          : > backup-manifest.txt
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            [ "$file" = "$TARGET/index.html" ] && continue
+            safe=$(printf '%s' "$file" | tr '/' '_')
+            ssh_run "cp -a '$file' '/root/code-studio-backups/nova-tide-$stamp/extra/$safe'"
+            printf '%s\t%s\n' "$file" "/root/code-studio-backups/nova-tide-$stamp/extra/$safe" >> backup-manifest.txt
+          done < served-files.txt
+          cat backup-manifest.txt
+          ssh_run "ls -lR /root/code-studio-backups/nova-tide-$stamp | head -30"
 
       - name: Write the three files, keeping every owner and mode
         run: |
@@ -105,10 +119,16 @@ jobs:
             base64 -w0 "$source" | ssh_run "base64 -d > '$tmp'"
             ssh_run "chown --reference='$target' '$tmp' && chmod --reference='$target' '$tmp' && mv -f '$tmp' '$target' && ls -l '$target'"
           }
-          write_file staged/index.html "$TARGET/index.html"
           write_file staged/app.css "$TARGET/app.css"
           write_file staged/app.js "$TARGET/app.js"
-          ssh_run "ls -l $TARGET/index.html $TARGET/app.css $TARGET/app.js && md5sum $TARGET/index.html $TARGET/app.css $TARGET/app.js && nginx -t"
+          write_file staged/index.html "$TARGET/index.html"
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            [ "$file" = "$TARGET/index.html" ] && continue
+            echo "--- also writing the page to $file"
+            write_file staged/index.html "$file"
+          done < served-files.txt
+          ssh_run "md5sum $TARGET/index.html $TARGET/app.css $TARGET/app.js && nginx -t"
 
       - name: Read the origin back on the server itself
         run: |
@@ -144,7 +164,7 @@ jobs:
         run: |
           set -euo pipefail
           served=''
-          for attempt in $(seq 1 24); do
+          for attempt in $(seq 1 18); do
             bust=$(date +%s)
             curl --http1.1 --retry 3 --retry-all-errors -fsS -H 'cache-control: no-cache' -H 'pragma: no-cache' \
               "https://aigameria.com/social/?deploy=$bust" > live-index.html || true
@@ -283,6 +303,12 @@ jobs:
           ssh_run "test -d /root/code-studio-backups/nova-tide-$stamp &&
                    cp -a /root/code-studio-backups/nova-tide-$stamp/index.html /root/code-studio-backups/nova-tide-$stamp/app.css /root/code-studio-backups/nova-tide-$stamp/app.js $TARGET/ &&
                    ls -l $TARGET/index.html && md5sum $TARGET/index.html" || true
+          if [ -f backup-manifest.txt ]; then
+            while IFS=$'\t' read -r original copy; do
+              [ -n "$original" ] || continue
+              ssh_run "cp -a '$copy' '$original' && ls -l '$original'" || true
+            done < backup-manifest.txt
+          fi
           sleep 2
           ssh_run "curl -sk -H 'Host: aigameria.com' https://127.0.0.1/social/ | grep -o '<title>[^<]*' | head -1" || true
 
@@ -293,6 +319,8 @@ jobs:
           name: nova-tide-live-${{ github.run_id }}
           path: |
             evidence
+            served-files.txt
+            backup-manifest.txt
             origin-index.html
             origin-app.css
             origin-app.js
