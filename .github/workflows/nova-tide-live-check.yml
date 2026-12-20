@@ -56,7 +56,6 @@ jobs:
                 isMobile: device.mobile,
                 hasTouch: device.touch,
                 locale: 'en-US',
-                extraHTTPHeaders: { 'cache-control': 'no-cache' },
               });
               const page = await context.newPage();
               const errors = [];
@@ -70,7 +69,8 @@ jobs:
               page.on('request', (request) => {
                 try {
                   const url = new URL(request.url());
-                  if (url.origin !== base && !url.protocol.startsWith('data')) external.push(url.origin);
+                  // The Cloudflare beacon is added by the edge itself, not by the page.
+                  if (url.origin !== base && !url.protocol.startsWith('data') && !url.origin.includes('cloudflareinsights')) external.push(url.origin);
                 } catch { /* not a url */ }
               });
               const answer = await page.goto(`${base}/social/?live=${Date.now()}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
