@@ -226,6 +226,12 @@ export async function loadAaaCharacter(key, options = {}) {
   holder.name = `aaa:${key}`;
   holder.add(root);
 
+  // The mocap clips place the whole skeleton on the armature node (the clip's
+  // own root motion, its seated or standing height and facing). The node's
+  // rest position is kept so a walk or run can be held in place at the holder.
+  const armatureNode = (bones.Hips && bones.Hips.parent) || root;
+  const restRoot = armatureNode.position.clone();
+
   // Facial morph dictionary. The body, head and hair primitives each carry the
   // same 67 targets, so the weights are written to every one of them.
   const facialMeshes = skinnedMeshes.length ? skinnedMeshes : skinned ? [skinned] : [];
@@ -405,16 +411,13 @@ export async function loadAaaCharacter(key, options = {}) {
         state.facialTouched = touched;
       }
 
-      // Root motion: a walk or run clip moves the hips forward; this runtime
-      // cancels that in place so the holder stays where the room puts it.
-      if ((state.clip === 'walk' || state.clip === 'run') && bones.Hips && options.inPlace !== false) {
-        if (!bones.Hips.userData.__inPlace) {
-          bones.Hips.userData.__inPlace = bones.Hips.position.clone();
-        }
-        const start = bones.Hips.userData.__inPlace;
-        // Only the horizontal drift is cancelled; height and sway are kept.
-        bones.Hips.position.x += (start.x - bones.Hips.position.x) * 0.85;
-        bones.Hips.position.z += (start.z - bones.Hips.position.z) * 0.85;
+      // Root motion: the walk and run clips carry their travel on the
+      // armature node itself, so the horizontal move is cancelled in place:
+      // the holder stays where the room puts the person, while the clip's
+      // height and facing stay as the mocap has them.
+      if ((state.clip === 'walk' || state.clip === 'run') && options.inPlace !== false) {
+        armatureNode.position.x = restRoot.x;
+        armatureNode.position.z = restRoot.z;
       }
 
       // Optional LOD swap (meshes only: the skeleton and clips stay one).

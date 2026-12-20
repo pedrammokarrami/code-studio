@@ -74,7 +74,7 @@ clothing and the rig with MIT.
 | Source list | `tools/character-art/aaa/sources.mjs` | the 3 people and 9 clips with licence and source |
 | Fetch | `tools/character-art/aaa/fetch-sources.mjs` | downloads FBX + TGA + clips into `.cache` with sha256 (not committed) |
 | Textures | `tools/character-art/aaa/prepare-textures.py` | Pillow: albedo JPEG 512/1024/2048, OpenGL normal WebP (green flipped), roughness JPEG (1 − specular), RGBA hair cutout WebP |
-| Convert | `tools/character-art/aaa/convert.py` | Blender 5: facial FBX (keeps 52 ARKit + 15 visemes with short names), nine mocap clips stashed as NLA tracks, exports GLB without embedded textures |
+| Convert | `tools/character-art/aaa/convert.py` | Blender 5: facial FBX (keeps 52 ARKit + 15 visemes with short names), nine mocap clips stashed as NLA tracks with the clip's own rest pose composed into every bone, exports GLB without embedded textures |
 | Skeleton | `public/room/characters/aaa/src/skeleton-aaa.js` | Rocketbox Bip01 → standard biped names (22 core, 30 fingers, eyes, facial), coverage |
 | Finalize | `tools/character-art/aaa/finalize-glb.mjs` | renames joints and blendshapes, strips textures, prunes, writes the GLB + manifest + audit |
 | Streaming | `public/room/characters/aaa/src/textures.js` | 512 → 1024 → 2048 queue per material slot, byte budget, yields between files |
@@ -84,6 +84,30 @@ clothing and the rig with MIT.
 | Studio | `public/room/characters/aaa/studio.html`, `studio.js` | comparison and measurement page (r187), desktop + phone viewports |
 | Tests | `tests/character-art-aaa.test.js` | pure tests: sources/licences, skeleton map, textures plan, facial/lip-sync, motion, assets (when built) |
 | CI | `.github/workflows/character-art-aaa.yml` | converts in Blender, audits, runs Chromium checks, writes the report and before/after sheets |
+
+### 2.1 Mocap clips: the pose lives in the clip's rest pose (found by measuring the GLB)
+
+The Rocketbox mocap FBX files do not carry the clip's pose inside the action:
+the batch exported each take with the take's pose as the armature's rest pose
+and the action holds only the motion around it. The first export played the
+actions straight on the avatar's A-pose armature, so every clip stood in the
+A-pose with only its small motion on top (measured in the GLB: in `sit` the
+leg channels stayed constant at the A-pose rest orientation and the armature
+node never moved down, in `idle` the arms hung at the rest orientation).
+
+`convert.py` now composes the clip armature's rest pose into the action before
+it is stashed on the avatar's NLA track, for every bone both skeletons share:
+
+    matrix_basis_avatar = restLocal_avatar^-1 @ restLocal_mocap @ matrix_basis_mocap
+
+The mocap also places the whole skeleton on its root node (the seated height
+of `sit`, the travel of `walk` and `run`): `finalize-glb.mjs` keeps that
+armature translation channel, and the runtime holds `walk`/`run` in place at
+the holder while the clip's height and facing stay as the mocap has them.
+`browser-check.mjs` also measures the real bone positions after the fix (hands
+below the hips in `idle`, the raised hand in `wave`, the seated knee and ankle
+height in `sit`, the foot swing in `walk`) and fails if a clip falls back to
+the rest pose.
 
 ## 3. Rules respected
 

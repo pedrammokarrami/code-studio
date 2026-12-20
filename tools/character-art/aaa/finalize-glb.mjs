@@ -60,7 +60,7 @@ for (const node of gltfRoot.listNodes()) {
 }
 const armature = gltfRoot.listNodes().find((node) => node.getName() === 'Bip01' || node.getName() === 'Armature');
 if (armature) armature.setName('Armature');
-
+const armatureNode = armature || gltfRoot.listNodes().find((node) => node.getName() === 'Armature');
 for (const mesh of gltfRoot.listMeshes()) {
   const extras = mesh.getExtras ? { ...(mesh.getExtras() || {}) } : {};
   const targets = extras.targetNames;
@@ -86,14 +86,19 @@ for (const material of gltfRoot.listMaterials()) {
   material.setMetallicFactor(0);
 }
 
-// Motion lives in the bone rotations and the hips translation. Scale channels
-// and every other bone's translation are constant rest noise, so they are
-// dropped before pruning — the GLB shrinks by more than half.
+// Motion lives in the bone rotations, the hips translation and the armature's
+// own root motion: the mocap places the whole skeleton on its root node (the
+// seated height of sit, the travel of walk and run), so that translation is
+// kept too. Scale channels and every other bone's translation are constant
+// rest noise, so they are dropped before pruning — the GLB shrinks by more
+// than half.
 for (const animation of gltfRoot.listAnimations()) {
   for (const channel of animation.listChannels()) {
     const targetPath = channel.getTargetPath();
     const targetNode = channel.getTargetNode();
-    if (targetPath === 'scale' || (targetPath === 'translation' && (!targetNode || targetNode.getName() !== 'Hips'))) {
+    const name = targetNode ? targetNode.getName() : '';
+    const root = targetNode === armatureNode || name === 'Armature' || name === 'Hips';
+    if (targetPath === 'scale' || (targetPath === 'translation' && !root)) {
       channel.dispose();
     }
   }

@@ -28,6 +28,25 @@ const manifest = JSON.parse(await fsp.readFile(path.join(publicDir, 'room', 'cha
 const clipSeconds = (person, clip) => manifest.avatars[person]?.animations?.find((entry) => entry.name === clip)?.seconds || 1;
 const middle = (person, clip) => Number((clipSeconds(person, clip) * 0.5).toFixed(2));
 
+// Real bone world positions (metres, in the holder's space): the pose the
+// clip really puts the person in, not the channel count.
+const POSE_BONES = ['Hips', 'Head', 'LeftShoulder', 'RightShoulder', 'LeftHand', 'RightHand', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'];
+async function readPose(page) {
+  return page.evaluate((bones) => {
+    const person = window.aaaStudio.state.people[0];
+    if (!person) return {};
+    person.root.updateMatrixWorld(true);
+    const out = {};
+    for (const name of bones) {
+      const bone = person.bones[name];
+      if (!bone) continue;
+      const e = bone.matrixWorld.elements;
+      out[name] = [Number(e[12].toFixed(3)), Number(e[13].toFixed(3)), Number(e[14].toFixed(3))];
+    }
+    return out;
+  }, POSE_BONES);
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -133,10 +152,30 @@ for (const profile of PROFILES) {
       for (const clip of CLIPS) {
         await page.evaluate(({ name, time }) => window.aaaStudio.setClip(name, time), { name: clip, time: middle('founder', clip) });
         const stats = await page.evaluate(() => window.aaaStudio.people());
-        record.clipRuns.push({ clip, people: stats.length, triangles: stats.reduce((sum, entry) => sum + entry.triangles, 0), seconds: stats[0] ? stats[0].clipSeconds[clip] : 0 });
+        const pose = await readPose(page);
+        record.clipRuns.push({ clip, people: stats.length, triangles: stats.reduce((sum, entry) => sum + entry.triangles, 0), seconds: stats[0] ? stats[0].clipSeconds[clip] : 0, pose });
         report.images.push(await shot(page, `clip-${clip.replace('_', '-')}`, `The ${clip} mocap clip on the three people`));
         console.log(`${profile.name} clip ${clip}: ${stats[0]?.clipSeconds?.[clip] ?? '–'} s`);
       }
+
+      // Wave: sample across the clip and keep the highest right hand it reaches.
+      record.wavePoses = [];
+      for (const fraction of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+        const seconds = Number((clipSeconds('founder', 'wave') * fraction).toFixed(2));
+        await page.evaluate(({ name, time }) => window.aaaStudio.setClip(name, time), { name: 'wave', time: seconds });
+        record.wavePoses.push({ seconds, pose: await readPose(page) });
+      }
+
+      // Walk: the clip carries its travel on the armature node and the studio
+      // holds it in place, so the person stays at the holder while the feet
+      // really swing. Measure the foot travel between the two contact poses.
+      record.walkSteps = [];
+      for (const fraction of [0.25, 0.75]) {
+        const seconds = Number((clipSeconds('founder', 'walk') * fraction).toFixed(2));
+        await page.evaluate(({ name, time }) => window.aaaStudio.setClip(name, time), { name: 'walk', time: seconds });
+        record.walkSteps.push({ seconds, pose: await readPose(page) });
+      }
+      console.log(`${profile.name} poses: ${JSON.stringify(record.clipRuns.map((run) => [run.clip, run.pose.Hips, run.pose.RightHand]))}`);
 
       // Expressions: measure every preset, photograph the four clearest.
       record.expressionRuns = [];
@@ -261,11 +300,45 @@ await new Promise((resolve) => server.close(resolve));
 const desktop = report.profiles.find((entry) => entry.name === 'desktop');
 const found = (expression) => (desktop?.expressionRuns || []).find((entry) => entry.expression === expression)?.max || 0;
 const streamFullOk = (desktop?.streamFull || []).every((entry) => entry.steps >= 8 && entry.plan >= 8 && entry.bytes > 1048576);
+
+// Real poses, measured on the bones (metres): the rest pose is never shown
+// as a clip, and the mocap's own root motion is respected or held.
+const poseOf = (clip) => (desktop?.clipRuns || []).find((run) => run.clip === clip)?.pose || {};
+const height = (point) => (Array.isArray(point) && Number.isFinite(point[1]) ? point[1] : null);
+const distance = (a, b) => (Array.isArray(a) && Array.isArray(b) ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) : 0);
+const idlePose = poseOf('idle');
+const sitPose = poseOf('sit');
+const waveHigh = Math.max(0, ...(desktop?.wavePoses || []).map((sample) => height(sample.pose.RightHand) ?? -1));
+const [walkA, walkB] = desktop?.walkSteps || [{ pose: {} }, { pose: {} }];
+const walkSwing = Math.max(distance(walkA.pose.LeftFoot, walkB.pose.LeftFoot), distance(walkA.pose.RightFoot, walkB.pose.RightFoot));
+report.poses = {
+  idle: { hips: height(idlePose.Hips), rightHand: height(idlePose.RightHand), leftHand: height(idlePose.LeftHand), leftFoot: height(idlePose.LeftFoot) },
+  wave: { rightHand: waveHigh, samples: (desktop?.wavePoses || []).map((sample) => [sample.seconds, height(sample.pose.RightHand)]) },
+  sit: { hips: height(sitPose.Hips), knee: height(sitPose.LeftLeg), ankle: height(sitPose.LeftFoot) },
+  walk: { footSwing: Number(walkSwing.toFixed(3)) },
+};
 report.checks = {
   noPageErrors: report.profiles.every((entry) => !entry.failure && entry.pageErrors.length === 0 && (entry.errors || []).length === 0),
   threeRevision: desktop?.boot?.info?.three || null,
   allPeopleLoaded: (desktop?.looks?.people || []).length === 3 && (desktop?.looks?.rig || []).every((rig) => rig.core === 22 && rig.fingers === 30),
   allClipsHaveRealMotion: (desktop?.clipRuns || []).every((run) => run.seconds > 0.5),
+  idleArmsDown:
+    height(idlePose.RightHand) !== null &&
+    height(idlePose.LeftHand) !== null &&
+    height(idlePose.Hips) !== null &&
+    height(idlePose.RightHand) < height(idlePose.Hips) - 0.03 &&
+    height(idlePose.LeftHand) < height(idlePose.Hips) - 0.03 &&
+    height(idlePose.LeftFoot) !== null &&
+    height(idlePose.LeftFoot) < 0.2,
+  waveRaisesHand: waveHigh > (height(idlePose.RightHand) ?? 9) + 0.25,
+  sitIsSeated:
+    height(sitPose.LeftLeg) !== null &&
+    height(sitPose.Hips) !== null &&
+    height(sitPose.LeftFoot) !== null &&
+    height(sitPose.LeftLeg) > height(sitPose.Hips) - 0.2 &&
+    height(sitPose.LeftFoot) < height(sitPose.LeftLeg) - 0.25 &&
+    height(sitPose.LeftFoot) < 0.2,
+  walkSwingsFeetInPlace: walkSwing > 0.08,
   expressionsDriveBlendshapes: found('smile') > 0.8 && found('surprise') > 0.8 && found('thinking') > 0.3,
   blinkClosesEyes: (desktop?.blink?.weights?.EyeBlinkLeft || 0) > 0.4 && (desktop?.blink?.weights?.EyeBlinkRight || 0) > 0.4,
   gazeMovesEyes: (desktop?.gaze?.EyeLookOutLeft || 0) > 0.3,

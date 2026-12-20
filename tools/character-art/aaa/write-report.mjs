@@ -51,6 +51,10 @@ if (data?.checks) {
       ['no page error in any profile', yesno(data.checks.noPageErrors)],
       ['three people loaded, 22/22 core joints and 30 finger bones', yesno(data.checks.allPeopleLoaded)],
       ['every mocap clip has its real length', yesno(data.checks.allClipsHaveRealMotion)],
+      ['idle stands with the arms hanging (measured on the bones)', yesno(data.checks.idleArmsDown)],
+      ['wave raises the right hand', yesno(data.checks.waveRaisesHand)],
+      ['sit is seated with the feet on the floor', yesno(data.checks.sitIsSeated)],
+      ['walk swings the feet in place at the holder', yesno(data.checks.walkSwingsFeetInPlace)],
       ['expressions drive the ARKit blendshapes', yesno(data.checks.expressionsDriveBlendshapes)],
       ['blink closes the eyelids', yesno(data.checks.blinkClosesEyes)],
       ['gaze turns the eyes', yesno(data.checks.gazeMovesEyes)],
@@ -102,8 +106,19 @@ if (audit?.avatars) {
   lines.push('## Mocap clips in the GLB');
   lines.push('');
   table(
-    ['Person', 'Clip', 'Seconds', 'Channels'],
-    Object.values(audit.avatars).flatMap((entry) => entry.animations.map((clip) => [entry.key, clip.name, clip.seconds, clip.channels])),
+    ['Person', 'Clip', 'Seconds', 'Channels', 'Rest pose composed into the clip'],
+    Object.values(audit.avatars).flatMap((entry) =>
+      entry.animations.map((clip) => {
+        const converted = (entry.convertReport?.clips || []).find((item) => item.clip === clip.name);
+        return [
+          entry.key,
+          clip.name,
+          clip.seconds,
+          clip.channels,
+          converted ? `${converted.aligned}/${converted.rest_bones} bones · max ${converted.max_rest_shift}°` : '—',
+        ];
+      }),
+    ),
   );
 }
 
@@ -133,6 +148,18 @@ if (desktop) {
   table(
     ['Expression', 'Strongest channel', 'Weight', 'Active channels (> 0.05)'],
     (desktop.expressionRuns || []).map((run) => [run.expression, run.active[0] ? run.active[0][0] : '—', run.max ?? 0, run.active.map(([name]) => name).join(', ')]),
+  );
+
+  lines.push('## Poses measured on the bones (metres)');
+  lines.push('');
+  table(
+    ['Clip', 'Measured'],
+    [
+      ['idle', `hips ${data.poses?.idle?.hips ?? '—'} · right hand ${data.poses?.idle?.rightHand ?? '—'} · left hand ${data.poses?.idle?.leftHand ?? '—'} · left foot ${data.poses?.idle?.leftFoot ?? '—'}`],
+      ['wave', `highest right hand ${data.poses?.wave?.rightHand ?? '—'}`],
+      ['sit', `hips ${data.poses?.sit?.hips ?? '—'} · knee ${data.poses?.sit?.knee ?? '—'} · ankle ${data.poses?.sit?.ankle ?? '—'}`],
+      ['walk', `foot travel between the contact poses ${data.poses?.walk?.footSwing ?? '—'} m`],
+    ],
   );
 
   lines.push('## Blink, gaze, lip sync, typing (measured)');
