@@ -22,6 +22,12 @@ const CLIPS = ['idle', 'idle_breathe', 'idle_look', 'talk', 'wave', 'sit', 'sit_
 const PEOPLE = ['founder', 'staff-male', 'staff-female'];
 const TEXT = 'Hello team, welcome to Startup HQ.';
 
+// The clips are mocap takes that start and end on the rest pose; a pose is
+// only the clip's real motion at its middle, so every capture seeks there.
+const manifest = JSON.parse(await fsp.readFile(path.join(publicDir, 'room', 'characters', 'aaa', 'assets', 'manifest.json'), 'utf8'));
+const clipSeconds = (person, clip) => manifest.avatars[person]?.animations?.find((entry) => entry.name === clip)?.seconds || 1;
+const middle = (person, clip) => Number((clipSeconds(person, clip) * 0.5).toFixed(2));
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -116,16 +122,16 @@ for (const profile of PROFILES) {
     if (record.boot.info.errors.length) console.log(`${profile.name} boot errors: ${record.boot.info.errors.join(' | ')}`);
 
     if (profile.full) {
-      // Looks: the three Business people in a row.
-      await page.evaluate(() => window.aaaStudio.setMode('looks', { tier: 'ultra', time: 0.2 }));
+      // Looks: the three Business people in a row, at the middle of their idle.
+      await page.evaluate((time) => window.aaaStudio.setMode('looks', { tier: 'ultra', time }), middle('founder', 'idle'));
       record.looks = await page.evaluate(() => ({ people: window.aaaStudio.people(), rig: window.aaaStudio.rig() }));
       report.images.push(await shot(page, 'looks-desktop', 'Founder and the two staff (Rocketbox Business, business formal), streamed PBR 2K'));
 
       // Nine mocap clips on the same three people (the GLB is parsed once).
       record.clipRuns = [];
-      await page.evaluate(() => window.aaaStudio.setMode('clips', { clip: 'idle', tier: 'ultra', time: 0.4 }));
+      await page.evaluate((time) => window.aaaStudio.setMode('clips', { clip: 'idle', tier: 'ultra', time }), middle('founder', 'idle'));
       for (const clip of CLIPS) {
-        await page.evaluate((name) => window.aaaStudio.setClip(name, 0.4), clip);
+        await page.evaluate((name, time) => window.aaaStudio.setClip(name, time), clip, middle('founder', clip));
         const stats = await page.evaluate(() => window.aaaStudio.people());
         record.clipRuns.push({ clip, people: stats.length, triangles: stats.reduce((sum, entry) => sum + entry.triangles, 0), seconds: stats[0] ? stats[0].clipSeconds[clip] : 0 });
         report.images.push(await shot(page, `clip-${clip.replace('_', '-')}`, `The ${clip} mocap clip on the three people`));
@@ -134,7 +140,7 @@ for (const profile of PROFILES) {
 
       // Expressions: measure every preset, photograph the four clearest.
       record.expressionRuns = [];
-      await page.evaluate(() => window.aaaStudio.setMode('expression', { expression: 'neutral', tier: 'high', time: 0.3 }));
+      await page.evaluate((time) => window.aaaStudio.setMode('expression', { expression: 'neutral', tier: 'high', time }), middle('founder', 'idle'));
       for (const name of expressionNames()) {
         const weights = await page.evaluate((expression) => {
           window.aaaStudio.setExpression(expression);
@@ -179,34 +185,34 @@ for (const profile of PROFILES) {
       console.log(`${profile.name} lipsync: ${record.lipsync.seconds} s, peak ${record.lipsync.peak.viseme} at ${record.lipsync.peak.t} s`);
 
       // Typing: seated at a desk with the finger layer.
-      record.typing = await page.evaluate(async () => {
+      record.typing = await page.evaluate(async (time) => {
         window.aaaStudio.say('');
         window.aaaStudio.setGaze(null);
-        window.aaaStudio.setClip('sit', 0.6);
+        window.aaaStudio.setClip('sit', time);
         window.aaaStudio.setFinger('typing');
         window.aaaStudio.setLookAt([0, 0.82, 0.55]);
         const motion = window.aaaStudio.fingerMotion();
         const weights = window.aaaStudio.facial()[0].weights;
         return { motion, jaw: weights.JawOpen, headPitch: weights.EyeLookDownLeft };
-      });
+      }, middle('founder', 'sit'));
       report.images.push(await shot(page, 'typing', 'The founder seated and typing (mocap sit + finger taps)'));
       console.log(`${profile.name} typing: ${record.typing.motion.moved} finger joints moved, max ${record.typing.motion.maxDelta} rad`);
 
       // Texture streaming: 2 steps (512 albedo only) vs the completed set.
-      record.streamPartial = await page.evaluate(async () => {
-        await window.aaaStudio.setMode('stream', { tier: 'ultra', stopAfter: 2, time: 0.2 });
+      record.streamPartial = await page.evaluate(async (time) => {
+        await window.aaaStudio.setMode('stream', { tier: 'ultra', stopAfter: 2, time });
         return window.aaaStudio.streaming();
-      });
+      }, middle('founder', 'idle'));
       report.images.push(await shot(page, 'stream-partial', 'Texture streaming stopped after 2 steps (512 albedo only)'));
-      record.streamFull = await page.evaluate(async () => {
-        await window.aaaStudio.setMode('stream', { tier: 'ultra', time: 0.2 });
+      record.streamFull = await page.evaluate(async (time) => {
+        await window.aaaStudio.setMode('stream', { tier: 'ultra', time });
         return window.aaaStudio.streaming();
-      });
+      }, middle('founder', 'idle'));
       report.images.push(await shot(page, 'stream-full', 'Texture streaming complete (albedo + normal + roughness + hair cutout at 2K)'));
       console.log(`${profile.name} stream: partial ${record.streamPartial[0].steps}/${record.streamPartial[0].plan} steps, full ${record.streamFull[0].steps}/${record.streamFull[0].plan} steps, ${Math.round(record.streamFull[0].bytes / 1024)} KB`);
 
       // A close-up portrait for the after sheet.
-      await page.evaluate(() => window.aaaStudio.setMode('single', { tier: 'ultra', time: 0.2 }));
+      await page.evaluate((time) => window.aaaStudio.setMode('single', { tier: 'ultra', time }), middle('founder', 'idle'));
       await page.evaluate(() => window.aaaStudio.setExpression('friendly'));
       report.images.push(await shot(page, 'portrait-founder', 'The founder close up (Business_Male_01, streamed 2K PBR, friendly)'));
 
@@ -220,7 +226,7 @@ for (const profile of PROFILES) {
         console.log(`${profile.name} ${tier}: ${fps} fps, ${info.calls} calls, ${info.triangles} tris, textures ${info.textures}`);
       }
     } else {
-      await page.evaluate(() => window.aaaStudio.setMode('looks', { tier: 'phone', time: 0.2 }));
+      await page.evaluate((time) => window.aaaStudio.setMode('looks', { tier: 'phone', time }), middle('founder', 'idle'));
       report.images.push(await shot(page, `looks-${profile.name}`, `The three people on the ${profile.name} viewport at the phone tier`));
       record.tiers = [];
       for (const tier of ['phone', 'high']) {
@@ -230,8 +236,8 @@ for (const profile of PROFILES) {
         record.tiers.push({ tier, fps, calls: info.calls, triangles: info.triangles, textures: info.textures, geometries: info.geometries, programs: info.programs, shadows: info.shadows, pixelRatio: info.pixelRatio });
         console.log(`${profile.name} ${tier}: ${fps} fps, ${info.calls} calls, ${info.triangles} tris`);
       }
-      await page.evaluate(() => window.aaaStudio.setMode('single', { tier: 'phone', time: 0.2 }));
-      await page.evaluate(() => window.aaaStudio.setClip('wave', 0.3));
+      await page.evaluate((time) => window.aaaStudio.setMode('single', { tier: 'phone', time }), middle('founder', 'idle'));
+      await page.evaluate((time) => window.aaaStudio.setClip('wave', time), middle('founder', 'wave'));
       report.images.push(await shot(page, `single-${profile.name}`, `The founder on the ${profile.name} viewport, waving`));
     }
     record.errors = await page.evaluate(() => window.aaaStudio.renderInfo().errors);
