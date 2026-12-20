@@ -20,17 +20,16 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -67,6 +66,21 @@ jobs:
 
       - name: Existing slice interaction check on the optimized page
         run: node scripts/hq-check.js http://127.0.0.1:8099/room/next/hq-next.html evidence/hq-next
+
+      - name: Commit the measured report to this branch
+        if: always() && hashFiles('evidence/graphics/report.json') != ''
+        continue-on-error: true
+        run: |
+          git config user.name "one-room-bench-ci"
+          git config user.email "actions@users.noreply.github.com"
+          mkdir -p evidence/graphics
+          git add evidence/graphics/report.json
+          if git diff --cached --quiet; then
+            echo "nothing new in the report"
+          else
+            git commit -m "chore(graphics-bench): measured before/after evidence [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Upload the evidence
         if: always()

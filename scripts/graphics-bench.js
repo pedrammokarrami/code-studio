@@ -42,9 +42,10 @@ const contexts = [
 ];
 const MEASURE_MS = 2000;
 const SETTLE_MS = 700;
-// 12 virtual frames = 0.2 s at 60 Hz: past the 0.15 s pose fit, short enough
-// for software WebGL on the high-DPI contexts.
-const SCREENSHOT_FRAMES = 12;
+// 5 virtual frames at 50 ms (the page's dt cap): 0.25 s of scene time, past
+// the 0.15 s pose fit, and short enough for software WebGL at 2K/DOF.
+const SCREENSHOT_FRAMES = 5;
+const SCREENSHOT_STEP_MS = 50;
 const SCREENSHOT_CONTEXTS = ['desktop', 'iphone13', 'pixel7'];
 
 const budgets = JSON.parse(
@@ -232,7 +233,7 @@ async function runPerformance(browser, contextSpec, targetName) {
 async function runScreenshots(browser, contextSpec, targetName, shots) {
   const context = await browser.newContext(contextSpec.options);
   await context.addInitScript(drawCounterInit);
-  await context.addInitScript(virtualClockInit, { maxFrames: SCREENSHOT_FRAMES, step: 1000 / 60 });
+  await context.addInitScript(virtualClockInit, { maxFrames: SCREENSHOT_FRAMES, step: SCREENSHOT_STEP_MS });
   const page = await context.newPage();
   const probe = install(page);
   const record = { target: targetName, context: contextSpec.name, shots: {}, errors: probe.errors };
@@ -240,7 +241,7 @@ async function runScreenshots(browser, contextSpec, targetName, shots) {
     await page.goto(targets[targetName], { waitUntil: 'load' });
     await waitReady(page);
     await page.waitForFunction((max) => window.__benchVirtual && window.__benchVirtual.frames() >= max, SCREENSHOT_FRAMES, {
-      timeout: 180000,
+      timeout: 240000,
     });
     for (const tier of tiers) {
       await setTier(page, tier);
