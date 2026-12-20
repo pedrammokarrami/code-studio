@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05070a" />
+    <title>ONE ROOM — Startup HQ</title>
+    <link rel="stylesheet" href="/room/hq.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Startup HQ"></canvas>
+
+    <div class="hud" id="hud">
+      <header class="bar glass">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"></span>
+          <div class="brand-text">
+            <strong>Startup HQ</strong>
+            <span class="sub" id="sub">vertical slice · loading…</span>
+          </div>
+        </div>
+        <div class="right">
+          <span class="chip" id="fps">– fps</span>
+          <button class="btn" id="quality" type="button">Ultra</button>
+          <button class="btn" id="record" type="button">Record 6 s</button>
+          <a class="btn" href="/">Back</a>
+        </div>
+      </header>
+
+      <aside class="panel glass" id="panel">
+        <h2>In the room</h2>
+        <ul id="people"></ul>
+        <h2>Renderer</h2>
+        <dl id="stats"></dl>
+      </aside>
+
+      <div class="hint glass" id="hint">W A S D move · Shift run · E sit · drag to look · wheel to zoom</div>
+
+      <div class="touch" id="touch" aria-hidden="true"><span id="knob"></span></div>
+
+      <div class="loading glass" id="loading">
+        <span class="spin" aria-hidden="true"></span>
+        <span id="loading-text">Loading textures, lighting and characters…</span>
+      </div>
+    </div>
+
+    <script src="/room/three.min.js"></script>
+    <script src="/room/vendor/three/GLTFLoader.js"></script>
+    <script src="/room/vendor/three/RGBELoader.js"></script>
+    <script src="/room/vendor/three/utils/SkeletonUtils.js"></script>
+    <script src="/room/vendor/three/shaders/CopyShader.js"></script>
+    <script src="/room/vendor/three/shaders/LuminosityHighPassShader.js"></script>
+    <script src="/room/vendor/three/shaders/GammaCorrectionShader.js"></script>
+    <script src="/room/vendor/three/postprocessing/Pass.js"></script>
+    <script src="/room/vendor/three/postprocessing/MaskPass.js"></script>
+    <script src="/room/vendor/three/postprocessing/ShaderPass.js"></script>
+    <script src="/room/vendor/three/postprocessing/RenderPass.js"></script>
+    <script src="/room/vendor/three/postprocessing/EffectComposer.js"></script>
+    <script src="/room/vendor/three/postprocessing/UnrealBloomPass.js"></script>
+    <script type="module" src="/room/hq.js"></script>
+  </body>
+</html>
