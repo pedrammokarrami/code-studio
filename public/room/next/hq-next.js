@@ -6,6 +6,19 @@
  * ships them, SSAO and depth of field on the high tiers, and the same quality
  * tiers. It is a prototype on purpose: the r128 slice at /room/hq.html is left
  * exactly as it was, so the two can be compared side by side.
+ *
+ * The performance pass keeps the Ultra image and budget in the same place:
+ * - the composer's pixel ratio follows the tier (setPixelRatio + a pixel budget)
+ * - High and Low are independent, lighter pipelines (no SSAO/DOF; Low renders
+ *   directly without a composer at all)
+ * - 2K textures are loaded only for Ultra and swapped at runtime; High and Low
+ *   load the 1K set, and a phone never fetches a 2K map
+ * - DOF reuses SSAO's depth buffer, so Ultra renders the scene twice per frame
+ *   instead of three times
+ * - HalfFloat render targets are capability-checked, with a direct-render
+ *   fallback when they are not supported
+ * - draw calls and triangles are accumulated across the whole frame with
+ *   renderer.info.autoReset = false, split into the main pass and the frame
  */
 
 import * as THREE from 'three';
@@ -17,8 +30,18 @@ import { RenderPass } from './jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from './jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './jsm/postprocessing/UnrealBloomPass.js';
 import { SSAOPass } from './jsm/postprocessing/SSAOPass.js';
-import { BokehPass } from './jsm/postprocessing/BokehPass.js';
+import { DepthOfFieldPass } from './jsm/postprocessing/DepthOfFieldPass.js';
 import { OutputPass } from './jsm/postprocessing/OutputPass.js';
+import {
+  TIERS,
+  TIER_ORDER,
+  TEXTURE_SETS,
+  TEXTURE_KEYS,
+  ENV_TEXTURE,
+  MODEL_ASSETS,
+  computePixelScale,
+  pickInitialTier,
+} from './perf-policy.js';
 
 const $ = (selector) => document.querySelector(selector);
 const el = {
@@ -33,28 +56,10 @@ const el = {
 };
 
 const ROOM = { w: 11, d: 7.6, h: 3.3 };
-const TIERS = {
-  ultra: { label: 'Ultra', dpr: 2, shadow: 2048, shadows: true, ssao: true, dof: true, bloom: true },
-  high: { label: 'High', dpr: 1.5, shadow: 1024, shadows: true, ssao: false, dof: true, bloom: true },
-  low: { label: 'Low', dpr: 1, shadow: 512, shadows: false, ssao: false, dof: false, bloom: false },
-};
-
-const ASSETS = {
-  woodDiff: '/room/assets/textures/wood_floor_diff_2k.jpg',
-  woodNor: '/room/assets/textures/wood_floor_nor_gl_2k.jpg',
-  woodArm: '/room/assets/textures/wood_floor_arm_2k.jpg',
-  wallDiff: '/room/assets/textures/plaster_diff_2k.jpg',
-  wallNor: '/room/assets/textures/plaster_nor_gl_2k.jpg',
-  wallArm: '/room/assets/textures/plaster_arm_2k.jpg',
-  env: '/room/assets/hdri/studio_small_09_1k.hdr',
-  person: '/room/assets/models/Michelle.glb',
-  clips: '/room/assets/models/Soldier.glb',
-  mannequin: '/room/assets/models/Xbot.glb',
-  chair: '/room/assets/models/SheenChair.glb',
-};
 
 const state = {
   tier: 'ultra',
+  textureTier: '2k',
   adaptive: true,
   fps: 0,
   errors: [],
@@ -62,6 +67,9 @@ const state = {
   clips: [],
   retargeted: [],
   people: [],
+  fallback: null,
+  applyingTier: false,
+  ready: false,
 };
 
 const view = {
@@ -80,10 +88,22 @@ const view = {
   lastAdapt: 0,
   hero: null,
   workers: [],
-  drawCalls: 0,
-  triangles: 0,
-  textures: 0,
   gpu: null,
+  caps: null,
+  maxAnisotropy: 4,
+  scale: 1,
+  pipelineName: 'direct',
+  metrics: { mainCalls: 0, mainTriangles: 0, frameCalls: 0, frameTriangles: 0 },
+  textureCache: {},
+  textureRecords: [],
+  canvasTextures: [],
+  activeTextures: null,
+  textureSwapToken: 0,
+  envBytes: 0,
+  floorMaterial: null,
+  woodMaterials: [],
+  wallMaterials: [],
+  panelLights: [],
 };
 
 function note(message) {
@@ -91,7 +111,43 @@ function note(message) {
   if (el.sub) el.sub.textContent = String(message).slice(0, 120);
 }
 
-/* ---------- engine ---------- */
+/* ---------- engine and capabilities ---------- */
+
+function probeCapabilities(renderer) {
+  const gl = renderer.getContext();
+  let rendererName = null;
+  try {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    rendererName = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  } catch {
+    rendererName = null;
+  }
+  const has = (name) => {
+    try {
+      return Boolean(gl.getExtension(name));
+    } catch {
+      return false;
+    }
+  };
+  const webgl2 = Boolean(renderer.capabilities && renderer.capabilities.isWebGL2);
+  const colorBufferFloat = has('EXT_color_buffer_float');
+  const colorBufferHalfFloat = has('EXT_color_buffer_half_float');
+  const forcedNoHalfFloat = new URLSearchParams(window.location.search).get('halfFloat') === '0';
+  const halfFloat = webgl2 && (colorBufferFloat || colorBufferHalfFloat) && !forcedNoHalfFloat;
+  return {
+    webgl2,
+    colorBufferFloat,
+    colorBufferHalfFloat,
+    halfFloat,
+    forcedNoHalfFloat,
+    maxTextureSize: Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)) || 0,
+    renderer: rendererName,
+    coarsePointer: window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false,
+    hardwareConcurrency: Number(navigator.hardwareConcurrency) || 0,
+    deviceMemory: Number(navigator.deviceMemory) || 0,
+    dpr: Number(window.devicePixelRatio) || 1,
+  };
+}
 
 function initRenderer() {
   const renderer = new THREE.WebGLRenderer({ canvas: el.canvas, antialias: true, powerPreference: 'high-performance' });
@@ -99,47 +155,73 @@ function initRenderer() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.info.autoReset = false;
   view.renderer = renderer;
-  try {
-    const gl = renderer.getContext();
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    view.gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-  } catch {
-    view.gpu = null;
-  }
+  view.caps = probeCapabilities(renderer);
+  view.gpu = view.caps.renderer;
+  view.maxAnisotropy = Math.max(1, Math.min(Number(renderer.capabilities.getMaxAnisotropy?.() || 4), 16));
+  const forcedTier = new URLSearchParams(window.location.search).get('tier');
+  state.tier = forcedTier && TIERS[forcedTier] ? forcedTier : pickInitialTier(view.caps);
+  state.textureTier = TIERS[state.tier].textures;
+  if (!view.caps.halfFloat) state.fallback = 'no-half-float';
+  else if (!view.caps.webgl2) state.fallback = 'webgl1';
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x05070a);
   view.scene = scene;
   view.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.05, 120);
   window.addEventListener('resize', onResize);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      view.keys.clear();
+    } else {
+      lastFrame = 0;
+      view.lastAdapt = performance.now();
+    }
+  });
   onResize();
 }
 
 function onResize() {
   const width = window.innerWidth;
   const height = window.innerHeight;
-  const tier = TIERS[state.tier];
-  view.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier.dpr));
+  if (!view.renderer) return;
+  const scale = computePixelScale(state.tier, width, height, window.devicePixelRatio || 1);
+  view.scale = scale;
+  view.renderer.setPixelRatio(scale);
   view.renderer.setSize(width, height, false);
-  view.camera.aspect = width / Math.max(height, 1);
-  view.camera.updateProjectionMatrix();
-  if (view.composer) view.composer.setSize(width, height);
-  if (view.passes.ssao) view.passes.ssao.setSize(width, height);
-  if (view.passes.bloom) view.passes.bloom.setSize(width, height);
-  if (view.passes.bokeh) view.passes.bokeh.setSize(width, height);
+  if (view.camera) {
+    view.camera.aspect = width / Math.max(height, 1);
+    view.camera.updateProjectionMatrix();
+  }
+  sizeComposer();
 }
 
-function applyTier(name, quiet = false) {
-  if (!TIERS[name]) return;
-  state.tier = name;
+function setAnisotropy(texture, value) {
+  if (!texture) return;
+  const capped = Math.max(1, Math.min(view.maxAnisotropy || value, value));
+  if (texture.anisotropy !== capped) {
+    texture.anisotropy = capped;
+    texture.needsUpdate = true;
+  }
+}
+
+function applyTierSettings(name) {
   const tier = TIERS[name];
-  if (!quiet) state.adaptive = false;
-  el.quality.textContent = state.adaptive ? `${tier.label} · auto` : tier.label;
-  el.quality.classList.toggle('on', name !== 'ultra');
+  state.tier = name;
+  if (el.quality) {
+    el.quality.textContent = state.adaptive ? `${tier.label} · auto` : tier.label;
+    el.quality.classList.toggle('on', name !== 'ultra');
+  }
+  view.renderer.info.autoReset = false;
   view.renderer.shadowMap.enabled = tier.shadows;
+  view.renderer.shadowMap.type = tier.shadowType === 'PCFSoft' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   if (view.sun) {
     view.sun.castShadow = tier.shadows;
+    if (!tier.shadows && view.sun.shadow.map) {
+      view.sun.shadow.map.dispose();
+      view.sun.shadow.map = null;
+    }
     if (view.sun.shadow.mapSize.x !== tier.shadow) {
       view.sun.shadow.mapSize.set(tier.shadow, tier.shadow);
       if (view.sun.shadow.map) {
@@ -148,16 +230,34 @@ function applyTier(name, quiet = false) {
       }
     }
   }
-  const passes = view.passes;
-  if (passes.ssao) passes.ssao.enabled = tier.ssao;
-  if (passes.dof) passes.dof.enabled = tier.dof;
-  if (passes.bloom) passes.bloom.enabled = tier.bloom;
+  for (let index = 0; index < view.panelLights.length; index += 1) {
+    view.panelLights[index].visible = index < tier.pointLights;
+  }
+  for (const texture of view.canvasTextures) setAnisotropy(texture, tier.anisotropy);
+  if (view.activeTextures) for (const texture of view.activeTextures.list) setAnisotropy(texture, tier.anisotropy);
+  buildPipeline(tier);
   onResize();
 }
 
-/* ---------- assets ---------- */
+async function applyTier(name, quiet = false) {
+  if (!TIERS[name]) return false;
+  if (!quiet) state.adaptive = false;
+  state.applyingTier = true;
+  const tier = TIERS[name];
+  applyTierSettings(name);
+  try {
+    await applyTextureTier(tier.textures);
+  } catch (error) {
+    note(`textures (${tier.textures}): ${error && error.message ? error.message : error}`);
+  }
+  state.applyingTier = false;
+  onResize();
+  return true;
+}
 
-function loadTexture(url, srgb) {
+/* ---------- assets: textures load per tier, never all 2K on a phone ---------- */
+
+function loadTexture(url, srgb, anisotropy = 4) {
   return new Promise((resolve) => {
     new THREE.TextureLoader().load(
       url,
@@ -165,7 +265,7 @@ function loadTexture(url, srgb) {
         texture.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
-        texture.anisotropy = 8;
+        texture.anisotropy = Math.min(view.maxAnisotropy || anisotropy, anisotropy);
         resolve(texture);
       },
       undefined,
@@ -175,6 +275,84 @@ function loadTexture(url, srgb) {
       },
     );
   });
+}
+
+function loadTextureSet(kind) {
+  if (view.textureCache[kind]) return Promise.resolve(view.textureCache[kind]);
+  const def = TEXTURE_SETS[kind] || TEXTURE_SETS['1k'];
+  const anisotropy = TIERS[state.tier].anisotropy;
+  const requests = TEXTURE_KEYS.map((key) => loadTexture(def[key], key === 'woodDiff' || key === 'wallDiff', anisotropy));
+  return Promise.all(requests).then((textures) => {
+    const set = { kind, size: def.size, list: [], records: [] };
+    TEXTURE_KEYS.forEach((key, index) => {
+      const texture = textures[index];
+      set[key] = texture;
+      if (!texture) return;
+      set.list.push(texture);
+      const record = { key: `${kind}:${key}`, width: def.size, height: def.size, active: true, texture };
+      set.records.push(record);
+      view.textureRecords.push(record);
+    });
+    view.textureCache[kind] = set;
+    return set;
+  });
+}
+
+function disposeTextureSet(set) {
+  if (!set) return;
+  for (const record of set.records) record.active = false;
+  view.textureRecords = view.textureRecords.filter((record) => record.active);
+  for (const texture of set.list) {
+    try {
+      texture.dispose();
+    } catch {
+      /* already released */
+    }
+  }
+  if (view.textureCache[set.kind] === set) delete view.textureCache[set.kind];
+}
+
+function applyTextureSetToMaterials(set) {
+  if (!set) return;
+  const assign = (material, map, normalMap, armMap) => {
+    if (!material) return;
+    material.map = map || null;
+    material.normalMap = normalMap || null;
+    material.aoMap = armMap || null;
+    material.roughnessMap = armMap || null;
+    material.metalnessMap = armMap || null;
+    material.needsUpdate = true;
+  };
+  assign(view.floorMaterial, set.woodDiff, set.woodNor, set.woodArm);
+  for (const material of view.woodMaterials) assign(material, set.woodDiff, set.woodNor, set.woodArm);
+  for (const material of view.wallMaterials) assign(material, set.wallDiff, set.wallNor, set.wallArm);
+  view.assets = {
+    ...view.assets,
+    woodDiff: set.woodDiff,
+    woodNor: set.woodNor,
+    woodArm: set.woodArm,
+    wallDiff: set.wallDiff,
+    wallNor: set.wallNor,
+    wallArm: set.wallArm,
+  };
+}
+
+async function applyTextureTier(kind) {
+  const tier = TIERS[state.tier];
+  if (view.activeTextures && view.activeTextures.kind === kind) {
+    state.textureTier = kind;
+    for (const texture of view.activeTextures.list) setAnisotropy(texture, tier.anisotropy);
+    return;
+  }
+  const token = ++view.textureSwapToken;
+  const set = await loadTextureSet(kind);
+  if (!set || token !== view.textureSwapToken) return;
+  const previous = view.activeTextures;
+  view.activeTextures = set;
+  state.textureTier = kind;
+  applyTextureSetToMaterials(set);
+  if (previous && previous !== set) disposeTextureSet(previous);
+  for (const texture of set.list) setAnisotropy(texture, tier.anisotropy);
 }
 
 function loadGltf(url) {
@@ -194,7 +372,7 @@ function loadGltf(url) {
 function loadEnvironment() {
   return new Promise((resolve) => {
     new RGBELoader().load(
-      ASSETS.env,
+      ENV_TEXTURE,
       (texture) => {
         texture.mapping = THREE.EquirectangularReflectionMapping;
         const pmrem = new THREE.PMREMGenerator(view.renderer);
@@ -212,22 +390,37 @@ function loadEnvironment() {
   });
 }
 
-async function loadAssets() {
-  const [woodDiff, woodNor, woodArm, wallDiff, wallNor, wallArm, env, person, clips, mannequin, chair] = await Promise.all([
-    loadTexture(ASSETS.woodDiff, true),
-    loadTexture(ASSETS.woodNor, false),
-    loadTexture(ASSETS.woodArm, false),
-    loadTexture(ASSETS.wallDiff, true),
-    loadTexture(ASSETS.wallNor, false),
-    loadTexture(ASSETS.wallArm, false),
+async function loadAssets(tierName) {
+  const kind = TIERS[tierName].textures;
+  const [set, env, person, clips, mannequin, chair] = await Promise.all([
+    loadTextureSet(kind),
     loadEnvironment(),
-    loadGltf(ASSETS.person),
-    loadGltf(ASSETS.clips),
-    loadGltf(ASSETS.mannequin),
-    loadGltf(ASSETS.chair),
+    loadGltf(MODEL_ASSETS.person),
+    loadGltf(MODEL_ASSETS.clips),
+    loadGltf(MODEL_ASSETS.mannequin),
+    loadGltf(MODEL_ASSETS.chair),
   ]);
-  view.assets = { woodDiff, woodNor, woodArm, wallDiff, wallNor, wallArm, env, person, clips, mannequin, chair };
-  if (env) view.scene.environment = env;
+  view.activeTextures = set;
+  state.textureTier = kind;
+  view.assets = {
+    woodDiff: set.woodDiff,
+    woodNor: set.woodNor,
+    woodArm: set.woodArm,
+    wallDiff: set.wallDiff,
+    wallNor: set.wallNor,
+    wallArm: set.wallArm,
+    env,
+    person,
+    clips,
+    mannequin,
+    chair,
+  };
+  if (env) {
+    view.scene.environment = env;
+    view.envBytes = 6 * 1048576;
+  } else {
+    view.envBytes = 0;
+  }
 }
 
 /* ---------- materials and the room ---------- */
@@ -270,6 +463,9 @@ function canvasTexture(width, height, draw) {
   draw(canvas.getContext('2d'), width, height);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = Math.min(view.maxAnisotropy || 4, TIERS[state.tier].anisotropy);
+  view.canvasTextures.push(texture);
+  view.textureRecords.push({ key: `canvas:${width}x${height}`, width, height, active: true, texture });
   return texture;
 }
 
@@ -288,6 +484,7 @@ function buildRoom() {
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
+  view.floorMaterial = floorMaterial;
 
   const wallMaterial = pbr({
     map: assets.wallDiff,
@@ -301,10 +498,13 @@ function buildRoom() {
   back.position.set(0, ROOM.h / 2, -ROOM.d / 2);
   back.receiveShadow = true;
   scene.add(back);
+  view.wallMaterials.push(wallMaterial);
   for (const side of [-1, 1]) {
+    const sideMaterial = wallMaterial.clone();
+    view.wallMaterials.push(sideMaterial);
     const wall = new THREE.Mesh(
       withUv2(new THREE.PlaneGeometry(ROOM.d, ROOM.h), ROOM.d / 2.4, ROOM.h / 2.4),
-      wallMaterial.clone(),
+      sideMaterial,
     );
     wall.position.set(side * (ROOM.w / 2), ROOM.h / 2, 0);
     wall.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
@@ -376,6 +576,7 @@ function buildRoom() {
     const light = new THREE.PointLight(0xffe6bf, 9, 10, 2);
     light.position.set(x, ROOM.h - 0.4, z);
     scene.add(light);
+    view.panelLights.push(light);
   }
   const sun = new THREE.DirectionalLight(0xffd7a3, 3.2);
   sun.position.set(-6.5, 4.6, -2.6);
@@ -404,6 +605,7 @@ function buildRoom() {
     color: 0x8d7048,
     envIntensity: 0.9,
   });
+  view.woodMaterials.push(woodTop);
   const steel = new THREE.MeshStandardMaterial({ color: 0x1c222b, roughness: 0.3, metalness: 0.95, envMapIntensity: 1.1 });
   const group = new THREE.Group();
   group.position.set(0, 0, -2.5);
@@ -633,38 +835,161 @@ const Vignette = {
     }`,
 };
 
-function initPost() {
+/* ---------- post-processing pipelines ---------- */
+
+function pipelinePasses() {
+  return Object.keys(view.passes).filter((key) => view.passes[key] && view.passes[key].enabled !== false);
+}
+
+function disposePipeline() {
+  if (view.composer) {
+    for (const pass of view.composer.passes) {
+      try {
+        if (pass && typeof pass.dispose === 'function') pass.dispose();
+      } catch {
+        /* pass already released */
+      }
+    }
+    try {
+      if (typeof view.composer.dispose === 'function') view.composer.dispose();
+    } catch {
+      /* already released */
+    }
+  }
+  view.composer = null;
+  view.passes = {};
+  view.pipelineName = 'direct';
+}
+
+function sizeComposer() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  if (!view.composer) return;
+  view.composer.setPixelRatio(view.scale);
+  view.composer.setSize(width, height);
+  // SSAO, bloom and DOF work at the CSS resolution: the blur and AO passes
+  // never pay for the device pixel ratio, only the colour pass does.
+  if (view.passes.ssao) view.passes.ssao.setSize(width, height);
+  if (view.passes.bloom) view.passes.bloom.setSize(width, height);
+  if (view.passes.dof) view.passes.dof.setSize(width, height);
+}
+
+function buildPipeline(tier) {
+  disposePipeline();
+  // Half-float render targets are what the composer, bloom and SSAO need: when
+  // the device cannot render to them the page falls back to the direct renderer
+  // with ACES tone mapping on the canvas, never to a black frame.
+  const useComposer = Boolean(tier.composer && view.caps && view.caps.halfFloat);
+  if (!useComposer) {
+    view.pipelineName = 'direct';
+    return;
+  }
   const width = window.innerWidth;
   const height = window.innerHeight;
   const composer = new EffectComposer(view.renderer);
-  composer.addPass(new RenderPass(view.scene, view.camera));
-  try {
-    const ssao = new SSAOPass(view.scene, view.camera, width, height);
-    ssao.kernelRadius = 8;
-    ssao.minDistance = 0.0015;
-    ssao.maxDistance = 0.05;
-    composer.addPass(ssao);
-    view.passes.ssao = ssao;
-  } catch (error) {
-    note(`SSAO: ${error.message}`);
+  const renderPass = new RenderPass(view.scene, view.camera);
+  const originalRender = renderPass.render.bind(renderPass);
+  renderPass.render = (renderer, writeBuffer, readBuffer, deltaTime, maskActive) => {
+    originalRender(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
+    view.metrics.mainCalls = renderer.info.render.calls;
+    view.metrics.mainTriangles = renderer.info.render.triangles;
+  };
+  composer.addPass(renderPass);
+  view.passes.render = renderPass;
+  if (tier.ssao) {
+    try {
+      const ssao = new SSAOPass(view.scene, view.camera, width, height);
+      ssao.kernelRadius = 8;
+      ssao.minDistance = 0.0015;
+      ssao.maxDistance = 0.05;
+      composer.addPass(ssao);
+      view.passes.ssao = ssao;
+    } catch (error) {
+      note(`SSAO: ${error.message}`);
+    }
   }
-  const bloom = new UnrealBloomPass(new THREE.Vector2(width, height), 0.32, 0.6, 0.9);
-  composer.addPass(bloom);
-  view.passes.bloom = bloom;
-  try {
-    const bokeh = new BokehPass(view.scene, view.camera, { focus: 4.4, aperture: 0.00035, maxblur: 0.006 });
-    composer.addPass(bokeh);
-    view.passes.dof = bokeh;
-  } catch (error) {
-    note(`DOF: ${error.message}`);
+  if (tier.bloom) {
+    try {
+      const bloom = new UnrealBloomPass(new THREE.Vector2(width, height), 0.32, 0.6, 0.9);
+      composer.addPass(bloom);
+      view.passes.bloom = bloom;
+    } catch (error) {
+      note(`Bloom: ${error.message}`);
+    }
   }
-  const vignette = new ShaderPass(Vignette);
-  composer.addPass(vignette);
-  view.passes.vignette = vignette;
-  composer.addPass(new OutputPass());
+  if (tier.dof && view.passes.ssao) {
+    try {
+      // The depth of field reads SSAO's own depth buffer instead of rendering
+      // the scene a third time with a depth material.
+      const dof = new DepthOfFieldPass({
+        depthTexture: view.passes.ssao.normalRenderTarget.depthTexture,
+        camera: view.camera,
+        focus: 4.4,
+        aperture: 0.00035,
+        maxblur: 0.006,
+      });
+      composer.addPass(dof);
+      view.passes.dof = dof;
+    } catch (error) {
+      note(`DOF: ${error.message}`);
+    }
+  }
+  try {
+    const vignette = new ShaderPass(Vignette);
+    composer.addPass(vignette);
+    view.passes.vignette = vignette;
+  } catch (error) {
+    note(`Vignette: ${error.message}`);
+  }
+  try {
+    composer.addPass(new OutputPass());
+  } catch (error) {
+    note(`Output: ${error.message}`);
+  }
   view.composer = composer;
-  composer.setSize(width, height);
-  applyTier(state.tier, true);
+  view.pipelineName = tier.ssao && view.passes.ssao && view.passes.dof ? 'composer-ultra' : 'composer-bloom';
+  sizeComposer();
+}
+
+function estimateTextureMB() {
+  let bytes = 0;
+  for (const record of view.textureRecords) {
+    if (!record || record.active === false) continue;
+    bytes += record.width * record.height * 4 * (4 / 3);
+  }
+  bytes += view.envBytes || 0;
+  return Math.round((bytes / 1048576) * 10) / 10;
+}
+
+function estimateRenderTargetMB() {
+  if (!view.renderer) return 0;
+  let bytes = 0;
+  const tier = TIERS[state.tier];
+  if (view.sun && tier.shadows && view.sun.shadow) {
+    bytes += view.sun.shadow.mapSize.x * view.sun.shadow.mapSize.x * 4;
+  }
+  const composer = view.composer;
+  if (composer) {
+    const pixels = composer.renderTarget1.width * composer.renderTarget1.height;
+    bytes += pixels * 8 * 2; // read and write HalfFloat buffers
+    const add = (rt) => {
+      if (rt && rt.width && rt.height) bytes += rt.width * rt.height * 8;
+    };
+    const bloom = view.passes.bloom;
+    if (bloom) {
+      add(bloom.renderTargetBright);
+      for (const rt of bloom.renderTargetsHorizontal || []) add(rt);
+      for (const rt of bloom.renderTargetsVertical || []) add(rt);
+    }
+    const ssao = view.passes.ssao;
+    if (ssao) {
+      add(ssao.normalRenderTarget);
+      add(ssao.ssaoRenderTarget);
+      add(ssao.blurRenderTarget);
+      bytes += ssao.normalRenderTarget.width * ssao.normalRenderTarget.height * 4; // depth texture
+    }
+  }
+  return Math.round((bytes / 1048576) * 10) / 10;
 }
 
 /* ---------- movement ---------- */
@@ -816,6 +1141,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - (lastFrame || now)) / 1000, 0.05);
   lastFrame = now;
+  if (document.hidden) return;
   view.clock += dt;
 
   updateHero(dt);
@@ -831,8 +1157,20 @@ function frame(now) {
   updateCamera(dt);
   if (view.passes.vignette) view.passes.vignette.uniforms.time.value = view.clock;
 
-  if (view.composer) view.composer.render();
-  else view.renderer.render(view.scene, view.camera);
+  const info = view.renderer.info;
+  info.autoReset = false;
+  info.reset();
+  view.metrics.mainCalls = 0;
+  view.metrics.mainTriangles = 0;
+  if (view.composer) {
+    view.composer.render();
+  } else {
+    view.renderer.render(view.scene, view.camera);
+    view.metrics.mainCalls = info.render.calls;
+    view.metrics.mainTriangles = info.render.triangles;
+  }
+  view.metrics.frameCalls = info.render.calls;
+  view.metrics.frameTriangles = info.render.triangles;
 
   if (dt > 0) {
     view.frames.push(dt * 1000);
@@ -842,13 +1180,9 @@ function frame(now) {
     view.lastHud = now;
     const average = view.frames.length ? view.frames.reduce((total, value) => total + value, 0) / view.frames.length : 0;
     state.fps = average > 0 ? Math.round(1000 / average) : 0;
-    const info = view.renderer.info;
-    view.drawCalls = info.render.calls;
-    view.triangles = info.render.triangles;
-    view.textures = info.memory.textures;
     el.fps.textContent = `${state.fps} fps`;
     renderStats();
-    if (state.adaptive && now - view.lastAdapt > 3000) {
+    if (state.adaptive && !state.applyingTier && now - view.lastAdapt > 3000) {
       view.lastAdapt = now;
       if (state.fps && state.fps < 30 && state.tier !== 'low') {
         applyTier(state.tier === 'ultra' ? 'high' : 'low', true);
@@ -859,18 +1193,26 @@ function frame(now) {
 
 function renderStats() {
   const tier = TIERS[state.tier];
+  const info = view.renderer ? view.renderer.info : null;
+  const target = view.composer
+    ? `${view.composer.renderTarget1.width}×${view.composer.renderTarget1.height}`
+    : `${el.canvas.width}×${el.canvas.height}`;
   const rows = [
     ['engine', 'three r160 (ES modules)'],
     ['character', state.character],
     ['clips', state.clips.join(', ') || 'none'],
-    ['quality', `${tier.label}${state.adaptive ? ' (auto)' : ''}`],
+    ['quality', `${tier.label}${state.adaptive ? ' (auto)' : ''}${state.fallback ? ` · ${state.fallback}` : ''}`],
     ['fps', String(state.fps)],
-    ['draw calls', String(view.drawCalls)],
-    ['triangles', view.triangles.toLocaleString()],
-    ['textures', String(view.textures)],
-    ['ssao', tier.ssao ? 'on' : 'off'],
-    ['depth of field', tier.dof ? 'on' : 'off'],
-    ['shadows', tier.shadows ? `${tier.shadow}² soft` : 'off'],
+    ['draw calls', `${view.metrics.frameCalls} (main ${view.metrics.mainCalls})`],
+    ['triangles', `${view.metrics.frameTriangles.toLocaleString()} (main ${view.metrics.mainTriangles.toLocaleString()})`],
+    ['textures', info ? `${info.memory.textures} · ${estimateTextureMB().toFixed(1)} MB est` : '–'],
+    ['texture set', state.textureTier],
+    ['pipeline', view.pipelineName],
+    ['ssao', view.passes.ssao && view.passes.ssao.enabled ? 'on' : 'off'],
+    ['depth of field', view.passes.dof && view.passes.dof.enabled ? 'on' : 'off'],
+    ['shadows', tier.shadows ? `${tier.shadow}² ${tier.shadowType}` : 'off'],
+    ['pixel ratio', `${view.scale.toFixed(2)} · ${target}`],
+    ['render targets', `${estimateRenderTargetMB().toFixed(1)} MB est`],
     ['gpu', view.gpu || 'unknown'],
   ];
   if (performance.memory) rows.push(['js heap', `${Math.round(performance.memory.usedJSHeapSize / 1048576)} MB`]);
@@ -885,34 +1227,74 @@ function renderStats() {
     .join('');
 }
 
+function statsSnapshot() {
+  const tier = TIERS[state.tier];
+  const info = view.renderer ? view.renderer.info : null;
+  const composer = view.composer;
+  return {
+    engine: 'three r160',
+    character: state.character,
+    clips: state.clips,
+    retargeted: state.retargeted,
+    tier: state.tier,
+    adaptive: state.adaptive,
+    fallback: state.fallback,
+    pipeline: view.pipelineName,
+    passes: pipelinePasses(),
+    composer: Boolean(composer),
+    composerTargetPx: composer ? [composer.renderTarget1.width, composer.renderTarget1.height] : null,
+    canvasPx: view.renderer ? [el.canvas.width, el.canvas.height] : null,
+    fps: state.fps,
+    drawCalls: view.metrics.frameCalls,
+    triangles: view.metrics.frameTriangles,
+    callsMain: view.metrics.mainCalls,
+    callsFrame: view.metrics.frameCalls,
+    trisMain: view.metrics.mainTriangles,
+    trisFrame: view.metrics.frameTriangles,
+    textures: info ? info.memory.textures : 0,
+    sceneTextures: view.textureRecords.filter((record) => record.active !== false).length + (view.envBytes ? 1 : 0),
+    textureSet: state.textureTier,
+    textureMemoryMBEst: estimateTextureMB(),
+    renderTargetMBEst: estimateRenderTargetMB(),
+    pixelRatio: view.scale,
+    dprCap: tier.dpr,
+    pixelBudgetMP: tier.pixelBudget,
+    ssao: Boolean(view.passes.ssao && view.passes.ssao.enabled),
+    dof: Boolean(view.passes.dof && view.passes.dof.enabled),
+    bloom: Boolean(view.passes.bloom && view.passes.bloom.enabled),
+    shadows: tier.shadows,
+    shadowMap: tier.shadows ? tier.shadow : 0,
+    shadowType: tier.shadows ? tier.shadowType : 'off',
+    lights: {
+      pointVisible: view.panelLights.filter((light) => light.visible).length,
+      pointTotal: view.panelLights.length,
+    },
+    halfFloat: Boolean(view.caps && view.caps.halfFloat),
+    capabilities: view.caps
+      ? {
+          webgl2: view.caps.webgl2,
+          halfFloat: view.caps.halfFloat,
+          colorBufferFloat: view.caps.colorBufferFloat,
+          colorBufferHalfFloat: view.caps.colorBufferHalfFloat,
+          maxTextureSize: view.caps.maxTextureSize,
+          coarsePointer: view.caps.coarsePointer,
+          hardwareConcurrency: view.caps.hardwareConcurrency,
+          deviceMemory: view.caps.deviceMemory,
+          dpr: view.caps.dpr,
+        }
+      : null,
+    gpu: view.gpu,
+    heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
+    people: state.people.map((person) => `${person.name}: ${person.state}`),
+    errors: state.errors,
+  };
+}
+
 window.hqNext = {
-  stats() {
-    const tier = TIERS[state.tier];
-    return {
-      engine: 'three r160',
-      character: state.character,
-      clips: state.clips,
-      retargeted: state.retargeted,
-      tier: state.tier,
-      adaptive: state.adaptive,
-      fps: state.fps,
-      drawCalls: view.drawCalls,
-      triangles: view.triangles,
-      textures: view.textures,
-      ssao: Boolean(view.passes.ssao && view.passes.ssao.enabled),
-      dof: Boolean(view.passes.dof && view.passes.dof.enabled),
-      bloom: Boolean(view.passes.bloom && view.passes.bloom.enabled),
-      shadows: tier.shadows,
-      pixelRatio: Math.min(window.devicePixelRatio || 1, tier.dpr),
-      gpu: view.gpu,
-      heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
-      people: state.people.map((person) => `${person.name}: ${person.state}`),
-      errors: state.errors,
-    };
-  },
+  stats: statsSnapshot,
   setTier(name) {
     state.adaptive = false;
-    applyTier(name, true);
+    return applyTier(name, true);
   },
 };
 
@@ -921,18 +1303,21 @@ function boot() {
   bindControls();
   el.quality.textContent = TIERS[state.tier].label;
   el.quality.addEventListener('click', () => {
-    const order = ['ultra', 'high', 'low'];
     state.adaptive = false;
-    applyTier(order[(order.indexOf(state.tier) + 1) % order.length], true);
+    const next = TIER_ORDER[(TIER_ORDER.indexOf(state.tier) + 1) % TIER_ORDER.length];
+    applyTier(next, true);
   });
   el.loading.hidden = false;
-  loadAssets()
+  el.loadingText.textContent = `Loading the r160 engine, the human and the ${state.tier} lighting…`;
+  loadAssets(state.tier)
     .then(() => {
       buildRoom();
       buildPeople();
-      initPost();
+      applyTierSettings(state.tier);
       if (view.hero) play(view.hero, 'idle');
       for (const worker of view.workers) play(worker, 'idle');
+      state.ready = true;
+      view.lastAdapt = performance.now();
       el.sub.textContent = `${state.character} · ${state.clips.length} clips`;
       el.loading.hidden = true;
       renderStats();

@@ -1,0 +1,77 @@
+name: ONE ROOM graphics performance
+
+# Repeatable graphics benchmark for the r160 Startup HQ:
+# - unit tests (existing slice/room tests and the new graphics policy tests)
+# - the baseline r160 prototype from f060099 is written beside the optimized
+#   page, then scripts/graphics-bench.js measures both on desktop and mobile
+#   viewports for ultra, high and low on software WebGL, records fixed-clock
+#   screenshots and their pixel diff, and checks the HalfFloat fallback.
+# Nothing is merged and nothing is deployed.
+
+on:
+  push:
+    branches: ['perf/one-room-graphics']
+    paths:
+      - 'public/room/next/**'
+      - 'scripts/graphics-bench.js'
+      - 'tests/graphics.test.js'
+      - 'docs/validation/one-room-graphics-budget.json'
+      - '.github/workflows/one-room-graphics-perf.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright and its browser (pinned)
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.0
+          npx playwright install --with-deps chromium
+
+      - name: Unit tests — slice, room, and the graphics policy
+        run: node --test tests/hq.test.js tests/room.test.js tests/graphics.test.js
+
+      - name: Write the baseline r160 prototype from f060099
+        run: |
+          git show f060099:public/room/next/hq-next.js > public/room/next/hq-next-baseline.js
+          sed 's#/room/next/hq-next.js#/room/next/hq-next-baseline.js#' public/room/next/hq-next.html > public/room/next/hq-next-baseline.html
+          test -s public/room/next/hq-next-baseline.js
+          test -s public/room/next/hq-next-baseline.html
+
+      - name: Boot the app and check /api/health
+        run: |
+          PORT=8099 node server/index.js > boot.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8099/api/health > health.json; then break; fi
+            sleep 1
+          done
+          cat boot.log
+          cat health.json
+          test -s health.json
+
+      - name: Browser benchmark — baseline vs optimized, desktop and mobile, three tiers
+        run: node scripts/graphics-bench.js http://127.0.0.1:8099 evidence/graphics
+
+      - name: Existing slice interaction check on the optimized page
+        run: node scripts/hq-check.js http://127.0.0.1:8099/room/next/hq-next.html evidence/hq-next
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: one-room-graphics-evidence
+          path: evidence/
+          if-no-files-found: warn
