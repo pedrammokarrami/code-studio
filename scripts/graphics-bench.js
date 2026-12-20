@@ -53,6 +53,23 @@ const budgets = JSON.parse(
 
 const IMAGE_REQUEST = /\.(jpe?g|png|hdr|glb)(\?|$)/i;
 
+function queueRafInit() {
+  const queue = [];
+  window.__benchRaf = {
+    pending: () => queue.length,
+    step(timestamp) {
+      const callbacks = queue.splice(0);
+      for (const callback of callbacks) callback(timestamp);
+      return callbacks.length;
+    },
+  };
+  window.requestAnimationFrame = (callback) => {
+    queue.push(callback);
+    return queue.length;
+  };
+  window.cancelAnimationFrame = () => {};
+}
+
 function drawCounterInit() {
   const state = { calls: 0, triangles: 0 };
   window.__benchGL = state;
@@ -121,7 +138,7 @@ async function waitReady(page) {
   await page.waitForFunction(
     () => Boolean(window.hqNext) && document.getElementById('loading') && document.getElementById('loading').hidden === true,
     null,
-    { timeout: 120000 },
+    { timeout: 120000, polling: 100 },
   );
   await page.waitForTimeout(600);
 }
@@ -231,6 +248,7 @@ async function runPerformance(browser, contextSpec, targetName) {
 
 async function runScreenshots(browser, contextSpec, targetName, shots) {
   const context = await browser.newContext(contextSpec.options);
+  await context.addInitScript(queueRafInit);
   await context.addInitScript(drawCounterInit);
   const page = await context.newPage();
   const probe = install(page);
@@ -238,16 +256,19 @@ async function runScreenshots(browser, contextSpec, targetName, shots) {
   try {
     await page.goto(targets[targetName], { waitUntil: 'load' });
     await waitReady(page);
-    // Install Playwright's clock only after the page is ready (so loading is
-    // never starved by a paused clock), then freeze at a fixed instant. All
-    // further frames are driven by clock.runFor, identically on both pages.
-    await context.clock.install({ time: new Date('2026-01-01T00:09:50Z') });
-    await page.clock.pauseAt(new Date('2026-01-01T00:10:00Z'));
+    // Every frame on both pages is stepped with the exact same timestamps, so
+    // poses, animation and camera are identical and the diff is the pipeline.
+    let timestamp = 1000;
+    const stepFrames = async (count) => {
+      for (let index = 0; index < count; index += 1) {
+        timestamp += 50;
+        await page.evaluate((now) => window.__benchRaf.step(now), timestamp);
+      }
+    };
+    await stepFrames(1);
     for (const tier of tiers) {
       await setTier(page, tier);
-      // 32 ms = two 16 ms frames, deterministic and identical on both pages.
-      await page.clock.runFor(32);
-      await page.waitForTimeout(80);
+      await stepFrames(2);
       const file = path.join(outDir, `${targetName}-${contextSpec.name}-${tier}.png`);
       const buffer = await page.screenshot({ path: file, scale: 'css', timeout: 120000 });
       shots.set(`${contextSpec.name}|${tier}|${targetName}`, { file, buffer });
