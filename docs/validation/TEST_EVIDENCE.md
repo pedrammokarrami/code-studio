@@ -687,6 +687,82 @@ NOT verified / limits of this pass:
 - A memory-leak measurement was NOT taken (no heap sampling in this browser session); the actors and
   parcels are removed and their geometries disposed in `syncActors` / `syncDeliveries` by code review.
 
+### F25 — ONE ROOM performance, completion and release isolation
+
+Asked: close the remaining validation gaps of ONE ROOM (20 fps measured, target ≥ 55), complete the
+missing live states, measure memory and stability, finish the test suites, isolate the release, and
+judge GO/NO-GO. No redesign, no roadmap work.
+
+**Performance — what the bottleneck was.** The first build drew ~255–272 draw calls (13 rooms × 19
+meshes: floor, five wall boxes, strip, four desks × desk + leg + monitor) with `MeshStandardMaterial`
+everywhere, rendered every frame even with nothing moving, and ran a 1024 shadow map. `renderer.info`
+was not readable then, so the "before" number is the mesh count from the code, not a measurement.
+
+Change (`public/room/room.js`, `public/room/room.css`): rooms merged into one geometry for the walls
+and one for the desks (`mergeBoxes`), all 52 desk screens in one `InstancedMesh` with per-instance
+colour (so the desk of a working employee still lights), Lambert/Basic materials in place of Standard,
+the shadow pass only at the high tier, rendering skipped while nothing moves (`view.dirty`, no actors,
+no parcels, no waiting card, camera settled), an adaptive tier (40 frames averaged; below 42 fps it
+steps high → medium → low, and the button still cycles all three), pixel ratio 2 / 1.5 / 1, and
+`window.oneRoom.stats()` for measurement.
+
+| Measure (this preview browser, software rendering, 1280×800) | Before (3365f24) | After (62d9ebe) |
+| --- | --- | --- |
+| Draw calls, 13 rooms, no mission | ~256 (counted from the code) | 8 (empty stage) |
+| Draw calls, 13 rooms + 4 actors | ~272 (counted) | 70 (measured) |
+| Triangles, 13 rooms + 4 actors | not measured | 3,754 (measured) |
+| FPS, room on screen | 20 (medium tier), 23 (before the shadow change) | 40–44 (auto tier: low) |
+| FPS, idle room (nothing to draw) | rendered every frame | 61 rAF ticks, no draw call |
+| Materials | MeshStandardMaterial × all | Lambert / Basic, one instanced screen mesh |
+| Shadow pass | 1024 map, always | 512 map, high tier only |
+| DPR caps | 2 | 2 / 1.5 / 1 by tier |
+
+Software-rendered numbers only: no iPhone, iPad or Android device was measured. The ≥ 55 fps target
+is therefore NOT verified on target hardware; the measured gain in this browser is ~2× from 20 to 40–44
+fps, and the idle room costs no frames.
+
+**Live states, completed.** A mission that really plans and builds with no provider is
+`build a task manager for a small team`; it ran to `EXECUTING` / `build` in the preview container
+(msn_2028dce5828b) and the world showed: 5 tasks (T-accounts COMPLETED, T-foundation COMPLETED,
+T-projects VALIDATING = working, T-delivery PLANNED, T-tasks PLANNED), **12 handover parcels in
+flight** (legal → operations/support/data/design, engineering → …), 19 artifacts, stage BUILD. The room
+also follows a newer mission by itself when the one it shows is finished (verified: it moved to the new
+English mission and switched the interface to English/LTR).
+
+Still not observed live: the framed preview card (the build did not finish before the preview
+container dropped its data — it is ephemeral by design), a file artifact opened from a finished task,
+and the red "blocked" employee. `tests/room.test.js` covers the projection of each.
+
+**Memory and stability.** JS heap could not be sampled (`performance.memory` is not exposed in this
+browser), so no heap number is claimed. Verified live: the SSE stream was cut by the preview proxy and
+reconnected on its own (the "ارتباط قطع شد" banner appeared and cleared — `bannerHidden: true` afterwards,
+world resumed); actors and parcels are removed and their geometries and materials disposed in
+`syncActors` / `syncDeliveries`; rooms are built once. Not measured: repeated navigation, extended
+soak, WebSocket reconnection (the room uses no WebSocket).
+
+**Test completion.** Every remaining file was run on its own (the 55 s proxy cut only bites on a batch):
+architecture-mission 6/6, assembly 8/8, research 3/3, refurbish 4/4, firecrawl 5/5, all exit 0.
+`tests/arena-adapter.test.js` never returns (pre-existing F8: its own server never answers) — an
+infrastructure hang, not an assertion failure. Whole suite on 3365f24: **40 of 41 files completed,
+217 passed, 2 failed**, the two failures being `tests/site-auth.test.js`'s deploy-workflow assertions
+on `.github/workflows/deploy-hub.yml`, which this work does not touch. On the release branch
+(62d9ebe): room + chat + report + planner 35/35 and mission 2/2, exit 0.
+
+**Release isolation.** `feature/venture-os` @ **3365f24** is kept untouched as the recoverable
+checkpoint. `release/one-room` @ **62d9ebe** = 3365f24 + the performance work + the F22 two-plan
+feature stripped (`server/proposals.js`, `tests/proposals.test.js`, its import, endpoint, plan-pick
+reply and `publicMission` field in `server/index.js`, its phase in `server/scheduler.js`, its report
+section in `server/report.js`). ONE ROOM needs none of that. What still rides with the branch and is
+not ONE ROOM: `site/social/*` (F23 page), the aifree email gate and newest-model helpers
+(`server/agents/aifree.js`, `server/routing.js`), `tests/aifree.test.js`, `docs/validation`. They are
+additive and not imported by the room; stripping them is a second, mechanical pass. Nothing was merged
+and nothing was deployed.
+
+**GO/NO-GO.** GO for `release/one-room`, with these limits stated in the release: frame rate on real
+devices unmeasured (software browser: 40–44 fps, idle 61), the preview container keeps its data only
+while it stays warm, and the framed-preview / file-artifact / blocked-employee states are covered by
+tests but were not seen live.
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.
