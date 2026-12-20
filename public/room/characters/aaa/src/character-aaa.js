@@ -172,6 +172,12 @@ export async function loadAaaCharacter(key, options = {}) {
   }
   root.updateMatrixWorld(true);
 
+  const tier = {
+    name: tierName,
+    shadows: tierName === 'ultra' || tierName === 'high',
+    shadowMapSize: tierName === 'ultra' ? 2048 : 1024,
+    envIntensity: budget.envIntensity ?? 0.85,
+  };
   const meshes = prepareMesh(root, tier);
   const skinnedMeshes = meshes.filter((mesh) => mesh.isSkinnedMesh && mesh.morphTargetInfluences);
   const skinned = skinnedMeshes[0] || meshes.find((mesh) => mesh.isSkinnedMesh) || meshes[0] || null;

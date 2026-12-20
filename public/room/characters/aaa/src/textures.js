@@ -110,9 +110,15 @@ export class MaterialSlot {
       material.roughness = 1;
       material.metalness = 0;
     } else if (kind === 'opacity') {
+      // The Rocketbox cutout (hair, lashes) is an RGBA map: its own colour and
+      // its alpha, cut out rather than blended, so it never sorts wrong.
+      material.map = texture;
       material.alphaMap = texture;
+      material.color.setHex(0xffffff);
       material.transparent = false;
       material.alphaTest = 0.42;
+      material.roughness = 0.62;
+      material.metalness = 0;
       material.side = THREE.DoubleSide;
     }
     material.needsUpdate = true;
