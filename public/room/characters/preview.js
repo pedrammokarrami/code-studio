@@ -165,7 +165,7 @@ async function setMode(mode, options = {}) {
     if (!character) continue;
     if (specs[index].level !== null) character.setLevel(specs[index].level);
     character.holder.position.set(slots[index].x, 0, slots[index].z);
-    character.holder.rotation.y = Math.PI * 0.02;
+    character.holder.rotation.y = 0; // every base is turned to face +Z by its own yaw
     scene.add(character.holder);
     state.characters.push(character);
   }

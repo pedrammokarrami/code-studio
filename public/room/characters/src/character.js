@@ -148,8 +148,9 @@ function buildActions(THREE, root, bones, clips) {
   return { mixer, actions, options };
 }
 
-function buildLevel(gltf, look, tier, clips) {
+function buildLevel(gltf, look, base, tier, clips) {
   const root = SkeletonUtils.clone(gltf.scene);
+  root.rotation.y += base.yaw || 0;
   const skeleton = normalizeSkeleton(root);
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
@@ -204,7 +205,7 @@ export async function loadCharacter(lookName, options = {}) {
   for (let index = 0; index < levels.length; index += 1) {
     const gltf = sources[levels[index]] || null;
     if (!gltf) continue;
-    built.push({ level: levels[index], ...buildLevel(gltf, look, tier, clips) });
+    built.push({ level: levels[index], ...buildLevel(gltf, look, base, tier, clips) });
   }
 
   const holder = new THREE.Group();
@@ -322,6 +323,7 @@ export async function loadCharacterOn(THREE_NS, tools, lookName, options = {}) {
   if (!gltf) throw new Error(`character base did not load: ${base.file}`);
   const clips = sampleAllClips({});
   const root = tools.clone ? tools.clone(gltf.scene) : gltf.scene.clone(true);
+  root.rotation.y += base.yaw || 0;
   const skeleton = normalizeSkeleton(root);
   root.updateMatrixWorld(true);
   const box = new THREE_NS.Box3().setFromObject(root);

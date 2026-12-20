@@ -417,12 +417,15 @@ export function sampleAllClips(options = {}) {
  * same call works on r128 and on r187+ ES modules (the classes are unchanged).
  *
  * Every sample is a *delta* from the bind pose, never an absolute rotation:
- * these rigs do not share one rest orientation (the founder's LeftUpLeg rests
- * near a half turn, Michelle's root is rotated 90° about X), so `options.rests`
- * carries each bone's own rest quaternion and the track becomes rest × delta.
- * `options.hipsPlacement` carries where Hips rests in its parent's space and
- * which local axes point right, up and forward, so the seated drop goes down
- * in the world on every rig, whatever units it is modelled in.
+ * these rigs do not share one rest orientation (the founder's LeftArm rests
+ * 57° from its parent and its LeftUpLeg near a half turn, Michelle's root is
+ * rotated 90° about X), so `options.rests` carries each bone's own rest
+ * quaternion and the track becomes delta × rest — a rotation in the parent's
+ * frame, which is exactly what the room's Xbot already does with its own
+ * `bone.rotation.set(...)`. `options.hipsPlacement` carries where Hips rests
+ * in its parent's space and which local axes point right, up and forward, so
+ * the seated drop goes down in the world on every rig, whatever units it is
+ * modelled in.
  */
 export function toAnimationClip(THREE, clip, options = {}) {
   const rests = options.rests || null;
@@ -435,8 +438,11 @@ export function toAnimationClip(THREE, clip, options = {}) {
       if (rest) {
         values = [];
         for (let index = 0; index < track.values.length; index += 4) {
-          const delta = quaternionMultiply(rest, track.values.slice(index, index + 4));
-          values.push(delta[0], delta[1], delta[2], delta[3]);
+          // delta x rest: the delta is expressed in the parent's frame, the
+          // same frame the room's own Xbot poses use, so the rest roll of the
+          // rig is cancelled instead of composed the wrong way round.
+          const posed = quaternionMultiply(track.values.slice(index, index + 4), rest);
+          values.push(posed[0], posed[1], posed[2], posed[3]);
         }
       }
       return new THREE.QuaternionKeyframeTrack(track.name, track.times, values);

@@ -113,15 +113,25 @@ comes from a measurement made here, it says so.
    (fallback rigged humanoid, 49.1k triangles, with seven mocap clips).
 3. **Motions**: seven clips authored in `src/clips.js` on the standard skeleton — `idle` (4 s),
    `walk` (1 s), `run` (0.62 s), `sit` (5 s), `talk` (3.2 s), `typing` (1.6 s), `gesture` (2.4 s).
-   Sampled at 24–30 fps into quaternion keyframe tracks plus a `Hips.position` track that is
-   re-based to each rig's own hip height, so a model in centimetres and one in metres both sit
-   down by the same number of metres. The same code builds `THREE.AnimationClip` on r128 and on
-   r160+/r187 (the classes did not change).
-4. **Appearances**: nine looks — three founder looks and six staff looks (plus the fallback), all
-   business casual, each with its own outfit palette, height (1.63–1.81 m) and badge colour
+   Sampled at 24–30 fps into quaternion keyframe tracks plus a `Hips.position` track. The rigs do
+   not share a rest orientation (measured in the GLBs: the founder's LeftArm rests 57° from its
+   parent and its LeftUpLeg near a half turn; Michelle's root is rotated 90° about X), so a clip
+   sample is a **delta from the bind pose** and the loader writes `delta × rest` — a rotation in
+   the parent's frame, the same convention the HQ's own Xbot poses use — and places the seated
+   hips drop along the rig's real world up, right and forward axes in the rig's own units. Each
+   base also declares which way its mesh faces (`yaw`: 0 for the founder base, π for Michelle and
+   Xbot), so every person faces the camera without the room turning anything.
+   The same code builds `THREE.AnimationClip` on r128 and on r160+/r187 (the classes did not
+   change).
+4. **Appearances**: nine looks — three founder looks and six staff looks (plus the fallback), each
+   with its own outfit palette, height (1.63–1.81 m) and badge colour
    (`#f5a524` founder, `#1fa6a0` staff, the room's own badge colours). Outfits are recoloured per
    garment on the mesh's own material role (`top`, `bottom`, `footwear`, `suit`, `outfit`), and
-   hats/beards can be hidden per look.
+   the beard can be hidden per look. Recorded honestly: the founder base is a Ready Player Me adult
+   whose outfit mesh is a **three-piece suit with a bow tie** — closer to business formal than
+   business casual. Recoloured in navy, charcoal/stone, teal, olive, sand and rust it reads as a
+   smart office wardrobe, not a chinos-and-overshirt one; a true business-casual garment mesh is the
+   Rocketbox or MakeHuman conversion listed under open items.
 5. **Compatibility**: the studio page loads three.js **0.187.0** (r187, MIT) as ES modules from
    the pack's own `vendor/` folder, through an import map; the same pack module
    (`loadCharacterOn`) takes the r128 `THREE`, `GLTFLoader` and `SkeletonUtils` the room already

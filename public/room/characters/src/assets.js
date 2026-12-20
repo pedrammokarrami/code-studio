@@ -10,6 +10,10 @@ export const BASES = {
     label: 'Founder / staff — human in real clothes, 67-joint rig',
     source: 'three.js r187 examples/models/gltf/readyplayer.me.glb',
     licence: 'three.js MIT example file (MIT) — avatar exported from Ready Player Me',
+    // Which way the model's own face points: 0 = +Z (towards a camera on +Z),
+    // Math.PI = -Z (the room's own Xbot and Michelle both face -Z and the HQ
+    // turns its holder by Math.PI for them; the loader turns the root instead).
+    yaw: 0,
     triangles: 15817,
     bones: 67,
     materials: [
@@ -29,6 +33,7 @@ export const BASES = {
     label: 'Staff — human in casual clothes, Mixamo 65-joint rig',
     source: 'three.js r187 examples/models/gltf/Michelle.glb',
     licence: 'three.js MIT example file (MIT) — character from Mixamo (royalty-free commercial use)',
+    yaw: Math.PI,
     triangles: 28106,
     bones: 65,
     materials: ['Ch03_Body'],
@@ -38,6 +43,7 @@ export const BASES = {
     label: 'Fallback — rigged humanoid mannequin with seven mocap clips',
     source: 'three.js r187 examples/models/gltf/Xbot.glb',
     licence: 'three.js MIT example file (MIT) — character from Mixamo (royalty-free commercial use)',
+    yaw: Math.PI,
     triangles: 49112,
     bones: 67,
     materials: ['Beta_Joints_MAT', 'asdf1:Beta_HighLimbsGeoSG2'],

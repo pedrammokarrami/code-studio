@@ -202,11 +202,16 @@ test('the founder and the staff each have at least three distinct appearances', 
       assert.ok(Number.isInteger(colour) && colour >= 0 && colour <= 0xffffff, `${name}: ${role} is a colour`);
     }
   }
-  // Founder looks are business casual: top, bottom and footwear each coloured.
+  // Founder looks are business casual: top, bottom and footwear each coloured,
+  // and the hair (the base's Headwear mesh) is never hidden.
   for (const name of founder) {
     const look = LOOKS[name];
     assert.equal(look.base, 'founder-rpm', `${name} uses the realistic human base`);
     for (const role of ['top', 'bottom', 'footwear']) assert.ok(look.palette[role] !== undefined, `${name} dresses the ${role}`);
+    assert.ok(!hides(look, 'Wolf3D_Headwear'), `${name} keeps the hair`);
+  }
+  for (const name of lookNames()) {
+    assert.ok(Number.isFinite(BASES[LOOKS[name].base].yaw), `${name}'s base declares which way it faces`);
   }
   // Every hidden name of a look matches a real mesh or material of its base.
   for (const name of lookNames()) {
