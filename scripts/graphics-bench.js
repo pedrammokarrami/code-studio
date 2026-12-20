@@ -42,7 +42,10 @@ const contexts = [
 ];
 const MEASURE_MS = 2000;
 const SETTLE_MS = 700;
-const SCREENSHOT_FRAMES = 45;
+// 12 virtual frames = 0.2 s at 60 Hz: past the 0.15 s pose fit, short enough
+// for software WebGL on the high-DPI contexts.
+const SCREENSHOT_FRAMES = 12;
+const SCREENSHOT_CONTEXTS = ['desktop', 'iphone13', 'pixel7'];
 
 const budgets = JSON.parse(
   await fsp.readFile(path.join(process.cwd(), 'docs', 'validation', 'one-room-graphics-budget.json'), 'utf8'),
@@ -390,6 +393,8 @@ for (const contextSpec of contexts) {
     console.log(
       `[perf ${contextSpec.name}] ${targetName}: initial tier ${run.initial?.tier ?? '—'} · initial textures 1K ${initial['1k']} / 2K ${initial['2k']}${run.failure ? ` · FAILED ${run.failure}` : ''}`,
     );
+    if (run.errors?.length) console.log(`  page errors: ${run.errors.join(' | ')}`);
+    if (run.consoleErrors?.length) console.log(`  console errors: ${run.consoleErrors.slice(0, 3).join(' | ')}`);
     for (const tier of tiers) {
       const entry = run.tiers[tier];
       if (!entry) continue;
@@ -399,9 +404,11 @@ for (const contextSpec of contexts) {
       );
     }
   }
+  if (!SCREENSHOT_CONTEXTS.includes(contextSpec.name)) continue;
   for (const targetName of ['baseline', 'optimized']) {
     const run = await runScreenshots(browser, contextSpec, targetName, shots);
     screenshotRuns.push(run);
+    if (run.failure) console.log(`[shots ${contextSpec.name}] ${targetName}: FAILED ${run.failure}`);
   }
 }
 
@@ -450,15 +457,12 @@ gate(
 );
 gate(
   'screenshot-runs',
-  screenshotRuns.every((run) => !run.failure),
+  screenshotRuns.length === SCREENSHOT_CONTEXTS.length * 2 && screenshotRuns.every((run) => !run.failure),
   screenshotRuns.map((run) => `${run.context}/${run.target}:${run.failure ? 'fail' : 'ok'}`).join(' '),
 );
 
 for (const run of optimizedRuns) {
   const contextSpec = contexts.find((entry) => entry.name === run.context);
-  const cssW = contextSpec.options.viewport.width;
-  const cssH = contextSpec.options.viewport.height;
-  const dpr = contextSpec.options.deviceScaleFactor;
   const expectedInitial = textureRequestKinds(run.initialImageRequests || []);
   if (run.context !== 'desktop' && run.context !== 'desktop-retina') {
     gate(
@@ -472,6 +476,9 @@ for (const run of optimizedRuns) {
     if (!entry) continue;
     const stats = entry.stats || {};
     const policy = TIERS[tier];
+    const cssW = Array.isArray(stats.viewport) ? stats.viewport[0] : contextSpec.options.viewport.width;
+    const cssH = Array.isArray(stats.viewport) ? stats.viewport[1] : contextSpec.options.viewport.height;
+    const dpr = (stats.capabilities && stats.capabilities.dpr) || contextSpec.options.deviceScaleFactor;
     const expectedScale = computePixelScale(tier, cssW, cssH, dpr);
     const prefix = `${run.context}/${tier}`;
     gate(

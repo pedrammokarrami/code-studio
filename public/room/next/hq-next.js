@@ -1237,6 +1237,7 @@ function statsSnapshot() {
     clips: state.clips,
     retargeted: state.retargeted,
     tier: state.tier,
+    viewport: [window.innerWidth, window.innerHeight],
     adaptive: state.adaptive,
     fallback: state.fallback,
     pipeline: view.pipelineName,
