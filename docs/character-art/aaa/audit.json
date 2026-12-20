@@ -4,7 +4,7 @@
     "founder": {
       "key": "founder",
       "file": "assets/founder.glb",
-      "bytes": 12586180,
+      "bytes": 12586368,
       "triangles": 7435,
       "vertices": 4710,
       "joints": 80,
@@ -133,6 +133,7 @@
       ],
       "materials": [
         "m005_body",
+        "m005_head",
         "m005_opacity"
       ],
       "bounds": {
@@ -396,6 +397,9 @@
           "export_lights",
           "export_materials",
           "export_morph",
+          "export_optimize_animation_keep_anim_armature",
+          "export_optimize_animation_size",
+          "export_sampling_interpolation_fallback",
           "export_skins",
           "export_yup",
           "filepath"
@@ -406,7 +410,7 @@
     "staff-male": {
       "key": "staff-male",
       "file": "assets/staff-male.glb",
-      "bytes": 12443148,
+      "bytes": 12443336,
       "triangles": 7448,
       "vertices": 4641,
       "joints": 80,
@@ -535,6 +539,7 @@
       ],
       "materials": [
         "m008_body",
+        "m008_head",
         "m008_opacity"
       ],
       "bounds": {
@@ -798,6 +803,9 @@
           "export_lights",
           "export_materials",
           "export_morph",
+          "export_optimize_animation_keep_anim_armature",
+          "export_optimize_animation_size",
+          "export_sampling_interpolation_fallback",
           "export_skins",
           "export_yup",
           "filepath"
@@ -808,7 +816,7 @@
     "staff-female": {
       "key": "staff-female",
       "file": "assets/staff-female.glb",
-      "bytes": 13231992,
+      "bytes": 13232180,
       "triangles": 8966,
       "vertices": 6119,
       "joints": 80,
@@ -937,6 +945,7 @@
       ],
       "materials": [
         "f014_body",
+        "f014_head",
         "f014_opacity"
       ],
       "bounds": {
@@ -1200,6 +1209,9 @@
           "export_lights",
           "export_materials",
           "export_morph",
+          "export_optimize_animation_keep_anim_armature",
+          "export_optimize_animation_size",
+          "export_sampling_interpolation_fallback",
           "export_skins",
           "export_yup",
           "filepath"
@@ -1208,5 +1220,5 @@
       }
     }
   },
-  "at": "2026-12-20T19:01:48.976Z"
+  "at": "2026-12-20T19:11:11.294Z"
 }
