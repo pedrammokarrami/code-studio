@@ -7,7 +7,7 @@ name: Startup HQ slice QA
 
 on:
   push:
-    branches: [feature/one-room-aaa-slice]
+    branches: [art/startup-hq-environment-art, feature/one-room-aaa-slice]
   workflow_dispatch:
 
 permissions:
