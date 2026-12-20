@@ -232,20 +232,21 @@ async function runPerformance(browser, contextSpec, targetName) {
 async function runScreenshots(browser, contextSpec, targetName, shots) {
   const context = await browser.newContext(contextSpec.options);
   await context.addInitScript(drawCounterInit);
-  await context.addInitScript(virtualClockInit, { maxFrames: SCREENSHOT_FRAMES, step: SCREENSHOT_STEP_MS });
+  // Playwright's own clock drives the frames: baseline and optimized render
+  // the exact same rAF timestamps, so a pixel diff compares the pipeline only.
+  await context.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   const page = await context.newPage();
   const probe = install(page);
   const record = { target: targetName, context: contextSpec.name, shots: {}, errors: probe.errors };
   try {
     await page.goto(targets[targetName], { waitUntil: 'load' });
     await waitReady(page);
-    await page.waitForFunction((max) => window.__benchVirtual && window.__benchVirtual.frames() >= max, SCREENSHOT_FRAMES, {
-      timeout: 600000,
-    });
+    // Jump to a fixed instant and pause: one rendered frame, same for both.
+    await page.clock.pauseAt(new Date('2026-01-01T00:10:00Z'));
     for (const tier of tiers) {
       await setTier(page, tier);
-      await settleFrames(page, 1);
-      await page.waitForTimeout(120);
+      // 32 ms = two 16 ms frames, deterministic and identical on both pages.
+      await page.clock.runFor(32);
       const file = path.join(outDir, `${targetName}-${contextSpec.name}-${tier}.png`);
       const buffer = await page.screenshot({ path: file, scale: 'css' });
       shots.set(`${contextSpec.name}|${tier}|${targetName}`, { file, buffer });
@@ -577,5 +578,21 @@ await fsp.writeFile(path.join(outDir, 'report.json'), JSON.stringify(report, nul
 for (const entry of gates) {
   console.log(`${entry.ok ? 'PASS' : 'FAIL'} ${entry.id}: ${entry.detail}`);
 }
-console.log(`gates: ${gates.length} · failed: ${failed.length} · evidence: ${path.join(outDir, 'report.json')}`);
+for (const contextSpec of contexts) {
+  for (const tier of tiers) {
+    const base = performanceRuns.find((run) => run.target === 'baseline' && run.context === contextSpec.name)?.tiers?.[tier];
+    const opt = performanceRuns.find((run) => run.target === 'optimized' && run.context === contextSpec.name)?.tiers?.[tier];
+    if (!base || !opt) continue;
+    console.log(
+      `[compare ${contextSpec.name} ${tier}] baseline: fps ${base.fpsAvg} p95 ${base.frameMsP95}ms · gl calls ${base.glCallsPerFrame} tris ${base.glTrisPerFrame} · textures ${base.stats?.textureSet ?? '2k (always)'} | optimized: fps ${opt.fpsAvg} p95 ${opt.frameMsP95}ms · gl calls ${opt.glCallsPerFrame} tris ${opt.glTrisPerFrame} · textures ${opt.stats?.textureSet} · ${opt.stats?.textureMemoryMBEst} MB`,
+    );
+  }
+}
+for (const diff of visualDiffs) {
+  console.log(
+    `[diff ${diff.context} ${diff.tier}] mean ${diff.meanAbsDiff}/255 · changed ${diff.changedPixelsPct}% · brightness ${diff.meanBrightnessBaseline} -> ${diff.meanBrightnessOptimized}`,
+  );
+}
+for (const entry of failed) console.log(`FAILED ${entry.id}: ${entry.detail}`);
+console.log(`gates: ${gates.length} · failed: ${failed.length} (${failed.map((entry) => entry.id).join(', ') || 'none'}) · evidence: ${path.join(outDir, 'report.json')}`);
 process.exit(failed.length ? 1 : 0);
