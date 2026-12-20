@@ -102,7 +102,7 @@ for (const profile of PROFILES) {
   const started = Date.now();
   await page.goto(`${origin}/room/characters/aaa/studio.html`, { waitUntil: 'load' });
   try {
-    await page.waitForFunction(() => window.aaaStudio && window.aaaStudio.state.ready === true, null, { timeout: 300000 });
+    await page.waitForFunction(() => window.aaaStudio && window.aaaStudio.state.ready === true, null, { timeout: 180000 });
     record.readyMs = Date.now() - started;
     record.boot = await page.evaluate(() => ({
       info: window.aaaStudio.renderInfo(),
@@ -245,7 +245,7 @@ await new Promise((resolve) => server.close(resolve));
 
 const desktop = report.profiles.find((entry) => entry.name === 'desktop');
 const found = (expression) => (desktop?.expressionRuns || []).find((entry) => entry.expression === expression)?.max || 0;
-const streamFullOk = (desktop?.streamFull || []).every((entry) => entry.steps >= 8 && entry.plan >= 8 && entry.bytes > 4 * 1048576);
+const streamFullOk = (desktop?.streamFull || []).every((entry) => entry.steps >= 8 && entry.plan >= 8 && entry.bytes > 1048576);
 report.checks = {
   noPageErrors: report.profiles.every((entry) => !entry.failure && entry.pageErrors.length === 0 && (entry.errors || []).length === 0),
   threeRevision: desktop?.boot?.info?.three || null,

@@ -48,7 +48,14 @@ jobs:
           blender --version | head -n 2
 
       - name: Install the conversion and browser tools (not saved to package.json)
-        run: npm install --no-save --no-package-lock @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp playwright@1.66.0
+        run: npm install --no-save --no-package-lock @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp playwright@1.66.0 three@0.187.0
+
+      - name: Check the studio modules parse and link before the browser run
+        run: |
+          for file in public/room/characters/aaa/studio.js public/room/characters/aaa/src/character-aaa.js public/room/characters/aaa/src/index.js public/room/characters/aaa/src/lighting.js; do
+            node --check "$file" || exit 1
+          done
+          node --input-type=module -e "const m = await import('./public/room/characters/aaa/src/index.js'); console.log('AAA exports:', Object.keys(m).length, Object.keys(m).join(', '));"
 
       - name: Fetch the Rocketbox Business avatars and mocap clips
         run: node tools/character-art/aaa/fetch-sources.mjs

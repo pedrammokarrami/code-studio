@@ -39,9 +39,12 @@ Startup HQ page or the Room system is touched.
     address; FACS duplicates are dropped to halve the file.
   - Textures are 2048² TGA (colour, normal, specular) and 1024² RGBA opacity.
   - 326 static mocap FBX + 71 walk/run FBX + 74 more; licensed under the same
-    MIT licence. Chosen nine clips per gender (30 fps): idle 351f 11.67s,
-    idle_breathe 83f 2.73s, idle_look 140f 4.63s, talk 1068f 35.57s, wave 86f
-    2.83s, sit 1372f 45.7s, sit_chair 1084f 36.1s, walk 37f 1.2s, run 23f 0.73s.
+    MIT licence. Chosen nine clips per person (30 fps, measured in the GLBs):
+    male `idle` 351f 11.67 s, `idle_breathe` 83f 2.73 s, `idle_look` 140f 4.63 s,
+    `talk` 1068f 35.57 s, `wave` 86f 2.83 s, `sit` 1372f 45.7 s, `sit_chair`
+    1084f 36.1 s, `walk` 37f 1.2 s, `run` 23f 0.73 s; female `idle` 467f
+    15.53 s, `talk` 821f 27.33 s, `wave` 167f 5.53 s, `sit` 788f 26.23 s,
+    `sit_chair` 998f 33.23 s, `walk` 37f 1.2 s, `run` 24f 0.77 s.
   - Each animation FBX holds its own 121-bone armature (the 80 avatar bones plus
     `*Nub` helpers). The action's fcurves address the avatar's own bone names
     (`pose.bones["Bip01 Head"].rotation_quaternion`, 827 fcurves), so the action
