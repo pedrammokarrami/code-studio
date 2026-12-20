@@ -68,7 +68,7 @@ function reencodeFilm(file) {
     'ffmpeg',
     [
       '-y', '-loglevel', 'error', '-i', file,
-      '-vf', `scale='min(${FILM_MAX_WIDTH},iw)':-2`,
+      '-vf', `scale=w=${FILM_MAX_WIDTH}:h=-2:force_original_aspect_ratio=decrease`,
       '-c:v', 'libx264', '-crf', String(FILM_CRF), '-preset', 'medium',
       '-an', '-movflags', '+faststart', out,
     ],
