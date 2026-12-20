@@ -181,11 +181,51 @@ function reactionsOf(message, viewerId) {
  * follows, global posts, direct messages, notifications, uploads and reports —
  * one store, one file, and every write answered as the signed-in player.
  */
-export function createSocialBackend({ dataDir, log = console }) {
+export function createSocialBackend({ dataDir, log = console, realBase = '' }) {
   const store = new SocialStore({ dataDir, starter: starterWorld });
   const limiter = new Limiter();
   const seats = new Map();
   const uploadsDir = path.join(dataDir, 'uploads');
+
+  // The lists the live AIGAMERIA backend already owns: when it answers, its
+  // answer is the one served, so the site's real lounges, games, clubs, arena
+  // and store are what the page shows instead of a copy of them.
+  const REAL_GET = [
+    /^\/api\/v1\/games$/,
+    /^\/api\/v1\/social\/rooms$/,
+    /^\/api\/v1\/social\/rooms\/[A-Za-z0-9_]+\/messages$/,
+    /^\/api\/v1\/clubs$/,
+    /^\/api\/v1\/clubs\/[A-Za-z0-9_]+\/members$/,
+    /^\/api\/v1\/arena\/matches$/,
+    /^\/api\/v1\/storefront\/items$/,
+    /^\/api\/v1\/users\/[A-Za-z0-9_]+\/followers$/,
+  ];
+
+  const fromReal = async (url) => {
+    if (!realBase) return null;
+    if (!REAL_GET.some((one) => one.test(url.pathname))) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    try {
+      const answer = await fetch(`${realBase.replace(/\/+$/, '')}${url.pathname}${url.search}`, {
+        headers: { accept: 'application/json' },
+        signal: controller.signal,
+      });
+      const text = await answer.text();
+      let body = null;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = null;
+      }
+      if (!body) return null;
+      return { status: answer.status, body };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 
   const messageOut = (state, message, viewerId) => {
     const user = state.users[message.user_id];
@@ -1257,6 +1297,11 @@ export function createSocialBackend({ dataDir, log = console }) {
       const method = (req.method || 'GET').toUpperCase();
       const actor = await actorOf(req, url);
       if (!allowed(req, url, method, actor)) throw httpError(429, 'Too many requests, slow down a moment');
+      const real = method === 'GET' ? await fromReal(url) : null;
+      if (real) {
+        send(res, real.status, real.body);
+        return true;
+      }
       for (const route of routes) {
         if (route.method !== method) continue;
         const match = route.pattern.exec(url.pathname);

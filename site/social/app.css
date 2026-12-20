@@ -683,6 +683,9 @@ button.card:active, button.room:active { translate: 0 1px; scale: 0.992; }
   backdrop-filter: blur(8px);
   animation: fade 0.2s var(--ease) both;
 }
+.sheet {
+  align-items: flex-end;
+}
 .sheet-card {
   width: min(100%, 560px);
   max-height: 86dvh;

@@ -13,6 +13,9 @@ COPY . .
 ENV NODE_ENV=production
 ENV PORT=8080
 ENV DATA_DIR=/app/data
+# The real AIGAMERIA backend: the lists it owns are read from it, not from a
+# copy kept here. Set the address empty to keep the preview to its own store.
+ENV AIGAMERIA_BACKEND_URL=https://aigameria.com
 
 RUN mkdir -p /app/data && git config --global user.email "factory@localhost" && git config --global user.name "Software Factory" && git config --global init.defaultBranch mission
 
