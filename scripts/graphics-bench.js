@@ -232,16 +232,16 @@ async function runPerformance(browser, contextSpec, targetName) {
 async function runScreenshots(browser, contextSpec, targetName, shots) {
   const context = await browser.newContext(contextSpec.options);
   await context.addInitScript(drawCounterInit);
-  // Playwright's own clock drives the frames: baseline and optimized render
-  // the exact same rAF timestamps, so a pixel diff compares the pipeline only.
-  await context.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   const page = await context.newPage();
   const probe = install(page);
   const record = { target: targetName, context: contextSpec.name, shots: {}, errors: probe.errors };
   try {
     await page.goto(targets[targetName], { waitUntil: 'load' });
     await waitReady(page);
-    // Jump to a fixed instant and pause: one rendered frame, same for both.
+    // Install Playwright's clock only after the page is ready (so loading is
+    // never starved by a paused clock), then freeze at a fixed instant. All
+    // further frames are driven by clock.runFor, identically on both pages.
+    await context.clock.install({ time: new Date('2026-01-01T00:09:50Z') });
     await page.clock.pauseAt(new Date('2026-01-01T00:10:00Z'));
     for (const tier of tiers) {
       await setTier(page, tier);
