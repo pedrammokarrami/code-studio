@@ -1,9 +1,9 @@
 {
   "generatedBy": "tools/character-art/browser-check.mjs",
-  "at": "2026-12-20T14:33:38.894Z",
+  "at": "2026-12-20T14:39:45.924Z",
   "node": "v22.24.0",
   "chromium": "160.0.8195.19",
-  "origin": "http://127.0.0.1:36691",
+  "origin": "http://127.0.0.1:40893",
   "clips": {
     "idle": {
       "label": "Idle",
@@ -96,82 +96,82 @@
     {
       "name": "clip-idle.png",
       "caption": "The Idle clip on three people",
-      "bytes": 82362
+      "bytes": 328767
     },
     {
       "name": "clip-walk.png",
       "caption": "The Walk clip on three people",
-      "bytes": 85254
+      "bytes": 312937
     },
     {
       "name": "clip-run.png",
       "caption": "The Run clip on three people",
-      "bytes": 82354
+      "bytes": 324804
     },
     {
       "name": "clip-sit.png",
       "caption": "The Sit clip on three people",
-      "bytes": 78046
+      "bytes": 252667
     },
     {
       "name": "clip-talk.png",
       "caption": "The Talk clip on three people",
-      "bytes": 77968
+      "bytes": 344477
     },
     {
       "name": "clip-typing.png",
       "caption": "The Typing clip on three people",
-      "bytes": 77317
+      "bytes": 265958
     },
     {
       "name": "clip-gesture.png",
       "caption": "The Gesture clip on three people",
-      "bytes": 76387
+      "bytes": 343208
     },
     {
       "name": "looks-desktop.png",
       "caption": "Every appearance of the pack, founder and staff, in the studio",
-      "bytes": 111137
+      "bytes": 264334
     },
     {
       "name": "founder-looks.png",
       "caption": "The three founder appearances, business casual",
-      "bytes": 80784
+      "bytes": 296675
     },
     {
       "name": "staff-looks.png",
       "caption": "The staff appearances, including the fallback mannequin",
-      "bytes": 127039
+      "bytes": 241081
     },
     {
       "name": "lod-levels.png",
       "caption": "The same person at LOD0, LOD1 and LOD2 side by side",
-      "bytes": 78601
+      "bytes": 284171
     },
     {
       "name": "portrait-founder.png",
       "caption": "The founder close up, talking",
-      "bytes": 77346
+      "bytes": 143110
     },
     {
       "name": "looks-pixel-7.png",
       "caption": "The pack on a pixel-7 viewport at the phone tier",
-      "bytes": 142884
+      "bytes": 313299
     },
     {
       "name": "single-pixel-7.png",
       "caption": "The founder on a pixel-7 viewport at the phone tier",
-      "bytes": 261990
+      "bytes": 380531
     },
     {
       "name": "looks-iphone-13.png",
       "caption": "The pack on a iphone-13 viewport at the phone tier",
-      "bytes": 135775
+      "bytes": 342209
     },
     {
       "name": "single-iphone-13.png",
       "caption": "The founder on a iphone-13 viewport at the phone tier",
-      "bytes": 231381
+      "bytes": 366127
     }
   ],
   "profiles": [
@@ -184,7 +184,7 @@
       "pixelRatio": 1,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 862,
+      "readyMs": 1043,
       "boot": {
         "three": "187",
         "info": {
@@ -383,147 +383,147 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 13.8,
+          "ms": 11.1,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 18.3,
+          "ms": 17.8,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 17.5,
+          "ms": 21.3,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 7.5,
+          "ms": 9.1,
           "bytes": 1209380
         },
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 5.1,
+          "ms": 6.9,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12.4,
+          "ms": 14.3,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 14.3,
+          "ms": 14.6,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12,
+          "ms": 12.9,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 8.3,
+          "ms": 9.5,
           "bytes": 1450356
         }
       },
       "clips": [
         {
           "clip": "idle",
-          "maxDelta": 0.04437381774177367,
-          "movedBones": 59,
+          "maxDelta": 0.029046473769263476,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.966,
+            0.965,
             0.922,
-            1.036
+            1.033
           ],
           "people": 3
         },
         {
           "clip": "walk",
-          "maxDelta": 0.9536774129329,
-          "movedBones": 63,
+          "maxDelta": 0.9030972844202393,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
             0.971,
             0.928,
-            1.036
+            1.039
           ],
           "people": 3
         },
         {
           "clip": "run",
-          "maxDelta": 1.350523591705681,
-          "movedBones": 64,
+          "maxDelta": 1.2597622164177993,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.961,
-            0.918,
-            1.036
+            0.96,
+            0.917,
+            1.028
           ],
           "people": 3
         },
         {
           "clip": "sit",
-          "maxDelta": 0.04684832537466245,
+          "maxDelta": 0.03158864458595338,
           "movedBones": 50,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.55,
-            0.526,
-            1.036
+            0.528,
+            0.485,
+            0.596
           ],
           "people": 3
         },
         {
           "clip": "talk",
-          "maxDelta": 0.17162734078649236,
-          "movedBones": 54,
+          "maxDelta": 0.18781014585878097,
+          "movedBones": 59,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.967,
+            0.966,
             0.923,
-            1.036
+            1.034
           ],
           "people": 3
         },
         {
           "clip": "typing",
-          "maxDelta": 0.026851949728821142,
-          "movedBones": 21,
+          "maxDelta": 0.02893227549199108,
+          "movedBones": 23,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.55,
-            0.526,
-            1.036
+            0.528,
+            0.485,
+            0.596
           ],
           "people": 3
         },
         {
           "clip": "gesture",
-          "maxDelta": 0.07492644856615195,
-          "movedBones": 59,
+          "maxDelta": 0.0828528952345477,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.967,
+            0.966,
             0.923,
-            1.036
+            1.034
           ],
           "people": 3
         }
@@ -763,7 +763,7 @@
       "tiers": [
         {
           "tier": "ultra",
-          "fps": 23,
+          "fps": 19,
           "calls": 38,
           "triangles": 109098,
           "textures": 410,
@@ -774,7 +774,7 @@
         },
         {
           "tier": "high",
-          "fps": 8,
+          "fps": 3,
           "calls": 38,
           "triangles": 109098,
           "textures": 428,
@@ -785,7 +785,7 @@
         },
         {
           "tier": "low",
-          "fps": 11,
+          "fps": 5,
           "calls": 20,
           "triangles": 54590,
           "textures": 446,
@@ -796,7 +796,7 @@
         },
         {
           "tier": "phone",
-          "fps": 8,
+          "fps": 4,
           "calls": 20,
           "triangles": 54590,
           "textures": 464,
@@ -816,7 +816,7 @@
       "pixelRatio": 2.625,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 432,
+      "readyMs": 493,
       "boot": {
         "three": "187",
         "info": {
@@ -901,19 +901,19 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 10.4,
+          "ms": 8.8,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 15.9,
+          "ms": 16.7,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 11.9,
+          "ms": 13.8,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
@@ -925,123 +925,123 @@
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 4.3,
+          "ms": 4.7,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 27.3,
+          "ms": 12.8,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 13.4,
+          "ms": 11.3,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 8.9,
+          "ms": 9.9,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 6.9,
+          "ms": 24.6,
           "bytes": 1450356
         }
       },
       "clips": [
         {
           "clip": "idle",
-          "maxDelta": 0.044373817741773715,
-          "movedBones": 59,
+          "maxDelta": 0.029046473769263476,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.966,
+            0.965,
             0.922,
-            1.036
+            1.033
           ],
           "people": 3
         },
         {
           "clip": "walk",
-          "maxDelta": 0.9536774129329,
-          "movedBones": 63,
+          "maxDelta": 0.9030972844202393,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
             0.971,
             0.928,
-            1.036
+            1.039
           ],
           "people": 3
         },
         {
           "clip": "run",
-          "maxDelta": 1.350523591705681,
-          "movedBones": 64,
+          "maxDelta": 1.259762216417799,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.961,
-            0.918,
-            1.036
+            0.96,
+            0.917,
+            1.028
           ],
           "people": 3
         },
         {
           "clip": "sit",
-          "maxDelta": 0.04684832537466238,
+          "maxDelta": 0.031588644585953465,
           "movedBones": 50,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.55,
-            0.526,
-            1.036
+            0.528,
+            0.485,
+            0.596
           ],
           "people": 3
         },
         {
           "clip": "talk",
-          "maxDelta": 0.1716273407864924,
-          "movedBones": 54,
+          "maxDelta": 0.18781014585878109,
+          "movedBones": 59,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.967,
+            0.966,
             0.923,
-            1.036
+            1.034
           ],
           "people": 3
         },
         {
           "clip": "typing",
-          "maxDelta": 0.02685194972882117,
-          "movedBones": 21,
+          "maxDelta": 0.02893227549199108,
+          "movedBones": 23,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.55,
-            0.526,
-            1.036
+            0.528,
+            0.485,
+            0.596
           ],
           "people": 3
         },
         {
           "clip": "gesture",
-          "maxDelta": 0.07492644856615195,
-          "movedBones": 59,
+          "maxDelta": 0.08285289523454732,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.967,
+            0.966,
             0.923,
-            1.036
+            1.034
           ],
           "people": 3
         }
@@ -1108,7 +1108,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 31,
+          "fps": 26,
           "calls": 20,
           "triangles": 54590,
           "textures": 217,
@@ -1119,7 +1119,7 @@
         },
         {
           "tier": "high",
-          "fps": 14,
+          "fps": 11,
           "calls": 38,
           "triangles": 109098,
           "textures": 235,
@@ -1139,7 +1139,7 @@
       "pixelRatio": 3,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 410,
+      "readyMs": 502,
       "boot": {
         "three": "187",
         "info": {
@@ -1224,147 +1224,147 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 8.7,
+          "ms": 9,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 15.7,
+          "ms": 14.1,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 22,
+          "ms": 27.5,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 8.5,
+          "ms": 7.7,
           "bytes": 1209380
         },
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 3.9,
+          "ms": 4.8,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 9.2,
+          "ms": 12.2,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12,
+          "ms": 12.3,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 11.8,
+          "ms": 14.2,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 7,
+          "ms": 8.8,
           "bytes": 1450356
         }
       },
       "clips": [
         {
           "clip": "idle",
-          "maxDelta": 0.044373817741773715,
-          "movedBones": 59,
+          "maxDelta": 0.029046473769263476,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.966,
+            0.965,
             0.922,
-            1.036
+            1.033
           ],
           "people": 3
         },
         {
           "clip": "walk",
-          "maxDelta": 0.9536774129329,
-          "movedBones": 63,
+          "maxDelta": 0.9030972844202393,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
             0.971,
             0.928,
-            1.036
+            1.039
           ],
           "people": 3
         },
         {
           "clip": "run",
-          "maxDelta": 1.350523591705681,
-          "movedBones": 64,
+          "maxDelta": 1.259762216417799,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.961,
-            0.918,
-            1.036
+            0.96,
+            0.917,
+            1.028
           ],
           "people": 3
         },
         {
           "clip": "sit",
-          "maxDelta": 0.04684832537466238,
+          "maxDelta": 0.031588644585953465,
           "movedBones": 50,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.55,
-            0.526,
-            1.036
+            0.528,
+            0.485,
+            0.596
           ],
           "people": 3
         },
         {
           "clip": "talk",
-          "maxDelta": 0.1716273407864924,
-          "movedBones": 54,
+          "maxDelta": 0.18781014585878109,
+          "movedBones": 59,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.967,
+            0.966,
             0.923,
-            1.036
+            1.034
           ],
           "people": 3
         },
         {
           "clip": "typing",
-          "maxDelta": 0.02685194972882117,
-          "movedBones": 21,
+          "maxDelta": 0.02893227549199108,
+          "movedBones": 23,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.55,
-            0.526,
-            1.036
+            0.528,
+            0.485,
+            0.596
           ],
           "people": 3
         },
         {
           "clip": "gesture",
-          "maxDelta": 0.07492644856615195,
-          "movedBones": 59,
+          "maxDelta": 0.08285289523454732,
+          "movedBones": 66,
           "samples": 264,
           "finite": true,
           "hipsY": [
-            0.967,
+            0.966,
             0.923,
-            1.036
+            1.034
           ],
           "people": 3
         }
@@ -1431,7 +1431,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 33,
+          "fps": 27,
           "calls": 20,
           "triangles": 54590,
           "textures": 217,
@@ -1442,7 +1442,7 @@
         },
         {
           "tier": "high",
-          "fps": 16,
+          "fps": 10,
           "calls": 38,
           "triangles": 109098,
           "textures": 235,
