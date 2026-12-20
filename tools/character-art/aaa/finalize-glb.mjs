@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune } from '@gltf-transform/functions';
-import { CORE_BONES } from '../../public/room/characters/src/skeleton.js';
-import { renameBone, rocketboxSummary, shortMorphName } from '../../public/room/characters/aaa/src/skeleton-aaa.js';
+import { CORE_BONES } from '../../../public/room/characters/src/skeleton.js';
+import { renameBone, rocketboxSummary, shortMorphName } from '../../../public/room/characters/aaa/src/skeleton-aaa.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const packDir = path.join(root, 'public', 'room', 'characters', 'aaa');
