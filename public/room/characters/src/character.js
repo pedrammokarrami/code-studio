@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/loaders/GLTFLoader.js';
 import * as SkeletonUtils from '../vendor/three/utils/SkeletonUtils.js';
 import { BASES, LOD_FILES, PACK_ROOT } from './assets.js';
-import { CLIP_ORDER, DEFAULT_HIP_HEIGHT, sampleAllClips, toAnimationClip } from './clips.js';
+import { CLIP_ORDER, DEFAULT_HIP_HEIGHT, quaternionFromEuler, sampleAllClips, toAnimationClip } from './clips.js';
 import { QUALITY_TIERS, lodLevelFor, lodLevelsFor, pickTier } from './lod.js';
 import { clothRole, getLook, hides } from './looks.js';
 import { normalizeSkeleton } from './skeleton.js';
@@ -107,10 +107,14 @@ function dressLevel(root, look, tier) {
  * in the pack disagree about rest orientations and units, so the clips are
  * deltas and these values turn a delta into the same motion on every one.
  */
-function rigOptions(THREE, root, bones) {
+function rigOptions(THREE, root, bones, base) {
   root.updateMatrixWorld(true);
   const rests = {};
   const frames = {};
+  const offsets = {};
+  for (const [name, euler] of Object.entries((base && base.restOffsets) || {})) {
+    offsets[name] = quaternionFromEuler(euler[0], euler[1], euler[2]);
+  }
   const worldQuaternion = new THREE.Quaternion();
   const identity = [0, 0, 0, 1];
   for (const [name, bone] of Object.entries(bones)) {
@@ -143,12 +147,12 @@ function rigOptions(THREE, root, bones) {
       if (unit > 1e-6) hipsPlacement.unitsPerMetre = 1 / unit;
     }
   }
-  return { rests, frames, hipsPlacement };
+  return { rests, frames, offsets, hipsPlacement };
 }
 
 /** Build the seven actions on one loaded root. */
-function buildActions(THREE, root, bones, clips) {
-  const options = rigOptions(THREE, root, bones);
+function buildActions(THREE, root, bones, clips, base) {
+  const options = rigOptions(THREE, root, bones, base);
   const mixer = new THREE.AnimationMixer(root);
   const actions = {};
   for (const name of CLIP_ORDER) {
@@ -178,7 +182,7 @@ function buildLevel(gltf, look, base, tier, clips) {
   // The actions read the rest frames first, while the root still faces the
   // model's own way; the turn to +Z comes after, so a clip's axes stay the
   // armature's axes and not the turned ones.
-  const built = buildActions(THREE, root, skeleton.bones, clips);
+  const built = buildActions(THREE, root, skeleton.bones, clips, base);
   root.rotation.y += base.yaw || 0;
   root.updateMatrixWorld(true);
   return {
@@ -348,7 +352,7 @@ export async function loadCharacterOn(THREE_NS, tools, lookName, options = {}) {
   if (bind > 0.1) root.scale.multiplyScalar(look.height / bind);
   root.updateMatrixWorld(true);
   dressLevel(root, look, tier);
-  const built = buildActions(THREE_NS, root, skeleton.bones, clips);
+  const built = buildActions(THREE_NS, root, skeleton.bones, clips, base);
   const { mixer, actions } = built;
   root.rotation.y += base.yaw || 0;
   root.updateMatrixWorld(true);

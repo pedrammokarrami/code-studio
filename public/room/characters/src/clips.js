@@ -423,11 +423,13 @@ export function sampleAllClips(options = {}) {
  * bone's own rest quaternion and `options.frames` the rest orientation of its
  * parent bone. The track becomes
  *
- *     q = frame⁻¹ · delta · frame · rest
+ *     q = frame⁻¹ · (delta · offset⁻¹) · frame · rest
  *
  * the delta turned about the armature's own axes at rest — the convention the
  * room's Xbot already uses with `bone.rotation.set(...)` — so one clip bends
  * an elbow the same way on every rig, whatever its rest roll.
+ * `options.offsets` gives back a rig's bind-pose angle on the bones that do not
+ * rest in a T-pose (the founder base's arms rest 60° down: an A-pose).
  * `options.hipsPlacement` carries where Hips rests in its parent's space and
  * which local axes point right, up and forward, so the seated drop goes down
  * in the world on every rig, whatever units it is modelled in.
@@ -435,6 +437,7 @@ export function sampleAllClips(options = {}) {
 export function toAnimationClip(THREE, clip, options = {}) {
   const rests = options.rests || null;
   const frames = options.frames || null;
+  const offsets = options.offsets || null;
   const placement = options.hipsPlacement || null;
   const identity = [0, 0, 0, 1];
   const opposite = (q) => [-q[0], -q[1], -q[2], q[3]];
@@ -443,13 +446,14 @@ export function toAnimationClip(THREE, clip, options = {}) {
       const bone = track.name.split('.')[0];
       const rest = rests ? rests[bone] : null;
       const frame = frames && frames[bone] ? frames[bone] : identity;
+      const offset = offsets && offsets[bone] ? offsets[bone] : identity;
       let values = track.values;
       if (rest) {
         values = [];
-        const tail = quaternionMultiply(opposite(frame), rest);
+        const tail = quaternionMultiply(quaternionMultiply(opposite(frame), rest), opposite(offset));
         for (let index = 0; index < track.values.length; index += 4) {
-          const delta = quaternionMultiply(quaternionMultiply(frame, track.values.slice(index, index + 4)), tail);
-          values.push(delta[0], delta[1], delta[2], delta[3]);
+          const posed = quaternionMultiply(quaternionMultiply(frame, track.values.slice(index, index + 4)), tail);
+          values.push(posed[0], posed[1], posed[2], posed[3]);
         }
       }
       return new THREE.QuaternionKeyframeTrack(track.name, track.times, values);

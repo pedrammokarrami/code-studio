@@ -120,11 +120,14 @@ comes from a measurement made here, it says so.
    `q = frame⁻¹ · delta · frame · rest`, where `rest` is that bone's rest quaternion and `frame`
    the rest orientation of its parent bone. That turns the delta about the armature's own axes at
    rest — the convention the HQ's Xbot poses already use — so one clip bends an elbow the same way
-   on every rig. The seated hips drop is placed along the rig's real world up, right and forward
-   axes in the rig's own units. Each base also declares which way its mesh faces (`yaw`: 0 for the
-   founder base and Michelle, π for Xbot), applied after the rest frames are read, so every person
-   faces the camera without the room turning anything. The same code builds
-   `THREE.AnimationClip` on r128 and on r160+/r187 (the classes did not change).
+   on every rig. The founder base is bound in an **A-pose**, not a T-pose (measured rest arm
+   direction `(0.50, -0.86, -0.07)`: arms already 60° below horizontal), so its two arm bones
+   carry a `restOffsets` entry (`∓1.044 rad` about Z) that is given back before the clip's delta
+   is applied; without it the arms cross the body. The seated hips drop is placed along the rig's
+   real world up, right and forward axes in the rig's own units. Each base also declares which way
+   its mesh faces (`yaw`: 0 for the founder base and Michelle, π for Xbot), applied after the rest
+   frames are read, so every person faces the camera without the room turning anything. The same
+   code builds `THREE.AnimationClip` on r128 and on r160+/r187 (the classes did not change).
 4. **Appearances**: nine looks — three founder looks and six staff looks (plus the fallback), each
    with its own outfit palette, height (1.63–1.81 m) and badge colour
    (`#f5a524` founder, `#1fa6a0` staff, the room's own badge colours). Outfits are recoloured per

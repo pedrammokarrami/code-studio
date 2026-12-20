@@ -14,6 +14,12 @@ export const BASES = {
     // Math.PI = -Z (the room's own Xbot and Michelle both face -Z and the HQ
     // turns its holder by Math.PI for them; the loader turns the root instead).
     yaw: 0,
+    // The founder base is bound in an A-pose, not a T-pose: its arms already
+    // rest ~60 degrees below horizontal (measured: rest arm direction
+    // (0.50, -0.86, -0.07)). A clip authored from a T-pose has to give these
+    // two bones back that rest angle before its own delta is applied, or the
+    // arms cross the body. Values are XYZ Euler radians in the armature frame.
+    restOffsets: { LeftArm: [0, 0, -1.044], RightArm: [0, 0, 1.044] },
     triangles: 15817,
     bones: 67,
     materials: [

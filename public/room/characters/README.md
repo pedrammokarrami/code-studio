@@ -45,11 +45,12 @@ Documents: [research and decision record](../../docs/character-art/RESEARCH.md),
 
 Clips: `idle`, `walk`, `run`, `sit`, `talk`, `typing`, `gesture`. Seated clips (`sit`, `typing`)
 lower the hips in the clip itself, so the holder stays on the floor. Every clip is a delta from
-the rig's bind pose and the loader writes `delta × rest`, so one clip plays the same on all three
-rigs, whose rest orientations differ. Look and base: the loader also turns each base to face +Z by
-its declared `yaw`, so the holder's rotation is free for the room's own facing. Looks:
-`founder-navy`, `founder-charcoal`, `founder-teal`, `staff-olive`, `staff-sand`, `staff-rust`,
-`staff-michelle`, `staff-michelle-cool`, `staff-fallback`.
+the rig's bind pose and the loader writes `q = frame⁻¹ · (delta · offset⁻¹) · frame · rest`, so one
+clip plays the same on all three rigs, whose rest orientations differ; `offset` is the founder
+base's A-pose arm angle (its arms rest 60° down), which is given back before the delta is applied.
+The loader also turns each base to face +Z by its declared `yaw`, so the holder's rotation is free
+for the room's own facing. Looks: `founder-navy`, `founder-charcoal`, `founder-teal`, `staff-olive`,
+`staff-sand`, `staff-rust`, `staff-michelle`, `staff-michelle-cool`, `staff-fallback`.
 
 ## Use it on the room's r128 build
 

@@ -11,7 +11,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runCommand } from '../server/util.js';
 import { BASES, LOD_FILES, PACK_ROOT, assetUrls } from '../public/room/characters/src/assets.js';
-import { CLIP_INFO, CLIP_ORDER, quaternionMultiply, sampleAllClips, sampleClip, toAnimationClip } from '../public/room/characters/src/clips.js';
+import { CLIP_INFO, CLIP_ORDER, quaternionFromEuler, quaternionMultiply, sampleAllClips, sampleClip, toAnimationClip } from '../public/room/characters/src/clips.js';
 import { QUALITY_TIERS, TIER_ORDER, lodLevelFor, lodLevelsFor, pickTier, textureSizeFor } from '../public/room/characters/src/lod.js';
 import { LOOKS, MAX_HEIGHT, MIN_HEIGHT, hides, lookNames, looksFor } from '../public/room/characters/src/looks.js';
 import { CORE_BONES, OPTIONAL_BONES, normalizeBoneName, skeletonSummary } from '../public/room/characters/src/skeleton.js';
@@ -300,6 +300,19 @@ test('a clip is a delta from the bind pose, never an absolute rotation', () => {
   }
   const plain = toAnimationClip(Fake, identityClip, { rests: { LeftArm: [0, 0, 0, 1] }, frames: {} });
   assert.deepEqual(plain.tracks[0].values.slice(0, 4), [0, 0, 0, 1], 'a rig with no rest rotation keeps the sample');
+
+  // The founder base is bound in an A-pose: its arm rest offset is undone, so an
+  // identity delta leaves the arm turned back up to the T-pose the clip expects.
+  const founder = BASES['founder-rpm'];
+  assert.ok(founder.restOffsets && founder.restOffsets.LeftArm && founder.restOffsets.RightArm, 'the founder base declares its A-pose arms');
+  const offset = founder.restOffsets.LeftArm;
+  const corrected = toAnimationClip(Fake, identityClip, {
+    rests: { LeftArm: [0, 0, 0, 1] },
+    frames: {},
+    offsets: { LeftArm: quaternionFromEuler(offset[0], offset[1], offset[2]) },
+  });
+  assert.ok(Math.abs(corrected.tracks[0].values[3] - Math.cos(1.044 / 2)) < 1e-3, 'the A-pose offset is given back');
+  assert.ok(corrected.tracks[0].values[2] > 0.49, 'the left arm turns back up by its rest angle');
 
   for (const name of CLIP_ORDER) {
     const clip = sampleClip(name);
