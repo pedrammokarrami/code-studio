@@ -9,6 +9,36 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 const room = path.join(root, 'public', 'room');
 
+test('the r160 prototype loads only local modules, and every one of them is there', async () => {
+  const page = await fsp.readFile(path.join(room, 'next', 'hq-next.html'), 'utf8');
+  assert.match(page, /"three":\s*"\/room\/next\/three\.module\.js"/, 'the import map points at the vendored engine');
+  assert.ok(!/https?:\/\//.test(page), 'nothing is fetched from another origin');
+  const script = await fsp.readFile(path.join(room, 'next', 'hq-next.js'), 'utf8');
+  // Every relative import of the prototype, and of the vendored modules it
+  // imports, must resolve inside public/room/next: a missing file is a blank page.
+  const files = [path.join(room, 'next', 'hq-next.js')];
+  const jsm = path.join(room, 'next', 'jsm');
+  const walk = async (dir) => {
+    for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
+      const target = path.join(dir, entry.name);
+      if (entry.isDirectory()) await walk(target);
+      else if (entry.name.endsWith('.js')) files.push(target);
+    }
+  };
+  await walk(jsm);
+  assert.ok(files.length >= 18, `the vendored tree is complete (${files.length} modules)`);
+  for (const file of files) {
+    const source = await fsp.readFile(file, 'utf8');
+    for (const match of source.matchAll(/from '(\.[^']+)'/g)) {
+      const target = path.resolve(path.dirname(file), match[1]);
+      const stat = await fsp.stat(target);
+      assert.ok(stat.size > 0, `${path.basename(file)} imports ${match[1]}, and it is there`);
+    }
+  }
+  const checked = await runCommand(process.execPath, ['--check', path.join(room, 'next', 'hq-next.js')], { cwd: root, timeoutMs: 30000 });
+  assert.equal(checked.exitCode, 0, checked.output);
+});
+
 test('the slice page loads only files this repository serves', async () => {
   const page = await fsp.readFile(path.join(room, 'hq.html'), 'utf8');
   const scripts = [...page.matchAll(/src="([^"]+)"/g)].map((match) => match[1]);

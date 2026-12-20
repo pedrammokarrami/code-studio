@@ -1,0 +1,65 @@
+name: Startup HQ slice QA
+
+# Real Playwright in an environment that has it: the factory's own image carries
+# no node_modules, so the slice's browser QA runs here, on software WebGL, for
+# both the r128 slice and the r160 prototype, at desktop, iPhone and Android
+# sizes. Nothing is deployed and nothing is merged.
+
+on:
+  push:
+    branches: [feature/one-room-aaa-slice]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hq:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright and its browser (pinned)
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.0
+          npx playwright install --with-deps chromium
+
+      - name: Unit tests for the slice
+        run: node --test tests/hq.test.js tests/room.test.js
+
+      - name: Boot the app and check /api/health
+        run: |
+          PORT=8099 node server/index.js > boot.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8099/api/health > health.json; then break; fi
+            sleep 1
+          done
+          cat boot.log
+          cat health.json
+          test -s health.json
+
+      - name: Playwright QA — the r128 slice and the r160 prototype
+        run: |
+          set +e
+          node scripts/hq-check.js http://127.0.0.1:8099/room/hq.html evidence/hq-slice
+          slice=$?
+          node scripts/hq-check.js http://127.0.0.1:8099/room/next/hq-next.html evidence/hq-next
+          next=$?
+          echo "slice exit: $slice · prototype exit: $next"
+          if [ "$slice" -eq 0 ] && [ "$next" -eq 0 ]; then exit 0; fi
+          exit 1
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hq-playwright-evidence
+          path: evidence/
+          if-no-files-found: warn

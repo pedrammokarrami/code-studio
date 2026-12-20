@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05070a" />
+    <title>ONE ROOM — Startup HQ (r160 prototype)</title>
+    <link rel="stylesheet" href="/room/hq.css" />
+    <script type="importmap">
+      { "imports": { "three": "/room/next/three.module.js" } }
+    </script>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Startup HQ prototype"></canvas>
+
+    <div class="hud" id="hud">
+      <header class="bar glass">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"></span>
+          <div class="brand-text">
+            <strong>Startup HQ · r160</strong>
+            <span class="sub" id="sub">prototype · loading…</span>
+          </div>
+        </div>
+        <div class="right">
+          <span class="chip" id="fps">– fps</span>
+          <button class="btn" id="quality" type="button">Ultra</button>
+          <a class="btn" href="/room/hq.html">r128 slice</a>
+          <a class="btn" href="/">Room</a>
+        </div>
+      </header>
+
+      <aside class="panel glass" id="panel">
+        <h2>Prototype</h2>
+        <ul id="people"></ul>
+        <h2>Renderer</h2>
+        <dl id="stats"></dl>
+      </aside>
+
+      <div class="hint glass" id="hint">W A S D walk · Shift run · drag to look · wheel to zoom</div>
+
+      <div class="loading glass" id="loading">
+        <span class="spin" aria-hidden="true"></span>
+        <span id="loading-text">Loading the r160 engine, the human and the lighting…</span>
+      </div>
+    </div>
+
+    <script type="module" src="/room/next/hq-next.js"></script>
+  </body>
+</html>
