@@ -225,6 +225,7 @@ async function setMode(mode, options = {}) {
     const person = built[index];
     if (!person) continue;
     person.holder.position.set(slots[index].x, 0, slots[index].z);
+    scene.add(person.holder);
     if (mode === 'typing') {
       person.setExpression('focused');
       person.lookAt(new THREE.Vector3(0, 0.82, slots[index].z + 0.55));
