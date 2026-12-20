@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, prune, simplify, textureCompress, weld } from '@gltf-transform/functions';
+import { cloneDocument, dedup, prune, simplify, textureCompress, weld } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 
@@ -48,7 +48,7 @@ function countTriangles(doc) {
 }
 
 async function buildLevel(io, sourceDoc, base, spec) {
-  const doc = sourceDoc.clone();
+  const doc = cloneDocument(sourceDoc);
   const record = {
     level: spec.level,
     file: `assets/lod/${base.id}.${spec.suffix}.glb`,
