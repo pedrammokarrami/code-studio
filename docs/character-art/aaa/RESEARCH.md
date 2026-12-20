@@ -105,9 +105,9 @@ of `sit`, the travel of `walk` and `run`): `finalize-glb.mjs` keeps that
 armature translation channel, and the runtime holds `walk`/`run` in place at
 the holder while the clip's height and facing stay as the mocap has them.
 `browser-check.mjs` also measures the real bone positions after the fix (hands
-below the hips in `idle`, the raised hand in `wave`, the seated knee and ankle
-height in `sit`, the foot swing in `walk`) and fails if a clip falls back to
-the rest pose.
+hanging at hip level in `idle`, the raised hand in `wave`, the seated knee and
+ankle height in `sit`, the foot swing in `walk`) and fails if a clip falls
+back to the rest pose.
 
 ## 3. Rules respected
 

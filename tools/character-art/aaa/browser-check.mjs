@@ -326,8 +326,12 @@ report.checks = {
     height(idlePose.RightHand) !== null &&
     height(idlePose.LeftHand) !== null &&
     height(idlePose.Hips) !== null &&
-    height(idlePose.RightHand) < height(idlePose.Hips) - 0.03 &&
-    height(idlePose.LeftHand) < height(idlePose.Hips) - 0.03 &&
+    height(idlePose.RightShoulder) !== null &&
+    height(idlePose.LeftShoulder) !== null &&
+    height(idlePose.RightHand) < height(idlePose.RightShoulder) - 0.35 &&
+    height(idlePose.LeftHand) < height(idlePose.LeftShoulder) - 0.35 &&
+    height(idlePose.RightHand) < height(idlePose.Hips) + 0.12 &&
+    height(idlePose.LeftHand) < height(idlePose.Hips) + 0.12 &&
     height(idlePose.LeftFoot) !== null &&
     height(idlePose.LeftFoot) < 0.2,
   waveRaisesHand: waveHigh > (height(idlePose.RightHand) ?? 9) + 0.25,
