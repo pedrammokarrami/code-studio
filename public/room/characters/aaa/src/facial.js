@@ -423,13 +423,14 @@ export function resolveFacial(morphDictionary) {
 
 /** Copy a weights map onto a THREE mesh's morphTargetInfluences array. */
 export function applyFacial(mesh, resolved, weights) {
-  if (!mesh || !mesh.morphTargetInfluences || !resolved) return 0;
+  const indices = resolved && (resolved.indices || resolved.resolved || resolved);
+  if (!mesh || !mesh.morphTargetInfluences || !indices) return 0;
   const influences = mesh.morphTargetInfluences;
   let touched = 0;
   // Reset only the channels this driver owns, so morph targets it does not
   // address are left at zero.
-  for (const [name, index] of Object.entries(resolved.indices)) {
-    const value = Math.max(0, Math.min(1, weights[name] || 0));
+  for (const [name, index] of Object.entries(indices)) {
+    const value = Math.max(0, Math.min(1, weights && weights[name] ? weights[name] : 0));
     if (influences[index] !== value) {
       influences[index] = value;
       if (value > 0) touched += 1;

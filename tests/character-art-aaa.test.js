@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { runCommand } from '../server/util.js';
 import { CLIPS, PEOPLE, ROCKETBOX_REF, ROCKETBOX_REPO, clipFile } from '../tools/character-art/aaa/sources.mjs';
 import { ROCKETBOX_MAP, renameBone, rocketboxSummary, shortMorphName } from '../public/room/characters/aaa/src/skeleton-aaa.js';
-import { ARKIT_CHANNELS, CHANNEL_NAMES, EXPRESSIONS, VISEME_CHANNELS, blinkAt, blinkTimes, faceWeightsAt, gazeWeights, lipSyncTimeline, visemeWeightsAt } from '../public/room/characters/aaa/src/facial.js';
+import { ARKIT_CHANNELS, CHANNEL_NAMES, EXPRESSIONS, VISEME_CHANNELS, applyFacial, blinkAt, blinkTimes, faceWeightsAt, gazeWeights, lipSyncTimeline, resolveFacial, visemeWeightsAt } from '../public/room/characters/aaa/src/facial.js';
 import { FINGER_BONES, fingerCurl, fingerLayer, postureDrift, typingFingers } from '../public/room/characters/aaa/src/motion.js';
 import { STREAM_BUDGET, streamPlan } from '../public/room/characters/aaa/src/textures.js';
 
@@ -149,6 +149,20 @@ test('gaze turns the eyes and the visemes follow a sentence', () => {
   const face = faceWeightsAt({ time: times0(), seed: 3, expression: 'smile', speaking: timeline });
   assert.ok(face.MouthSmileLeft > 0.8, 'an expression is layered over the lip sync');
   void face;
+});
+
+test('the facial weights are written onto the mesh morph targets', () => {
+  const mesh = { morphTargetInfluences: new Array(80).fill(0) };
+  const dict = { JawOpen: 10, MouthSmileLeft: 11, EyeBlinkLeft: 12 };
+  const resolved = resolveFacial(dict);
+  assert.equal(resolved.missing.length, CHANNEL_NAMES.length - 3);
+  assert.equal(applyFacial(mesh, resolved, { JawOpen: 0.5, MouthSmileLeft: 1, EyeBlinkLeft: 0.25 }), 3);
+  assert.deepEqual([mesh.morphTargetInfluences[10], mesh.morphTargetInfluences[11], mesh.morphTargetInfluences[12]], [0.5, 1, 0.25]);
+  assert.equal(mesh.morphTargetInfluences[13], 0, 'channels the driver does not address stay untouched');
+  const driver = { resolved: resolved.indices };
+  assert.equal(applyFacial(mesh, driver, { MouthSmileLeft: 0.4 }), 1, 'a driver-shaped argument also applies');
+  assert.equal(mesh.morphTargetInfluences[11], 0.4);
+  assert.equal(mesh.morphTargetInfluences[10], 0, 'the channels without weight close again');
 });
 
 function times0() {
