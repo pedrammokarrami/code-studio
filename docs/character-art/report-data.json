@@ -1,9 +1,9 @@
 {
   "generatedBy": "tools/character-art/browser-check.mjs",
-  "at": "2026-12-20T21:04:27.770Z",
+  "at": "2026-12-20T21:13:04.515Z",
   "node": "v22.24.0",
   "chromium": "160.0.8195.19",
-  "origin": "http://127.0.0.1:35835",
+  "origin": "http://127.0.0.1:37589",
   "clips": {
     "idle": {
       "label": "Idle",
@@ -184,7 +184,7 @@
       "pixelRatio": 1,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 1399,
+      "readyMs": 1233,
       "boot": {
         "three": "187",
         "info": {
@@ -383,55 +383,55 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 15.2,
+          "ms": 17.5,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 21.2,
+          "ms": 17.6,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 23.4,
+          "ms": 14.6,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 15,
+          "ms": 6.8,
           "bytes": 1209380
         },
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 7.7,
+          "ms": 5,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 18.9,
+          "ms": 12.7,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 28.2,
+          "ms": 11.6,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 19.4,
+          "ms": 9.3,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 14.7,
+          "ms": 7.4,
           "bytes": 1450356
         }
       },
@@ -1051,7 +1051,7 @@
       "tiers": [
         {
           "tier": "ultra",
-          "fps": 14,
+          "fps": 15,
           "calls": 42,
           "triangles": 119090,
           "textures": 497,
@@ -1062,7 +1062,7 @@
         },
         {
           "tier": "high",
-          "fps": 3,
+          "fps": 2,
           "calls": 42,
           "triangles": 119090,
           "textures": 517,
@@ -1084,7 +1084,7 @@
         },
         {
           "tier": "phone",
-          "fps": 4,
+          "fps": 3,
           "calls": 22,
           "triangles": 59586,
           "textures": 557,
@@ -1104,7 +1104,7 @@
       "pixelRatio": 2.625,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 605,
+      "readyMs": 564,
       "boot": {
         "three": "187",
         "info": {
@@ -1189,55 +1189,55 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12.2,
+          "ms": 12.5,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 18.7,
+          "ms": 16.4,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 16.9,
+          "ms": 13.8,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 8.9,
+          "ms": 8.1,
           "bytes": 1209380
         },
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 6.2,
+          "ms": 8.5,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 16.3,
+          "ms": 29.2,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 15.1,
+          "ms": 11,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 30.8,
+          "ms": 12.3,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 10.2,
+          "ms": 8.3,
           "bytes": 1450356
         }
       },
@@ -1684,7 +1684,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 21,
+          "fps": 24,
           "calls": 22,
           "triangles": 59586,
           "textures": 281,
@@ -1715,7 +1715,7 @@
       "pixelRatio": 3,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 608,
+      "readyMs": 558,
       "boot": {
         "three": "187",
         "info": {
@@ -1800,55 +1800,55 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12.6,
+          "ms": 10.1,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 17.5,
+          "ms": 15.8,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 15.2,
+          "ms": 24.7,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 25.4,
+          "ms": 10.3,
           "bytes": 1209380
         },
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 5.9,
+          "ms": 4.4,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 16.1,
+          "ms": 12.5,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 13.3,
+          "ms": 14.2,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12.2,
+          "ms": 12.3,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 10,
+          "ms": 9.7,
           "bytes": 1450356
         }
       },
@@ -2295,7 +2295,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 23,
+          "fps": 22,
           "calls": 22,
           "triangles": 59586,
           "textures": 281,
@@ -2306,7 +2306,7 @@
         },
         {
           "tier": "high",
-          "fps": 7,
+          "fps": 8,
           "calls": 42,
           "triangles": 119090,
           "textures": 301,
