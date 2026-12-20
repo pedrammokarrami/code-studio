@@ -267,13 +267,24 @@ export async function loadCharacter(lookName, options = {}) {
     play(name, fade = 0.24) {
       const level = built[this.active] || built[0];
       const target = level.actions[name];
-      if (!target || this.current === target) return false;
+      if (!target) return false;
+      if (this.current === target && this.clip === name && target.isRunning()) return true;
       const previous = this.current;
-      target.reset();
-      target.enabled = true;
-      target.setEffectiveWeight(1);
-      target.play();
-      if (previous && previous !== target) previous.crossFadeTo(target, fade, false);
+      if (fade > 0) {
+        target.reset();
+        target.enabled = true;
+        target.setEffectiveWeight(1);
+        target.play();
+        if (previous && previous !== target) previous.crossFadeTo(target, fade, false);
+      } else {
+        // A hard cut: three.js leaves a zero-length fade unfinished, so the old
+        // action would keep its weight and blend into the new pose.
+        for (const action of Object.values(level.actions)) if (action !== target) action.stop();
+        target.reset();
+        target.enabled = true;
+        target.setEffectiveWeight(1);
+        target.play();
+      }
       this.current = target;
       this.clip = name;
       return true;
@@ -369,10 +380,15 @@ export async function loadCharacterOn(THREE_NS, tools, lookName, options = {}) {
     play(name, fade = 0.24) {
       const target = actions[name];
       if (!target) return false;
-      for (const [key, action] of Object.entries(actions)) {
-        if (key !== name && action.isRunning()) action.fadeOut(fade);
+      if (fade > 0) {
+        for (const [key, action] of Object.entries(actions)) {
+          if (key !== name && action.isRunning()) action.fadeOut(fade);
+        }
+        target.reset().fadeIn(fade).play();
+      } else {
+        for (const [key, action] of Object.entries(actions)) if (key !== name) action.stop();
+        target.reset().setEffectiveWeight(1).play();
       }
-      target.reset().fadeIn(fade).play();
       return true;
     },
     update(dt) {
