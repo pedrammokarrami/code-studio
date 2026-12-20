@@ -1,9 +1,9 @@
 {
   "generatedBy": "tools/character-art/browser-check.mjs",
-  "at": "2026-12-20T15:25:03.838Z",
+  "at": "2026-12-20T15:31:26.587Z",
   "node": "v22.24.0",
   "chromium": "160.0.8195.19",
-  "origin": "http://127.0.0.1:43103",
+  "origin": "http://127.0.0.1:39771",
   "clips": {
     "idle": {
       "label": "Idle",
@@ -131,7 +131,7 @@
     {
       "name": "looks-desktop.png",
       "caption": "Every appearance of the pack, founder and staff, in the studio",
-      "bytes": 256703
+      "bytes": 292116
     },
     {
       "name": "founder-looks.png",
@@ -156,7 +156,7 @@
     {
       "name": "looks-pixel-7.png",
       "caption": "The pack on a pixel-7 viewport at the phone tier",
-      "bytes": 306309
+      "bytes": 341121
     },
     {
       "name": "single-pixel-7.png",
@@ -166,7 +166,7 @@
     {
       "name": "looks-iphone-13.png",
       "caption": "The pack on a iphone-13 viewport at the phone tier",
-      "bytes": 337031
+      "bytes": 371098
     },
     {
       "name": "single-iphone-13.png",
@@ -184,7 +184,7 @@
       "pixelRatio": 1,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 1047,
+      "readyMs": 1424,
       "boot": {
         "three": "187",
         "info": {
@@ -383,55 +383,55 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 11.2,
+          "ms": 13.3,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 17.6,
+          "ms": 15.7,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 20.6,
+          "ms": 23.4,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 11.1,
+          "ms": 13,
           "bytes": 1209380
         },
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 9.3,
+          "ms": 10.7,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 20.4,
+          "ms": 22.9,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 16.3,
+          "ms": 22.7,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 11.6,
+          "ms": 15.5,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 10.7,
+          "ms": 11.3,
           "bytes": 1450356
         }
       },
@@ -1062,7 +1062,7 @@
         },
         {
           "tier": "high",
-          "fps": 3,
+          "fps": 4,
           "calls": 42,
           "triangles": 119090,
           "textures": 517,
@@ -1073,7 +1073,7 @@
         },
         {
           "tier": "low",
-          "fps": 4,
+          "fps": 2,
           "calls": 22,
           "triangles": 59586,
           "textures": 537,
@@ -1104,7 +1104,7 @@
       "pixelRatio": 2.625,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 511,
+      "readyMs": 610,
       "boot": {
         "three": "187",
         "info": {
@@ -1189,55 +1189,55 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 9.7,
+          "ms": 11.3,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 16.1,
+          "ms": 14.7,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 15.2,
+          "ms": 16.6,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 7,
+          "ms": 18,
           "bytes": 1209380
         },
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 21.8,
+          "ms": 12.5,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12.6,
+          "ms": 13.1,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 11.7,
+          "ms": 15.6,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 9.9,
+          "ms": 13.8,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 7.6,
+          "ms": 10.5,
           "bytes": 1450356
         }
       },
@@ -1684,7 +1684,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 25,
+          "fps": 22,
           "calls": 22,
           "triangles": 59586,
           "textures": 281,
@@ -1695,7 +1695,7 @@
         },
         {
           "tier": "high",
-          "fps": 8,
+          "fps": 6,
           "calls": 42,
           "triangles": 119090,
           "textures": 301,
@@ -1715,7 +1715,7 @@
       "pixelRatio": 3,
       "pageErrors": [],
       "errors": [],
-      "readyMs": 501,
+      "readyMs": 619,
       "boot": {
         "three": "187",
         "info": {
@@ -1800,55 +1800,55 @@
         "/room/characters/assets/founder-rpm.glb": {
           "ok": true,
           "status": 200,
-          "ms": 9.6,
+          "ms": 11.1,
           "bytes": 1838884
         },
         "/room/characters/assets/staff-michelle.glb": {
           "ok": true,
           "status": 200,
-          "ms": 15.4,
+          "ms": 17.4,
           "bytes": 3276888
         },
         "/room/characters/assets/mannequin-xbot.glb": {
           "ok": true,
           "status": 200,
-          "ms": 16,
+          "ms": 16.1,
           "bytes": 2930032
         },
         "/room/characters/assets/lod/founder-rpm.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 23,
+          "ms": 7.9,
           "bytes": 1209380
         },
         "/room/characters/assets/lod/founder-rpm.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 5.1,
+          "ms": 13.7,
           "bytes": 804612
         },
         "/room/characters/assets/lod/staff-michelle.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 12,
+          "ms": 22.1,
           "bytes": 2406372
         },
         "/room/characters/assets/lod/staff-michelle.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 10.6,
+          "ms": 13.2,
           "bytes": 2119752
         },
         "/room/characters/assets/lod/mannequin-xbot.lod1.glb": {
           "ok": true,
           "status": 200,
-          "ms": 10.7,
+          "ms": 11.9,
           "bytes": 1976344
         },
         "/room/characters/assets/lod/mannequin-xbot.lod2.glb": {
           "ok": true,
           "status": 200,
-          "ms": 8.1,
+          "ms": 8.9,
           "bytes": 1450356
         }
       },
@@ -2295,7 +2295,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 25,
+          "fps": 23,
           "calls": 22,
           "triangles": 59586,
           "textures": 281,
@@ -2306,7 +2306,7 @@
         },
         {
           "tier": "high",
-          "fps": 9,
+          "fps": 6,
           "calls": 42,
           "triangles": 119090,
           "textures": 301,
