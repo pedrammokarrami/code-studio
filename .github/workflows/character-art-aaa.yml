@@ -95,5 +95,9 @@ jobs:
             echo "nothing new to commit"
           else
             git commit -m "chore(character-art-aaa): Rocketbox Business GLBs, texture tiers and audit [character-art-aaa-ci]"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            for attempt in 1 2 3 4; do
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+              echo "push rejected, rebasing on the branch and retrying ($attempt)"
+              git pull --rebase -X ours origin "${GITHUB_REF_NAME}" || git rebase --abort || true
+            done
           fi
