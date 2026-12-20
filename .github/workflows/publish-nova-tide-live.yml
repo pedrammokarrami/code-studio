@@ -8,7 +8,7 @@ name: Publish NOVA TIDE social on the live server
 # phones. When any check fails the backup is put back.
 on:
   push:
-    branches: [release/one-room]
+    branches: [release/one-room, feature/one-room-aaa-slice]
     paths:
       - '.github/workflows/publish-nova-tide-live.yml'
   workflow_dispatch:
