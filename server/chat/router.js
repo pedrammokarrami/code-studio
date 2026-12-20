@@ -2,6 +2,7 @@ import { runRemote, testConnection } from '../remote/ssh.js';
 import { runRepairLoop } from '../remote/repair-loop.js';
 import { applyPatch } from '../remote/repair.js';
 import { runTool, toolCatalogue } from '../tools.js';
+import { callSiteApi, knownSites, learnSiteApi } from './site-api.js';
 
 /**
  * One chat, every action.
@@ -39,6 +40,32 @@ export function parseIntent(text) {
   if (/(اتصال|وصل|connect)/i.test(raw) && /(سرور|server|ssh)/i.test(raw)) return { kind: 'connect-missing' };
   if (/(password|رمز)/i.test(raw) && /(hidden|پنهان|ذخیره)/i.test(raw)) return { kind: 'secret-note' };
 
+  // Reverse API engineer: take the API from a site that has no public API.
+  const siteUrlMatch = raw.match(/https?:\/\/[^\s،,]+/i);
+  const siteUrl = siteUrlMatch ? siteUrlMatch[0].replace(/[).;،,]+$/, '') : '';
+  if (/^(?:سایت[‌ ]?های\s+(?:api|ای[‌ -]?پی[‌ -]?آی)|(?:api|ای[‌ -]?پی[‌ -]?آی)\s+سایت[‌ ]?ها|site[-\s]?api\s+sites|site[-\s]?apis)$/i.test(raw)) {
+    return { kind: 'site-api-sites' };
+  }
+  const apiCall = raw.match(/^(?:api|فراخوانی(?:\s+(?:api|ای[‌ -]?پی[‌ -]?آی))?)\s+(https?:\/\/\S+)\s*(.*)$/i);
+  if (apiCall) {
+    const callUrl = apiCall[1].replace(/[).;،,]+$/, '');
+    const rest = apiCall[2].trim();
+    let endpoint = '';
+    const params = {};
+    for (const token of rest ? rest.split(/\s+/) : []) {
+      const pair = token.match(/^([^=]+)=(.*)$/);
+      if (pair) params[pair[1]] = pair[2];
+      else if (!endpoint) endpoint = token;
+    }
+    return { kind: 'site-api-call', url: callUrl, endpoint, params };
+  }
+  if (
+    siteUrl &&
+    /(?:ریورس|reverse|ساخت\s+(?:api|ای[‌ -]?پی[‌ -]?آی)|(?:api|ای[‌ -]?پی[‌ -]?آی)\s+(?:از|بگیر|بساز))/i.test(raw)
+  ) {
+    return { kind: 'site-api-learn', url: siteUrl };
+  }
+
   const url = raw.match(/https?:\/\/[^\s،,]+/i);
   if (/(تست|test|health|بررسی)/i.test(raw) && !url) return { kind: 'test' };
 
@@ -63,6 +90,9 @@ export const HELP = [
   '• حلقه تعمیر: «حلقه: https://site.com»',
   '• ابزارها: «ابزارها»',
   '• اجرای ابزار: «ابزار contrast #ffffff #000000»',
+  '• ریورس سایت: «ریورس https://site.com» (ساختن API و کلاینت از خود سایت)',
+  '• فراخوانی API سایت: «api https://site.com get_items page=2»',
+  '• سایت‌های API: «سایت‌های api»',
   '• وضعیت: «وضعیت»',
 ].join('\n');
 
@@ -106,6 +136,75 @@ export async function handleIntent(intent, { remote, saveRemote, getSettings }) 
         ? `${result.id} اجرا شد (exit 0):\n${out}`
         : `${result.id} خطا داد (exit ${result.exitCode}):\n${out}`,
       steps: [step(result.id, result.ok, `${result.command} · ${result.durationMs}ms`)],
+    };
+  }
+  if (intent.kind === 'site-api-sites') {
+    const sites = knownSites();
+    if (!sites.length) {
+      return { reply: 'هنوز هیچ سایتی یاد گرفته نشده. بنویس: `ریورس https://site.com`', steps: [] };
+    }
+    const lines = sites.map(
+      (site) => `• ${site.site} — ${site.endpoints} endpoint${site.chat ? ' · chat' : ''}`,
+    );
+    return { reply: ['سایت‌های یاد گرفته شده:', ...lines].join('\n'), steps: [] };
+  }
+  if (intent.kind === 'site-api-learn') {
+    const spec = await learnSiteApi(intent.url);
+    if (!spec.ok) {
+      const why = spec.kind === 'invalid' ? spec.error : spec.error || 'پاسخی شبیه API نداشت.';
+      return {
+        reply: `API این سایت پیدا نشد: ${why}`,
+        steps: [step('ریورس سایت', false, intent.url)],
+      };
+    }
+    const lines = spec.endpoints.map(
+      (endpoint) =>
+        `• ${endpoint.id} — ${endpoint.method} ${endpoint.path} (${endpoint.kind}${endpoint.verified ? '' : ' · از اسکریپت'})`,
+    );
+    const chatLine = spec.chat
+      ? `endpoint چت: ${spec.chat.endpoint} (${spec.chat.method} ${spec.chat.path})`
+      : 'endpoint چت پیدا نشد؛ از endpointهای بالا استفاده کن.';
+    const python = String(spec.clients?.python || '');
+    const first = spec.endpoints[0]?.id || '';
+    return {
+      reply: [
+        `API سایت ${spec.site} خوانده شد (${spec.endpoints.length} endpoint):`,
+        ...lines.slice(0, 12),
+        chatLine,
+        `کلاینت پایتون و تایپ‌اسکریپت ساخته شد (${python.length} کاراکتر).`,
+        python.slice(0, 900),
+        `صدا زدن: \`api ${spec.startUrl} ${first}\``,
+      ].join('\n'),
+      steps: [step('ریورس سایت', true, `${spec.site} · ${spec.endpoints.length} endpoint · ${spec.probed} probe`)],
+      result: spec,
+    };
+  }
+  if (intent.kind === 'site-api-call') {
+    const result = await callSiteApi(intent.url, intent.endpoint || '', {
+      params: intent.params || {},
+    });
+    if (!result.ok) {
+      const known = Array.isArray(result.endpoints) && result.endpoints.length
+        ? ` endpointهای موجود: ${result.endpoints.join(', ')}`
+        : '';
+      return {
+        reply: `فراخوانی API انجام نشد: ${result.error || 'خطای نامشخص'}${known}`,
+        steps: [step(intent.endpoint || 'endpoint', false, intent.url)],
+      };
+    }
+    const shown = result.data !== null && result.data !== undefined
+      ? JSON.stringify(result.data)
+      : String(result.text || '');
+    return {
+      reply: `پاسخ API (HTTP ${result.status}) ${result.method} ${result.url}:\n${shown.slice(0, 1200)}`,
+      steps: [
+        step(
+          result.endpoint || intent.endpoint || 'endpoint',
+          true,
+          `${result.method} ${result.url} · HTTP ${result.status} · ${result.elapsedMs}ms`,
+        ),
+      ],
+      result,
     };
   }
   if (intent.kind === 'connect') {

@@ -186,6 +186,13 @@ The Code Studio blueprint, with the status of every requirement, is in
   ranking) and `listing.py` (store listing lint). `GET /api/tools` lists them with what runs here, and
   `POST /api/tools/run {id, args}` runs one; only these six can run, an argument cannot be an absolute
   path or climb out of the project, and the tool's own exit code and output come back as the evidence.
+- A site with no public API is read by the chat router itself (`server/chat/site-api.js`), the same idea
+  as reverse-api-engineer: `ریورس https://site.com` reads the site's own pages and scripts, finds the
+  JSON endpoints it calls (fetch/axios calls, `__NEXT_DATA__`, wp-json, link headers and embedded JSON),
+  probes them, infers the response schema and generates Python and TypeScript clients. `api https://site.com
+  <endpoint> key=value` calls one of those endpoints and returns its data, and `سایت‌های api` lists the
+  sites learned so far. Specs are cached per origin for six hours; a site with no endpoint is answered
+  honestly instead of inventing one.
 
 ## API
 
