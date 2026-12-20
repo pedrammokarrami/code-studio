@@ -1,5 +1,7 @@
 /* Download the Rocketbox Business avatars, their textures and the mocap clips
- * into .cache/aaa (never committed): the raw sources the conversion reads.
+ * into .cache/aaa (never committed). Every file is fetched by its direct raw
+ * URL — no GitHub listing API — so an unauthenticated rate limit cannot stop it.
+ * The texture names come from the pack's own textures/<key>/textures.json.
  *
  *   node tools/character-art/aaa/fetch-sources.mjs
  */
@@ -8,10 +10,11 @@ import crypto from 'node:crypto';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLIPS, PEOPLE, ROCKETBOX_API, ROCKETBOX_RAW, avatarDir, clipFile } from './sources.mjs';
+import { CLIPS, PEOPLE, ROCKETBOX_RAW, avatarDir, clipFile } from './sources.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const cache = path.join(root, '.cache', 'aaa');
+const packDir = path.join(root, 'public', 'room', 'characters', 'aaa');
 
 async function download(url, target) {
   const response = await fetch(url);
@@ -22,31 +25,21 @@ async function download(url, target) {
   return { bytes: buffer.length, sha256: crypto.createHash('sha256').update(buffer).digest('hex') };
 }
 
-async function listFolder(folder) {
-  const response = await fetch(`${ROCKETBOX_API}/contents/${folder}`);
-  if (!response.ok) throw new Error(`${response.status} ${folder}`);
-  return response.json();
-}
-
-const manifest = { at: new Date().toISOString(), repo: ROCKETBOX_API, people: {}, clips: {} };
+const manifest = { at: new Date().toISOString(), raw: ROCKETBOX_RAW, people: {}, clips: {} };
 
 for (const [key, person] of Object.entries(PEOPLE)) {
   const dir = avatarDir(person);
-  const exportFiles = await listFolder(`${dir}/Export`);
-  const textureFiles = await listFolder(`${dir}/Textures`);
   const outDir = path.join(cache, 'avatars', key);
   const entry = { id: person.id, files: [] };
-  for (const item of exportFiles) {
-    if (!item.name.endsWith('.fbx')) continue;
-    const target = path.join(outDir, item.name);
-    const got = await download(`${ROCKETBOX_RAW}/${item.path}`, target);
-    entry.files.push({ name: item.name, role: /_facial\.fbx$/i.test(item.name) ? 'facial' : 'base', ...got });
+  for (const name of [`${person.id}.fbx`, `${person.id}_facial.fbx`]) {
+    const got = await download(`${ROCKETBOX_RAW}/${dir}/Export/${name}`, path.join(outDir, name));
+    entry.files.push({ name, role: /_facial\.fbx$/i.test(name) ? 'facial' : 'base', ...got });
   }
-  for (const item of textureFiles) {
-    if (!/\.(tga|png|jpg|jpeg)$/i.test(item.name)) continue;
-    const target = path.join(outDir, 'Textures', item.name);
-    const got = await download(`${ROCKETBOX_RAW}/${item.path}`, target);
-    entry.files.push({ name: `Textures/${item.name}`, role: 'texture', ...got });
+  // The texture names the conversion reads, kept by the pack's textures.json.
+  const textures = JSON.parse(await fsp.readFile(path.join(packDir, 'textures', key, 'textures.json'), 'utf8'));
+  for (const name of textures.source || []) {
+    const got = await download(`${ROCKETBOX_RAW}/${dir}/Textures/${encodeURIComponent(name)}`, path.join(outDir, 'Textures', name));
+    entry.files.push({ name: `Textures/${name}`, role: 'texture', ...got });
   }
   manifest.people[key] = entry;
   console.log(`avatar ${key} (${person.id}): ${entry.files.length} files, ${Math.round(entry.files.reduce((sum, f) => sum + f.bytes, 0) / 1048576)} MB`);
@@ -56,8 +49,7 @@ const genders = [...new Set(Object.values(PEOPLE).map((person) => person.gender)
 for (const gender of genders) {
   for (const clip of Object.keys(CLIPS)) {
     const relative = clipFile(gender, clip);
-    const target = path.join(cache, 'anims', gender, `${clip}.fbx`);
-    const got = await download(`${ROCKETBOX_RAW}/Assets/Animations/${relative}`, target);
+    const got = await download(`${ROCKETBOX_RAW}/Assets/Animations/${relative}`, path.join(cache, 'anims', gender, `${clip}.fbx`));
     manifest.clips[`${gender}:${clip}`] = { source: `Assets/Animations/${relative}`, ...got };
   }
   console.log(`clips ${gender}: ${Object.keys(CLIPS).length} files`);
