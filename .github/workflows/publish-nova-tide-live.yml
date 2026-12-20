@@ -1,13 +1,12 @@
 name: Publish NOVA TIDE social on the live server
 
-# The three social files of the verified commit are written onto the server
-# that serves aigameria.com, after a backup of everything that is replaced.
-# The social page's index.html is also written where the site really reads it
-# from, found by asking the server which file carries the page it serves — no
-# nginx line, no other page, no route and no database row is touched. The owner
-# and the mode of each file are kept, the live page, its stylesheet, its script
-# and the real API are read back, and a real browser opens the page on a
-# desktop and two phones. When any check fails the backup is put back.
+# The three social files of the verified commit are written over the ones the
+# site serves from (/var/www/aigameria-hub/social), after a backup of what is
+# there. nginx is not touched: its own lines already serve that folder, and the
+# owner and the mode of every file are kept. The origin is read back on the
+# server itself first, then the public page is read until the edge gives it,
+# and a real browser opens it on a desktop and two phones. When anything fails
+# the backup is put back.
 on:
   push:
     branches: [release/one-room, feature/one-room-aaa-slice]
@@ -76,43 +75,24 @@ jobs:
           md5sum staged/index.html staged/app.css staged/app.js
           echo "source commit: $(git rev-parse --short ${SOURCE_COMMIT}) $(git log -1 --format='%s' ${SOURCE_COMMIT})"
 
-      - name: Find every file the social page is served from, and back them up
+      - name: Read the page that is served now and back the three files up
         run: |
           set -euo pipefail
           ssh_run() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- nginx lines that name the social page'
-          ssh_run "nginx -T 2>/dev/null | grep -n -B3 -A10 'social' | head -80 || true"
-          echo '--- the folder the deploy writes'
-          ssh_run "ls -l $TARGET"
-          ssh_run "test -f $TARGET/index.html && test -f $TARGET/app.css && test -f $TARGET/app.js"
-          echo '--- what the site serves now, before any change'
-          bust=$(date +%s)
-          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com/social/?deploy=$bust" > before-index.html
-          grep -o '<title>[^<]*' before-index.html | head -1
-          md5sum before-index.html
-          echo '--- every html on the server that carries a social page, old or new'
-          ssh_run "for f in \$(find /var/www /opt/aigameria -maxdepth 5 -type f -name '*.html' -size -600k 2>/dev/null); do
-                     if grep -q -e 'Text-First Gaming Community' -e 'AIGAMERIA — Social Universe' \$f 2>/dev/null; then
-                       echo \$f
-                     fi
-                   done" > extra-files.txt || true
-          cat extra-files.txt
+          echo '--- the folder nginx serves /social/ from'
+          ssh_run "nginx -T 2>/dev/null | grep -n -A4 'location /social/ ' | head -20"
+          ssh_run "nginx -T 2>/dev/null | grep -n 'root /var/www/aigameria-hub' | head -3"
+          ssh_run "ls -l $TARGET/index.html $TARGET/app.css $TARGET/app.js"
+          echo '--- the origin answer before any change'
+          ssh_run "curl -sk -H 'Host: aigameria.com' https://127.0.0.1/social/ -o /tmp/before-origin.html; grep -o '<title>[^<]*' /tmp/before-origin.html | head -1"
           stamp=$(date -u +%Y%m%d-%H%M%S)
           echo "stamp=$stamp" >> "$GITHUB_ENV"
-          ssh_run "mkdir -p /root/code-studio-backups/nova-tide-$stamp/extra"
-          ssh_run "cp -a $TARGET/index.html $TARGET/app.css $TARGET/app.js /root/code-studio-backups/nova-tide-$stamp/"
-          : > backup-manifest.txt
-          while IFS= read -r file; do
-            [ -n "$file" ] || continue
-            [ "$file" = "$TARGET/index.html" ] && continue
-            safe=$(printf '%s' "$file" | tr '/' '_')
-            ssh_run "cp -a '$file' '/root/code-studio-backups/nova-tide-$stamp/extra/$safe'"
-            printf '%s\t%s\n' "$file" "/root/code-studio-backups/nova-tide-$stamp/extra/$safe" >> backup-manifest.txt
-          done < extra-files.txt
-          cat backup-manifest.txt
-          ssh_run "ls -lR /root/code-studio-backups/nova-tide-$stamp | head -40"
+          ssh_run "mkdir -p /root/code-studio-backups/nova-tide-$stamp &&
+                   cp -a $TARGET/index.html $TARGET/app.css $TARGET/app.js /root/code-studio-backups/nova-tide-$stamp/ &&
+                   ls -l /root/code-studio-backups/nova-tide-$stamp/ &&
+                   md5sum /root/code-studio-backups/nova-tide-$stamp/*"
 
       - name: Write the three files, keeping every owner and mode
         run: |
@@ -128,50 +108,74 @@ jobs:
           write_file staged/index.html "$TARGET/index.html"
           write_file staged/app.css "$TARGET/app.css"
           write_file staged/app.js "$TARGET/app.js"
-          # The page the site really reads for /social/ is written too, so the
-          # page served is the NOVA TIDE one, not an older copy at another path.
-          while IFS= read -r file; do
-            [ -n "$file" ] || continue
-            [ "$file" = "$TARGET/index.html" ] && continue
-            echo "--- also writing $file"
-            write_file staged/index.html "$file"
-          done < extra-files.txt
-          echo '--- the directory after the write'
-          ssh_run "ls -l $TARGET && md5sum $TARGET/index.html $TARGET/app.css $TARGET/app.js"
-          ssh_run "nginx -t"
+          ssh_run "ls -l $TARGET/index.html $TARGET/app.css $TARGET/app.js && md5sum $TARGET/index.html $TARGET/app.css $TARGET/app.js && nginx -t"
 
-      - name: Read the live page, its files and the real API back
+      - name: Read the origin back on the server itself
         run: |
           set -euo pipefail
-          bust=$(date +%s)
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          ssh_run "curl -sk -H 'Host: aigameria.com' https://127.0.0.1/social/ -o /tmp/origin-index.html"
+          ssh_run "cat /tmp/origin-index.html" > origin-index.html
+          grep -q 'Social Universe' origin-index.html || { echo 'the origin still serves the old page' >&2; head -c 300 origin-index.html >&2; exit 1; }
+          grep -q 'id="dock"' origin-index.html
+          grep -q 'content="#0b0420"' origin-index.html
+          style=$(grep -o '/social/app\.css?v=[A-Za-z0-9]*' origin-index.html | head -1)
+          script=$(grep -o '/social/app\.js?v=[A-Za-z0-9]*' origin-index.html | head -1)
+          test -n "$style" && test -n "$script" || { echo 'the origin page names no css or js' >&2; exit 1; }
+          ssh_run "curl -sk -H 'Host: aigameria.com' 'https://127.0.0.1${style}' -o /tmp/origin-app.css"
+          ssh_run "curl -sk -H 'Host: aigameria.com' 'https://127.0.0.1${script}' -o /tmp/origin-app.js"
+          ssh_run "cat /tmp/origin-app.css" > origin-app.css
+          ssh_run "cat /tmp/origin-app.js" > origin-app.js
+          grep -q -- '--ink: #0b0420' origin-app.css
+          grep -q -- '--ember: #ff2d95' origin-app.css
+          grep -q '\.sheet {' origin-app.css
+          grep -q 'grid-template-columns: repeat(5' origin-app.css
+          grep -q '/api/v1/social/rooms' origin-app.js
+          grep -q '/ws/social/' origin-app.js
+          if grep -q 'INITIAL_POSTS\|Nova_Strike\|seed' origin-app.js; then
+            echo 'the origin script carries invented data' >&2; exit 1
+          fi
+          echo '--- the origin serves the NOVA TIDE files'
+          md5sum origin-index.html origin-app.css origin-app.js
+
+      - name: Read the public page and the real API back
+        run: |
+          set -euo pipefail
           served=''
-          for attempt in 1 2 3 4 5 6; do
-            curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com/social/?deploy=$bust" > live-index.html || true
-            if grep -q 'Social Universe' live-index.html; then served=yes; break; fi
-            echo "the page served is not the new one yet: attempt $attempt"
-            sleep 10
+          for attempt in $(seq 1 24); do
             bust=$(date +%s)
+            curl --http1.1 --retry 3 --retry-all-errors -fsS -H 'cache-control: no-cache' -H 'pragma: no-cache' \
+              "https://aigameria.com/social/?deploy=$bust" > live-index.html || true
+            if grep -q 'Social Universe' live-index.html; then served=yes; break; fi
+            echo "the public page is not the new one yet: attempt $attempt"
+            sleep 10
           done
-          test -n "$served" || { echo 'the live page is not the NOVA TIDE one' >&2; head -c 400 live-index.html >&2; exit 1; }
+          if [ -z "$served" ]; then
+            echo '--- what the public page says now' >&2
+            head -c 300 live-index.html >&2
+            exit 1
+          fi
           grep -q 'id="dock"' live-index.html
           grep -q 'content="#0b0420"' live-index.html
           style=$(grep -o '/social/app\.css?v=[A-Za-z0-9]*' live-index.html | head -1)
           script=$(grep -o '/social/app\.js?v=[A-Za-z0-9]*' live-index.html | head -1)
-          test -n "$style" && test -n "$script" || { echo 'the live page names no script or stylesheet' >&2; exit 1; }
+          test -n "$style" && test -n "$script" || { echo 'the public page names no css or js' >&2; exit 1; }
+          bust=$(date +%s)
           curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com${style}&deploy=$bust" > live-app.css
           curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com${script}&deploy=$bust" > live-app.js
           grep -q -- '--ink: #0b0420' live-app.css
           grep -q -- '--ember: #ff2d95' live-app.css
           grep -q '\.sheet {' live-app.css
-          grep -q 'grid-template-columns: repeat(5' live-app.css
           grep -q '/api/v1/social/rooms' live-app.js
           grep -q '/ws/social/' live-app.js
           if grep -q 'INITIAL_POSTS\|Nova_Strike\|seed' live-app.js; then
             echo 'the live script carries invented data' >&2; exit 1
           fi
-          echo '--- the live files are the verified ones'
+          echo '--- the public files are the verified ones'
           md5sum live-index.html live-app.css live-app.js
-          echo '--- the live API, same origin as the page'
+          echo '--- the real API, same origin as the page'
           curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com/api/v1/social/rooms?deploy=$bust" > live-rooms.json
           node -e '
             const fs = require("node:fs");
@@ -221,6 +225,7 @@ jobs:
                 isMobile: device.mobile,
                 hasTouch: device.touch,
                 locale: 'en-US',
+                extraHTTPHeaders: { 'cache-control': 'no-cache' },
               });
               const page = await context.newPage();
               const errors = [];
@@ -277,16 +282,9 @@ jobs:
           echo "restoring the backup nova-tide-$stamp"
           ssh_run "test -d /root/code-studio-backups/nova-tide-$stamp &&
                    cp -a /root/code-studio-backups/nova-tide-$stamp/index.html /root/code-studio-backups/nova-tide-$stamp/app.css /root/code-studio-backups/nova-tide-$stamp/app.js $TARGET/ &&
-                   ls -l $TARGET && md5sum $TARGET/index.html" || true
-          if [ -f backup-manifest.txt ]; then
-            while IFS=$'\t' read -r original copy; do
-              [ -n "$original" ] || continue
-              ssh_run "cp -a '$copy' '$original' && ls -l '$original'" || true
-            done < backup-manifest.txt
-          fi
+                   ls -l $TARGET/index.html && md5sum $TARGET/index.html" || true
           sleep 2
-          curl -s --http1.1 -o rollback.html -w 'the page after the rollback: %{http_code}\n' "https://aigameria.com/social/?deploy=$(date +%s)" || true
-          grep -o '<title>[^<]*' rollback.html || true
+          ssh_run "curl -sk -H 'Host: aigameria.com' https://127.0.0.1/social/ | grep -o '<title>[^<]*' | head -1" || true
 
       - name: Upload the evidence
         if: always()
@@ -295,12 +293,12 @@ jobs:
           name: nova-tide-live-${{ github.run_id }}
           path: |
             evidence
+            origin-index.html
+            origin-app.css
+            origin-app.js
             live-index.html
             live-app.css
             live-app.js
             live-rooms.json
-            before-index.html
-            extra-files.txt
-            backup-manifest.txt
           if-no-files-found: ignore
           retention-days: 30
