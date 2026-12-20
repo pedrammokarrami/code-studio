@@ -80,6 +80,7 @@ async function buildLevel(io, sourceDoc, base, spec) {
       textureCompress({
         encoder: sharp,
         targetFormat: 'webp',
+        slots: /^(?!normalTexture).*$/,
         resize: [spec.texture, spec.texture],
         quality: spec.quality,
       }),

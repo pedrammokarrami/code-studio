@@ -43,7 +43,7 @@ export const QUALITY_TIERS = {
   },
   phone: {
     label: 'Phone',
-    pixelRatio: 1.25,
+    pixelRatio: 1,
     shadows: false,
     shadowMapSize: 0,
     maxTextureSize: 512,
