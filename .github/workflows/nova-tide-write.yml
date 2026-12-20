@@ -1,0 +1,65 @@
+name: Write NOVA TIDE social and report what is served
+
+# Writes the three files of the verified commit over the ones in the folder the
+# site serves from, after a backup, and then reports what the disk, the origin
+# and the public page answer. It does not roll back: the evidence is kept.
+on:
+  push:
+    branches: [release/one-room, feature/one-room-aaa-slice]
+    paths:
+      - '.github/workflows/nova-tide-write.yml'
+  workflow_dispatch:
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+      TARGET: /var/www/aigameria-hub/social
+      SOURCE_COMMIT: 006c565
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
+      - name: Write the three files and read them back
+        run: |
+          set -uo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          mkdir -p staged
+          git show "${SOURCE_COMMIT}:site/social/index.html" > staged/index.html
+          git show "${SOURCE_COMMIT}:site/social/app.css" > staged/app.css
+          git show "${SOURCE_COMMIT}:site/social/app.js" > staged/app.js
+          node --check staged/app.js || exit 1
+          stamp=$(date -u +%Y%m%d-%H%M%S)
+          ssh_run "mkdir -p /root/code-studio-backups/nova-tide-$stamp && cp -a $TARGET/index.html $TARGET/app.css $TARGET/app.js /root/code-studio-backups/nova-tide-$stamp/ && echo backup /root/code-studio-backups/nova-tide-$stamp"
+          write_file() {
+            local source="$1" target="$2" tmp="/tmp/nova-tide-$(basename "$target").$$"
+            base64 -w0 "$source" | ssh_run "base64 -d > '$tmp'"
+            ssh_run "chown --reference='$target' '$tmp' && chmod --reference='$target' '$tmp' && mv -f '$tmp' '$target'"
+          }
+          write_file staged/index.html "$TARGET/index.html"
+          write_file staged/app.css "$TARGET/app.css"
+          write_file staged/app.js "$TARGET/app.js"
+          echo '--- the files on disk now'
+          ssh_run "ls -l $TARGET/index.html $TARGET/app.css $TARGET/app.js && md5sum $TARGET/index.html $TARGET/app.css $TARGET/app.js"
+          echo '--- what the origin answers on loopback'
+          ssh_run "curl -sk -H 'Host: aigameria.com' https://127.0.0.1/social/ -o /tmp/o.html; md5sum /tmp/o.html; grep -o '<title>[^<]*' /tmp/o.html | head -1"
+          ssh_run "curl -sk -H 'Host: aigameria.com' 'https://127.0.0.1/social/?x=1' | grep -o '<title>[^<]*' | head -1"
+          echo '--- what the public page answers'
+          for attempt in 1 2 3 4 5 6; do
+            curl -s --http1.1 "https://aigameria.com/social/?deploy=$(date +%s)" | grep -o '<title>[^<]*' | head -1
+            sleep 10
+          done
+          echo '--- what the public script answers'
+          curl -s --http1.1 "https://aigameria.com/social/app.js?deploy=$(date +%s)" | head -c 60; echo
+          exit 0
