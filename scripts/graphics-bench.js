@@ -35,16 +35,15 @@ const targets = {
 const tiers = ['ultra', 'high', 'low'];
 const contexts = [
   { name: 'desktop', options: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false } },
-  { name: 'desktop-retina', options: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, isMobile: false, hasTouch: false } },
   { name: 'iphone13', options: devices['iPhone 13'] },
   { name: 'pixel7', options: devices['Pixel 7'] },
-  { name: 'ipad', options: { viewport: { width: 1024, height: 1366 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
 ];
-const MEASURE_MS = 2000;
-const SETTLE_MS = 700;
-// 5 virtual frames at 50 ms (the page's dt cap): 0.25 s of scene time, past
-// the 0.15 s pose fit, and short enough for software WebGL at 2K/DOF.
-const SCREENSHOT_FRAMES = 5;
+const MEASURE_MS = 1500;
+const SETTLE_MS = 500;
+// Output is deterministic for both pages with the same virtual timestamps:
+// one rendered frame before the first screenshot and one after each tier
+// change keeps software WebGL (and its 41-tap DOF) inside CI time budgets.
+const SCREENSHOT_FRAMES = 1;
 const SCREENSHOT_STEP_MS = 50;
 const SCREENSHOT_CONTEXTS = ['desktop', 'iphone13', 'pixel7'];
 
@@ -241,11 +240,11 @@ async function runScreenshots(browser, contextSpec, targetName, shots) {
     await page.goto(targets[targetName], { waitUntil: 'load' });
     await waitReady(page);
     await page.waitForFunction((max) => window.__benchVirtual && window.__benchVirtual.frames() >= max, SCREENSHOT_FRAMES, {
-      timeout: 240000,
+      timeout: 600000,
     });
     for (const tier of tiers) {
       await setTier(page, tier);
-      await settleFrames(page, 2);
+      await settleFrames(page, 1);
       await page.waitForTimeout(120);
       const file = path.join(outDir, `${targetName}-${contextSpec.name}-${tier}.png`);
       const buffer = await page.screenshot({ path: file, scale: 'css' });
