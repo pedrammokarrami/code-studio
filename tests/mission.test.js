@@ -24,7 +24,7 @@ test('a mission is planned, built, integrated, verified and reported', async (t)
   await store.init();
   await store.saveSettings({ concurrency: 3, maxRetries: 1, researchOffline: true, agentDriver: 'builtin' });
 
-  const factory = new Factory({ store, config: { ...loadConfig({}), dataDir } });
+  const factory = new Factory({ store, config: { ...loadConfig({ FACTORY_AIFREE: '0' }), dataDir } });
   const mission = store.createMission({
     prompt: ACCEPTANCE,
     title: 'TaskFlow mission',

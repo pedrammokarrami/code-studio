@@ -14,6 +14,9 @@ export function loadConfig(env = process.env) {
     maxRetries: Math.max(0, Math.min(6, Number(env.FACTORY_MAX_RETRIES || 2))),
     agentDriver: env.FACTORY_AGENT_DRIVER || 'auto',
     researchOffline: env.FACTORY_RESEARCH_OFFLINE === '1',
+    // The founder's own free AI site (aifreeforever.com) is asked first for its
+    // best, newest model; FACTORY_AIFREE=0 turns it off (an offline test).
+    aiFree: env.FACTORY_AIFREE !== '0',
     provider: {
       label: env.PROVIDER_LABEL || 'OpenAI-compatible endpoint',
       baseUrl: env.PROVIDER_BASE_URL || '',

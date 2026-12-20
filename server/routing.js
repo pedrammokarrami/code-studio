@@ -2,13 +2,15 @@
  * Model routing and cost.
  *
  * Every task is classified by what it asks of a model, and the model is chosen
- * for it from the models the factory carries: the models of the endpoint
- * (`PROVIDER_MODELS` and the endpoint's own model and cheap model) and the
- * models of a model server running on this machine (Ollama, LM Studio, vLLM,
- * llama.cpp — found by the probe, no key and no external API). The choice is
- * round-robin — each call takes the next model in turn, so work spreads over
- * the models instead of piling on one — and a simple task starts with the
- * cheaper model when one is set.
+ * for it first from the free AI site the factory owns (https://aifreeforever.com):
+ * the site's own list is read, and the best, newest model it offers for that
+ * kind of work (simple, standard, complex) takes the call — the prompt goes into
+ * the site's chat and its answer comes back. With no model from the site (it did
+ * not answer, or its list is empty) the task falls back to the models the
+ * factory carries: the models of the endpoint (`PROVIDER_MODELS` and the
+ * endpoint's own model and cheap model) and the models of a model server
+ * running on this machine (Ollama, LM Studio, vLLM, llama.cpp — found by the
+ * probe, no key and no external API), taken in turn.
  *
  * Nothing here needs an external API: with no model at all the factory’s own
  * agent takes the task and no model call is made. Nothing is estimated into a
@@ -16,6 +18,8 @@
  * the prompt size) and the cost stays null until a pricing table is set. The
  * route, the model and the cost are recorded on each agent run.
  */
+
+import { aiFreeModels, pickAiFreeModel, resetAiFree } from './agents/aifree.js';
 
 // The rotation: how many turns the models of one endpoint have taken.
 const cursors = new Map();
@@ -123,6 +127,21 @@ export function routeForTask(task, settings = {}) {
   const { tier, reason } = classifyTask(task);
   const defaultModel = provider.model || null;
   const cheapModel = provider.cheapModel || null;
+  // The founder's own site first: the best, newest model it offers for this
+  // kind of work takes the call, and the prompt goes into its own chat.
+  const best = pickAiFreeModel(tier, aiFreeModels());
+  if (best) {
+    return {
+      tier,
+      model: best.id,
+      baseUrl: best.baseUrl,
+      endpoint: best.endpoint,
+      defaultModel,
+      source: 'aifreeforever',
+      turn: null,
+      reason: `${reason}: ${best.best ? 'the best and newest' : 'the newest'} model on aifreeforever.com is ${best.name}`,
+    };
+  }
   const configured = candidatesFor(task, settings).map((model) => ({ baseUrl: null, model }));
   // The models of this machine need no external API: they join the rotation
   // after the endpoint's models, and with no endpoint they are the models.
@@ -170,6 +189,39 @@ export function routeForTask(task, settings = {}) {
 /** Forget the rotation (a test starts from the first model again). */
 export function resetRouting() {
   cursors.clear();
+  resetAiFree();
+}
+
+/**
+ * The provider a route is called with: aifreeforever's own chat endpoint and
+ * chosen model when the site took the task, a local model with no key when one
+ * on this machine did, or the configured endpoint otherwise. The configured
+ * key is never sent to a local model or to the free site.
+ */
+export function providerForRoute(route, provider = {}, fallback = null) {
+  const base = provider || {};
+  if (!route || !route.model) return base;
+  if (route.source === 'aifreeforever') {
+    // The configured endpoint stays behind the site: it takes the call when the
+    // free site does not answer (it may be down, blocked or rate-limited).
+    const rest = fallback || (base.baseUrl && base.model && base.aiff !== true ? base : null);
+    return {
+      ...base,
+      baseUrl: route.baseUrl,
+      model: route.model,
+      aiff: true,
+      aiffEndpoint: route.endpoint,
+      apiKey: '',
+      ...(rest ? { aiffFallback: { ...rest, aiff: false, aiffEndpoint: '' } } : {}),
+    };
+  }
+  if (route.baseUrl) {
+    return { ...base, baseUrl: route.baseUrl, model: route.model, aiff: false, aiffEndpoint: '', apiKey: '' };
+  }
+  if (route.model !== base.model) {
+    return { ...base, model: route.model, aiff: false, aiffEndpoint: '' };
+  }
+  return base;
 }
 
 /** The model a question in the chat goes to: a short question starts with the cheaper model. */

@@ -6,7 +6,8 @@ import { planMission } from './planner.js';
 import { pathwayBrief, pathwayMessages, runPathways } from './pathways.js';
 import { probeBrief, probeMessage, probeTechnical } from './probe.js';
 import { auditMessage, runAudit } from './quality.js';
-import { routeForTask, usageRecord } from './routing.js';
+import { routeForTask, providerForRoute, usageRecord } from './routing.js';
+import { aiFreeProvider, ensureAiFreeModels } from './agents/aifree.js';
 import { specBrief, specFor, specMessage } from './spec.js';
 import { planWorkforce, workforceMessage } from './workforce.js';
 import { discover } from './research.js';
@@ -102,7 +103,7 @@ export class Factory {
 
   async settingsFor(mission) {
     const stored = await this.store.getSettings();
-    const provider = {
+    const configured = {
       ...stored.provider,
       baseUrl: stored.provider.baseUrl || this.config.provider.baseUrl,
       model: stored.provider.model || this.config.provider.model,
@@ -110,11 +111,16 @@ export class Factory {
       models: stored.provider.models || this.config.provider.models || '',
       apiKey: stored.provider.apiKey || this.config.provider.apiKey,
     };
+    // The founder's own site is asked first: the best, newest model it offers
+    // answers, and the configured endpoint stays the fallback when it does not.
+    const provider = (this.config.aiFree === false ? null : aiFreeProvider('standard', configured)) || configured;
     return {
       concurrency: Math.max(1, Math.min(8, mission.settings?.concurrency || stored.concurrency || this.config.concurrency)),
       maxRetries: Math.max(0, Math.min(6, mission.settings?.maxRetries ?? stored.maxRetries ?? this.config.maxRetries)),
       agentDriver: mission.settings?.agentDriver || stored.agentDriver || this.config.agentDriver,
       provider,
+      // The endpoint a call falls back to when the founder's own site fails.
+      fallbackProvider: configured,
       githubToken: stored.githubToken || this.config.githubToken,
       researchOffline: Boolean(stored.researchOffline || this.config.researchOffline),
       // A site task runs its commands on the server itself, over this session.
@@ -147,6 +153,9 @@ export class Factory {
   }
 
   async execute(mission, run) {
+    // The list of models on the founder's own free site is read before the
+    // mission starts, so every phase asks the best, newest model it offers.
+    if (this.config.aiFree !== false) await ensureAiFreeModels().catch(() => {});
     const settings = await this.settingsFor(mission);
     if (!mission.blueprint || !Object.keys(mission.tasks || {}).length) {
       // The Venture Brain first: the real goal, the market, the competitors, the
@@ -481,19 +490,13 @@ export class Factory {
       await this.store.save(mission);
       this.store.emit(mission.id, { type: 'task', task: summarizeTask(task) });
 
-      // The model route this task takes: the models of the endpoint and the
-      // local models of this machine take the work in turn; its model, tokens,
-      // cost and latency are kept.
+      // The model route this task takes: the best, newest model on the
+      // founder's own free site first; otherwise the models of the endpoint and
+      // the local models of this machine take the work in turn; its model,
+      // tokens, cost and latency are kept.
+      if (this.config.aiFree !== false) await ensureAiFreeModels().catch(() => {});
       const route = routeForTask(task, settings);
-      const provider =
-        route.model && (route.baseUrl || settings.provider?.model !== route.model)
-          ? {
-              ...settings.provider,
-              baseUrl: route.baseUrl || settings.provider.baseUrl,
-              model: route.model,
-              ...(route.baseUrl ? { apiKey: '' } : {}),
-            }
-          : settings.provider;
+      const provider = providerForRoute(route, settings.provider, settings.fallbackProvider);
       const startedAt = Date.now();
       const result = await executeTask({
         mission,

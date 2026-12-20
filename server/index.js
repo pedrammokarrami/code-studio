@@ -7,7 +7,8 @@ import { blueprints } from './blueprints/index.js';
 import { detectDrivers } from './agents/cli.js';
 import { progress } from './graph.js';
 import { poolStatus } from './agents/pool.js';
-import { ensureLocalModels, localModels, routeForQuestion } from './routing.js';
+import { ensureLocalModels, localModels, providerForRoute, routeForQuestion } from './routing.js';
+import { AIFREE_BASE, aiFreeModels, ensureAiFreeModels, pickAiFreeModel } from './agents/aifree.js';
 import { Factory, remoteSession } from './scheduler.js';
 import { Store } from './store.js';
 import { createPreviewManager } from './preview.js';
@@ -65,6 +66,9 @@ const preview = createPreviewManager({
 // A model server running on this machine is looked for at boot: when one is
 // running, the router and the advisor use it with no external API at all.
 await ensureLocalModels().catch(() => {});
+// The founder's own free AI site is read at boot too: its list of models is
+// what the router picks the best, newest model from for every request.
+if (config.aiFree !== false) await ensureAiFreeModels().catch(() => {});
 
 // A site mission builds nothing locally: it publishes to the live server. Its
 // published site is opened for the preview as soon as the plan names it, so
@@ -116,7 +120,8 @@ async function providerNow() {
 
 // What the chat says about connecting a model, in the founder's language.
 const MODEL_HELP = [
-  'برای جواب مشاوره‌ای با استدلال، یک مدل OpenAI-compatible لازم است:',
+  'روتر برای هر درخواست بهترین و جدیدترین مدل aifreeforever.com را خودش انتخاب می‌کند، پرامپت را در چت همان سایت می‌نویسد و جواب را برمی‌دارد؛ کلید لازم نیست.',
+  'برای جواب مشاوره‌ای با استدلال، یک مدل OpenAI-compatible هم پشتیبان است:',
   '۱. کلید را در کارت بالای پیام وارد کن (PROVIDER_API_KEY).',
   '۲. بنویس: مدل <آدرس> <نام مدل> — مثل: مدل https://api.openai.com/v1 gpt-4o-mini',
   'چند مدل؟ نام‌ها را با ویرگول بنویس: مدل <آدرس> model1, model2, model3 — روتر نوبتی بین‌شان می‌گردد.',
@@ -543,6 +548,11 @@ async function handleApi(req, res, url) {
       node: process.version,
       // The model servers running on this machine: they need no external API.
       localModels: localModels(),
+      // The founder's own free site: the router picks its best, newest model from this list.
+      aiFree: {
+        baseUrl: AIFREE_BASE,
+        models: aiFreeModels().map((model) => ({ model: model.id, name: model.name, endpoint: model.endpoint })),
+      },
       git: await which('git'),
       npm: await which('npm'),
       python: await which('python3'),
@@ -635,6 +645,7 @@ async function handleApi(req, res, url) {
       // The model endpoint in the chat: “مدل” explains it, “مدل <url> <model>” sets it.
       if (/^(?:مدل|model)\s*[:：]?$/i.test(prompt)) {
         const provider = await providerNow();
+        const best = pickAiFreeModel('standard');
         const mission = await adviceMission(prompt, {
           lang,
           checked: 'the model setting in effect',
@@ -642,6 +653,9 @@ async function handleApi(req, res, url) {
             provider.baseUrl && provider.model
               ? `مدل تنظیم است: ${provider.model} · ${provider.baseUrl}${provider.apiKey ? ' · کلید دارد' : ' · کلید ندارد'}`
               : 'هنوز مدلی وصل نیست؛ جواب‌ها فقط از صفحه‌های واقعی وب است.',
+            best
+              ? `روتر الان از aifreeforever.com مدل ${best.name} را برای کار معمولی برمی‌دارد (${best.id}).`
+              : 'فهرست مدل‌های aifreeforever.com هنوز خوانده نشده؛ اگر در دسترس نباشد، مدل تنظیم‌شده جواب می‌دهد.',
             MODEL_HELP,
           ].join('\n\n'),
         });
@@ -678,19 +692,15 @@ async function handleApi(req, res, url) {
         // A model server running on this machine answers with no external API:
         // it is looked for first, and the route takes it when one is running.
         await ensureLocalModels().catch(() => {});
+        // The founder's own free site is read for its list: the best, newest
+        // model it offers for this question takes the call.
+        if (config.aiFree !== false) await ensureAiFreeModels().catch(() => {});
         const provider = await providerNow();
-        // The model the question goes to is chosen by the route: a short
-        // question starts with the cheaper model, and the models take turns.
+        // The model the question goes to is chosen by the route: the best,
+        // newest model on aifreeforever.com first, and with no model from the
+        // site the cheaper model and the models in turn.
         const route = routeForQuestion(prompt, { provider });
-        const chosen =
-          route.model && (route.baseUrl || route.model !== provider.model)
-            ? {
-                ...provider,
-                baseUrl: route.baseUrl || provider.baseUrl,
-                model: route.model,
-                ...(route.baseUrl ? { apiKey: '' } : {}),
-              }
-            : provider;
+        const chosen = providerForRoute(route, provider);
         const answer = await consult(prompt, { provider: chosen });
         const mission = await adviceMission(prompt, {
           ...answer,

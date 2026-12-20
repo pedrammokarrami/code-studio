@@ -409,6 +409,61 @@ call yet, and the factory's own agents answer. A local model server inside the c
 weights) is NOT TESTED — it needs an image with the server and the weights, which 512Mi does not
 hold comfortably.
 
+### F21 — the router takes the best, newest model of the founder's own site (aifreeforever.com)
+
+Asked: change the router so every request picks the best and newest model for the work from
+https://aifreeforever.com, puts the prompt into it and takes the answer back.
+
+Fix (`server/agents/aifree.js`, `server/agents/llm.js`, `server/routing.js`, `server/scheduler.js`,
+`server/index.js`, `server/config.js`):
+- `probeAiFreeModels` / `ensureAiFreeModels` / `aiFreeModels` / `setAiFreeModels` read the site's
+  own list (`GET https://aifreeforever.com/api/chat-models`, kept five minutes, a failed probe keeps
+  the last list). Only the pages the site marks available are kept; a model the site marks off is
+  not picked.
+- `pickAiFreeModel(tier)` picks the best, newest model for simple / standard / complex work: the
+  site's own best table first (everyday, writing/documents, coding/reasoning), the newest version
+  inside the best family; with no match the newest model the site offers. `aiFreeProvider` builds
+  the provider for the other phases of a mission.
+- `askAiFree` puts the prompt into the site's own chat (`POST /api/generate-ai-answer-*` with the
+  chosen model, question, tone `friendly`, format `paragraph`, the `/api/chat-nonce` nonce and the
+  interaction proof, an `x-chat-id`), handles a queued request (`202` + `tk`, sent again with the
+  ticket) and reads the answer (JSON `answer`, SSE `data: {"token"}` lines, or text). No key and no
+  account are used; a failure is an explicit error.
+- `routeForTask` / `routeForQuestion` return the site's model and endpoint first (`source:
+  'aifreeforever'`); without a model from the site the configured endpoint and local servers
+  stay the fallback (unchanged). `providerForRoute` passes `aiff`, `aiffEndpoint`, the model and
+  no key — and keeps the configured endpoint as `aiffFallback`, so a site call that fails falls
+  back to the configured endpoint in `complete()`; `hasProvider` accepts the site provider. The
+  scheduler reads the list at mission start and before a task; the chat reads it at boot and
+  before a question. `GET /api/system` reports `aiFree` (base URL + model names and endpoints, no
+  key). `FACTORY_AIFREE=0` turns the site off (used by the offline mission test).
+
+| # | Build | Files | Tests | Passed | Failed | Exit | Duration |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | After F21, first run | aifree | 3 | 2 | 1 | 1 | 656 ms |
+| 2 | After F21, BEST_FOR made family-based (a newer `gpt-7-astra` wins) | aifree | 3 | 3 | 0 | 0 | 689 ms |
+| 3 | Final build, batch 1 | aifree, agents, architecture-mission, assembly, audit, chat, clarify, consultant, firecrawl, graph | 58 | 58 | 0 | 0 | 4436 ms |
+| 4 | Final build, batch 2 | interview, learning, loop, memory, pathways, planner, pool, preview, probe, quality | 59 | 59 | 0 | 0 | 3930 ms |
+| 5 | Final build, batch 3a | refurbish, remote, repair, report, research, routing, site-ai, skills, spec | 31 | 31 | 0 | 0 | 3880 ms |
+| 6 | Final build, batch 3b | site-auth | 18 | 15 | 3 | 1 | 569 ms |
+| 7 | Final build, batch 4 | store, telegram, tools, venture, wallet-service, workforce, mission | 36 | 36 | 0 | 0 | 25623 ms |
+| 8 | Final build, arena-adapter alone | arena-adapter | — | — | — | — | HTTP 504 at 60 s (pre-existing) |
+
+`tests/aifree.test.js` (run with `POST /api/system/self-test {files: ["tests/aifree.test.js"]}` on
+the preview build): a stub site serves `/api/chat-models`, `/api/chat-nonce` and
+`/api/generate-ai-answer-anthropic`; it asserts simple → `gpt-6-luna`, complex →
+`claude-opus-5-5-anthropic`, standard → `gpt-6-3-astra` (a newer `gpt-7-astra` wins once listed
+— the first run failed this assertion because the best-table patterns were pinned to version 6,
+fixed by naming the family), a model marked off is skipped, the queued ticket is sent back and
+the answer is read, the prompt carries the system and question, and with no site the configured
+model stays in force.
+
+Full suite, run in four batches through `POST /api/system/self-test {files: [...]}` on the preview
+build: **37 of 38 files completed — 202 tests, 199 passed, 3 failed** (all three are the
+pre-existing `tests/site-auth.test.js` F7 deploy-workflow assertions). The whole suite in one
+request still hits the preview proxy 55 s cut (HTTP 504), and `tests/arena-adapter.test.js` alone
+was cut at 60 s (HTTP 504, pre-existing F8).
+
 ## What this evidence does not cover
 
 - The whole 33-file suite in one `node --test` process (proxy 55 s cut) — NOT TESTED as one run.

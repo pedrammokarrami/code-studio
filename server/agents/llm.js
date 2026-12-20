@@ -1,7 +1,10 @@
 import { clearKey, keysFor, nextKey, restKey } from './pool.js';
+import { askAiFree } from './aifree.js';
 
 /**
- * Provider adapter for any OpenAI-compatible chat-completions endpoint.
+ * Provider adapter for any OpenAI-compatible chat-completions endpoint, and for
+ * the factory's own free AI site (aifreeforever.com), whose chat is called
+ * directly with no key.
  *
  * Nothing here assumes a specific vendor. freecode.sh or any other service is
  * used only through an endpoint and key the operator configures in Settings;
@@ -18,7 +21,7 @@ export class ProviderError extends Error {
 }
 
 export function hasProvider(provider) {
-  return Boolean(provider && provider.baseUrl && provider.model);
+  return Boolean(provider && provider.model && (provider.aiff || provider.baseUrl));
 }
 
 function endpoint(baseUrl) {
@@ -99,6 +102,49 @@ async function post(provider, body, { timeoutMs = 180000 } = {}) {
 
 export async function complete({ provider, system, user, maxTokens = 4000, timeoutMs = 180000 }) {
   if (!hasProvider(provider)) throw new ProviderError('No model provider is configured.', { retryable: false });
+  if (provider.aiff) {
+    // The founder's own free site: the prompt goes into its chat and the
+    // answer comes back. No key is used and no key is sent.
+    try {
+      const text = await askAiFree({
+        baseUrl: provider.baseUrl,
+        endpoint: provider.aiffEndpoint || '/api/chat',
+        model: provider.model,
+        prompt: [String(system || '').trim(), String(user || '').trim()].filter(Boolean).join('\n\n'),
+        history: provider.aiffHistory || [],
+        timeoutMs,
+      });
+      return { text, usage: null };
+    } catch (error) {
+      // The configured endpoint behind the site takes the call when the site
+      // did not answer; a fallback that also fails says both reasons.
+      const fallback = provider.aiffFallback;
+      if (fallback && hasProvider(fallback)) {
+        try {
+          return await post(
+            fallback,
+            {
+              max_tokens: maxTokens,
+              messages: [
+                { role: 'system', content: system },
+                { role: 'user', content: user },
+              ],
+            },
+            { timeoutMs },
+          );
+        } catch (fallbackError) {
+          throw new ProviderError(`aifreeforever: ${error.message}; fallback: ${fallbackError.message}`, {
+            retryable: fallbackError.retryable !== false,
+            status: fallbackError.status || null,
+          });
+        }
+      }
+      throw new ProviderError(`aifreeforever: ${error.message}`, {
+        retryable: error.retryable !== false,
+        status: error.status || null,
+      });
+    }
+  }
   return post(
     provider,
     {

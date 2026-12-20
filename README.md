@@ -248,6 +248,8 @@ The Code Studio blueprint, with the status of every requirement, is in
 | `REMOTE_HOST`, `REMOTE_PORT`, `REMOTE_USER`, `REMOTE_PASSWORD`, `REMOTE_KEY_PATH` | empty | The Linux server a site task runs its commands on. Kept in the environment, because a published container starts with an empty data directory |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | empty | The bot that reports every task as it finishes and turns a message into a mission |
 | `FACTORY_RESEARCH_OFFLINE` | `0` | `1` = curated catalogue only |
+| `FACTORY_AIFREE` | `1` | `0` = the founder's own free site (aifreeforever.com) is not asked; configured/local models only |
+| `AIFREE_BASE_URL` | `https://aifreeforever.com` | The free AI site the router reads its model list from and puts the prompt into |
 | `FIRECRAWL_API_KEY` | empty | A Firecrawl Cloud key. Empty = keyless calls, at a limited rate |
 | `FIRECRAWL_API_URL` | empty | A self-hosted Firecrawl base URL, instead of `https://api.firecrawl.dev` |
 | `HERETIC_MODEL` | empty | The model `POST /api/refurbish/plan` names when the request names none |
@@ -255,6 +257,19 @@ The Code Studio blueprint, with the status of every requirement, is in
 | `FACTORY_AUTO_RESUME` | `1` | `0` = resume missions by hand after a restart |
 
 Keys can also be entered in Settings; they are stored server-side and never returned to the browser.
+
+### Which model each request goes to
+
+The founder's own free AI site (**aifreeforever.com**) is asked first. `server/agents/aifree.js`
+reads the site's own model list (`GET /api/chat-models`, five minutes at most per probe) and picks
+the best, newest model it marks available for the kind of work — simple (everyday), standard
+(writing/documents) or complex (coding/reasoning) — by the site's own best table, newest version
+first, and with no match the newest model overall. The prompt goes into the site's own chat
+(`POST /api/generate-ai-answer-*`, with its nonce, tone, format and a queued ticket handled) and the
+answer (JSON or SSE) comes back; no key, no account and no subscription. With no model from the site
+(it did not answer, or `FACTORY_AIFREE=0`), the router falls back to the configured endpoint's models
+and the local model servers, round-robin in turn, and with no model at all the factory's own agent
+does the work. Every route, model, token count and cost is recorded on the agent run.
 
 ## What is verified, and what is not
 
