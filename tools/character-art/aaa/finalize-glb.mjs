@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, prune } from '@gltf-transform/functions';
+import { prune } from '@gltf-transform/functions';
 import { CORE_BONES } from '../../../public/room/characters/src/skeleton.js';
 import { renameBone, rocketboxSummary, shortMorphName } from '../../../public/room/characters/aaa/src/skeleton-aaa.js';
 
@@ -71,7 +71,9 @@ for (const mesh of gltfRoot.listMeshes()) {
   mesh.setName(`${key}_mesh`);
 }
 
-// No embedded images: the maps stream from textures/<key>/ at runtime.
+// No embedded images: the maps stream from textures/<key>/ at runtime. Keep
+// the three materials distinct (body, head, opacity) — dedup would fold them
+// into one once their textures are removed, so it is not called here.
 for (const texture of gltfRoot.listTextures()) texture.dispose();
 for (const material of gltfRoot.listMaterials()) {
   material.setBaseColorTexture(null);
@@ -79,9 +81,12 @@ for (const material of gltfRoot.listMaterials()) {
   material.setMetallicRoughnessTexture(null);
   material.setEmissiveTexture(null);
   material.setOcclusionTexture(null);
+  material.setBaseColorFactor([0.8, 0.8, 0.8, 1]);
+  material.setRoughnessFactor(0.85);
+  material.setMetallicFactor(0);
 }
 
-await doc.transform(prune({ keepAttributes: true, keepLeaves: true }), dedup());
+await doc.transform(prune({ keepAttributes: true, keepLeaves: true }));
 
 const target = path.join(assetsDir, `${key}.glb`);
 await io.write(target, doc);

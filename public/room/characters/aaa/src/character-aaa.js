@@ -112,12 +112,13 @@ function countTriangles(root) {
   return triangles;
 }
 
-/** Map the material slots a Rocketbox mesh carries to the streamed texture sets. */
+/** Map the Rocketbox material names (m005_body, m005_head, m005_opacity) to the
+ * streamed texture sets the conversion wrote (albedo/normal/roughness + hair
+ * cutout). */
 function slotRole(material) {
   const name = String(material.name || '').toLowerCase();
+  if (/opacity|hair/.test(name)) return 'hair';
   if (/head|face|skin/.test(name)) return 'head';
-  if (/hair|eyebrow|lash/.test(name)) return 'hair';
-  if (/cloth|body|suit|shirt/.test(name)) return 'body';
   return 'body';
 }
 
@@ -172,7 +173,8 @@ export async function loadAaaCharacter(key, options = {}) {
   root.updateMatrixWorld(true);
 
   const meshes = prepareMesh(root, tier);
-  const skinned = meshes.find((mesh) => mesh.isSkinnedMesh) || meshes[0] || null;
+  const skinnedMeshes = meshes.filter((mesh) => mesh.isSkinnedMesh && mesh.morphTargetInfluences);
+  const skinned = skinnedMeshes[0] || meshes.find((mesh) => mesh.isSkinnedMesh) || meshes[0] || null;
 
   // Materials get streamed PBR maps; start with a sensible neutral so the
   // person is visible before the first bitmap arrives.
@@ -218,9 +220,10 @@ export async function loadAaaCharacter(key, options = {}) {
   holder.name = `aaa:${key}`;
   holder.add(root);
 
-  // Facial morph dictionary on the skinned mesh.
-  const morphDictionary = skinned ? skinned.morphTargetDictionary || {} : {};
-  const facial = resolveFacial(morphDictionary);
+  // Facial morph dictionary. The body, head and hair primitives each carry the
+  // same 67 targets, so the weights are written to every one of them.
+  const facialMeshes = skinnedMeshes.length ? skinnedMeshes : skinned ? [skinned] : [];
+  const facial = resolveFacial(skinned && skinned.morphTargetDictionary ? skinned.morphTargetDictionary : {});
   const facialDriver = {
     expression: 'neutral',
     list: expressionNames(),
@@ -228,6 +231,7 @@ export async function loadAaaCharacter(key, options = {}) {
     missing: facial.missing,
     channels: Object.keys(facial.indices).length,
     previous: {},
+    meshes: facialMeshes,
   };
 
   const state = {
@@ -346,6 +350,7 @@ export async function loadAaaCharacter(key, options = {}) {
       state.time += dt;
       const t = state.time + state.seed * 0.37;
       if (state.current) state.mixer.update(dt);
+      root.updateMatrixWorld(true);
 
       // Base pose is in the mixer; the layers below add onto it, and the next
       // mixer.update overwrites the bone again, so nothing accumulates.
@@ -366,6 +371,7 @@ export async function loadAaaCharacter(key, options = {}) {
           bone.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(euler[0], euler[1], euler[2])));
         }
       }
+      root.updateMatrixWorld(true);
 
       if (options.requestLookAt) state.lookAt = options.requestLookAt;
       if (state.lookAt && bones.Head && bones.Neck) {
@@ -376,8 +382,8 @@ export async function loadAaaCharacter(key, options = {}) {
 
       if (options.speaking !== undefined) state.speaking = options.speaking;
 
-      // Facial blendshapes.
-      if (skinned && skinned.morphTargetInfluences) {
+      // Facial blendshapes, on the body, head and hair primitives alike.
+      if (facialDriver.meshes.length > 0) {
         const weights = faceWeightsAt({
           time: t,
           seed: state.seed,
@@ -385,10 +391,12 @@ export async function loadAaaCharacter(key, options = {}) {
           speaking: state.speaking,
           look: options.look || null,
         });
-        applyFacial(skinned, facialDriver, weights);
+        let touched = 0;
+        for (const faceMesh of facialDriver.meshes) touched += applyFacial(faceMesh, facialDriver, weights);
         state.facialCalls += 1;
         state.lastBlink = blinkAt(t, state.seed);
         state.lastWeights = weights;
+        state.facialTouched = touched;
       }
 
       // Root motion: a walk or run clip moves the hips forward; this runtime
@@ -445,12 +453,23 @@ export async function loadAaaCharacter(key, options = {}) {
         scale: state.scale,
       };
     },
+    /** Jump to a moment (seconds) for a deterministic capture. */
+    seek(seconds, options = {}) {
+      state.time = seconds - state.seed * 0.37;
+      if (state.current) {
+        const duration = clipDurations[state.clip] || 1;
+        state.mixer.setTime(duration > 0 ? seconds % duration : 0);
+      }
+      character.update(0, null, options);
+      return character;
+    },
     /** Read the morph weights actually on the mesh (for the tests). */
     facialWeights() {
-      if (!skinned || !skinned.morphTargetInfluences) return {};
+      const faceMesh = facialDriver.meshes.find((mesh) => mesh.morphTargetInfluences);
+      if (!faceMesh) return {};
       const out = {};
       for (const [name, index] of Object.entries(facialDriver.resolved)) {
-        out[name] = Number((skinned.morphTargetInfluences[index] || 0).toFixed(3));
+        out[name] = Number((faceMesh.morphTargetInfluences[index] || 0).toFixed(3));
       }
       return out;
     },

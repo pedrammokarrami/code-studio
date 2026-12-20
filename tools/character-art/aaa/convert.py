@@ -261,8 +261,11 @@ export_args = {
     "export_lights": False,
     "export_animation_mode": "NLA_TRACKS",
     "export_force_sampling": True,
+    "export_optimize_animation_size": True,
+    "export_optimize_animation_keep_anim_armature": True,
+    "export_sampling_interpolation_fallback": "LINEAR",
 }
-optional = ["export_animation_mode", "export_image_format", "export_force_sampling"]
+optional = ["export_animation_mode", "export_image_format", "export_force_sampling", "export_optimize_animation_size", "export_optimize_animation_keep_anim_armature", "export_sampling_interpolation_fallback"]
 used = dict(export_args)
 while True:
     try:
