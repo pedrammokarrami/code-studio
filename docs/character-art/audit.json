@@ -1,0 +1,341 @@
+{
+  "generatedBy": "tools/character-art/audit-glb.mjs",
+  "at": "2026-12-20T14:30:39.368Z",
+  "records": [
+    {
+      "file": "assets/founder-rpm.glb",
+      "exists": true,
+      "bytes": 1838884,
+      "triangles": 15817,
+      "primitives": 10,
+      "meshes": 10,
+      "skins": 1,
+      "joints": 55,
+      "coreJoints": 22,
+      "missingBones": [],
+      "renamedBones": 0,
+      "materials": [
+        "Wolf3D_Eye",
+        "Wolf3D_Skin",
+        "Wolf3D_Teeth",
+        "Wolf3D_Beard",
+        "Wolf3D_Headwear",
+        "Wolf3D_Body",
+        "Wolf3D_Outfit_Bottom",
+        "Wolf3D_Outfit_Footwear",
+        "Wolf3D_Outfit_Top"
+      ],
+      "textures": 19,
+      "textureBytes": 1056193,
+      "textureSizes": [
+        128,
+        1024,
+        64,
+        256,
+        2,
+        1024,
+        1024,
+        512,
+        512,
+        512,
+        1024,
+        512,
+        512,
+        1024,
+        512,
+        512,
+        1024,
+        512,
+        2
+      ],
+      "animations": [],
+      "extensionsUsed": []
+    },
+    {
+      "file": "assets/staff-michelle.glb",
+      "exists": true,
+      "bytes": 3276888,
+      "triangles": 28106,
+      "primitives": 1,
+      "meshes": 1,
+      "skins": 1,
+      "joints": 53,
+      "coreJoints": 22,
+      "missingBones": [],
+      "renamedBones": 53,
+      "materials": [
+        "Ch03_Body"
+      ],
+      "textures": 4,
+      "textureBytes": 718619,
+      "textureSizes": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "animations": [
+        "SambaDance",
+        "TPose"
+      ],
+      "extensionsUsed": [
+        "KHR_materials_ior",
+        "KHR_materials_specular"
+      ]
+    },
+    {
+      "file": "assets/mannequin-xbot.glb",
+      "exists": true,
+      "bytes": 2930032,
+      "triangles": 49112,
+      "primitives": 2,
+      "meshes": 2,
+      "skins": 1,
+      "joints": 55,
+      "coreJoints": 22,
+      "missingBones": [],
+      "renamedBones": 55,
+      "materials": [
+        "Beta_Joints_MAT",
+        "asdf1:Beta_HighLimbsGeoSG2"
+      ],
+      "textures": 0,
+      "textureBytes": 0,
+      "textureSizes": [],
+      "animations": [
+        "agree",
+        "headShake",
+        "idle",
+        "run",
+        "sad_pose",
+        "sneak_pose",
+        "walk"
+      ],
+      "extensionsUsed": []
+    },
+    {
+      "file": "assets/lod/founder-rpm.lod1.glb",
+      "exists": true,
+      "bytes": 1209380,
+      "triangles": 8978,
+      "primitives": 10,
+      "meshes": 10,
+      "skins": 1,
+      "joints": 55,
+      "coreJoints": 22,
+      "missingBones": [],
+      "renamedBones": 0,
+      "materials": [
+        "Wolf3D_Eye",
+        "Wolf3D_Skin",
+        "Wolf3D_Teeth",
+        "Wolf3D_Beard",
+        "Wolf3D_Headwear",
+        "Wolf3D_Body",
+        "Wolf3D_Outfit_Bottom",
+        "Wolf3D_Outfit_Footwear",
+        "Wolf3D_Outfit_Top"
+      ],
+      "textures": 17,
+      "textureBytes": 729288,
+      "textureSizes": [
+        128,
+        1024,
+        64,
+        256,
+        1024,
+        1024,
+        512,
+        512,
+        512,
+        1024,
+        512,
+        512,
+        1024,
+        512,
+        512,
+        1024,
+        512
+      ],
+      "animations": [],
+      "extensionsUsed": [
+        "EXT_texture_webp"
+      ]
+    },
+    {
+      "file": "assets/lod/founder-rpm.lod2.glb",
+      "exists": true,
+      "bytes": 804612,
+      "triangles": 3656,
+      "primitives": 10,
+      "meshes": 10,
+      "skins": 1,
+      "joints": 55,
+      "coreJoints": 22,
+      "missingBones": [],
+      "renamedBones": 0,
+      "materials": [
+        "Wolf3D_Eye",
+        "Wolf3D_Skin",
+        "Wolf3D_Teeth",
+        "Wolf3D_Beard",
+        "Wolf3D_Headwear",
+        "Wolf3D_Body",
+        "Wolf3D_Outfit_Bottom",
+        "Wolf3D_Outfit_Footwear",
+        "Wolf3D_Outfit_Top"
+      ],
+      "textures": 17,
+      "textureBytes": 561556,
+      "textureSizes": [
+        128,
+        512,
+        64,
+        256,
+        1024,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512
+      ],
+      "animations": [],
+      "extensionsUsed": [
+        "EXT_texture_webp"
+      ]
+    },
+    {
+      "file": "assets/lod/staff-michelle.lod1.glb",
+      "exists": true,
+      "bytes": 2406372,
+      "triangles": 14053,
+      "primitives": 1,
+      "meshes": 1,
+      "skins": 1,
+      "joints": 53,
+      "coreJoints": 22,
+      "missingBones": [],
+      "renamedBones": 53,
+      "materials": [
+        "Ch03_Body"
+      ],
+      "textures": 4,
+      "textureBytes": 345445,
+      "textureSizes": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "animations": [
+        "SambaDance",
+        "TPose"
+      ],
+      "extensionsUsed": [
+        "EXT_texture_webp",
+        "KHR_materials_ior",
+        "KHR_materials_specular"
+      ]
+    },
+    {
+      "file": "assets/lod/staff-michelle.lod2.glb",
+      "exists": true,
+      "bytes": 2119752,
+      "triangles": 6183,
+      "primitives": 1,
+      "meshes": 1,
+      "skins": 1,
+      "joints": 53,
+      "coreJoints": 22,
+      "missingBones": [],
+      "renamedBones": 53,
+      "materials": [
+        "Ch03_Body"
+      ],
+      "textures": 4,
+      "textureBytes": 339367,
+      "textureSizes": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "animations": [
+        "SambaDance",
+        "TPose"
+      ],
+      "extensionsUsed": [
+        "EXT_texture_webp",
+        "KHR_materials_ior",
+        "KHR_materials_specular"
+      ]
+    },
+    {
+      "file": "assets/lod/mannequin-xbot.lod1.glb",
+      "exists": true,
+      "bytes": 1976344,
+      "triangles": 24556,
+      "primitives": 2,
+      "meshes": 2,
+      "skins": 1,
+      "joints": 55,
+      "coreJoints": 22,
+      "missingBones": [],
+      "renamedBones": 55,
+      "materials": [
+        "Beta_Joints_MAT",
+        "asdf1:Beta_HighLimbsGeoSG2"
+      ],
+      "textures": 0,
+      "textureBytes": 0,
+      "textureSizes": [],
+      "animations": [
+        "agree",
+        "headShake",
+        "idle",
+        "run",
+        "sad_pose",
+        "sneak_pose",
+        "walk"
+      ],
+      "extensionsUsed": []
+    },
+    {
+      "file": "assets/lod/mannequin-xbot.lod2.glb",
+      "exists": true,
+      "bytes": 1450356,
+      "triangles": 10802,
+      "primitives": 2,
+      "meshes": 2,
+      "skins": 1,
+      "joints": 55,
+      "coreJoints": 22,
+      "missingBones": [],
+      "renamedBones": 55,
+      "materials": [
+        "Beta_Joints_MAT",
+        "asdf1:Beta_HighLimbsGeoSG2"
+      ],
+      "textures": 0,
+      "textureBytes": 0,
+      "textureSizes": [],
+      "animations": [
+        "agree",
+        "headShake",
+        "idle",
+        "run",
+        "sad_pose",
+        "sneak_pose",
+        "walk"
+      ],
+      "extensionsUsed": []
+    }
+  ]
+}

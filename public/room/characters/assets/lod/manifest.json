@@ -1,0 +1,86 @@
+{
+  "generatedBy": "tools/character-art/build-lods.mjs",
+  "tools": [
+    "@gltf-transform/core",
+    "@gltf-transform/functions",
+    "meshoptimizer",
+    "sharp"
+  ],
+  "bases": {
+    "founder-rpm": {
+      "file": "assets/founder-rpm.glb",
+      "bytes": 1838884,
+      "triangles": 15817,
+      "levels": [
+        {
+          "level": 1,
+          "file": "assets/lod/founder-rpm.lod1.glb",
+          "triangles": 8978,
+          "bytes": 1209380,
+          "simplified": true,
+          "texturesResized": true,
+          "notes": []
+        },
+        {
+          "level": 2,
+          "file": "assets/lod/founder-rpm.lod2.glb",
+          "triangles": 3656,
+          "bytes": 804612,
+          "simplified": true,
+          "texturesResized": true,
+          "notes": []
+        }
+      ]
+    },
+    "staff-michelle": {
+      "file": "assets/staff-michelle.glb",
+      "bytes": 3276888,
+      "triangles": 28106,
+      "levels": [
+        {
+          "level": 1,
+          "file": "assets/lod/staff-michelle.lod1.glb",
+          "triangles": 14053,
+          "bytes": 2406372,
+          "simplified": true,
+          "texturesResized": true,
+          "notes": []
+        },
+        {
+          "level": 2,
+          "file": "assets/lod/staff-michelle.lod2.glb",
+          "triangles": 6183,
+          "bytes": 2119752,
+          "simplified": true,
+          "texturesResized": true,
+          "notes": []
+        }
+      ]
+    },
+    "mannequin-xbot": {
+      "file": "assets/mannequin-xbot.glb",
+      "bytes": 2930032,
+      "triangles": 49112,
+      "levels": [
+        {
+          "level": 1,
+          "file": "assets/lod/mannequin-xbot.lod1.glb",
+          "triangles": 24556,
+          "bytes": 1976344,
+          "simplified": true,
+          "texturesResized": true,
+          "notes": []
+        },
+        {
+          "level": 2,
+          "file": "assets/lod/mannequin-xbot.lod2.glb",
+          "triangles": 10802,
+          "bytes": 1450356,
+          "simplified": true,
+          "texturesResized": true,
+          "notes": []
+        }
+      ]
+    }
+  }
+}
