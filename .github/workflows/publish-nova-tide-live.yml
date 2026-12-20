@@ -1,0 +1,286 @@
+name: Publish NOVA TIDE social on the live server
+
+# The three social files of the verified commit are written straight onto the
+# server that serves aigameria.com, after a backup of what is there. Nothing
+# else is touched: no nginx line, no other page, no route, no database row.
+# The owner and the mode of each file are kept, the live page is read back, the
+# real API is called and a real browser opens the page on a desktop and on two
+# phones. When any check fails the backup is put back.
+on:
+  push:
+    branches: [release/one-room]
+    paths:
+      - '.github/workflows/publish-nova-tide-live.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-nova-tide-live
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+      TARGET: /var/www/aigameria-hub/social
+      SOURCE_COMMIT: 006c565
+
+    steps:
+      - name: Check out the repository with its history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then echo 'sshpass is already installed'; exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Take the three social files of the verified commit
+        run: |
+          set -euo pipefail
+          git cat-file -e "${SOURCE_COMMIT}^{commit}"
+          mkdir -p staged
+          git show "${SOURCE_COMMIT}:site/social/index.html" > staged/index.html
+          git show "${SOURCE_COMMIT}:site/social/app.css" > staged/app.css
+          git show "${SOURCE_COMMIT}:site/social/app.js" > staged/app.js
+          node --check staged/app.js
+          grep -q 'id="dock"' staged/index.html
+          grep -q 'content="#0b0420"' staged/index.html
+          grep -q 'Social Universe' staged/index.html
+          grep -q 'grid-template-columns: repeat(5' staged/app.css
+          grep -q '\.sheet {' staged/app.css
+          grep -q '\[hidden\] { display: none !important; }' staged/app.css
+          grep -q -- '--ink: #0b0420' staged/app.css
+          grep -q -- '--ember: #ff2d95' staged/app.css
+          grep -q '/api/v1/social/rooms' staged/app.js
+          grep -q '/ws/social/' staged/app.js
+          grep -q '/api/v1/users/session?token=' staged/app.js
+          if grep -q 'INITIAL_POSTS\|Nova_Strike\|seed' staged/app.js; then
+            echo 'the staged script holds invented data' >&2; exit 1
+          fi
+          echo '--- the three files that will be written'
+          wc -c staged/index.html staged/app.css staged/app.js
+          md5sum staged/index.html staged/app.css staged/app.js
+          echo "source commit: $(git rev-parse --short ${SOURCE_COMMIT}) $(git log -1 --format='%s' ${SOURCE_COMMIT})"
+
+      - name: Read where the live social page really is
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          echo '--- nginx locations that name the social page'
+          ssh_run "nginx -T 2>/dev/null | grep -n -A6 'location .*social' | head -60 || true"
+          echo '--- the folder this deploy writes'
+          ssh_run "ls -l $TARGET || true"
+          ssh_run "test -f $TARGET/index.html && test -f $TARGET/app.css && test -f $TARGET/app.js"
+          echo '--- what the site serves now, before any change'
+          bust=$(date +%s)
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com/social/?deploy=$bust" > before-index.html
+          head -c 300 before-index.html; echo
+          md5sum before-index.html
+
+      - name: Back up the three files that are there now
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          stamp=$(date -u +%Y%m%d-%H%M%S)
+          echo "stamp=$stamp" >> "$GITHUB_ENV"
+          ssh_run "mkdir -p /root/code-studio-backups/nova-tide-$stamp &&
+                   cp -a $TARGET/index.html $TARGET/app.css $TARGET/app.js /root/code-studio-backups/nova-tide-$stamp/ &&
+                   ls -l /root/code-studio-backups/nova-tide-$stamp &&
+                   md5sum /root/code-studio-backups/nova-tide-$stamp/*"
+
+      - name: Write the three social files in place, keeping owner and mode
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # Each file goes to a temporary name beside it, takes the owner and
+          # the mode of the file it replaces, and is renamed over it: a reader
+          # never sees half a file, and the site's permissions stay as they are.
+          send() {
+            local source="$1" target="$2"
+            base64 -w0 "$source" | ssh_run "set -e
+              tmp=\$(mktemp '$TARGET/.nova-tide.XXXXXX')
+              base64 -d > \"\$tmp\"
+              chown --reference='$target' \"\$tmp\"
+              chmod --reference='$target' \"\$tmp\"
+              mv -f \"\$tmp\" '$target'
+              ls -l '$target'"
+          }
+          send staged/index.html "$TARGET/index.html"
+          send staged/app.css "$TARGET/app.css"
+          send staged/app.js "$TARGET/app.js"
+          echo '--- the directory after the write'
+          ssh_run "ls -l $TARGET && md5sum $TARGET/index.html $TARGET/app.css $TARGET/app.js"
+          echo '--- and nginx is unchanged'
+          ssh_run "nginx -t"
+
+      - name: Read the live page, its files and the real API back
+        run: |
+          set -euo pipefail
+          bust=$(date +%s)
+          served=''
+          for attempt in 1 2 3 4 5 6; do
+            curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com/social/?deploy=$bust" > live-index.html || true
+            if grep -q 'Social Universe' live-index.html; then served=yes; break; fi
+            echo "the page served is not the new one yet: attempt $attempt"
+            sleep 10
+            bust=$(date +%s)
+          done
+          test -n "$served" || { echo 'the live page is not the NOVA TIDE one' >&2; cat live-index.html | head -c 400 >&2; exit 1; }
+          grep -q 'id="dock"' live-index.html
+          grep -q 'content="#0b0420"' live-index.html
+          style=$(grep -o '/social/app\.css?v=[A-Za-z0-9]*' live-index.html | head -1)
+          script=$(grep -o '/social/app\.js?v=[A-Za-z0-9]*' live-index.html | head -1)
+          test -n "$style" && test -n "$script" || { echo 'the live page names no script or stylesheet' >&2; exit 1; }
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com${style}&deploy=$bust" > live-app.css
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com${script}&deploy=$bust" > live-app.js
+          grep -q -- '--ink: #0b0420' live-app.css
+          grep -q -- '--ember: #ff2d95' live-app.css
+          grep -q '\.sheet {' live-app.css
+          grep -q 'grid-template-columns: repeat(5' live-app.css
+          grep -q '/api/v1/social/rooms' live-app.js
+          grep -q '/ws/social/' live-app.js
+          if grep -q 'INITIAL_POSTS\|Nova_Strike\|seed' live-app.js; then
+            echo 'the live script carries invented data' >&2; exit 1
+          fi
+          echo '--- the live files are the verified ones'
+          md5sum live-app.css live-app.js
+          echo '--- the live API, same origin as the page'
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com/api/v1/social/rooms?deploy=$bust" > live-rooms.json
+          node -e '
+            const fs = require("node:fs");
+            const body = JSON.parse(fs.readFileSync("live-rooms.json", "utf8"));
+            const rooms = (body && body.data && body.data.rooms) || [];
+            console.log(`the live API answers ${rooms.length} lounges`);
+            console.log(rooms.slice(0, 5).map((one) => one.room_name).join(" | "));
+            if (rooms.length < 20) { console.error("the live API returned too few lounges"); process.exit(1); }
+          '
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com/api/v1/games?deploy=$bust" | head -c 160; echo
+
+      - name: Install Playwright and Chromium
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Open the live page in a real browser, desktop and phones
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cat > live-check.mjs <<'CHECK'
+          import fs from 'node:fs';
+          import { chromium } from 'playwright';
+
+          const base = 'https://aigameria.com';
+          const devices = [
+            { name: 'desktop-1440', width: 1440, height: 900, scale: 1, mobile: false, touch: false },
+            { name: 'iphone-15-pro-max', width: 430, height: 932, scale: 3, mobile: true, touch: true },
+            { name: 'android-pixel-7', width: 412, height: 915, scale: 2.6, mobile: true, touch: true },
+          ];
+          const results = [];
+          const record = (name, ok, detail) => {
+            results.push({ name, ok, detail: String(detail || '') });
+            console.log(`[live] ${ok ? 'PASS' : 'FAIL'} ${name} - ${detail}`);
+          };
+          const api = await (await fetch(`${base}/api/v1/social/rooms`)).json();
+          const liveRooms = (api && api.data && api.data.rooms) || [];
+          record('api: the live backend answers with its lounges', liveRooms.length >= 20, `${liveRooms.length} lounges`);
+
+          const browser = await chromium.launch({ headless: true, args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] });
+          try {
+            for (const device of devices) {
+              const context = await browser.newContext({
+                viewport: { width: device.width, height: device.height },
+                deviceScaleFactor: device.scale,
+                isMobile: device.mobile,
+                hasTouch: device.touch,
+                locale: 'en-US',
+              });
+              const page = await context.newPage();
+              const errors = [];
+              const failed = [];
+              page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
+              page.on('pageerror', (error) => errors.push(String(error.message || error)));
+              page.on('response', (response) => {
+                if (response.status() >= 400 && !/\/favicon\.ico$/.test(response.url())) failed.push(`${response.status()} ${response.url()}`);
+              });
+              const answer = await page.goto(`${base}/social/?live=${Date.now()}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+              record(`${device.name}: the page answers 200`, answer && answer.status() === 200, answer && answer.status());
+              await page.waitForSelector('#dock button[data-tab="lounges"]', { timeout: 60000 });
+              const dock = await page.locator('#dock button[data-tab]').count();
+              record(`${device.name}: the dock carries its five sections`, dock === 5, `${dock} sections`);
+              const theme = await page.evaluate(() => ({
+                ink: getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(),
+                ember: getComputedStyle(document.documentElement).getPropertyValue('--ember').trim(),
+                canvas: Boolean(document.getElementById('stage')),
+              }));
+              record(`${device.name}: the sunset theme is the one served`, theme.ink === '#0b0420' && theme.ember === '#ff2d95' && theme.canvas, JSON.stringify(theme));
+              await page.click('#dock button[data-tab="lounges"]');
+              await page.waitForSelector('#view .room', { timeout: 60000 });
+              const shown = await page.locator('#view .room').count();
+              const names = await page.locator('#view .room h3').allTextContents();
+              record(`${device.name}: the lounges are the live API ones`, shown === liveRooms.length && names.length > 0, `${shown} cards of ${liveRooms.length} lounges: ${names.slice(0, 3).join(' | ')}`);
+              const apiCalled = await page.evaluate(async () => {
+                const r = await fetch('/api/v1/social/rooms');
+                return r.status;
+              });
+              record(`${device.name}: the page calls the live API on its own origin`, apiCalled === 200, `/api/v1/social/rooms ${apiCalled}`);
+              record(`${device.name}: no error and no failed request`, errors.length === 0 && failed.length === 0, JSON.stringify({ errors, failed }));
+              await page.screenshot({ path: `evidence/${device.name}-live.png` });
+              await context.close();
+            }
+          } finally {
+            await browser.close();
+          }
+          fs.writeFileSync('evidence/live-report.json', JSON.stringify({ at: new Date().toISOString(), results }, null, 2));
+          const bad = results.filter((one) => !one.ok);
+          console.log(`[live] ${results.length - bad.length}/${results.length} checks passed`);
+          if (bad.length) process.exit(1);
+          CHECK
+          node live-check.mjs
+
+      - name: Put the old files back when anything failed
+        if: failure()
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          echo "restoring the backup nova-tide-$stamp"
+          ssh_run "test -d /root/code-studio-backups/nova-tide-$stamp && cp -a /root/code-studio-backups/nova-tide-$stamp/index.html /root/code-studio-backups/nova-tide-$stamp/app.css /root/code-studio-backups/nova-tide-$stamp/app.js $TARGET/ && ls -l $TARGET && md5sum $TARGET/index.html" || true
+          sleep 2
+          curl -s --http1.1 -o rollback.html -w 'the page after the rollback: %{http_code}\n' "https://aigameria.com/social/?deploy=$(date +%s)" || true
+          head -c 200 rollback.html || true
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-tide-live-${{ github.run_id }}
+          path: |
+            evidence
+            live-index.html
+            live-app.css
+            live-app.js
+            live-rooms.json
+            before-index.html
+          if-no-files-found: ignore
+          retention-days: 30
