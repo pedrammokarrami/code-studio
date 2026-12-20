@@ -1,0 +1,79 @@
+# Character art for ONE ROOM — the checks this device cannot run itself.
+#
+# 1. the pack's own node:test suite (needs nothing installed)
+# 2. build the LOD levels with @gltf-transform and write their manifest
+# 3. audit every GLB from disk (skeleton, triangles, textures)
+# 4. load, animate and photograph the pack in real Chromium on a desktop
+#    viewport, a Pixel 7 and an iPhone 13, against three.js 0.187.0
+# 5. write the measured report into docs/character-art/REPORT.md
+# 6. commit the LOD files, comparison images and report back to this branch
+#    (no merge, no deploy, no other file touched)
+name: Character art
+
+on:
+  push:
+    branches: ['feature/one-room-character-art']
+    paths:
+      - 'public/room/characters/**'
+      - 'tests/character-art.test.js'
+      - 'tools/character-art/**'
+      - 'docs/character-art/**'
+      - '.github/workflows/character-art.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: character-art-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: The pack's own suite (no dependencies)
+        run: node --test tests/character-art.test.js
+
+      - name: Install the build and browser tools (not saved to package.json)
+        run: npm install --no-save --no-package-lock @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp playwright@1.66.0
+
+      - name: Build the LOD levels and their manifest
+        run: node tools/character-art/build-lods.mjs
+
+      - name: Audit every GLB from disk
+        run: node tools/character-art/audit-glb.mjs
+
+      - name: Install Chromium for the studio check
+        run: npx playwright install --with-deps chromium
+
+      - name: Load, animate and photograph the pack in Chromium
+        run: node tools/character-art/browser-check.mjs
+
+      - name: Write the measured report
+        run: node tools/character-art/write-report.mjs
+
+      - name: The pack's suite again, now with the built LOD files
+        run: node --test tests/character-art.test.js
+
+      - name: Write the LODs, the comparison images and the report back to the branch
+        if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[character-art-ci]') }}
+        run: |
+          git config user.name "character-art-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/room/characters/assets/lod docs/character-art
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+          else
+            git commit -m "chore(character-art): LODs, comparison images and real test report [character-art-ci]"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
