@@ -68,16 +68,25 @@ def describe(label):
 
 report = {"units": {"scale_length": bpy.context.scene.unit_settings.scale_length}, "runs": []}
 
-base_fbx = next(f for f in os.listdir(os.path.join(avatar_dir, "Export")) if f.endswith(".fbx") and "facial" not in f.lower())
-facial_fbx = next((f for f in os.listdir(os.path.join(avatar_dir, "Export")) if f.endswith(".fbx") and "facial" in f.lower()), None)
+def fbx_dir(root):
+    for candidate in (os.path.join(root, "Export"), root):
+        if os.path.isdir(candidate):
+            return candidate
+    raise FileNotFoundError(root)
+
+
+where = fbx_dir(avatar_dir)
+fbx_files = sorted(f for f in os.listdir(where) if f.lower().endswith(".fbx"))
+base_fbx = next(f for f in fbx_files if "facial" not in f.lower())
+facial_fbx = next((f for f in fbx_files if "facial" in f.lower()), None)
 
 reset()
-bpy.ops.import_scene.fbx(filepath=os.path.join(avatar_dir, "Export", base_fbx))
+bpy.ops.import_scene.fbx(filepath=os.path.join(where, base_fbx))
 report["runs"].append(describe("base"))
 
 if facial_fbx:
     reset()
-    bpy.ops.import_scene.fbx(filepath=os.path.join(avatar_dir, "Export", facial_fbx))
+    bpy.ops.import_scene.fbx(filepath=os.path.join(where, facial_fbx))
     report["runs"].append(describe("facial"))
 
 anims_dir = os.path.join(avatar_dir, "anims")

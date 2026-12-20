@@ -43,13 +43,13 @@ def flip_green(image):
 
 def classify(name):
     key = name.lower()
-    part = "head" if "head" in key else "body" if "body" in key else "extra"
+    part = "head" if "head" in key else "body" if "body" in key else "hair"
     if "opacity" in key:
         return ("opacity", part)
     if "normal" in key:
         return ("normal", part)
     if "specular" in key:
-        return ("specular", part)
+        return ("roughness", part)
     if "color" in key:
         return ("albedo", part)
     return (None, part)
@@ -91,7 +91,7 @@ def main():
                         "file": out,
                         "bytes": save_webp(fit(flipped, tier), os.path.join(args.target, out), 88),
                     }
-            elif kind == "specular":
+            elif kind == "roughness":
                 rough = ImageOps.invert(image.convert("L"))
                 for tier in (512, 1024):
                     out = f"{part}-roughness-{tier}.jpg"
