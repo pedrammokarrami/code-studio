@@ -449,13 +449,17 @@ window.aaaStudio = {
     resize();
     const tier = window.innerWidth < 620 ? 'phone' : 'ultra';
     await setMode('looks', { tier, time: 0.2 });
-    state.ready = true;
     el.status.textContent = `ready · ${state.people.length} people`;
     return state.people.length;
   },
 };
 
-window.aaaStudio.boot().catch((error) => {
-  state.errors.push(String(error && error.stack ? error.stack : error));
-  el.status.textContent = `failed: ${error.message || error}`;
-});
+window.aaaStudio
+  .boot()
+  .catch((error) => {
+    state.errors.push(String(error && error.stack ? error.stack : error));
+    el.status.textContent = `failed: ${error && error.message ? error.message : error}`;
+  })
+  .finally(() => {
+    state.ready = true;
+  });

@@ -109,6 +109,8 @@ for (const profile of PROFILES) {
       people: window.aaaStudio.people(),
       rig: window.aaaStudio.rig(),
       streaming: window.aaaStudio.streaming(),
+      ready: window.aaaStudio.state.ready,
+      peopleCount: window.aaaStudio.state.people.length,
     }));
     console.log(`${profile.name}: ready in ${record.readyMs} ms, ${record.boot.people.length} people, three r${record.boot.info.three}`);
     if (record.boot.info.errors.length) console.log(`${profile.name} boot errors: ${record.boot.info.errors.join(' | ')}`);
@@ -235,6 +237,12 @@ for (const profile of PROFILES) {
     record.errors = await page.evaluate(() => window.aaaStudio.renderInfo().errors);
   } catch (error) {
     record.failure = String(error && error.message ? error.message : error);
+    try {
+      record.errorsOnFailure = await page.evaluate(() => (window.aaaStudio ? window.aaaStudio.renderInfo().errors : ['no studio object']));
+      console.log(`${profile.name} errors on failure: ${record.errorsOnFailure.join(' | ')}`);
+    } catch (inner) {
+      record.errorsOnFailure = [String(inner)];
+    }
     console.log(`${profile.name} FAILED: ${record.failure}`);
   }
   await context.close();
