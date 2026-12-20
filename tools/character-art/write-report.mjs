@@ -190,6 +190,25 @@ if (data?.profiles) {
     );
   }
 
+  if (desktop?.poses?.length) {
+    lines.push('## Where the limbs point (measured on the bones in the page)');
+    lines.push('');
+    table(
+      ['Clip', 'Base', 'Left arm (x, y, z)', 'Right arm (x, y, z)', 'Left leg (x, y, z)'],
+      desktop.poses.flatMap((pose) =>
+        (pose.directions || []).map((entry) => [
+          pose.clip,
+          entry.base,
+          JSON.stringify(entry.leftArm),
+          JSON.stringify(entry.rightArm),
+          JSON.stringify(entry.leftLeg),
+        ]),
+      ),
+    );
+    lines.push('An arm at rest points down (y near −0.9); a seated thigh points forward (z near +0.9).');
+    lines.push('');
+  }
+
   lines.push('## Quality tiers on each device (measured frame rate)');
   lines.push('');
   table(

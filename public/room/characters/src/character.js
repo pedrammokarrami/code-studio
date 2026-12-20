@@ -189,6 +189,7 @@ function buildLevel(gltf, look, base, tier, clips) {
     root,
     mixer: built.mixer,
     actions: built.actions,
+    rig: built.options,
     bones: skeleton.bones,
     skeleton: skeleton.summary,
     hipsRest,

@@ -314,6 +314,45 @@ window.characterStudio = {
     };
   },
   people: () => state.characters.map((character) => character.stats()),
+  /** Where each limb really points in world space, measured on the bones. */
+  directions() {
+    const read = (level, from, to) => {
+      if (!level || !level.bones[from] || !level.bones[to]) return null;
+      const a = new THREE.Vector3();
+      const b = new THREE.Vector3();
+      level.bones[from].getWorldPosition(a);
+      level.bones[to].getWorldPosition(b);
+      const v = b.sub(a);
+      if (v.lengthSq() < 1e-10) return null;
+      v.normalize();
+      return v.toArray().map((value) => Number(value.toFixed(3)));
+    };
+    return state.characters.map((character) => {
+      const level = character.levels[character.active];
+      return {
+        look: character.look,
+        base: character.base,
+        clip: state.clip,
+        leftArm: read(level, 'LeftArm', 'LeftForeArm'),
+        rightArm: read(level, 'RightArm', 'RightForeArm'),
+        leftLeg: read(level, 'LeftUpLeg', 'LeftLeg'),
+        rightLeg: read(level, 'RightUpLeg', 'RightLeg'),
+      };
+    });
+  },
+  rigInfo() {
+    return state.characters.map((character) => {
+      const level = character.levels[character.active];
+      const rig = level && level.rig;
+      return {
+        look: character.look,
+        base: character.base,
+        frameLeftArm: rig ? rig.frames.LeftArm : null,
+        restLeftArm: rig ? rig.rests.LeftArm : null,
+        offsetLeftArm: rig && rig.offsets.LeftArm ? rig.offsets.LeftArm : null,
+      };
+    });
+  },
   names: () => ({ looks: lookNames(), clips: CLIP_ORDER, bases: Object.keys(BASES), tiers: Object.keys(QUALITY_TIERS), looksMeta: LOOKS }),
   poseOf: () => state.characters.map(poseOf),
   async ready() {

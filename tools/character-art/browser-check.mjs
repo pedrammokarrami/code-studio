@@ -150,6 +150,22 @@ for (const profile of PROFILES) {
       }
     }
 
+    // Where the limbs really point: a pose is only right if the arm rests down.
+    record.poses = [];
+    for (const scene of [
+      { clip: 'idle', fraction: 0.2 },
+      { clip: 'sit', fraction: 0.2 },
+    ]) {
+      await page.evaluate((opts) => window.characterStudio.setMode('clips', opts), { clip: scene.clip, fraction: scene.fraction });
+      const directions = await page.evaluate(() => window.characterStudio.directions());
+      const rig = await page.evaluate(() => window.characterStudio.rigInfo());
+      record.poses.push({ clip: scene.clip, directions, rig });
+      console.log(
+        `${profile.name} ${scene.clip}: ` +
+          directions.map((entry) => `${entry.base} arm ${JSON.stringify(entry.leftArm)} leg ${JSON.stringify(entry.leftLeg)}`).join(' · '),
+      );
+    }
+
     // Looks: the whole set on desktop, a narrow set on a phone.
     if (profile.full) {
       await page.evaluate(() => window.characterStudio.setMode('looks', { tier: 'ultra' }));
