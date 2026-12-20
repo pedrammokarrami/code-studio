@@ -19,6 +19,25 @@ def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
+def import_fbx(filepath):
+    """Blender 5 ships a new FBX importer (wm.fbx_import); older builds use
+    import_scene.fbx. Try each and say which one worked."""
+    directory, name = os.path.split(filepath)
+    attempts = [
+        ("wm.fbx_import", lambda: bpy.ops.wm.fbx_import(filepath=filepath)),
+        ("import_scene.fbx", lambda: bpy.ops.import_scene.fbx(filepath=filepath)),
+        ("import_scene.fbx(files)", lambda: bpy.ops.import_scene.fbx(directory=directory, files=[{"name": name}])),
+    ]
+    errors = []
+    for label, call in attempts:
+        try:
+            call()
+            return label
+        except Exception as error:  # noqa: BLE001 - report which importer failed and why
+            errors.append(f"{label}: {error}")
+    raise RuntimeError("no FBX importer worked: " + " | ".join(errors))
+
+
 def describe(label):
     info = {"label": label, "objects": [], "armatures": [], "actions": [], "images": []}
     for obj in bpy.data.objects:
@@ -67,6 +86,11 @@ def describe(label):
 
 
 report = {"units": {"scale_length": bpy.context.scene.unit_settings.scale_length}, "runs": []}
+report["operators"] = {
+    "wm": [name for name in dir(bpy.ops.wm) if any(key in name for key in ("fbx", "gltf", "obj", "alembic"))],
+    "import_scene": [name for name in dir(bpy.ops.import_scene) if any(key in name for key in ("fbx", "gltf", "obj", "alembic"))],
+    "export_scene": [name for name in dir(bpy.ops.export_scene) if any(key in name for key in ("fbx", "gltf", "obj", "alembic"))],
+}
 
 def fbx_dir(root):
     for candidate in (os.path.join(root, "Export"), root):
@@ -81,12 +105,12 @@ base_fbx = next(f for f in fbx_files if "facial" not in f.lower())
 facial_fbx = next((f for f in fbx_files if "facial" in f.lower()), None)
 
 reset()
-bpy.ops.import_scene.fbx(filepath=os.path.join(where, base_fbx))
+report["importer"] = import_fbx(os.path.join(where, base_fbx))
 report["runs"].append(describe("base"))
 
 if facial_fbx:
     reset()
-    bpy.ops.import_scene.fbx(filepath=os.path.join(where, facial_fbx))
+    import_fbx(os.path.join(where, facial_fbx))
     report["runs"].append(describe("facial"))
 
 anims_dir = os.path.join(avatar_dir, "anims")
@@ -95,7 +119,7 @@ if os.path.isdir(anims_dir):
         if not name.endswith(".fbx"):
             continue
         reset()
-        bpy.ops.import_scene.fbx(filepath=os.path.join(anims_dir, name))
+        import_fbx(os.path.join(anims_dir, name))
         report["runs"].append(describe(f"anim:{name}"))
 
 if out_path:
@@ -115,4 +139,5 @@ for run in report["runs"]:
             "actions": run["actions"],
         }
     )
+print("ROCKETBOX_OPS " + json.dumps({"importer": report.get("importer"), "operators": report["operators"]}))
 print("ROCKETBOX_INSPECT " + json.dumps(summary))

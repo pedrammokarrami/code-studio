@@ -64,6 +64,6 @@ jobs:
           cp .cache/aaa/anims/m/*.fbx .cache/aaa/avatars/founder/anims/
           blender -b --python tools/character-art/aaa/inspect-fbx.py -- \
             .cache/aaa/avatars/founder /tmp/inspect.json > /tmp/blender.log 2>&1 || true
-          grep -a "ROCKETBOX_INSPECT" /tmp/blender.log | head -c 60000
+          grep -a "ROCKETBOX_" /tmp/blender.log | head -c 60000
           echo
           tail -n 20 /tmp/blender.log
