@@ -4,7 +4,7 @@
     "founder": {
       "key": "founder",
       "file": "assets/founder.glb",
-      "bytes": 12516232,
+      "bytes": 6566444,
       "triangles": 7435,
       "vertices": 4710,
       "joints": 80,
@@ -136,6 +136,15 @@
         "m005_head",
         "m005_opacity"
       ],
+      "meshPieces": [
+        "founder_body_mesh",
+        "founder_hair_mesh"
+      ],
+      "animationKeys": {
+        "channels": 499,
+        "keys": 257932,
+        "kept": 83405
+      },
       "bounds": {
         "min": [
           -0.646,
@@ -726,7 +735,7 @@
     "staff-male": {
       "key": "staff-male",
       "file": "assets/staff-male.glb",
-      "bytes": 12367880,
+      "bytes": 6608696,
       "triangles": 7448,
       "vertices": 4641,
       "joints": 80,
@@ -858,6 +867,15 @@
         "m008_head",
         "m008_opacity"
       ],
+      "meshPieces": [
+        "staff-male_body_mesh",
+        "staff-male_hair_mesh"
+      ],
+      "animationKeys": {
+        "channels": 499,
+        "keys": 257932,
+        "kept": 83405
+      },
       "bounds": {
         "min": [
           -0.646,
@@ -1448,7 +1466,7 @@
     "staff-female": {
       "key": "staff-female",
       "file": "assets/staff-female.glb",
-      "bytes": 13160812,
+      "bytes": 7353504,
       "triangles": 8966,
       "vertices": 6119,
       "joints": 80,
@@ -1580,6 +1598,14 @@
         "f014_head",
         "f014_opacity"
       ],
+      "meshPieces": [
+        "staff-female_body_mesh"
+      ],
+      "animationKeys": {
+        "channels": 472,
+        "keys": 214877,
+        "kept": 70305
+      },
       "bounds": {
         "min": [
           -0.612,
@@ -2168,5 +2194,5 @@
       }
     }
   },
-  "at": "2026-12-20T22:19:05.189Z"
+  "at": "2026-12-20T22:57:24.689Z"
 }
