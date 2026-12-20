@@ -2,10 +2,11 @@
 #
 # build : fetch the Rocketbox Business avatars + mocap clips into .cache, build
 #         the streamed texture tiers with Pillow, convert each avatar to GLB in
-#         Blender (ARKit + viseme blendshapes, nine NLA animation tracks),
-#         rename the joints to the standard biped and commit the real outputs
-# check : load, animate, lip-sync and photograph in Chromium (desktop, iPhone
-#         13, Pixel 7), write the before/after sheets and the measured report
+#         Blender (52 ARKit + 15 viseme blendshapes, nine NLA animation
+#         tracks), rename joints to the standard biped and prune the clips
+# check : load, stream, animate, lip-sync and photograph in real Chromium
+#         (desktop, Pixel 7, iPhone 13), compose the before/after sheets and
+#         write the measured report
 name: Character art AAA
 
 on:
@@ -15,8 +16,8 @@ on:
       - 'tools/character-art/aaa/**'
       - 'public/room/characters/aaa/**'
       - 'docs/character-art/aaa/**'
-      - 'tests/character-art-aaa.test.js'
       - 'docs/character-art/images/**'
+      - 'tests/character-art-aaa.test.js'
       - '.github/workflows/character-art-aaa.yml'
   workflow_dispatch:
 
@@ -49,9 +50,6 @@ jobs:
       - name: Install the conversion and browser tools (not saved to package.json)
         run: npm install --no-save --no-package-lock @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp playwright@1.66.0
 
-      - name: Blender version
-        run: blender --version | head -n 2
-
       - name: Fetch the Rocketbox Business avatars and mocap clips
         run: node tools/character-art/aaa/fetch-sources.mjs
 
@@ -83,18 +81,30 @@ jobs:
           staff-male:Business_Male_02:m
           staff-female:Business_Female_01:f
           EOF
-          ls -la public/room/characters/aaa/assets | head -n 20
+          ls -la public/room/characters/aaa/assets
 
-      - name: Commit the converted GLBs, texture tiers and audit to the branch
+      - name: Install Chromium for the studio check
+        run: npx playwright install --with-deps chromium
+
+      - name: Load, animate, lip-sync and photograph in Chromium
+        run: node tools/character-art/aaa/browser-check.mjs
+
+      - name: Compose the before/after sheets
+        run: node tools/character-art/aaa/build-compare.mjs
+
+      - name: Write the measured report
+        run: node tools/character-art/aaa/write-report.mjs
+
+      - name: Commit the GLBs, texture tiers, images, report and audit to the branch
         if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[character-art-aaa-ci]') }}
         run: |
           git config user.name "character-art-ci"
           git config user.email "actions@users.noreply.github.com"
-          git add public/room/characters/aaa/assets public/room/characters/aaa/textures docs/character-art/aaa
+          git add public/room/characters/aaa docs/character-art/aaa
           if git diff --cached --quiet; then
             echo "nothing new to commit"
           else
-            git commit -m "chore(character-art-aaa): Rocketbox Business GLBs, texture tiers and audit [character-art-aaa-ci]"
+            git commit -m "chore(character-art-aaa): Rocketbox Business GLBs, texture tiers, comparison images and real report [character-art-aaa-ci]"
             for attempt in 1 2 3 4; do
               if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
               echo "push rejected, rebasing on the branch and retrying ($attempt)"

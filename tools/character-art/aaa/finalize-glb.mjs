@@ -86,6 +86,19 @@ for (const material of gltfRoot.listMaterials()) {
   material.setMetallicFactor(0);
 }
 
+// Motion lives in the bone rotations and the hips translation. Scale channels
+// and every other bone's translation are constant rest noise, so they are
+// dropped before pruning — the GLB shrinks by more than half.
+for (const animation of gltfRoot.listAnimations()) {
+  for (const channel of animation.listChannels()) {
+    const targetPath = channel.getTargetPath();
+    const targetNode = channel.getTargetNode();
+    if (targetPath === 'scale' || (targetPath === 'translation' && (!targetNode || targetNode.getName() !== 'Hips'))) {
+      channel.dispose();
+    }
+  }
+}
+
 await doc.transform(prune({ keepAttributes: true, keepLeaves: true }));
 
 const target = path.join(assetsDir, `${key}.glb`);
