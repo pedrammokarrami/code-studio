@@ -109,6 +109,26 @@ hanging at hip level in `idle`, the raised hand in `wave`, the seated knee and
 ankle height in `sit`, the foot swing in `walk`) and fails if a clip falls
 back to the rest pose.
 
+### 2.2 The published site's 100 MB cap: the GLBs were 36 MB of mostly zeroes
+
+Publishing failed with "This web app is 105.3 MB; a published site can be at
+most 100 MB." Measured inside the three GLBs on disk (12.5 + 12.4 + 11.8 MB):
+the animation data was 12.3 MB of keys on every frame of every clip (most of
+it sub-degree drift), the morph target normals 8.3 MB and the morph target
+positions 8.3 MB. The facial FBX holds its 67 shape keys on the whole mesh,
+but only the head's vertices move — measured, the body's targets reach 1e-7 m
+and the hair's 2e-7 m, against 25 mm on the head — so the body and hair
+primitive targets were 11 MB of zeroes over the three people.
+
+`finalize-glb.mjs` now (1) moves a primitive whose targets do not move beyond
+0.1 mm into a mesh of its own without targets (glTF requires one target count
+per mesh; the head mesh keeps all 67 targets with positions and normals) and
+(2) keeps a key only when a bone moves beyond 0.2° (quaternion component
+0.0017) or 1 mm, or when 0.2 s passed since the last key (so slow drift stays
+a smooth linear ramp); three.js interpolates quaternions in slerp. No blend
+shape, joint, clip, channel or vertex is dropped, and the GLBs drop to about
+5–6 MB, taking the app under the cap.
+
 ## 3. Rules respected
 
 - No engine file, no `public/room/hq.js`, `hq.html`, `index.html`, `room.js` or any

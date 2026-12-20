@@ -71,6 +71,51 @@ for (const mesh of gltfRoot.listMeshes()) {
   mesh.setName(`${key}_mesh`);
 }
 
+// The facial FBX holds the same 67 shape keys on the whole mesh, but only the
+// head's vertices really move: on the body and hair primitives every target
+// stays under 0.1 mm (measured: body 1e-7 m, hair 2e-7 m; the head 25 mm).
+// glTF needs one target count per mesh, so a primitive whose targets do not
+// move becomes a mesh of its own without targets — 11 MB of zeroes over the
+// three people, nothing on screen changes.
+function targetReach(primitive) {
+  let reach = 0;
+  for (const target of primitive.listTargets()) {
+    const accessor = target.getAttribute('POSITION');
+    const array = accessor ? accessor.getArray() : null;
+    if (!array) continue;
+    for (let index = 0; index < array.length; index += 1) {
+      const value = Math.abs(array[index]);
+      if (value > reach) reach = value;
+    }
+  }
+  return reach;
+}
+
+const stillTargets = 0.001; // 1 mm: a shape key that moves no vertex further is zero
+const meshPieces = [];
+for (const mesh of [...gltfRoot.listMeshes()]) {
+  const primitives = mesh.listPrimitives();
+  if (primitives.length === 0 || primitives.every((primitive) => primitive.listTargets().length === 0)) continue;
+  const moving = primitives.filter((primitive) => targetReach(primitive) > stillTargets);
+  const still = primitives.filter((primitive) => !moving.includes(primitive));
+  if (still.length === 0 || moving.length === 0) continue;
+  const meshNode = gltfRoot.listNodes().find((node) => node.getMesh() === mesh) || null;
+  const parentNode = meshNode ? gltfRoot.listNodes().find((node) => node.listChildren().includes(meshNode)) : null;
+  const skin = meshNode ? meshNode.getSkin() : null;
+  for (const primitive of still) {
+    mesh.removePrimitive(primitive);
+    for (const target of [...primitive.listTargets()]) primitive.removeTarget(target);
+    const role = /opacity|hair/i.test(primitive.getMaterial()?.getName() || '') ? 'hair' : 'body';
+    const pieceName = `${key}_${role}_mesh`;
+    const piece = doc.createMesh(pieceName).addPrimitive(primitive);
+    const node = doc.createNode(pieceName).setMesh(piece);
+    if (skin) node.setSkin(skin);
+    if (parentNode) parentNode.addChild(node);
+    else gltfRoot.listScenes()[0].addChild(node);
+    meshPieces.push(pieceName);
+  }
+}
+
 // No embedded images: the maps stream from textures/<key>/ at runtime. Keep
 // the three materials distinct (body, head, opacity) — dedup would fold them
 // into one once their textures are removed, so it is not called here.
@@ -101,6 +146,69 @@ for (const animation of gltfRoot.listAnimations()) {
     if (targetPath === 'scale' || (targetPath === 'translation' && !root)) {
       channel.dispose();
     }
+  }
+}
+
+// Every mocap frame was a key: 30 fps over up to 1,372 frames on 83 channels,
+// most of it sub-degree drift that interpolation between keys a few frames
+// apart reproduces just as well. Keep a key only when a value moves beyond the
+// tolerances, or the gap between keys reaches the cap so slow drift stays a
+// smooth ramp: 0.2° on a rotation, 1 mm on a position, 0.2 s at most. The
+// motion data drops to about a third, an error no eye can see.
+const buffer = gltfRoot.listBuffers()[0];
+const ROTATION_TOLERANCE = 0.0017; // quaternion component ≈ 0.2°
+const POSITION_TOLERANCE = 0.001; // metres
+const MAX_GAP = 0.2; // seconds
+const pruned = { channels: 0, keys: 0, kept: 0 };
+for (const animation of gltfRoot.listAnimations()) {
+  for (const channel of animation.listChannels()) {
+    const sampler = channel.getSampler();
+    const input = sampler ? sampler.getInput() : null;
+    const output = sampler ? sampler.getOutput() : null;
+    const path = channel.getTargetPath();
+    if (!input || !output || !buffer) continue;
+    if (path !== 'rotation' && path !== 'translation') continue;
+    if (input.getType() !== 'SCALAR' || input.getComponentType() !== 5126) continue;
+    if (output.getComponentType() !== 5126) continue;
+    const times = input.getArray();
+    const values = output.getArray();
+    const width = output.getElementSize();
+    const count = input.getCount();
+    if (!times || !values || count < 3) continue;
+    const tolerance = path === 'rotation' ? ROTATION_TOLERANCE : POSITION_TOLERANCE;
+    const keep = [0];
+    let last = 0;
+    for (let index = 1; index < count; index += 1) {
+      let deviation = 0;
+      for (let component = 0; component < width; component += 1) {
+        const now = values[index * width + component];
+        const before = values[last * width + component];
+        let delta = Math.abs(now - before);
+        // q and -q are the same rotation
+        if (path === 'rotation' && component === 0) delta = Math.min(delta, Math.abs(now + before));
+        if (delta > deviation) deviation = delta;
+      }
+      if (index === count - 1 || deviation > tolerance || times[index] - times[last] >= MAX_GAP) {
+        keep.push(index);
+        last = index;
+      }
+    }
+    pruned.channels += 1;
+    pruned.keys += count;
+    pruned.kept += keep.length;
+    if (keep.length === count) continue;
+    const prunedTimes = new Float32Array(keep.length);
+    const prunedValues = new Float32Array(keep.length * width);
+    for (let slot = 0; slot < keep.length; slot += 1) {
+      const index = keep[slot];
+      prunedTimes[slot] = times[index];
+      for (let component = 0; component < width; component += 1) {
+        prunedValues[slot * width + component] = values[index * width + component];
+      }
+    }
+    sampler.setInput(doc.createAccessor().setType('SCALAR').setArray(prunedTimes).setBuffer(buffer));
+    sampler.setOutput(doc.createAccessor().setType(output.getType()).setArray(prunedValues).setBuffer(buffer));
+    sampler.setInterpolation('LINEAR');
   }
 }
 
@@ -188,6 +296,8 @@ const entry = {
   morphNames: [...morphNames].sort(),
   animations,
   materials: writtenRoot.listMaterials().map((material) => material.getName()),
+  meshPieces,
+  animationKeys: pruned,
   bounds: { min: min.map((v) => Number(v.toFixed(3))), max: max.map((v) => Number(v.toFixed(3))) },
   helperBones,
   renamedBones: renamedBones.length,
@@ -216,5 +326,6 @@ await fsp.writeFile(path.join(docsDir, 'audit.json'), `${JSON.stringify(audit, n
 
 console.log(
   `finalized ${key}: ${bytes} bytes · ${Math.round(triangles)} tris · ${joints.length} joints (${skeleton.found.length} standard, ${coreJoints}/22 core, ${skeleton.missing.length} missing) · ` +
-    `${morphNames.size} morphs · clips ${animations.map((clip) => `${clip.name}(${clip.seconds}s)`).join(', ')} · materials ${entry.materials.join(', ')}`,
+    `${morphNames.size} morphs · clips ${animations.map((clip) => `${clip.name}(${clip.seconds}s)`).join(', ')} · materials ${entry.materials.join(', ')} · ` +
+    `keys ${pruned.kept}/${pruned.keys} · pieces ${meshPieces.join(', ') || 'one'}`,
 );

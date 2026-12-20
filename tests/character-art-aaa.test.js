@@ -224,6 +224,9 @@ test('the built GLBs carry the standard skeleton, blendshapes and nine clips', a
       assert.ok(entry.morphNames.includes(name), `${key} has ${name}`);
     }
     assert.equal(entry.materials.length, 3, `${key} keeps the body, head and hair materials`);
+    assert.ok(entry.bytes < 8000000, `${key} stays lean for the published site (${entry.bytes} bytes)`);
+    assert.ok(entry.animationKeys && entry.animationKeys.kept < entry.animationKeys.keys, `${key} prunes redundant keys (${entry.animationKeys?.kept}/${entry.animationKeys?.keys})`);
+    assert.deepEqual([...(entry.meshPieces || [])].sort(), [`${key}_body_mesh`, `${key}_hair_mesh`].sort(), `${key} keeps the targets only on the head mesh`);
     for (const name of ['idle', 'idle_breathe', 'idle_look', 'talk', 'wave', 'sit', 'sit_chair', 'walk', 'run']) {
       const clip = entry.animations.find((animation) => animation.name === name);
       assert.ok(clip, `${key} has the ${name} clip`);

@@ -97,6 +97,22 @@ if (audit?.avatars) {
     ]),
   );
   lines.push('Source: Microsoft Rocketbox Business avatars (MIT), facial FBX with 176 shape keys (52 ARKit + 15 visemes + FACS kept out).');
+  lines.push('');
+  lines.push('### Size of the published GLBs (measured from the files)');
+  lines.push('');
+  table(
+    ['Person', 'GLB bytes', 'Motion keys kept / all', 'Mesh pieces'],
+    Object.values(audit.avatars).map((entry) => [
+      entry.key,
+      entry.bytes.toLocaleString(),
+      `${entry.animationKeys?.kept ?? '—'} / ${entry.animationKeys?.keys ?? '—'}`,
+      (entry.meshPieces || []).join(', ') || '—',
+    ]),
+  );
+  lines.push('The facial shape keys stay on the head mesh only (the body and hair targets moved no');
+  lines.push('vertex beyond 0.1 mm) and keys that move a bone less than 0.2° or 1 mm between frames are');
+  lines.push('interpolated instead of stored, so the three GLBs fit the published site limit without');
+  lines.push('dropping a blend shape, a joint or a clip.');
 } else {
   lines.push('No audit recorded.');
 }
@@ -248,6 +264,9 @@ lines.push('  (shift measured per clip above), and the runtime holds the walk an
 lines.push('  place at the holder while the take\'s height and facing stay.');
 lines.push('- The v1 pack stays in `public/room/characters/` for comparison; the AAA publishable pack is');
 lines.push('  `public/room/characters/aaa/` and contains no Ready Player Me or Mixamo asset.');
+lines.push('- The published site is capped at 100 MB and the app was 105.3 MB: the GLBs now carry the');
+lines.push('  facial targets only on the head mesh and interpolate keys that move less than 0.2° or 1 mm,');
+lines.push('  which takes the app back under the cap without losing a blend shape, a joint or a clip.');
 lines.push('');
 
 await fsp.writeFile(path.join(docs, 'REPORT.md'), `${lines.join('\n')}\n`);
