@@ -1,6 +1,6 @@
 {
   "generatedBy": "tools/character-art/aaa/browser-check.mjs",
-  "at": "2026-12-20T22:09:05.617Z",
+  "at": "2026-12-20T22:19:16.223Z",
   "node": "v22.24.0",
   "chromium": "160.0.8195.19",
   "clips": [
@@ -62,47 +62,47 @@
     {
       "name": "clip-idle.png",
       "caption": "The idle mocap clip on the three people",
-      "bytes": 302485
+      "bytes": 264210
     },
     {
       "name": "clip-idle-breathe.png",
       "caption": "The idle_breathe mocap clip on the three people",
-      "bytes": 304730
+      "bytes": 266385
     },
     {
       "name": "clip-idle-look.png",
       "caption": "The idle_look mocap clip on the three people",
-      "bytes": 263949
+      "bytes": 230854
     },
     {
       "name": "clip-talk.png",
       "caption": "The talk mocap clip on the three people",
-      "bytes": 313340
+      "bytes": 272777
     },
     {
       "name": "clip-wave.png",
       "caption": "The wave mocap clip on the three people",
-      "bytes": 310317
+      "bytes": 270767
     },
     {
       "name": "clip-sit.png",
       "caption": "The sit mocap clip on the three people",
-      "bytes": 289262
+      "bytes": 253183
     },
     {
       "name": "clip-sit-chair.png",
       "caption": "The sit_chair mocap clip on the three people",
-      "bytes": 295895
+      "bytes": 261008
     },
     {
       "name": "clip-walk.png",
       "caption": "The walk mocap clip on the three people",
-      "bytes": 299204
+      "bytes": 261169
     },
     {
       "name": "clip-run.png",
       "caption": "The run mocap clip on the three people",
-      "bytes": 282322
+      "bytes": 246317
     },
     {
       "name": "expression-smile.png",
@@ -142,7 +142,7 @@
     {
       "name": "typing.png",
       "caption": "The founder seated and typing (mocap sit + finger taps)",
-      "bytes": 158545
+      "bytes": 169144
     },
     {
       "name": "stream-partial.png",
@@ -157,7 +157,7 @@
     {
       "name": "portrait-founder.png",
       "caption": "The founder close up (Business_Male_01, streamed 2K PBR, friendly)",
-      "bytes": 112045
+      "bytes": 100325
     },
     {
       "name": "looks-pixel-7.png",
@@ -167,7 +167,7 @@
     {
       "name": "single-pixel-7.png",
       "caption": "The founder on the pixel-7 viewport, waving",
-      "bytes": 339416
+      "bytes": 308537
     },
     {
       "name": "looks-iphone-13.png",
@@ -177,7 +177,7 @@
     {
       "name": "single-iphone-13.png",
       "caption": "The founder on the iphone-13 viewport, waving",
-      "bytes": 300984
+      "bytes": 276128
     }
   ],
   "profiles": [
@@ -189,7 +189,7 @@
       },
       "pixelRatio": 1,
       "pageErrors": [],
-      "readyMs": 3383,
+      "readyMs": 3107,
       "boot": {
         "info": {
           "three": "187",
@@ -1976,7 +1976,7 @@
       "typing": {
         "motion": {
           "moved": 30,
-          "maxDelta": 0.7307
+          "maxDelta": 1.03655
         },
         "jaw": 0,
         "headPitch": 0.083
@@ -2012,10 +2012,10 @@
       "tiers": [
         {
           "tier": "ultra",
-          "fps": 16,
+          "fps": 18,
           "calls": 20,
           "triangles": 47796,
-          "textures": 83,
+          "textures": 86,
           "geometries": 12,
           "programs": 10,
           "shadows": true,
@@ -2023,10 +2023,10 @@
         },
         {
           "tier": "high",
-          "fps": 17,
+          "fps": 18,
           "calls": 20,
           "triangles": 47796,
-          "textures": 92,
+          "textures": 95,
           "geometries": 12,
           "programs": 10,
           "shadows": true,
@@ -2037,7 +2037,7 @@
           "fps": 4,
           "calls": 11,
           "triangles": 23947,
-          "textures": 101,
+          "textures": 104,
           "geometries": 12,
           "programs": 15,
           "shadows": false,
@@ -2054,7 +2054,7 @@
       },
       "pixelRatio": 2.625,
       "pageErrors": [],
-      "readyMs": 1867,
+      "readyMs": 1844,
       "boot": {
         "info": {
           "three": "187",
@@ -2283,7 +2283,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 24,
+          "fps": 25,
           "calls": 11,
           "triangles": 23947,
           "textures": 59,
@@ -2294,7 +2294,7 @@
         },
         {
           "tier": "high",
-          "fps": 22,
+          "fps": 20,
           "calls": 20,
           "triangles": 47796,
           "textures": 70,
@@ -2314,7 +2314,7 @@
       },
       "pixelRatio": 3,
       "pageErrors": [],
-      "readyMs": 1365,
+      "readyMs": 1267,
       "boot": {
         "info": {
           "three": "187",
@@ -2543,7 +2543,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 24,
+          "fps": 25,
           "calls": 11,
           "triangles": 23947,
           "textures": 59,
@@ -2554,7 +2554,7 @@
         },
         {
           "tier": "high",
-          "fps": 23,
+          "fps": 20,
           "calls": 20,
           "triangles": 47796,
           "textures": 70,
