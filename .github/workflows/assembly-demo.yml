@@ -15,7 +15,11 @@ permissions:
 jobs:
   assemble:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The pinned candidate is a real Next.js project: installing, building and
+    # checking it in a browser is minutes of work on a good day, and a runner
+    # whose downloads are slow needs the room. At 45 minutes the job was cut off
+    # while its own tests were still running, so the check said nothing.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,6 +34,12 @@ jobs:
       # `npm ci` from. Playwright is installed at the exact pinned version.
       - name: Install the browser tooling (pinned)
         run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.0
+
+      - name: Keep the browser a previous run downloaded
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-1.66.0
 
       - name: Install Chromium for the browser check
         run: npx playwright install --with-deps chromium
