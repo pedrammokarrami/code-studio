@@ -131,7 +131,7 @@ for (const profile of PROFILES) {
       record.clipRuns = [];
       await page.evaluate((time) => window.aaaStudio.setMode('clips', { clip: 'idle', tier: 'ultra', time }), middle('founder', 'idle'));
       for (const clip of CLIPS) {
-        await page.evaluate((name, time) => window.aaaStudio.setClip(name, time), clip, middle('founder', clip));
+        await page.evaluate(({ name, time }) => window.aaaStudio.setClip(name, time), { name: clip, time: middle('founder', clip) });
         const stats = await page.evaluate(() => window.aaaStudio.people());
         record.clipRuns.push({ clip, people: stats.length, triangles: stats.reduce((sum, entry) => sum + entry.triangles, 0), seconds: stats[0] ? stats[0].clipSeconds[clip] : 0 });
         report.images.push(await shot(page, `clip-${clip.replace('_', '-')}`, `The ${clip} mocap clip on the three people`));
