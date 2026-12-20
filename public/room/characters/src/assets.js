@@ -33,7 +33,7 @@ export const BASES = {
     label: 'Staff — human in casual clothes, Mixamo 65-joint rig',
     source: 'three.js r187 examples/models/gltf/Michelle.glb',
     licence: 'three.js MIT example file (MIT) — character from Mixamo (royalty-free commercial use)',
-    yaw: Math.PI,
+    yaw: 0,
     triangles: 28106,
     bones: 65,
     materials: ['Ch03_Body'],

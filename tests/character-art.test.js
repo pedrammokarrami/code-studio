@@ -11,7 +11,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runCommand } from '../server/util.js';
 import { BASES, LOD_FILES, PACK_ROOT, assetUrls } from '../public/room/characters/src/assets.js';
-import { CLIP_INFO, CLIP_ORDER, quaternionMultiply, sampleAllClips, sampleClip } from '../public/room/characters/src/clips.js';
+import { CLIP_INFO, CLIP_ORDER, quaternionMultiply, sampleAllClips, sampleClip, toAnimationClip } from '../public/room/characters/src/clips.js';
 import { QUALITY_TIERS, TIER_ORDER, lodLevelFor, lodLevelsFor, pickTier, textureSizeFor } from '../public/room/characters/src/lod.js';
 import { LOOKS, MAX_HEIGHT, MIN_HEIGHT, hides, lookNames, looksFor } from '../public/room/characters/src/looks.js';
 import { CORE_BONES, OPTIONAL_BONES, normalizeBoneName, skeletonSummary } from '../public/room/characters/src/skeleton.js';
@@ -267,10 +267,44 @@ test('a clip is a delta from the bind pose, never an absolute rotation', () => {
   const turned = quaternionMultiply([0, 0.7071068, 0, 0.7071068], [0, 0, 0.7071068, 0.7071068]);
   assert.ok(Math.abs(Math.hypot(...turned) - 1) < 1e-5, 'rest x delta stays a unit quaternion');
   assert.ok(turned[0] > 0.49 && turned[1] > 0.49, 'two 90 degree turns compose into a half turn');
+
+  // The retarget formula, checked with a stand-in for three.js: identity rest
+  // and frame leave a sample as it is, and an identity sample lands on rest.
+  const Fake = {
+    QuaternionKeyframeTrack: class {
+      constructor(name, times, values) {
+        Object.assign(this, { name, times, values, type: 'quaternion' });
+      }
+    },
+    VectorKeyframeTrack: class {
+      constructor(name, times, values) {
+        Object.assign(this, { name, times, values, type: 'vector' });
+      }
+    },
+    AnimationClip: class {
+      constructor(name, seconds, tracks) {
+        Object.assign(this, { name, seconds, tracks });
+      }
+    },
+  };
+  const rest = [0.477, 0.043, -0.058, 0.877];
+  const frame = [0.571, 0.416, -0.574, 0.414];
+  const identityClip = {
+    name: 'still',
+    seconds: 1,
+    tracks: [{ name: 'LeftArm.quaternion', type: 'quaternion', times: [0, 1], values: [0, 0, 0, 1, 0, 0, 0, 1] }],
+  };
+  const posed = toAnimationClip(Fake, identityClip, { rests: { LeftArm: rest }, frames: { LeftArm: frame } });
+  for (let index = 0; index < 4; index += 1) {
+    assert.ok(Math.abs(posed.tracks[0].values[index] - rest[index]) < 1e-4, 'an identity delta leaves the bind pose');
+  }
+  const plain = toAnimationClip(Fake, identityClip, { rests: { LeftArm: [0, 0, 0, 1] }, frames: {} });
+  assert.deepEqual(plain.tracks[0].values.slice(0, 4), [0, 0, 0, 1], 'a rig with no rest rotation keeps the sample');
+
   for (const name of CLIP_ORDER) {
     const clip = sampleClip(name);
-    const turned = clip.tracks.filter((track) => track.type === 'quaternion' && Math.abs(track.values[3]) < 0.9999);
-    assert.ok(turned.length >= 8, `${name} carries joint deltas from the bind pose, not a baked rest pose`);
+    const turnedTracks = clip.tracks.filter((track) => track.type === 'quaternion' && Math.abs(track.values[3]) < 0.9999);
+    assert.ok(turnedTracks.length >= 8, `${name} carries joint deltas from the bind pose, not a baked rest pose`);
   }
 });
 

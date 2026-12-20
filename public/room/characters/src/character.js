@@ -101,14 +101,28 @@ function dressLevel(root, look, tier) {
 
 /**
  * Read what the loaded rig needs before any clip runs: each bone's own rest
- * quaternion, and for the hips where it rests in its parent's space plus the
- * local axes that point right, up and forward in the world. The rigs in the
- * pack disagree about rest orientations and units, so the clips are deltas and
- * these values turn a delta into the same motion on every one of them.
+ * quaternion, the rest orientation of its parent bone (the frame a clip's
+ * delta turns about), and for the hips where it rests in its parent's space
+ * plus the local axes that point right, up and forward in the world. The rigs
+ * in the pack disagree about rest orientations and units, so the clips are
+ * deltas and these values turn a delta into the same motion on every one.
  */
 function rigOptions(THREE, root, bones) {
+  root.updateMatrixWorld(true);
   const rests = {};
-  for (const [name, bone] of Object.entries(bones)) rests[name] = bone.quaternion.toArray();
+  const frames = {};
+  const worldQuaternion = new THREE.Quaternion();
+  const identity = [0, 0, 0, 1];
+  for (const [name, bone] of Object.entries(bones)) {
+    rests[name] = bone.quaternion.toArray();
+    const parent = bone.parent;
+    if (parent && parent.isBone === true) {
+      parent.getWorldQuaternion(worldQuaternion);
+      frames[name] = worldQuaternion.toArray();
+    } else {
+      frames[name] = identity;
+    }
+  }
   const hips = bones.Hips;
   const hipsPlacement = {
     rest: hips ? hips.position.toArray() : [0, DEFAULT_HIP_HEIGHT, 0],
@@ -129,7 +143,7 @@ function rigOptions(THREE, root, bones) {
       if (unit > 1e-6) hipsPlacement.unitsPerMetre = 1 / unit;
     }
   }
-  return { rests, hipsPlacement };
+  return { rests, frames, hipsPlacement };
 }
 
 /** Build the seven actions on one loaded root. */
@@ -150,7 +164,6 @@ function buildActions(THREE, root, bones, clips) {
 
 function buildLevel(gltf, look, base, tier, clips) {
   const root = SkeletonUtils.clone(gltf.scene);
-  root.rotation.y += base.yaw || 0;
   const skeleton = normalizeSkeleton(root);
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
@@ -162,7 +175,12 @@ function buildLevel(gltf, look, base, tier, clips) {
   dressLevel(root, look, tier);
   const hips = skeleton.bones.Hips;
   const hipsRest = hips ? hips.position.clone() : new THREE.Vector3(0, DEFAULT_HIP_HEIGHT, 0);
+  // The actions read the rest frames first, while the root still faces the
+  // model's own way; the turn to +Z comes after, so a clip's axes stay the
+  // armature's axes and not the turned ones.
   const built = buildActions(THREE, root, skeleton.bones, clips);
+  root.rotation.y += base.yaw || 0;
+  root.updateMatrixWorld(true);
   return {
     root,
     mixer: built.mixer,
@@ -323,7 +341,6 @@ export async function loadCharacterOn(THREE_NS, tools, lookName, options = {}) {
   if (!gltf) throw new Error(`character base did not load: ${base.file}`);
   const clips = sampleAllClips({});
   const root = tools.clone ? tools.clone(gltf.scene) : gltf.scene.clone(true);
-  root.rotation.y += base.yaw || 0;
   const skeleton = normalizeSkeleton(root);
   root.updateMatrixWorld(true);
   const box = new THREE_NS.Box3().setFromObject(root);
@@ -333,6 +350,8 @@ export async function loadCharacterOn(THREE_NS, tools, lookName, options = {}) {
   dressLevel(root, look, tier);
   const built = buildActions(THREE_NS, root, skeleton.bones, clips);
   const { mixer, actions } = built;
+  root.rotation.y += base.yaw || 0;
+  root.updateMatrixWorld(true);
   const holder = new THREE_NS.Group();
   holder.add(root);
   return {

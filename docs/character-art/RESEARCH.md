@@ -115,14 +115,16 @@ comes from a measurement made here, it says so.
    `walk` (1 s), `run` (0.62 s), `sit` (5 s), `talk` (3.2 s), `typing` (1.6 s), `gesture` (2.4 s).
    Sampled at 24–30 fps into quaternion keyframe tracks plus a `Hips.position` track. The rigs do
    not share a rest orientation (measured in the GLBs: the founder's LeftArm rests 57° from its
-   parent and its LeftUpLeg near a half turn; Michelle's root is rotated 90° about X), so a clip
-   sample is a **delta from the bind pose** and the loader writes `delta × rest` — a rotation in
-   the parent's frame, the same convention the HQ's own Xbot poses use — and places the seated
-   hips drop along the rig's real world up, right and forward axes in the rig's own units. Each
-   base also declares which way its mesh faces (`yaw`: 0 for the founder base, π for Michelle and
-   Xbot), so every person faces the camera without the room turning anything.
-   The same code builds `THREE.AnimationClip` on r128 and on r160+/r187 (the classes did not
-   change).
+   parent and its LeftUpLeg near a half turn; Michelle's LeftShoulder rests about 130° from its
+   parent), so a clip sample is a **delta from the bind pose** retargeted as
+   `q = frame⁻¹ · delta · frame · rest`, where `rest` is that bone's rest quaternion and `frame`
+   the rest orientation of its parent bone. That turns the delta about the armature's own axes at
+   rest — the convention the HQ's Xbot poses already use — so one clip bends an elbow the same way
+   on every rig. The seated hips drop is placed along the rig's real world up, right and forward
+   axes in the rig's own units. Each base also declares which way its mesh faces (`yaw`: 0 for the
+   founder base and Michelle, π for Xbot), applied after the rest frames are read, so every person
+   faces the camera without the room turning anything. The same code builds
+   `THREE.AnimationClip` on r128 and on r160+/r187 (the classes did not change).
 4. **Appearances**: nine looks — three founder looks and six staff looks (plus the fallback), each
    with its own outfit palette, height (1.63–1.81 m) and badge colour
    (`#f5a524` founder, `#1fa6a0` staff, the room's own badge colours). Outfits are recoloured per
