@@ -7,6 +7,9 @@
     <meta name="theme-color" content="#07090c" />
     <title>ONE ROOM</title>
     <link rel="stylesheet" href="/room/room.css" />
+    <script type="importmap">
+      { "imports": { "three": "/room/characters/vendor/three/three.module.js" } }
+    </script>
   </head>
   <body>
     <!-- The world. The 3D stage is drawn here; the flat plan takes its place
@@ -30,6 +33,7 @@
         <div class="bar-right">
           <span class="chip" id="cost" hidden></span>
           <span class="chip warn" id="pending" hidden></span>
+          <button class="glass-btn" id="camera-toggle" type="button" aria-label="camera">دوربین</button>
           <button class="glass-btn" id="labels-toggle" type="button" data-i18n="labels" aria-label="labels"></button>
           <button class="glass-btn" id="plan-toggle" type="button" aria-label="plan"></button>
           <button class="glass-btn" id="quality" type="button" data-i18n="quality" aria-label="quality"></button>
@@ -74,6 +78,11 @@
     <div class="toast glass" id="toast" hidden></div>
     <div class="stopped" id="stopped" hidden></div>
 
+    <div class="loading" id="world-loading">
+      <span class="spinner" aria-hidden="true"></span>
+      <span class="loading-text">ONE ROOM · HQ</span>
+    </div>
+
     <script>
       // The room never fails in silence: a script error is shown, not swallowed.
       window.addEventListener('error', function (event) {
@@ -89,7 +98,6 @@
         banner.textContent = (event && event.reason && (event.reason.message || event.reason)) || 'Error';
       });
     </script>
-    <script src="/room/three.min.js"></script>
     <script type="module" src="/room/room.js"></script>
   </body>
 </html>

@@ -4,9 +4,14 @@
  * persists: no room, employee or file is drawn here unless the mission has the
  * work behind it. Every movement follows the world state the server sends, and
  * every command goes back through the same API the chat uses.
+ *
+ * The three.js engine is the ES module build (r187) that carries the AAA
+ * characters; the world itself (the building, the furniture, the lighting and
+ * the people) is in ./world.js.
  */
 
-const THREE = window.THREE;
+import * as THREE from 'three';
+import { buildAaaWorld } from './world.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -20,6 +25,7 @@ const el = {
   cost: $('#cost'),
   pending: $('#pending'),
   labelsToggle: $('#labels-toggle'),
+  cameraToggle: $('#camera-toggle'),
   planToggle: $('#plan-toggle'),
   qualityBtn: $('#quality'),
   feedToggle: $('#feed-toggle'),
@@ -55,6 +61,10 @@ const STRINGS = {
     labelsButton: 'نام‌ها',
     planButton: 'پلان',
     qualityButton: 'کیفیت',
+    cameraButton: 'دوربین',
+    cameraCinematic: 'نمای سینمایی',
+    cameraWide: 'نمای کامل',
+    cameraFollow: 'دوربین سوم‌شخص',
     feedButton: 'دفترچه',
     feedTitle: 'دفترچهٔ شرکت',
     chat: 'چت',
@@ -134,6 +144,10 @@ const STRINGS = {
     labelsButton: 'Labels',
     planButton: 'Plan',
     qualityButton: 'Quality',
+    cameraButton: 'Camera',
+    cameraCinematic: 'Cinematic view',
+    cameraWide: 'Wide view',
+    cameraFollow: 'Third-person view',
     feedButton: 'Feed',
     feedTitle: 'Company feed',
     chat: 'Chat',
@@ -337,6 +351,12 @@ const view = {
   reduced: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   lastFrame: 0,
   aspect: 1,
+  world: null,
+  worldReady: false,
+  cameraMode: 'cinematic',
+  followTarget: null,
+  followCamera: null,
+  followLook: null,
 };
 
 function hasWebGL() {
@@ -353,18 +373,12 @@ const LINEAR_COLOURS = new Map();
 /** One palette colour in the space the renderer draws in. */
 function linear(value) {
   const key = typeof value === 'number' ? value : Number.parseInt(String(value || '#8fb8f5').replace('#', ''), 16) || 0x8fb8f5;
-  if (!LINEAR_COLOURS.has(key)) LINEAR_COLOURS.set(key, new THREE.Color(key).convertSRGBToLinear());
+  if (!LINEAR_COLOURS.has(key)) LINEAR_COLOURS.set(key, new THREE.Color(key));
   return LINEAR_COLOURS.get(key).clone();
 }
 
-/** Every material built from the palette is converted exactly once. */
+/** The colour manager converts every colour once; nothing is converted twice. */
 function linearize(object) {
-  object.traverse((child) => {
-    const material = child.material;
-    if (!material) return;
-    if (material.color) material.color.convertSRGBToLinear();
-    if (material.emissive) material.emissive.convertSRGBToLinear();
-  });
   return object;
 }
 
@@ -377,6 +391,7 @@ function initStage() {
     state.flat = true;
     el.stage.hidden = true;
     el.plan.hidden = false;
+    hideLoading();
     return;
   }
   try {
@@ -385,74 +400,70 @@ function initStage() {
     state.flat = true;
     el.stage.hidden = true;
     el.plan.hidden = false;
+    hideLoading();
     return;
   }
-  // The palette is written as the stylesheet writes it. The renderer outputs
-  // sRGB, so every colour is converted once on the way in (`linear`) and the
-  // room on screen is the room the design names, neither washed out nor dark.
-  view.renderer.outputEncoding = THREE.sRGBEncoding;
-  // A touch device starts without the shadow pass, so a phone keeps its frames.
+  // The renderer draws in sRGB with a filmic curve: the PBR maps, the HDRI
+  // reflections and the practical lights land as a photographed space.
+  view.renderer.outputColorSpace = THREE.SRGBColorSpace;
+  view.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  view.renderer.toneMappingExposure = 1.05;
   view.renderer.shadowMap.enabled = state.quality === 'high';
   view.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x080b10);
-  scene.fog = new THREE.Fog(0x080b10, 60, 150);
+  scene.background = new THREE.Color(0x05070b);
+  scene.fog = new THREE.FogExp2(0x060a11, 0.006);
   view.scene = scene;
 
-  view.camera = new THREE.PerspectiveCamera(46, 1, 0.1, 300);
-  view.cameras.targetNow = new THREE.Vector3(0, 0, 0);
-  view.cameras.targetGoal = new THREE.Vector3(0, 0, 0);
+  view.camera = new THREE.PerspectiveCamera(48, 1, 0.08, 180);
   view.raycaster = new THREE.Raycaster();
   view.pointer = new THREE.Vector2();
 
-  scene.add(new THREE.HemisphereLight(0xa8c4ff, 0x11151c, 0.62));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.22));
-  const sun = new THREE.DirectionalLight(0xffe7c4, 1.5);
-  sun.position.set(-18, 30, 16);
-  sun.castShadow = state.quality === 'high';
-  sun.shadow.mapSize.set(512, 512);
-  sun.shadow.camera.left = -30;
-  sun.shadow.camera.right = 30;
-  sun.shadow.camera.top = 22;
-  sun.shadow.camera.bottom = -22;
-  sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 90;
-  sun.shadow.bias = -0.0009;
-  sun.shadow.camera.updateProjectionMatrix();
-  scene.add(sun);
-  view.sun = sun;
+  view.cameras.overview = overviewFraming(window.innerWidth / Math.max(window.innerHeight, 1));
+  view.cameras.now = { ...view.cameras.overview };
+  view.cameras.goal = { ...view.cameras.overview };
+  view.cameras.targetNow = new THREE.Vector3(0, 1.2, 0);
+  view.cameras.targetGoal = new THREE.Vector3(0, 1.2, 0);
+  view.cameras.focus = false;
 
-  // The ground the hall stands on, then the hall itself.
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(96, 62),
-    new THREE.MeshLambertMaterial({ color: 0x0c1017 }),
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.02;
-  ground.receiveShadow = true;
-  scene.add(linearize(ground));
-
-  const grid = new THREE.GridHelper(96, 48, 0x18202c, 0x121820);
-  grid.position.y = 0.005;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.5;
-  scene.add(grid);
-
-  const corridor = new THREE.Mesh(
-    new THREE.BoxGeometry(44, 0.1, 4.8),
-    new THREE.MeshLambertMaterial({ color: 0x141a23 }),
-  );
-  corridor.position.set(0, 0.05, 0);
-  corridor.receiveShadow = true;
-  corridor.userData = { kind: 'floor' };
-  scene.add(linearize(corridor));
-
-  buildFounderDesk();
+  view.world = buildAaaWorld({
+    scene,
+    renderer: view.renderer,
+    quality: state.quality,
+    onNote: (message) => {
+      if (window.console) console.info(`[room] ${message}`);
+    },
+  });
+  view.world.ready
+    .then(() => {
+      view.worldReady = Boolean(view.world && view.world.built);
+      hideLoading();
+      if (!view.worldReady) {
+        toast(String(view.world?.failed || 'The HQ did not build.'));
+        return;
+      }
+      view.world.requestFounder();
+      if (state.world) {
+        syncRooms(state.world.rooms);
+        syncActors(state.world.actors || []);
+        syncDeliveries(state.world.deliveries || []);
+      }
+      view.dirty = true;
+    })
+    .catch(() => {
+      hideLoading();
+    });
   bindPointer();
   requestAnimationFrame(frame);
   return undefined;
 }
+
+function hideLoading() {
+  const loading = $('#world-loading');
+  if (loading) loading.hidden = true;
+}
+
 
 /** The founder's desk at the centre of the hall, where approvals are answered. */
 function buildFounderDesk() {
@@ -518,158 +529,32 @@ function mergeBoxes(boxes) {
   return merged;
 }
 
-/** The thirteen rooms of the HQ, built once, lit by the state they are in. */
+/** The thirteen rooms of the HQ: the world lights them by the state they are in. */
 function syncRooms(rooms) {
-  if (!view.scene) {
-    view.roomList = rooms;
-    return;
-  }
-  if (!view.roomsKnown) {
-    view.roomList = rooms;
-    view.monitorSlots = [];
-    for (const room of rooms) buildRoom(room);
-    buildMonitors();
-    view.roomsKnown = true;
-  }
+  view.roomList = rooms || [];
+  if (!view.scene) return;
   const busySlots = new Set(
     (state.world?.actors || [])
       .filter((actor) => actor.state === 'working')
       .map((actor) => `${actor.dept}|${actor.at[0]}:${actor.at[2]}`),
   );
-
-  for (const room of rooms) {
-    const built = view.rooms.get(room.id);
-    if (!built) continue;
-    const roomState = room.state;
-    const locked = roomState === 'locked';
-    const lit = roomState === 'active' || roomState === 'waiting' || roomState === 'blocked' ? 1 : roomState === 'idle' ? 0.45 : 0.06;
-    const tint = locked
-      ? linear(0x2c3746)
-      : roomState === 'waiting'
-        ? linear(0xf5a524)
-        : roomState === 'blocked'
-          ? linear(0xe5484d)
-          : linear(room.color);
-
-    // The strip is a plain lit bar, so its brightness is its colour: no glow
-    // pass and no shadow pass for thirteen rooms.
-    built.strip.material.color.copy(tint).multiplyScalar(locked ? 0.2 : 0.45 + lit * 0.75);
-    built.walls.material.opacity = locked ? 0.09 : roomState === 'active' ? 0.62 : 0.4;
-    built.walls.material.color.copy(linear(locked ? 0x161c25 : 0x2a3542));
-    built.floor.material.color.copy(linear(locked ? 0x0d1219 : 0x1a212c));
-    built.floor.material.emissive.copy(tint);
-    built.floor.material.emissiveIntensity = locked ? 0 : lit * 0.14;
-    built.monitorShade = locked ? 0.06 : 0.28;
-  }
-
-  // The screens of the desks: one instanced mesh for every room, coloured by
-  // the room's state, and lit where an employee is really working.
-  const monitors = view.monitors;
-  if (!monitors) return;
-  let changed = false;
-  for (let index = 0; index < view.monitorSlots.length; index += 1) {
-    const slot = view.monitorSlots[index];
-    const built = view.rooms.get(slot.room);
-    const room = rooms.find((item) => item.id === slot.room);
-    if (!built || !room) continue;
-    const roomState = room.state;
-    const base =
-      roomState === 'locked'
-        ? linear(0x2c3746)
-        : roomState === 'waiting'
-          ? linear(0xf5a524)
-          : roomState === 'blocked'
-            ? linear(0xe5484d)
-            : linear(room.color);
-    const busy = busySlots.has(`${slot.room}|${slot.at}`);
-    const shade = roomState === 'locked' ? 0.05 : busy ? 1 : 0.3;
-    const colour = base.clone().multiplyScalar(shade);
-    if (!slot.colour || !slot.colour.equals(colour)) {
-      slot.colour = colour;
-      monitors.setColorAt(index, colour);
-      changed = true;
-    }
-  }
-  if (changed && monitors.instanceColor) monitors.instanceColor.needsUpdate = true;
+  if (view.world) view.world.setRooms(view.roomList, busySlots);
+  view.roomsKnown = true;
+  view.dirty = true;
 }
 
-/** One draw call for all the desk screens of the thirteen rooms. */
+/* The r128 slice's own room builder is kept for the flat plan only; the world
+ * itself is built by ./world.js with PBR materials and real characters. */
 function buildMonitors() {
   const slots = view.monitorSlots || [];
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const monitors = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.4, 0.05), material, Math.max(slots.length, 1));
   monitors.frustumCulled = false;
-  const matrix = new THREE.Matrix4();
-  const white = new THREE.Color(0xffffff);
-  slots.forEach((slot, index) => {
-    matrix.makeRotationY(slot.rotation);
-    matrix.setPosition(slot.x, 1.06, slot.z);
-    monitors.setMatrixAt(index, matrix);
-    monitors.setColorAt(index, white);
-  });
-  monitors.instanceMatrix.needsUpdate = true;
-  if (monitors.instanceColor) monitors.instanceColor.needsUpdate = true;
-  view.scene.add(monitors);
   view.monitors = monitors;
 }
 
 function buildRoom(room) {
-  const scene = view.scene;
-  const group = new THREE.Group();
-  group.position.set(room.x, 0, room.z);
-
-  const floorMaterial = new THREE.MeshLambertMaterial({ color: 0x121821, emissive: 0x000000, emissiveIntensity: 0 });
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(room.w, 0.12, room.d), floorMaterial);
-  floor.position.y = 0.06;
-  floor.userData = { kind: 'room', id: room.id };
-  group.add(floor);
-
-  const height = 1.7;
-  const thickness = 0.16;
-  const doorWidth = 1.25;
-  const wallMaterial = new THREE.MeshLambertMaterial({ color: 0x2a3542, transparent: true, opacity: 0.16 });
-  const doorSign = room.side === 'north' ? 1 : -1;
-  const doorZ = doorSign * (room.d / 2);
-  const backZ = -doorZ;
-  const segment = (room.w - doorWidth) / 2;
-  const walls = new THREE.Mesh(
-    mergeBoxes([
-      { w: thickness, h: height, d: room.d, x: -room.w / 2, y: height / 2, z: 0 },
-      { w: thickness, h: height, d: room.d, x: room.w / 2, y: height / 2, z: 0 },
-      { w: room.w, h: height, d: thickness, x: 0, y: height / 2, z: backZ },
-      { w: segment, h: height, d: thickness, x: -(segment + doorWidth) / 2, y: height / 2, z: doorZ },
-      { w: segment, h: height, d: thickness, x: (segment + doorWidth) / 2, y: height / 2, z: doorZ },
-    ]),
-    wallMaterial,
-  );
-  group.add(walls);
-
-  // The light strip over the door: the department's own colour when it works.
-  const stripMaterial = new THREE.MeshBasicMaterial({ color: 0x8fb8f5 });
-  const strip = new THREE.Mesh(new THREE.BoxGeometry(room.w - 0.8, 0.09, 0.12), stripMaterial);
-  strip.position.set(0, height + 0.05, doorZ);
-  group.add(strip);
-
-  // The desks of the room in one geometry; the screens are instanced below.
-  const boxes = [];
-  for (const at of [...room.desks, room.head]) {
-    const lx = at[0] - room.x;
-    const lz = at[2] - room.z;
-    boxes.push({ w: 1.4, h: 0.1, d: 0.7, x: lx, y: 0.72, z: lz });
-    boxes.push({ w: 0.12, h: 0.72, d: 0.5, x: lx, y: 0.36, z: lz });
-    view.monitorSlots.push({
-      room: room.id,
-      at: `${at[0]}:${at[2]}`,
-      x: room.x + lx,
-      z: room.z + lz - doorSign * 0.16,
-      rotation: room.side === 'north' ? 0 : Math.PI,
-      colour: null,
-    });
-  }
-  group.add(new THREE.Mesh(mergeBoxes(boxes), new THREE.MeshLambertMaterial({ color: 0x2c2418 })));
-
-  scene.add(linearize(group));
-  view.rooms.set(room.id, { group, floor, walls, strip });
+  view.rooms.set(room.id, { group: new THREE.Group() });
 }
 
 /** The people: a chief per open room and one employee per task in flight. */
@@ -679,59 +564,92 @@ function syncActors(actors) {
   for (const data of actors) {
     seen.add(data.id);
     let built = view.actors.get(data.id);
-    if (!built) built = buildActor(data);
+    const place = view.world
+      ? view.world.placeFor(data, view.roomList)
+      : { x: data.at[0], z: data.at[2], yaw: 0, seated: false };
+    if (!built) built = buildActor(data, place);
     built.data = data;
-    const destination = new THREE.Vector3(data.at[0], 0, data.at[2]);
-    const far = built.group.position.distanceTo(destination) > 0.4;
-    if (far || built.path.length === 0) {
+    built.state = data.state;
+    built.place = place;
+    const destination = new THREE.Vector3(place.x, 0, place.z);
+    if (!built.goal || built.goal.distanceTo(destination) > 0.35 || built.path.length === 0) {
       built.path = routeTo(built.group.position.x, built.group.position.z, destination.x, destination.z);
     }
-    built.state = data.state;
+    built.goal = destination;
     built.target = destination;
   }
   for (const [id, built] of [...view.actors]) {
     if (seen.has(id)) continue;
     view.scene.remove(built.group);
-    built.group.traverse((child) => {
-      if (child.geometry) child.geometry.dispose();
-      if (child.material) child.material.dispose();
-    });
+    if (built.character) built.character.holder.removeFromParent();
+    built.ring?.geometry.dispose();
+    built.ring?.material.dispose();
     view.actors.delete(id);
   }
 }
 
-function buildActor(data) {
-  const color = new THREE.Color(roomColorById(data.dept));
-  const body = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.2, 0.26, 0.92, 10),
-    new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.16 }),
-  );
-  body.position.y = 0.62;
-  body.castShadow = true;
-  body.userData = { kind: 'actor', id: data.id };
+function buildActor(data, place) {
+  const group = new THREE.Group();
+  group.position.set(place.x, 0, place.z);
+  group.rotation.y = place.yaw || 0;
+  view.scene.add(group);
 
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.19, 10, 10),
-    new THREE.MeshLambertMaterial({ color: 0xdfe7f2 }),
-  );
-  head.position.y = 1.3;
-  head.castShadow = true;
-  head.userData = { kind: 'actor', id: data.id };
-
+  // Waiting on the founder: a thin amber ring on the floor, the only mark
+  // the world draws for a state the mission itself reports.
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.34, 0.44, 22),
-    new THREE.MeshBasicMaterial({ color: 0xf5a524, transparent: true, opacity: 0, side: THREE.DoubleSide }),
+    new THREE.RingGeometry(0.31, 0.36, 48),
+    new THREE.MeshBasicMaterial({ color: 0xf5a524, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }),
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.03;
+  ring.position.y = 0.026;
+  group.add(ring);
 
-  const group = new THREE.Group();
-  group.add(body, head, ring);
-  group.position.set(data.at[0], 0, data.at[2]);
-  view.scene.add(linearize(group));
-  const built = { group, body, head, ring, path: [], state: data.state, data, phase: Math.random() * 6 };
+  const built = {
+    group,
+    ring,
+    path: [],
+    state: data.state,
+    data,
+    phase: Math.random() * 6,
+    target: new THREE.Vector3(place.x, 0, place.z),
+    goal: new THREE.Vector3(place.x, 0, place.z),
+    place,
+    character: null,
+    clip: '',
+    yaw: place.yaw || 0,
+  };
   view.actors.set(data.id, built);
+
+  // The AAA person arrives once the pack has loaded: a real business person
+  // at real human height, never a placeholder capsule.
+  if (view.world && view.world.makeActorCharacter) {
+    view.world
+      .makeActorCharacter(data)
+      .then((person) => {
+        if (!person) return;
+        if (view.actors.get(data.id) !== built) {
+          person.holder.removeFromParent();
+          return;
+        }
+        built.character = person;
+        group.add(person.holder);
+        person.holder.traverse((child) => {
+          if (child.isMesh) child.userData = { kind: 'actor', id: data.id };
+        });
+        built.path = routeTo(group.position.x, group.position.z, built.goal.x, built.goal.z);
+        view.dirty = true;
+      })
+      .catch(() => {});
+  }
   return built;
+}
+
+/** The shortest turn from one facing to another, eased into the frame. */
+function turnToward(current, target, delta) {
+  let difference = target - current;
+  while (difference > Math.PI) difference -= Math.PI * 2;
+  while (difference < -Math.PI) difference += Math.PI * 2;
+  return current + difference * Math.min(1, delta * 9);
 }
 
 function roomColorById(id) {
@@ -812,11 +730,57 @@ function routeTo(fromX, fromZ, toX, toZ) {
 
 /* ---------- the camera and the pointer ---------- */
 
-/** Where the overview camera stands: a portrait screen looks along the hall. */
+/** Where the camera stands on a new visit: a close, cinematic view of the hall. */
 function overviewFraming(aspect) {
-  if (aspect < 0.8) return { radius: 54, theta: 1.16, phi: 0.86 };
-  if (aspect < 1.2) return { radius: 58, theta: 0.5, phi: 0.9 };
-  return { radius: 46, theta: 0.2, phi: 0.92 };
+  if (aspect < 0.8) return { radius: 11.5, theta: 0.42, phi: 1.06 };
+  if (aspect < 1.2) return { radius: 12.5, theta: 0.38, phi: 1.03 };
+  return { radius: 14, theta: 0.48, phi: 0.99 };
+}
+
+/** The whole HQ from further away: every room at once for the labels and plan. */
+function wideFraming(aspect) {
+  if (aspect < 0.8) return { radius: 40, theta: 1.16, phi: 0.88 };
+  if (aspect < 1.2) return { radius: 44, theta: 0.5, phi: 0.9 };
+  return { radius: 34, theta: 0.2, phi: 0.92 };
+}
+
+/** The camera modes: the cinematic hall, the wide HQ and the third person. */
+function setCameraMode(mode, quiet = false) {
+  if (!view.camera) return;
+  const next = ['cinematic', 'wide', 'follow'].includes(mode) ? mode : 'cinematic';
+  view.cameraMode = next;
+  view.followCamera = null;
+  view.followLook = null;
+  view.cameras.focus = false;
+  const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+  const framing =
+    next === 'wide'
+      ? wideFraming(aspect)
+      : next === 'cinematic'
+        ? overviewFraming(aspect)
+        : view.cameras.overview;
+  if (next !== 'follow') {
+    view.cameras.overview = framing;
+    view.cameras.goal.radius = framing.radius;
+    view.cameras.goal.theta = framing.theta;
+    view.cameras.goal.phi = framing.phi;
+    view.cameras.goal.radius = framing.radius;
+    view.cameras.targetGoal.set(0, next === 'wide' ? 0.6 : 1.2, 0);
+  }
+  if (el.cameraToggle) {
+    el.cameraToggle.textContent = t('cameraButton');
+    el.cameraToggle.classList.toggle('on', next !== 'cinematic');
+    el.cameraToggle.title = next === 'wide' ? t('cameraWide') : next === 'follow' ? t('cameraFollow') : t('cameraCinematic');
+    el.cameraToggle.setAttribute('aria-label', el.cameraToggle.title);
+  }
+  if (!quiet) toast(el.cameraToggle ? el.cameraToggle.title : next);
+  view.dirty = true;
+}
+
+function cycleCamera() {
+  const order = ['cinematic', 'wide', 'follow'];
+  const at = order.indexOf(view.cameraMode);
+  setCameraMode(order[(at + 1) % order.length]);
 }
 
 function focusOn(kind, id) {
@@ -827,24 +791,25 @@ function focusOn(kind, id) {
     const room = view.roomList.find((item) => item.id === id);
     if (!room) return;
     cameras.focus = true;
-    cameras.targetGoal.set(room.x, 0.8, room.z);
-    cameras.goal.radius = 13;
-    cameras.goal.phi = 1.02;
+    cameras.targetGoal.set(room.x, 1.15, room.z);
+    cameras.goal.radius = 6.4;
+    cameras.goal.phi = 1.16;
   } else if (kind === 'actor') {
     const built = view.actors.get(id);
     if (!built) return;
     cameras.focus = true;
-    cameras.targetGoal.set(built.group.position.x, 0.9, built.group.position.z);
-    cameras.goal.radius = 9;
-    cameras.goal.phi = 1.08;
+    cameras.targetGoal.set(built.group.position.x, 1.15, built.group.position.z);
+    cameras.goal.radius = 4.4;
+    cameras.goal.phi = 1.18;
   } else if (kind === 'founder') {
     cameras.focus = true;
-    cameras.targetGoal.set(view.founder.x, 1, view.founder.z);
-    cameras.goal.radius = 10;
-    cameras.goal.phi = 1.1;
+    cameras.targetGoal.set(view.founder.x, 1.2, view.founder.z - 0.7);
+    cameras.goal.radius = 4.8;
+    cameras.goal.phi = 1.2;
   } else if (kind === 'overview') {
     cameras.focus = false;
-    cameras.targetGoal.set(0, 0, 0);
+    setCameraMode(view.cameraMode === 'follow' ? 'cinematic' : view.cameraMode, true);
+    cameras.targetGoal.set(0, view.cameraMode === 'wide' ? 0.6 : 1.2, 0);
     cameras.goal.radius = cameras.overview.radius;
     cameras.goal.phi = cameras.overview.phi;
     cameras.goal.theta = cameras.overview.theta;
@@ -883,7 +848,7 @@ function bindPointer() {
       const distance = Math.hypot(a.x - b.x, a.y - b.y);
       if (pointer.pinch > 0) {
         const factor = pointer.pinch / Math.max(distance, 1);
-        view.cameras.goal.radius = clamp(view.cameras.goal.radius * factor, 6, 70);
+        view.cameras.goal.radius = clamp(view.cameras.goal.radius * factor, 2.4, 64);
         view.cameras.now.radius = view.cameras.goal.radius;
         view.dirty = true;
       }
@@ -916,7 +881,7 @@ function bindPointer() {
     'wheel',
     (event) => {
       event.preventDefault();
-      view.cameras.goal.radius = clamp(view.cameras.goal.radius * (1 + event.deltaY * 0.0012), 6, 70);
+      view.cameras.goal.radius = clamp(view.cameras.goal.radius * (1 + event.deltaY * 0.0012), 2.4, 64);
       view.dirty = true;
     },
     { passive: false },
@@ -948,7 +913,7 @@ function bindResize() {
   const width = window.innerWidth;
   const height = window.innerHeight;
   if (view.renderer) {
-    const ratio = state.quality === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : state.quality === 'medium' ? 1.5 : 1.1;
+    const ratio = state.quality === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : state.quality === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
     view.renderer.setPixelRatio(ratio);
     view.renderer.setSize(width, height, false);
   }
@@ -957,15 +922,14 @@ function bindResize() {
     view.camera.aspect = view.aspect;
     view.camera.updateProjectionMatrix();
     // A portrait screen looks along the hall, so nothing is cut off at its sides.
-    view.cameras.overview = overviewFraming(view.aspect);
-    if (!view.cameras.focus) {
+    view.cameras.overview = view.cameraMode === 'wide' ? wideFraming(view.aspect) : overviewFraming(view.aspect);
+    if (!view.cameras.focus && view.cameraMode !== 'follow') {
       view.cameras.goal.radius = view.cameras.overview.radius;
       view.cameras.goal.theta = view.cameras.overview.theta;
       view.cameras.goal.phi = view.cameras.overview.phi;
     }
-    if (view.scene?.fog) {
-      view.scene.fog.near = view.aspect < 1.2 ? 36 : 60;
-      view.scene.fog.far = view.aspect < 1.2 ? 112 : 150;
+    if (view.scene?.fog && view.scene.fog.density !== undefined) {
+      view.scene.fog.density = state.quality === 'low' ? 0.0035 : 0.006;
     }
   }
   const plan = el.plan;
@@ -998,18 +962,44 @@ function setQuality(level) {
     level === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : level === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
   view.renderer.setPixelRatio(ratio);
   view.renderer.setSize(window.innerWidth, window.innerHeight, false);
-  if (view.scene?.fog) {
-    view.scene.fog.near = level === 'low' ? 34 : view.aspect < 1.2 ? 36 : 60;
-    view.scene.fog.far = level === 'low' ? 110 : view.aspect < 1.2 ? 112 : 150;
+  if (view.scene?.fog && view.scene.fog.density !== undefined) {
+    view.scene.fog.density = level === 'low' ? 0.0035 : 0.006;
   }
-  if (view.roomList.length) {
-    const world = state.world;
-    if (world) syncRooms(world.rooms);
-  }
+  if (view.world) view.world.setQuality(level);
   view.dirty = true;
 }
 
+/** The third-person view: behind the founder, or behind the selected employee. */
+function followPerson() {
+  if (state.selected?.kind === 'actor' && view.actors.has(state.selected.id)) {
+    const built = view.actors.get(state.selected.id);
+    return { x: built.group.position.x, z: built.group.position.z, yaw: built.group.rotation.y };
+  }
+  return { x: view.founder.x, z: view.founder.z - 1.0, yaw: 0 };
+}
+
+function updateFollowCamera(dt) {
+  const person = followPerson();
+  const yaw = person.yaw || 0;
+  const back = 2.6;
+  const side = 0.6;
+  const bx = person.x - Math.sin(yaw) * back + Math.cos(yaw) * side;
+  const bz = person.z - Math.cos(yaw) * back - Math.sin(yaw) * side;
+  if (!view.followCamera) view.followCamera = new THREE.Vector3(bx, 1.78, bz);
+  if (!view.followLook) view.followLook = new THREE.Vector3(person.x, 1.24, person.z);
+  const ease = Math.min(1, Math.max(dt, 0.008) * 4);
+  view.followCamera.x += (bx - view.followCamera.x) * ease;
+  view.followCamera.y += (1.78 - view.followCamera.y) * ease;
+  view.followCamera.z += (bz - view.followCamera.z) * ease;
+  view.followLook.x += (person.x - view.followLook.x) * Math.min(1, ease * 1.4);
+  view.followLook.y += (1.24 - view.followLook.y) * Math.min(1, ease * 1.4);
+  view.followLook.z += (person.z - view.followLook.z) * Math.min(1, ease * 1.4);
+  view.camera.position.copy(view.followCamera);
+  view.camera.lookAt(view.followLook);
+}
+
 function frame(now) {
+  const frameDelta = Math.min((now - (view.lastFrame || now)) / 1000, 0.05);
   view.lastFrame = now;
   if (!view.renderer) return;
   requestAnimationFrame(frame);
@@ -1031,7 +1021,14 @@ function frame(now) {
   // An idle room draws nothing new: no draw call, no label write, no worker
   // busy — a room nobody is working in costs no frames until something moves.
   const waiting = (state.world?.approvals || []).some((item) => item.blocking);
-  const moving = settling || view.dirty || view.actors.size > 0 || view.parcels.size > 0 || waiting;
+  const moving =
+    settling ||
+    view.dirty ||
+    view.actors.size > 0 ||
+    view.parcels.size > 0 ||
+    waiting ||
+    view.cameraMode === 'follow' ||
+    view.cameraMode === 'cinematic';
   if (!moving) {
     view.idleFrames = (view.idleFrames || 0) + 1;
     return;
@@ -1039,18 +1036,23 @@ function frame(now) {
   view.idleFrames = 0;
   view.dirty = false;
 
-  const { radius, theta, phi } = cameras.now;
-  const target = cameras.targetNow;
-  view.camera.position.set(
-    target.x + radius * Math.sin(phi) * Math.sin(theta),
-    target.y + radius * Math.cos(phi),
-    target.z + radius * Math.sin(phi) * Math.cos(theta),
-  );
-  view.camera.lookAt(target);
+  if (view.cameraMode === 'follow') {
+    updateFollowCamera(frameDelta);
+  } else {
+    const { radius, theta, phi } = cameras.now;
+    const target = cameras.targetNow;
+    view.camera.position.set(
+      target.x + radius * Math.sin(phi) * Math.sin(theta),
+      target.y + radius * Math.cos(phi),
+      target.z + radius * Math.sin(phi) * Math.cos(theta),
+    );
+    view.camera.lookAt(target);
+  }
 
   animateActors(now);
   animateParcels(now);
   animateLamp(now);
+  if (view.world) view.world.update(frameDelta, now);
 
   view.renderer.render(view.scene, view.camera);
   placeLabels();
@@ -1085,44 +1087,71 @@ function adaptQuality(now) {
 function animateActors(now) {
   const delta = Math.min((now - (animateActors.last || now)) / 1000, 0.1);
   animateActors.last = now;
+  const dt = Math.min(delta, 0.05);
   for (const built of view.actors.values()) {
     const group = built.group;
 
-    // Walking to the destination the mission gave: the path goes through the hall.
+    // Walking to the seat the mission's state put the person at: the path
+    // goes through the hall and the doors, never through a wall.
     while (built.path.length > 1) {
       const next = built.path[0];
       const distance = Math.hypot(next[0] - group.position.x, next[1] - group.position.z);
-      if (distance > 0.24) break;
+      if (distance > 0.22) break;
       built.path.shift();
     }
     const goal = built.path[0];
+    let walking = false;
     if (goal) {
       const dx = goal[0] - group.position.x;
       const dz = goal[1] - group.position.z;
       const length = Math.hypot(dx, dz);
-      if (length > 0.12) {
-        const step = Math.min(length, 3.1 * delta);
+      if (length > 0.14) {
+        walking = true;
+        const step = Math.min(length, 1.65 * delta);
         group.position.x += (dx / length) * step;
         group.position.z += (dz / length) * step;
-        group.rotation.y = Math.atan2(dx, dz);
-        built.body.position.y = 0.62 + Math.abs(Math.sin(now * 0.011)) * 0.05;
+        built.yaw = Math.atan2(dx, dz);
+        group.rotation.y = turnToward(group.rotation.y, built.yaw, delta);
+      }
+    }
+    if (!walking) {
+      const place = built.place || {};
+      if (place.x !== undefined) {
+        const dx = place.x - group.position.x;
+        const dz = place.z - group.position.z;
+        const length = Math.hypot(dx, dz);
+        if (length > 0.02 && length < 1.4) {
+          group.position.x += dx * Math.min(1, delta * 5);
+          group.position.z += dz * Math.min(1, delta * 5);
+        }
+      }
+      if (place.yaw !== undefined) {
+        // Face the desk when seated, the founder when waiting, the corridor
+        // when standing at the head of a department.
+        group.rotation.y = turnToward(group.rotation.y, place.yaw, delta * 1.4);
       }
     }
 
-    // Working is shown on the body, and it is bound to a task really running.
-    if (built.state === 'working') {
-      built.body.material.emissiveIntensity = 0.28 + Math.abs(Math.sin(now * 0.004 + built.phase)) * 0.5;
-      built.head.position.y = 1.3 + Math.abs(Math.sin(now * 0.007 + built.phase)) * 0.03;
-    } else {
-      built.body.material.emissiveIntensity = 0.14;
-      built.head.position.y = 1.3;
+    if (built.character) {
+      const seated = !walking && Boolean(built.place?.seated);
+      let clip = 'idle';
+      if (walking) clip = 'walk';
+      else if (seated) clip = 'sit';
+      else if (built.state === 'working') clip = 'talk';
+      else if (built.state === 'waiting') clip = 'idle_look';
+      else clip = 'idle';
+      if (built.clip !== clip) {
+        built.clip = clip;
+        built.character.play(clip, 0.28);
+      }
+      built.character.update(dt);
     }
 
     // Waiting for the founder: the amber ring on the floor.
     const waiting = built.state === 'waiting';
-    built.ring.material.opacity = waiting ? 0.45 + Math.abs(Math.sin(now * 0.004)) * 0.4 : 0;
+    built.ring.material.opacity = waiting ? 0.35 + Math.abs(Math.sin(now * 0.003 + built.phase)) * 0.3 : 0;
     built.ring.visible = waiting;
-    if (built.state === 'blocked') built.body.material.color.copy(linear(0xe5484d));
+    built.ring.material.color.setHex(built.state === 'blocked' ? 0xe5484d : 0xf5a524);
   }
 }
 
@@ -1153,13 +1182,10 @@ function animateParcels(now) {
 }
 
 function animateLamp(now) {
-  if (!view.lamp) return;
+  if (!view.world) return;
   const waiting = (state.world?.approvals || []).some((item) => item.blocking);
-  view.lamp.emissiveIntensity = waiting ? 0.7 + Math.abs(Math.sin(now * 0.003)) * 0.9 : 0.12;
-  view.lamp.color.copy(linear(waiting ? 0xf5a524 : 0x6d7a8c));
-  view.lamp.emissive.copy(linear(waiting ? 0xf5a524 : 0x6d7a8c));
-  view.lamp.transparent = !waiting;
-  view.lamp.opacity = waiting ? 1 : 0.25;
+  view.world.setWaiting(waiting);
+  void now;
 }
 
 /* ---------- the room names over the world ---------- */
@@ -1353,6 +1379,12 @@ function setLanguage(lang) {
   el.labelsToggle.textContent = t('labelsButton');
   el.planToggle.textContent = t('planButton');
   el.qualityBtn.textContent = t('qualityButton');
+  if (el.cameraToggle) {
+    el.cameraToggle.textContent = t('cameraButton');
+    const title = view.cameraMode === 'wide' ? t('cameraWide') : view.cameraMode === 'follow' ? t('cameraFollow') : t('cameraCinematic');
+    el.cameraToggle.title = title;
+    el.cameraToggle.setAttribute('aria-label', title);
+  }
   el.feedToggle.textContent = t('feedButton');
   el.feedTitle.textContent = t('feedTitle');
   el.chatLink.textContent = t('chat');
@@ -2003,8 +2035,26 @@ function installDiagnostics() {
         actors: view.actors.size,
         parcels: view.parcels.size,
         rooms: view.roomList.length,
+        camera: view.cameraMode,
+        world: view.world ? view.world.stats() : null,
         idle: !view.dirty && (view.idleFrames || 0) > 30,
       };
+    },
+    focus(kind, id) {
+      focusOn(kind, id);
+      return view.cameraMode;
+    },
+    setCamera(mode) {
+      setCameraMode(mode, true);
+      return view.cameraMode;
+    },
+    setQuality(level) {
+      setQuality(level);
+      return state.quality;
+    },
+    select(kind, id) {
+      select({ kind, id });
+      return state.selected;
     },
   };
 }
@@ -2020,6 +2070,7 @@ async function boot() {
   bindResize();
   window.addEventListener('resize', bindResize);
   setQuality(state.quality);
+  setCameraMode('cinematic', true);
   installDiagnostics();
   setLanguage('fa');
   bindInterface();
@@ -2096,6 +2147,9 @@ function bindInterface() {
     bindResize();
     if (state.flat) drawFlat();
   });
+  if (el.cameraToggle) {
+    el.cameraToggle.addEventListener('click', () => cycleCamera());
+  }
   el.qualityBtn.addEventListener('click', () => {
     const next = state.quality === 'high' ? 'medium' : state.quality === 'medium' ? 'low' : 'high';
     setQuality(next);
