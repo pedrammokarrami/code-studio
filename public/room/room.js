@@ -523,6 +523,9 @@ function initStage() {
       }
       refreshScreens(true);
       view.dirty = true;
+      // A static (medium-tier) shadow map is drawn once after the world and
+      // its shadow casters really exist.
+      if (view.renderer?.shadowMap?.autoUpdate === false) view.renderer.shadowMap.needsUpdate = true;
     })
     .catch(() => {
       hideLoading();
@@ -1108,8 +1111,19 @@ function setQuality(level) {
   el.qualityBtn.textContent = `${t('qualityButton')} · ${level === 'high' ? '1' : level === 'medium' ? '2' : '3'}`;
   el.qualityBtn.classList.toggle('on', level !== 'high');
   if (!view.renderer) return;
+  // Phase 3: the transmission pass costs a second full opaque render (three
+  // renders the scene into a transmission target for the lamp's glass shade),
+  // so its target is drawn at half resolution on the low tier and 0.75 on
+  // medium; the high tier keeps the full resolution. The shade's refraction
+  // is mipmap-blurred already, so the look is the same.
+  view.renderer.transmissionResolutionScale = level === 'low' ? 0.5 : level === 'medium' ? 0.75 : 1;
   view.renderer.shadowMap.enabled = level !== 'low';
   if (view.sun) view.sun.castShadow = level !== 'low';
+  // On the medium tier nobody who casts a shadow moves (the people cast only
+  // on high) and the room is static, so its shadow map is drawn once when
+  // the tier changes, not on every frame; high keeps the per-frame pass.
+  view.renderer.shadowMap.autoUpdate = level === 'high';
+  view.renderer.shadowMap.needsUpdate = level !== 'low';
   view.renderer.setPixelRatio(pixelRatio(level));
   view.renderer.setSize(window.innerWidth, window.innerHeight, false);
   if (view.scene?.fog && view.scene.fog.density !== undefined) {

@@ -16,6 +16,7 @@ import {
   roomActivity,
   waitingActors,
 } from '../public/room/activity.js';
+import { MaterialSlot } from '../public/room/characters/aaa/src/textures.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -378,6 +379,69 @@ test('the waiting heads make one discussion or a meeting, and the lead is one of
   assert.equal(waitingTwo.length, 2, 'the strategy head and the operations head both wait');
   for (const actor of waitingTwo) assert.equal(activityOf(actor, two), 'meeting');
   assert.equal(founderActivityOf(two), 'meeting');
+});
+
+test('the character material slots start with neutral placeholders that streamed maps replace', () => {
+  class FakeTexture {
+    constructor(bitmap) {
+      this.bitmap = bitmap;
+      this.disposed = false;
+      this.colorSpace = null;
+      this.anisotropy = 1;
+    }
+    dispose() {
+      this.disposed = true;
+    }
+  }
+  class FakeDataTexture {
+    constructor(data, width, height, format) {
+      this.data = data;
+      this.width = width;
+      this.height = height;
+      this.format = format;
+      this.disposed = false;
+    }
+    dispose() {
+      this.disposed = true;
+    }
+  }
+  const THREE = {
+    Texture: FakeTexture,
+    DataTexture: FakeDataTexture,
+    RGBAFormat: 1024,
+    SRGBColorSpace: 'srgb',
+    NoColorSpace: '',
+    LinearFilter: 1006,
+  };
+  const material = {
+    map: null,
+    normalMap: null,
+    roughnessMap: null,
+    roughness: 0.75,
+    metalness: 0,
+    color: { hex: 0x2a2f3a, setHex(value) { this.hex = value; } },
+    normalScale: { setScalar() {} },
+    needsUpdate: false,
+  };
+  const slot = new MaterialSlot(THREE, 'body', material, '/textures', 'cloth');
+  assert.equal(material.map.width, 1);
+  assert.deepEqual(Array.from(material.map.data), [255, 255, 255, 255], 'white albedo multiplies the base colour unchanged');
+  assert.equal(material.map.colorSpace, 'srgb');
+  assert.deepEqual(Array.from(material.normalMap.data), [128, 128, 255, 255], 'the flat normal adds no perturbation');
+  assert.equal(material.normalMap.colorSpace, '');
+  assert.deepEqual(Array.from(material.roughnessMap.data), [255, 255, 255, 255], 'white roughness keeps the material roughness');
+  assert.equal(material.color.hex, 0x2a2f3a, 'the material keeps its base colour until the real albedo arrives');
+  const placeholder = material.map;
+  slot.setMap('albedo', { width: 4, height: 4 }, 1024, 2);
+  assert.notEqual(material.map, placeholder, 'the streamed albedo replaces the placeholder map in the same slot');
+  assert.equal(placeholder.disposed, true);
+  assert.equal(material.map.bitmap.width, 4);
+  assert.equal(material.map.anisotropy, 2);
+  assert.equal(material.color.hex, 0xffffff);
+  const hairMaterial = { roughness: 0.75, map: undefined, color: { setHex() {} }, normalScale: { setScalar() {} } };
+  const hair = new MaterialSlot(THREE, 'hair', hairMaterial, '/textures', 'cloth');
+  assert.equal(hairMaterial.map, undefined, 'the cutout hair slot keeps its own opacity step');
+  assert.equal(hair.current.albedo, undefined);
 });
 
 test('the completed, failed and offline states each have their own clip and ring', () => {

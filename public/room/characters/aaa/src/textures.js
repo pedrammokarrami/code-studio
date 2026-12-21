@@ -71,6 +71,18 @@ function nextTick() {
   });
 }
 
+/** A 1×1 neutral map (white or the flat normal) in the map's colour space. */
+function placeholderTexture(THREE, rgba, colorSpace) {
+  const texture = new THREE.DataTexture(new Uint8Array(rgba), 1, 1, THREE.RGBAFormat);
+  texture.colorSpace = colorSpace;
+  texture.flipY = false; // glTF UVs
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /** One material that receives streamed maps (skin, cloth or hair). */
 export class MaterialSlot {
   constructor(THREE, slot, material, basePath, role) {
@@ -83,6 +95,26 @@ export class MaterialSlot {
     this.bytes = 0;
     this.textures = [];
     this.tier = 0;
+    // The body and head materials carry neutral 1×1 placeholder maps from the
+    // start (white for albedo/roughness, the flat normal for the normal map):
+    // multiplying the material's own base colour and roughness by white
+    // changes nothing, so the look before a bitmap arrives is the same base
+    // colour as with no map, the shader compiles once with all three map
+    // slots present, and each streamed bitmap replaces a placeholder without
+    // recompiling the program.
+    if (slot === 'body' || slot === 'head') {
+      const albedo = placeholderTexture(THREE, [255, 255, 255, 255], THREE.SRGBColorSpace);
+      const normal = placeholderTexture(THREE, [128, 128, 255, 255], THREE.NoColorSpace);
+      const roughness = placeholderTexture(THREE, [255, 255, 255, 255], THREE.NoColorSpace);
+      albedo.name = `${slot}:albedo@placeholder`;
+      normal.name = `${slot}:normal@placeholder`;
+      roughness.name = `${slot}:roughness@placeholder`;
+      material.map = albedo;
+      material.normalMap = normal;
+      material.roughnessMap = roughness;
+      this.current = { albedo, normal, roughness };
+      this.textures.push(albedo, normal, roughness);
+    }
   }
 
   setMap(kind, bitmap, tier, anisotropy = 4) {
