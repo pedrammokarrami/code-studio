@@ -991,7 +991,7 @@ Software WebGL (SwiftShader) in Chromium 1280×800 / 1920×1080 for desktop and 
 
 ### Frame profile at the low tier (one fixed state, the page's own render loop)
 
-Every device is put in the same state for this measurement: the completed mission, the cinematic overview, the low tier, the world on the stage. "Frame" is the start-to-start interval of rendered frames; "work" is the page's own clock around one frame (JS + the time `render()` takes). In SwiftShader `render()` is CPU rasterising: WebGL has no GPU timer, so no GPU millisecond is claimed. The four numbers after "frames" are the interval count inside the 5 s window.
+Every device is put in the same state for this measurement: the completed mission, the cinematic overview, the low tier, the world on the stage. "Frame" is the start-to-start interval of rendered frames; "work" is the page's own clock around one frame (JS + the time \`render()\` takes). In SwiftShader \`render()\` is CPU rasterising: WebGL has no GPU timer, so no GPU millisecond is claimed. The first number after "frames" is the count of real frame intervals inside the 5 s window.
 
 ${row(['Device', 'Frames / window', 'Median / P95 frame', 'Median fps', 'Work median / P95 (JS + draw)', 'Calls / triangles', 'Programs / geometries / textures', 'Pixel ratio / buffer', 'Top meshes by triangles'])}
 ${row(['---', '---', '---', '---', '---', '---', '---', '---', '---'])}
