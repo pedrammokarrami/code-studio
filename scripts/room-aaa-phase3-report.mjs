@@ -9,6 +9,7 @@
  * docs/character-art/aaa/PHASE3_PERFORMANCE_REPORT.md and
  * evidence/room-aaa/phase3/performance.json.
  */
+import { execFileSync } from 'node:child_process';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -126,10 +127,30 @@ const sustainedText = (value) => {
   return String(value);
 };
 const sustainedSameBuild = Boolean(sustained?.commit && after?.commit && sustained.commit === after.commit);
+// When the two commits differ, the full history in CI says whether only the
+// test, evidence or workflow files changed (the application code is the same).
+const changedBetween = (a, b) => {
+  if (!a || !b || a === b) return a === b ? [] : null;
+  try {
+    return execFileSync('git', ['diff', '--name-only', a, b], { cwd: root, encoding: 'utf8' })
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+  } catch {
+    return null;
+  }
+};
+const nonRuntime = /^(scripts|tests|docs|evidence|\.github)\//;
+const sustainedDiff = sustained?.commit && after?.commit ? changedBetween(sustained.commit, after.commit) : null;
+const sustainedSameRuntime =
+  sustainedSameBuild || (Array.isArray(sustainedDiff) && sustainedDiff.every((file) => nonRuntime.test(file)));
+const sustainedMatches = sustainedSameBuild || sustainedSameRuntime;
 const sustainedBuildText = sustained?.commit
   ? sustainedSameBuild
     ? `the same build as the after run (commit \`${sustained.commit}\`)`
-    : `commit \`${sustained.commit}\` (the after run's commit is \`${dash(after?.commit)}\`)`
+    : sustainedSameRuntime
+      ? `the same application code as the after run (the sustained session ran at commit \`${sustained.commit}\`; the after run is commit \`${after?.commit}\` and only test, evidence or workflow files changed)`
+      : `commit \`${sustained.commit}\` (the after run's commit is \`${dash(after?.commit)}\`)`
   : 'no commit recorded in sustained.json';
 
 const beforePassed = Number(before?.passed ?? 0);
@@ -213,7 +234,7 @@ ${sustained ? `- Run at: \`${dash(sustained.at)}\` · device \`${dash(sustained.
 - Frame trend (window medians): first third ${sustainedText(frameTrend.firstMedianMs)} ms → last third ${sustainedText(frameTrend.lastMedianMs)} ms · drift ${sustainedText(frameTrend.driftPct)} % · stable ${sustainedText(frameTrend.stable)} · thermal suspect ${sustainedText(frameTrend.thermalSuspect)} (a rise over 10 % is only a suspicion; a real device test confirms the cause)
 - Heap trend: first ${sustainedText(memoryTrend.firstMB)} MB → last ${sustainedText(memoryTrend.lastMB)} MB · peak ${sustainedText(memoryTrend.peakMB)} MB · growth ${sustainedText(memoryTrend.growthMB)} MB · stable ${sustainedText(memoryTrend.stable)}
 - GPU timer: ${sustained.gpuTimer?.supported ? `supported · ${dash(sustained.gpuTimer.samples)} samples · ${dash(sustained.gpuTimer.dropped)} dropped (disjoint)` : 'not offered in this run (no GPU ms claimed)'}
-- Build: this session ran on ${sustainedBuildText}.${sustainedSameBuild ? ' It is the same code as the after run.' : ' A sustained session on the after build is still **PENDING**.'}
+- Build: this session ran on ${sustainedBuildText}.${sustainedMatches ? ' It is the same application code as the after run.' : ' A sustained session on the after build is still **PENDING**.'}
 ${sustained.error ? `- The run reported an error: \`${dash(sustained.error)}\`\n` : ''}` : '- **PENDING** — the sustained workflow (`.github/workflows/room-aaa-sustained.yml`) has not run for this commit yet; it runs 10 minutes (40 windows of 15 s) on desktop-1280x800 at the fixed low-tier state and writes `evidence/room-aaa/phase3/sustained.json`, then regenerates this report.'}
 
 ## Checks
@@ -262,7 +283,7 @@ To verify on real hardware, open the preview on each device at its own screen an
 - **Software WebGL only in this run.** Every device here was Chromium on the CI runner with SwiftShader; \`benchmark().software\` is true for every viewport. A physical iPhone (Safari), Android (Chrome) and a desktop GPU browser were not reachable, so their frame pacing, GPU timer samples and thermal behaviour are PENDING.
 - **GPU milliseconds are only reported when real.** A GPU millisecond appears only when \`EXT_disjoint_timer_query_webgl2\` exists and a query returned a value while \`GPU_DISJOINT_EXT\` was clear; the page's \`draw\` is always CPU submission (CPU rasterising in SwiftShader) and the report never turns CPU time into GPU time. In this Chromium/SwiftShader run the extension is exposed, but the driver flagged the timer results as disjoint when they were read, so every sample was dropped (the \`samples\` / \`dropped\` counts in each profile and in the sustained session are real) and no GPU millisecond is claimed; a GPU desktop or phone run is needed to measure GPU time (PENDING).
 - **The overdraw probe counts rasterised layers.** It uses no depth test and hides sprites; it measures layers submitted to the rasteriser, not the fragments the GPU would reject.
-- **The sustained 10-minute session.** ${sustained ? `The sustained workflow ran it (40 windows of 15 s, \`evidence/room-aaa/phase3/sustained.json\`) on ${sustainedBuildText}; its own windows flagged no rise over 10 % and its heap trend is in the table above.${sustainedSameBuild ? '' : ' A sustained session on the after build is still PENDING.'}` : '**PENDING** — the sustained workflow has not run yet.'}
+- **The sustained 10-minute session.** ${sustained ? `The sustained workflow ran it (40 windows of 15 s, \`evidence/room-aaa/phase3/sustained.json\`) on ${sustainedBuildText}; its own windows flagged no rise over 10 % and its heap trend is in the table above.${sustainedMatches ? '' : ' A sustained session on the after build is still PENDING.'}` : '**PENDING** — the sustained workflow has not run yet.'}
 - **The adaptive render scale only adapts on fast frames.** Its samples ignore frame deltas over 400 ms (so a stall never counts as a slow frame), so on the slow desktop viewports at the fixed state the scale stays at 1; the step rule is checked by the Node tests, by the two-reading stability check (which accepts only the held 15 % down / 8 % up steps inside its quiet band and floor 0.6) and by the phones whose frames are fast enough to exercise it.
 - **No visual change was intended in the instrumentation or optimisation work.** Every run keeps the same camera/viewport/tier state; the Phase 3 after screenshots are compared with the Phase 2 baseline and, when present, the instrumented run's screenshots (\`evidence/room-aaa/phase3/instrumented/\`).
 - **The mission is not marked Complete.** Real-device Safari/Chrome and GPU-target frame rate criteria remain PENDING; the classification stays PARTIAL until they are verified on hardware.

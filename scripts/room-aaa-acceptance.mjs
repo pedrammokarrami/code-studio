@@ -680,7 +680,7 @@ try {
         const x = founderPoint.x + dx;
         const y = founderPoint.y + dy;
         if (x < 2 || y < 2 || x > device.width - 2 || y > device.height - 2) continue;
-        const onCanvas = await page.evaluate((px, py) => document.elementFromPoint(px, py)?.id === 'stage', x, y);
+        const onCanvas = await page.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.id === 'stage', { px: x, py: y });
         if (!onCanvas) continue;
         await pointClick(page, x, y, device.touch);
         await page.waitForTimeout(220);
