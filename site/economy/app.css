@@ -717,8 +717,8 @@ html[data-world="business"] .composer input { background: rgba(4, 10, 18, 0.44);
 .section-title { margin: 4px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); }
 
 .confirm-sheet { display: flex; flex-direction: column; gap: 10px; }
-.confirm-total { padding: 12px; border-radius: var(--r-sm); background: var(--warn-bg); border: 1px solid rgba(224, 181, 107, 0.4); }
-.confirm-total .tile-value { color: var(--gold-bright); }
+.confirm-total { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: var(--r-sm); background: var(--warn-bg); border: 1px solid rgba(224, 181, 107, 0.4); }
+.confirm-total .tile-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--gold-bright); }
 .warning-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--dim); }
 .warning-list li { display: flex; gap: 7px; align-items: flex-start; }
 .warning-list .ic { color: var(--warn); margin-top: 1px; flex: none; }
@@ -960,9 +960,11 @@ html[data-world="business"] .modal-card, html[data-world="business"] .panel-card
   max-width: min(92vw, 520px); padding: 11px 12px 11px 14px; border-radius: 14px;
   background: var(--charcoal); color: var(--ink); border: 1px solid var(--line-strong);
   box-shadow: 0 18px 40px rgba(4, 3, 2, 0.55); font-size: 13px; line-height: 1.4;
+  /* A status line never swallows a tap meant for the page behind it. */
+  pointer-events: none;
   animation: toast-in var(--mid) var(--spring) both;
 }
-.toast .key { min-height: 44px; min-width: 44px; border: none; background: transparent; padding: 4px; }
+.toast .key { pointer-events: auto; min-height: 44px; min-width: 44px; border: none; background: transparent; padding: 4px; }
 
 /* ---------- Motion ---------- */
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -1004,6 +1006,12 @@ html[data-motion="reduce"] .ambient-dust { opacity: 0.4; }
 html[data-motion="reduce"] .lift:hover, html[data-motion="reduce"] .path-card:hover { transform: none; }
 
 /* ---------- Small-screen layout ---------- */
+@media (max-width: 560px) {
+  /* On a narrow phone the mark is the brand: the two worlds and the actions keep their own room. */
+  .brand-text { display: none; }
+  .brand { flex: 0 0 auto; }
+  .worlds { margin-left: auto; }
+}
 @media (max-width: 420px) {
   .brand-sub { display: none; }
   .brand { gap: 6px; flex: 0 1 auto; }

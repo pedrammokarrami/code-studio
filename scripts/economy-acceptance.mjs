@@ -229,10 +229,18 @@ async function runDevice(browser, device) {
   }
   const chartSvg = page.locator('.chart-card .chart-svg').first();
   if (await chartSvg.count()) {
+    // The chart is scrolled into view first: a mouse that moves to a point
+    // outside the viewport never reaches the chart under it.
+    await chartSvg.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
     const box = await chartSvg.boundingBox();
     if (box) {
-      await page.mouse.move(box.x + box.width * 0.62, box.y + box.height * 0.5);
-      await page.waitForTimeout(220);
+      const x = box.x + Math.max(30, Math.min(box.width - 30, box.width * 0.62));
+      const y = box.y + Math.max(20, Math.min(box.height - 20, box.height * 0.5));
+      await page.mouse.move(x - 30, y);
+      await page.waitForTimeout(80);
+      await page.mouse.move(x, y, { steps: 4 });
+      await page.waitForTimeout(300);
     }
     const tip = await page.evaluate(() => {
       const node = document.querySelector('.chart-card .chart-tip');
@@ -300,11 +308,24 @@ async function runDevice(browser, device) {
       const tile = Array.from(document.querySelectorAll('.tile')).find((node) => (node.querySelector('.tile-label') || {}).textContent === 'XP');
       return tile ? Number((tile.querySelector('.tile-value') || {}).textContent || 0) : 0;
     });
-    await page.locator('.quest .btn').filter({ hasText: 'Accept quest' }).first().click();
-    const activeReady = await waitFor(page, () => document.querySelectorAll('.quest--active').length > 0);
+    const card = '[data-quest-id="q-arena-wins"]';
+    await page.locator(`${card} .btn`).filter({ hasText: 'Accept quest' }).first().click();
+    const activeReady = await waitFor(page, (selector) => Boolean(document.querySelector(`${selector}.quest--active`)), card);
     record(device.name, 'a quest can be accepted', activeReady, 'the quest moves to Active');
-    await page.locator('.quest .btn').filter({ hasText: 'Mark complete' }).first().click();
-    const completed = await waitFor(page, () => document.querySelectorAll('.quest--completed').length > 0);
+    // Let the "now active" toast appear and finish before the next tap: a
+    // toast sits over the bottom of the screen and can swallow a tap meant for
+    // the quest.
+    await page.waitForTimeout(400);
+    await waitFor(page, () => document.getElementById('toast').hidden === true, null, 7000);
+    const completeButton = page.locator(`${card} .btn`).filter({ hasText: 'Mark complete' }).first();
+    await completeButton.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
+    const [completeResponse] = await Promise.all([
+      page.waitForResponse((response) => response.url().includes('/quests/q-arena-wins/complete') && response.request().method() === 'POST', { timeout: 12000 }).catch(() => null),
+      completeButton.click(),
+    ]);
+    const completeStatus = completeResponse ? completeResponse.status() : null;
+    const completed = await waitFor(page, (selector) => Boolean(document.querySelector(`${selector}.quest--completed`)), card);
     await page.waitForTimeout(600);
     const modalOpen = await page.evaluate(() => {
       const modal = document.getElementById('modal');
@@ -318,7 +339,8 @@ async function runDevice(browser, device) {
       await waitFor(page, () => document.getElementById('modal').hidden === true);
       await page.waitForTimeout(250);
     }
-    record(device.name, 'a quest completes and raises XP', completed, leveled ? 'the level-up dialog opened' : 'completed without a level change');
+    const lastToast = await page.evaluate(() => (document.getElementById('toastText') || {}).textContent || '');
+    record(device.name, 'a quest completes and raises XP', completed, `${leveled ? 'the level-up dialog opened' : 'completed without a level change'}${completeStatus == null ? ' · no complete response was seen' : ` · the complete call answered ${completeStatus}`}${completed ? '' : ` · last toast: ${String(lastToast).slice(0, 120)}`}`);
     const xpAfter = await page.evaluate(() => {
       const tile = Array.from(document.querySelectorAll('.tile')).find((node) => (node.querySelector('.tile-label') || {}).textContent === 'XP');
       return tile ? Number((tile.querySelector('.tile-value') || {}).textContent || 0) : 0;
