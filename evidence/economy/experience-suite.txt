@@ -2,13 +2,13 @@ TAP version 13
 # Subtest: the economy page is three self-contained files that compile and speak English
 ok 1 - the economy page is three self-contained files that compile and speak English
   ---
-  duration_ms: 6.953496
+  duration_ms: 7.01641
   type: 'test'
   ...
 # Subtest: the shell carries the two worlds, the navigation and the overlays
 not ok 2 - the shell carries the two worlds, the navigation and the overlays
   ---
-  duration_ms: 2.429666
+  duration_ms: 2.428016
   type: 'test'
   location: '/home/runner/work/code-studio/code-studio/tests/economy-experience.test.js:40:1'
   failureType: 'testCodeFailure'
@@ -2067,7 +2067,7 @@ not ok 2 - the shell carries the two worlds, the navigation and the overlays
 # Subtest: the Frontier is one RDR2-inspired menu system with no drawn scenery
 not ok 3 - the Frontier is one RDR2-inspired menu system with no drawn scenery
   ---
-  duration_ms: 2.752058
+  duration_ms: 2.318163
   type: 'test'
   location: '/home/runner/work/code-studio/code-studio/tests/economy-experience.test.js:66:1'
   failureType: 'testCodeFailure'
@@ -4126,13 +4126,13 @@ not ok 3 - the Frontier is one RDR2-inspired menu system with no drawn scenery
 # Subtest: every view is read from the economy API and nothing is called guaranteed
 ok 4 - every view is read from the economy API and nothing is called guaranteed
   ---
-  duration_ms: 3.258774
+  duration_ms: 3.022995
   type: 'test'
   ...
 # Subtest: the server serves the page and its own event-sourced ledger API
 not ok 5 - the server serves the page and its own event-sourced ledger API
   ---
-  duration_ms: 2.638997
+  duration_ms: 2.524821
   type: 'test'
   location: '/home/runner/work/code-studio/code-studio/tests/economy-experience.test.js:147:1'
   failureType: 'testCodeFailure'
@@ -4152,7 +4152,7 @@ not ok 5 - the server serves the page and its own event-sourced ledger API
 # Subtest: the acceptance workflow runs both suites and the Chromium run, with the users API stand-in
 ok 6 - the acceptance workflow runs both suites and the Chromium run, with the users API stand-in
   ---
-  duration_ms: 1.462219
+  duration_ms: 1.32538
   type: 'test'
   ...
 1..6
@@ -4163,4 +4163,4 @@ ok 6 - the acceptance workflow runs both suites and the Chromium run, with the u
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 58.315059
+# duration_ms 58.99877
