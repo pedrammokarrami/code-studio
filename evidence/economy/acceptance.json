@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-21T10:01:44.788Z",
+  "startedAt": "2026-12-21T10:18:39.811Z",
   "baseUrl": "http://127.0.0.1:8099",
   "devices": [
     {
@@ -28,14 +28,14 @@
       "height": 800
     }
   ],
-  "passed": 240,
-  "failed": 5,
+  "passed": 243,
+  "failed": 2,
   "results": [
     {
       "device": "desktop-1440",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "80 ms to the hero figures"
+      "detail": "159 ms to the hero figures"
     },
     {
       "device": "desktop-1440",
@@ -76,8 +76,8 @@
     {
       "device": "desktop-1440",
       "name": "the chart answers the pointer with its tooltip",
-      "status": "FAIL",
-      "detail": "no tooltip appeared"
+      "status": "PASS",
+      "detail": "tooltip says Dec 9, 2026$28.26Net income"
     },
     {
       "device": "desktop-1440",
@@ -155,7 +155,7 @@
       "device": "desktop-1440",
       "name": "a quest completes and raises XP",
       "status": "FAIL",
-      "detail": "completed without a level change"
+      "detail": "completed without a level change · no complete response was seen · last toast: “Arena Sprint: five ranked wins” is now active. Finish it and mark it complete."
     },
     {
       "device": "desktop-1440",
@@ -329,7 +329,7 @@
       "device": "ipad-820",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "76 ms to the hero figures"
+      "detail": "70 ms to the hero figures"
     },
     {
       "device": "ipad-820",
@@ -449,7 +449,7 @@
       "device": "ipad-820",
       "name": "a quest completes and raises XP",
       "status": "PASS",
-      "detail": "the level-up dialog opened"
+      "detail": "the level-up dialog opened · the complete call answered 200"
     },
     {
       "device": "ipad-820",
@@ -623,7 +623,7 @@
       "device": "iphone-15-pro-max",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "71 ms to the hero figures"
+      "detail": "64 ms to the hero figures"
     },
     {
       "device": "iphone-15-pro-max",
@@ -743,7 +743,7 @@
       "device": "iphone-15-pro-max",
       "name": "a quest completes and raises XP",
       "status": "PASS",
-      "detail": "the level-up dialog opened"
+      "detail": "the level-up dialog opened · the complete call answered 200"
     },
     {
       "device": "iphone-15-pro-max",
@@ -917,7 +917,7 @@
       "device": "iphone-se",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "58 ms to the hero figures"
+      "detail": "66 ms to the hero figures"
     },
     {
       "device": "iphone-se",
@@ -958,8 +958,8 @@
     {
       "device": "iphone-se",
       "name": "the chart answers the pointer with its tooltip",
-      "status": "FAIL",
-      "detail": "no tooltip appeared"
+      "status": "PASS",
+      "detail": "tooltip says Dec 9, 2026$28.26Net income"
     },
     {
       "device": "iphone-se",
@@ -1037,7 +1037,7 @@
       "device": "iphone-se",
       "name": "a quest completes and raises XP",
       "status": "PASS",
-      "detail": "the level-up dialog opened"
+      "detail": "the level-up dialog opened · the complete call answered 200"
     },
     {
       "device": "iphone-se",
@@ -1211,7 +1211,7 @@
       "device": "android-360",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "61 ms to the hero figures"
+      "detail": "69 ms to the hero figures"
     },
     {
       "device": "android-360",
@@ -1252,8 +1252,8 @@
     {
       "device": "android-360",
       "name": "the chart answers the pointer with its tooltip",
-      "status": "FAIL",
-      "detail": "no tooltip appeared"
+      "status": "PASS",
+      "detail": "tooltip says Dec 9, 2026$28.26Net income"
     },
     {
       "device": "android-360",
@@ -1331,7 +1331,7 @@
       "device": "android-360",
       "name": "a quest completes and raises XP",
       "status": "PASS",
-      "detail": "the level-up dialog opened"
+      "detail": "the level-up dialog opened · the complete call answered 200"
     },
     {
       "device": "android-360",
@@ -1654,7 +1654,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 78.2
+          "width": 36
         },
         "below44": []
       },
@@ -1664,7 +1664,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 78.2
+          "width": 36
         },
         "below44": []
       },
@@ -1674,7 +1674,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 78.2
+          "width": 36
         },
         "below44": []
       },
@@ -1684,7 +1684,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 78.2
+          "width": 36
         },
         "below44": []
       },
@@ -1694,7 +1694,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 78.2
+          "width": 36
         },
         "below44": []
       },
@@ -1704,7 +1704,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 78.2
+          "width": 36
         },
         "below44": []
       },
@@ -1714,7 +1714,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 78.2
+          "width": 36
         },
         "below44": []
       }
@@ -1726,7 +1726,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 113.9
+          "width": 32
         },
         "below44": []
       },
@@ -1736,7 +1736,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 113.9
+          "width": 32
         },
         "below44": []
       },
@@ -1746,17 +1746,17 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 113.9
+          "width": 32
         },
         "below44": []
       },
       "gaming": {
-        "controls": 46,
+        "controls": 47,
         "smallest": {
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 113.9
+          "width": 32
         },
         "below44": []
       },
@@ -1766,7 +1766,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 113.9
+          "width": 32
         },
         "below44": []
       },
@@ -1776,7 +1776,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 113.9
+          "width": 32
         },
         "below44": []
       },
@@ -1786,7 +1786,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 113.9
+          "width": 32
         },
         "below44": []
       }
@@ -1798,7 +1798,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 98.9
+          "width": 32
         },
         "below44": []
       },
@@ -1808,7 +1808,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 98.9
+          "width": 32
         },
         "below44": []
       },
@@ -1818,7 +1818,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 98.9
+          "width": 32
         },
         "below44": []
       },
@@ -1828,7 +1828,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 98.9
+          "width": 32
         },
         "below44": []
       },
@@ -1838,7 +1838,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 98.9
+          "width": 32
         },
         "below44": []
       },
@@ -1848,7 +1848,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 98.9
+          "width": 32
         },
         "below44": []
       },
@@ -1858,7 +1858,7 @@
           "tag": "a",
           "text": "AIGAMERIA Economy OS — overview",
           "height": 44,
-          "width": 98.9
+          "width": 32
         },
         "below44": []
       }
@@ -1866,7 +1866,7 @@
   },
   "perDevice": {
     "desktop-1440": {
-      "heroMs": 80,
+      "heroMs": 159,
       "viewport": {
         "width": 1440,
         "height": 900
@@ -1874,7 +1874,7 @@
       "requests": 53
     },
     "ipad-820": {
-      "heroMs": 76,
+      "heroMs": 70,
       "viewport": {
         "width": 820,
         "height": 1180
@@ -1882,7 +1882,7 @@
       "requests": 56
     },
     "iphone-15-pro-max": {
-      "heroMs": 71,
+      "heroMs": 64,
       "viewport": {
         "width": 430,
         "height": 932
@@ -1890,7 +1890,7 @@
       "requests": 56
     },
     "iphone-se": {
-      "heroMs": 58,
+      "heroMs": 66,
       "viewport": {
         "width": 375,
         "height": 667
@@ -1898,7 +1898,7 @@
       "requests": 56
     },
     "android-360": {
-      "heroMs": 61,
+      "heroMs": 69,
       "viewport": {
         "width": 360,
         "height": 800

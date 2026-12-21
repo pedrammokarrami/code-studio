@@ -1,19 +1,19 @@
 # AIGAMERIA Economy OS — acceptance report
 
-Run: 2026-12-21T10:01:44.788Z
+Run: 2026-12-21T10:18:39.811Z
 Base: http://127.0.0.1:8099
 Browser: real Chromium through Playwright (same suite as the social acceptance)
-240 checks passed, 5 failed.
+243 checks passed, 2 failed.
 
 ## Devices
 
 | Device | Viewport | Checks passed | Hero figures |
 | --- | --- | --- | --- |
-| desktop-1440 | 1440×900 | 46/49 | 80 ms |
-| ipad-820 | 820×1180 | 49/49 | 76 ms |
-| iphone-15-pro-max | 430×932 | 49/49 | 71 ms |
-| iphone-se | 375×667 | 48/49 | 58 ms |
-| android-360 | 360×800 | 48/49 | 61 ms |
+| desktop-1440 | 1440×900 | 47/49 | 159 ms |
+| ipad-820 | 820×1180 | 49/49 | 70 ms |
+| iphone-15-pro-max | 430×932 | 49/49 | 64 ms |
+| iphone-se | 375×667 | 49/49 | 66 ms |
+| android-360 | 360×800 | 49/49 | 69 ms |
 
 ## What the run covers
 
@@ -31,11 +31,8 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 
 ## Failures
 
-- **desktop-1440** · the chart answers the pointer with its tooltip — no tooltip appeared
-- **desktop-1440** · a quest completes and raises XP — completed without a level change
+- **desktop-1440** · a quest completes and raises XP — completed without a level change · no complete response was seen · last toast: “Arena Sprint: five ranked wins” is now active. Finish it and mark it complete.
 - **desktop-1440** · the XP figure really grew — 180 → 180 XP
-- **iphone-se** · the chart answers the pointer with its tooltip — no tooltip appeared
-- **android-360** · the chart answers the pointer with its tooltip — no tooltip appeared
 
 ## What is real and what is sample
 
