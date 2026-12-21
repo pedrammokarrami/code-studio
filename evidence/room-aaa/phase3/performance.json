@@ -1,21 +1,54 @@
 {
-  "at": "2026-12-21T16:16:46.172Z",
+  "at": "2026-12-21T16:39:09.918Z",
   "classification": "PARTIAL",
-  "classificationReason": "all Phase 3 checks pass, but physical-device protocol runs are still PENDING",
-  "before": null,
-  "instrumented": null,
-  "after": {
+  "classificationReason": "all Phase 3 Chromium checks pass, but every run was software WebGL (SwiftShader) on the CI runner: no physical iPhone, Android or desktop GPU was reachable, so the real-device criteria stay PENDING",
+  "before": {
     "commit": "353ea03ead451af599ea6f9219bd3bb2670bf47b",
     "at": "2026-12-21T12:34:21.744Z",
     "passed": 105,
     "failed": 0,
-    "total": 105,
+    "total": 105
+  },
+  "instrumented": null,
+  "after": {
+    "commit": "ce4e34eabcc3c4a8c85390c909cb95038f2c4ae7",
+    "at": "2026-12-21T16:39:09.774Z",
+    "branch": "phase3/real-device-performance",
+    "passed": 148,
+    "failed": 0,
+    "total": 148,
     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
   },
-  "realDeviceOnlySoftware": false,
-  "sustained": null,
-  "beforeScreenshots": [],
-  "afterScreenshots": [
+  "realDeviceOnlySoftware": true,
+  "sustained": {
+    "at": "2026-12-21T16:27:15.089Z",
+    "device": "desktop-1280x800",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "windows": 40,
+    "frameTrend": {
+      "samples": 40,
+      "firstMedianMs": 850,
+      "lastMedianMs": 450.1,
+      "driftPct": -47,
+      "stable": true,
+      "thermalSuspect": false
+    },
+    "memoryTrend": {
+      "samples": 40,
+      "firstMB": 33.5,
+      "lastMB": 33.5,
+      "peakMB": 33.5,
+      "growthMB": 0,
+      "stable": true
+    },
+    "gpuTimer": {
+      "supported": true,
+      "samples": 0,
+      "dropped": 1059,
+      "lastMedianMs": null
+    }
+  },
+  "beforeScreenshots": [
     {
       "name": "android-360x800.png",
       "bytes": 594984
@@ -39,6 +72,32 @@
     {
       "name": "tablet-820x1180.png",
       "bytes": 1836070
+    }
+  ],
+  "afterScreenshots": [
+    {
+      "name": "android-360x800.png",
+      "bytes": 564827
+    },
+    {
+      "name": "desktop-1280x800.png",
+      "bytes": 736418
+    },
+    {
+      "name": "desktop-1920x1080.png",
+      "bytes": 1329231
+    },
+    {
+      "name": "iphone-393x852.png",
+      "bytes": 1148287
+    },
+    {
+      "name": "iphone-se-375x667.png",
+      "bytes": 527643
+    },
+    {
+      "name": "tablet-820x1180.png",
+      "bytes": 1834999
     }
   ]
 }
