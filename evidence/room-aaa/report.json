@@ -1,0 +1,51 @@
+{
+  "at": "2026-12-21T08:16:30.754Z",
+  "baseUrl": "http://127.0.0.1:8099",
+  "commit": "36c8c3a63832bda9aed414e4d7e531a517e02b34",
+  "mission": {
+    "id": "msn_e0037e4404ae",
+    "status": "VERIFYING"
+  },
+  "results": [
+    {
+      "name": "mission: created through the API",
+      "status": "PASS",
+      "detail": "msn_e0037e4404ae · Workout"
+    },
+    {
+      "name": "approval: answered the real request",
+      "status": "PASS",
+      "detail": "What should the app be called? → Reps"
+    },
+    {
+      "name": "mission: the factory built real tasks from the mission",
+      "status": "PASS",
+      "detail": "VERIFYING · 11 actors · 0 working"
+    },
+    {
+      "name": "desktop-1280x800: room click opens its own department",
+      "status": "PASS",
+      "detail": "Software Engineering · "
+    },
+    {
+      "name": "desktop-1280x800: clicking an employee opens their own sheet",
+      "status": "FAIL",
+      "detail": "Software Engineering · "
+    },
+    {
+      "name": "desktop-1280x800: the Camera control cycles Cinematic / Wide / Third person",
+      "status": "PASS",
+      "detail": "wide → follow → cinematic"
+    },
+    {
+      "name": "browser: the acceptance run reached its end",
+      "status": "FAIL",
+      "detail": "page.evaluate: TypeError: ((intermediate value) || []).map is not a function\n    at eval (eval at evaluate (:377:30), <anonymous>:2:51)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at /home/runner/work/code-studio/code-studio/scripts/room-aaa-acceptance.mjs:352:35"
+    }
+  ],
+  "passed": 5,
+  "failed": 2,
+  "devices": [],
+  "memory": [],
+  "renderer": null
+}
