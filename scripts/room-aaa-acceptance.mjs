@@ -590,25 +590,24 @@ try {
     await closeSheet(page, device.touch);
     await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
     await page.waitForTimeout(500);
-    const roomPoints = await page.evaluate(
-      (ids) =>
-        ids.map((id) => {
-          const point = window.oneRoom.screenOf('room', id);
-          if (point?.inside) point.canvas = document.elementFromPoint(point.x, point.y)?.id === 'stage';
-          return { id, point };
-        }),
-      pickRooms,
-    );
     let room3d = null;
     let room3dPoint = null;
-    for (const candidate of roomPoints) {
-      if (!candidate.point?.inside || !candidate.point?.canvas) continue;
-      await pointClick(page, candidate.point.x, candidate.point.y, device.touch);
+    for (const id of pickRooms) {
+      await closeSheet(page, device.touch);
+      await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
+      await page.waitForTimeout(160);
+      const candidate = await page.evaluate((roomId) => {
+        const point = window.oneRoom.screenOf('room', roomId);
+        if (point?.inside) point.canvas = document.elementFromPoint(point.x, point.y)?.id === 'stage';
+        return point;
+      }, id);
+      if (!candidate?.inside || !candidate?.canvas) continue;
+      await pointClick(page, candidate.x, candidate.y, device.touch);
       await page.waitForTimeout(220);
       const selected = await page.evaluate(() => window.oneRoom.stats().selected);
       if (selected?.kind === 'room') {
         room3d = selected.id;
-        room3dPoint = candidate.point;
+        room3dPoint = { x: candidate.x, y: candidate.y };
         break;
       }
     }
@@ -765,7 +764,13 @@ try {
         const element = document.querySelector(selector);
         if (!element) return null;
         const rect = element.getBoundingClientRect();
-        return { width: Math.round(rect.width), height: Math.round(rect.height), hidden: element.hidden };
+        return {
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+          left: Math.round(rect.left),
+          top: Math.round(rect.top),
+          hidden: element.hidden,
+        };
       };
       return {
         innerWidth: window.innerWidth,
@@ -808,10 +813,19 @@ try {
       sheetShare <= sheetLimit,
       `${Math.round(sheetShare * 100)}% of the screen (inspector ${layout.inspector?.width}×${layout.inspector?.height}, hidden ${layout.inspector?.hidden})`,
     );
+    const insideView = (tool) =>
+      !tool ||
+      tool.hidden ||
+      (tool.width > 0 &&
+        tool.height > 0 &&
+        tool.left >= -1 &&
+        tool.top >= -1 &&
+        tool.left + tool.width <= device.width + 1 &&
+        tool.top + tool.height <= device.height + 1);
     record(
       `${device.name}: every tool stays inside the viewport`,
-      (layout.composer?.width || 0) <= device.width && (layout.bar?.width || 0) <= device.width && (layout.rail?.width || 0) <= device.width,
-      `bar ${layout.bar?.width}, rail ${layout.rail?.width}, composer ${layout.composer?.width} of ${device.width}`,
+      insideView(layout.bar) && insideView(layout.rail) && insideView(layout.composer) && insideView(layout.approvals),
+      `bar ${layout.bar?.left},${layout.bar?.top} ${layout.bar?.width}×${layout.bar?.height} · rail ${layout.rail?.left},${layout.rail?.top} ${layout.rail?.width}×${layout.rail?.height} · composer ${layout.composer?.left},${layout.composer?.top} ${layout.composer?.width}×${layout.composer?.height} · approvals ${layout.approvals?.left},${layout.approvals?.top} ${layout.approvals?.width}×${layout.approvals?.height} of ${device.width}×${device.height}`,
     );
 
     await page.screenshot({ path: path.join(evidenceDir, `${device.name}.png`) });

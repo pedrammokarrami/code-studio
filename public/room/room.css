@@ -759,7 +759,6 @@ button.item:hover {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
     left: 50%;
     right: auto;
-    inset-inline-start: auto;
     transform: translateX(-50%);
     flex-direction: row;
     max-width: calc(100vw - 20px);

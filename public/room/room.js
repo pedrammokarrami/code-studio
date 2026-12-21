@@ -474,8 +474,8 @@ function initStage() {
   view.cameras.overview = overviewFraming(window.innerWidth / Math.max(window.innerHeight, 1));
   view.cameras.now = { ...view.cameras.overview };
   view.cameras.goal = { ...view.cameras.overview };
-  view.cameras.targetNow = new THREE.Vector3(0, 1.2, 0);
-  view.cameras.targetGoal = new THREE.Vector3(0, 1.2, 0);
+  view.cameras.targetNow = new THREE.Vector3(0, 1.2, view.cameras.overview.targetZ || 0);
+  view.cameras.targetGoal = new THREE.Vector3(0, 1.2, view.cameras.overview.targetZ || 0);
   view.cameras.focus = false;
 
   view.world = buildAaaWorld({
@@ -819,10 +819,10 @@ function routeTo(fromX, fromZ, toX, toZ) {
 /** Where the camera stands on a new visit: inside the hall, looking down it. */
 function overviewFraming(aspect) {
   // A portrait screen has a narrow horizontal field of view: the camera looks
-  // slightly from the founder's side of the hall so the founder is in frame,
-  // not just at its edge.
-  if (aspect < 0.8) return { radius: 6.4, theta: 1.66, phi: 1.4 };
-  if (aspect < 1.2) return { radius: 7, theta: 1.5, phi: 1.4 };
+  // at the founder's desk, not only at the hall's centre, so the founder is
+  // in frame and not at its edge.
+  if (aspect < 0.8) return { radius: 6.4, theta: 1.57, phi: 1.4, targetZ: -0.95 };
+  if (aspect < 1.2) return { radius: 7, theta: 1.5, phi: 1.4, targetZ: -0.5 };
   return { radius: 8.4, theta: 1.53, phi: 1.41 };
 }
 
@@ -855,7 +855,7 @@ function setCameraMode(mode, quiet = false, snap = false) {
     view.cameras.goal.theta = framing.theta;
     view.cameras.goal.phi = framing.phi;
     view.cameras.goal.radius = framing.radius;
-    view.cameras.targetGoal.set(0, next === 'wide' ? 0.6 : 1.2, 0);
+    view.cameras.targetGoal.set(0, next === 'wide' ? 0.6 : 1.2, next === 'wide' ? 0 : framing.targetZ || 0);
     if (snap) {
       // A chosen view lands at once, without waiting for the easing frames:
       // the same position the render loop would have reached.
@@ -921,7 +921,11 @@ function focusOn(kind, id) {
   } else if (kind === 'overview') {
     cameras.focus = false;
     setCameraMode(view.cameraMode === 'follow' ? 'cinematic' : view.cameraMode, true);
-    cameras.targetGoal.set(0, view.cameraMode === 'wide' ? 0.6 : 1.2, 0);
+    cameras.targetGoal.set(
+      0,
+      view.cameraMode === 'wide' ? 0.6 : 1.2,
+      view.cameraMode === 'wide' ? 0 : cameras.overview.targetZ || 0,
+    );
     cameras.goal.radius = cameras.overview.radius;
     cameras.goal.phi = cameras.overview.phi;
     cameras.goal.theta = cameras.overview.theta;
@@ -1042,6 +1046,11 @@ function bindResize() {
       view.cameras.goal.radius = view.cameras.overview.radius;
       view.cameras.goal.theta = view.cameras.overview.theta;
       view.cameras.goal.phi = view.cameras.overview.phi;
+      view.cameras.targetGoal.set(
+        0,
+        view.cameraMode === 'wide' ? 0.6 : 1.2,
+        view.cameraMode === 'wide' ? 0 : view.cameras.overview.targetZ || 0,
+      );
     }
     if (view.scene?.fog && view.scene.fog.density !== undefined) {
       view.scene.fog.density = state.quality === 'low' ? 0.0035 : 0.006;
