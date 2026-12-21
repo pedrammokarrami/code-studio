@@ -1087,7 +1087,9 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     const yaw = north ? 0 : Math.PI;
     addContact(batch, 0.78, 0.78, x, z, 0.019);
     batch.add('chair', roundedBoxGeometry(0.5, 0.075, 0.52, 0.06), { x, y: 0.47, z, ry: yaw });
-    const backZ = z - (north ? -0.26 : 0.26);
+    // The backrest sits behind the person: -z for the north rooms, +z for the
+    // south rooms, so the seat faces the desk they work at.
+    const backZ = z - (north ? 0.26 : -0.26);
     batch.add('chair', roundedBoxGeometry(0.5, 0.62, 0.07, 0.05), { x, y: 0.84, z: backZ, ry: yaw, rx: north ? -0.08 : 0.08 });
     batch.add('steel', new THREE.CylinderGeometry(0.045, 0.055, 0.36, 12), { x, y: 0.26, z });
     for (let arm = 0; arm < 5; arm += 1) {
