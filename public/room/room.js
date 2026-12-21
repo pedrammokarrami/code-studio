@@ -1180,6 +1180,8 @@ function frame(now) {
   // On the flat plan the three-dimensional stage draws nothing, so the device
   // keeps its battery for the plan and the tools over it.
   if (document.hidden || state.flat) return;
+  const profile = view.frameProfile || (view.frameProfile = { frames: [], prevRendered: false, lastRenderAt: 0 });
+  const workStart = performance.now();
   const cameras = view.cameras;
   const speed = view.reduced ? 1 : 0.14;
   // A person the camera is focused on may still be walking (for example the
@@ -1212,6 +1214,7 @@ function frame(now) {
     Boolean(view.screenAnimating);
   if (!moving) {
     view.idleFrames = (view.idleFrames || 0) + 1;
+    profile.prevRendered = false;
     return;
   }
   view.idleFrames = 0;
@@ -1236,7 +1239,21 @@ function frame(now) {
   animateLamp(now);
   if (view.world) view.world.update(frameDelta, now);
 
+  const beforeRender = performance.now();
   view.renderer.render(view.scene, view.camera);
+  const afterRender = performance.now();
+  // One real sample per rendered frame: the start-to-start interval keeps the
+  // delivered frame pacing; the work time is the page's own clock around the
+  // frame (JS + the time render() takes, which in software is CPU rasterising).
+  if (profile.prevRendered && profile.lastRenderAt > 0) {
+    const interval = now - profile.lastRenderAt;
+    if (interval > 0 && interval < 5000) {
+      profile.frames.push({ interval, jsMs: beforeRender - workStart, drawMs: afterRender - beforeRender, at: now });
+      if (profile.frames.length > 240) profile.frames.splice(0, profile.frames.length - 240);
+    }
+  }
+  profile.prevRendered = true;
+  profile.lastRenderAt = now;
   placeLabels();
   adaptQuality(now);
 }
@@ -2665,6 +2682,99 @@ function installDiagnostics() {
         textures: view.renderer?.info?.memory?.textures ?? null,
         programs: view.renderer?.info?.programs?.length ?? null,
         screenPaints: view.screenPaints || 0,
+      };
+    },
+    profileReset() {
+      view.frameProfile = { frames: [], prevRendered: false, lastRenderAt: 0 };
+      return true;
+    },
+    /**
+     * Real measurements of the last rendered frames and the loaded scene:
+     * frame pacing (median/P95), the page's own work time split in JS and
+     * render(), renderer.info, what is in the scene and the heaviest meshes.
+     * WebGL has no GPU timer: render() here is the CPU side (in SwiftShader it
+     * is the CPU rasteriser); GPU milliseconds are not claimed.
+     */
+    profile() {
+      const samples = (view.frameProfile?.frames || []).slice();
+      const quant = (values, q) => {
+        if (!values.length) return null;
+        const sorted = values.slice().sort((a, b) => a - b);
+        return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))];
+      };
+      const round = (value) => (value === null || value === undefined ? null : Math.round(value * 10) / 10);
+      const intervals = samples.map((one) => one.interval);
+      const js = samples.map((one) => one.jsMs);
+      const draws = samples.map((one) => one.drawMs);
+      const works = samples.map((one) => one.jsMs + one.drawMs);
+      const medianInterval = quant(intervals, 0.5);
+      const info = view.renderer?.info || null;
+      const render = info?.render || null;
+      const memory = info?.memory || null;
+      const list = [];
+      let meshes = 0;
+      let skinned = 0;
+      let sprites = 0;
+      let lightsVisible = 0;
+      let shadowCasters = 0;
+      if (view.scene) {
+        view.scene.traverse((object) => {
+          if (object.isLight) {
+            if (object.visible) lightsVisible += 1;
+            return;
+          }
+          if (object.isSprite) {
+            sprites += 1;
+            return;
+          }
+          if (!object.isMesh) return;
+          meshes += 1;
+          if (object.isSkinnedMesh) skinned += 1;
+          if (object.castShadow) shadowCasters += 1;
+          if (!object.visible) return;
+          const geometry = object.geometry;
+          if (!geometry) return;
+          const count = geometry.index ? geometry.index.count : geometry.getAttribute?.('position')?.count || 0;
+          const instances = object.isInstancedMesh ? object.count : 1;
+          list.push({ name: object.name || object.type, kind: object.type, triangles: Math.round((count / 3) * instances) });
+        });
+      }
+      list.sort((a, b) => b.triangles - a.triangles);
+      let buffer = null;
+      try {
+        buffer = view.renderer ? view.renderer.getDrawingBufferSize(new THREE.Vector2()).toArray() : null;
+      } catch {
+        buffer = null;
+      }
+      return {
+        frames: samples.length,
+        windowMs: samples.length ? Math.round(samples[samples.length - 1].at - samples[0].at) : 0,
+        frameMedianMs: round(medianInterval),
+        p95Ms: round(quant(intervals, 0.95)),
+        frameMaxMs: round(intervals.length ? Math.max(...intervals) : null),
+        fpsMedian: medianInterval ? round(1000 / medianInterval) : null,
+        jsMedianMs: round(quant(js, 0.5)),
+        jsP95Ms: round(quant(js, 0.95)),
+        drawMedianMs: round(quant(draws, 0.5)),
+        drawP95Ms: round(quant(draws, 0.95)),
+        workMedianMs: round(quant(works, 0.5)),
+        workP95Ms: round(quant(works, 0.95)),
+        quality: state.quality,
+        pixelRatio: view.renderer?.getPixelRatio?.() ?? null,
+        drawingBuffer: buffer,
+        calls: render ? render.calls : null,
+        triangles: render ? render.triangles : null,
+        geometries: memory ? memory.geometries : null,
+        textures: memory ? memory.textures : null,
+        programs: info?.programs ? info.programs.length : null,
+        meshes,
+        skinned,
+        sprites,
+        lightsVisible,
+        shadowCasters,
+        shadowMap: Boolean(view.renderer?.shadowMap?.enabled),
+        heapMB: window.performance?.memory ? Number((performance.memory.usedJSHeapSize / 1048576).toFixed(1)) : null,
+        topMeshes: list.slice(0, 12).map((one) => ({ name: one.name, kind: one.kind, triangles: one.triangles })),
       };
     },
     focus(kind, id) {
