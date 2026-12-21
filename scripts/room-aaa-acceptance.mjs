@@ -190,11 +190,20 @@ async function clickReal(page, selector, { touch = false } = {}) {
   const probe = await page.evaluate((target) => {
     const element = document.querySelector(target);
     if (!element) return { point: null, why: 'no element' };
-    const rail = element.closest('#rail');
-    if (rail && rail.scrollWidth > rail.clientWidth) {
-      rail.scrollLeft = element.offsetLeft - (rail.clientWidth - element.offsetWidth) / 2;
+    // An item in a sideways scrolling row (the phone rail, the phone top bar)
+    // is brought to the middle of its own scroller, measured from the boxes
+    // that are really on screen.
+    let scroller = element.parentElement;
+    while (scroller && scroller !== document.body) {
+      const style = getComputedStyle(scroller);
+      if (/(auto|scroll)/.test(style.overflowX) && scroller.scrollWidth > scroller.clientWidth) {
+        const box = scroller.getBoundingClientRect();
+        const item = element.getBoundingClientRect();
+        scroller.scrollLeft += item.left + item.width / 2 - (box.left + box.width / 2);
+        break;
+      }
+      scroller = scroller.parentElement;
     }
-    element.scrollIntoView({ inline: 'center', block: 'nearest' });
     const rect = element.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
@@ -591,6 +600,7 @@ try {
       pickRooms,
     );
     let room3d = null;
+    let room3dPoint = null;
     for (const candidate of roomPoints) {
       if (!candidate.point?.inside || !candidate.point?.canvas) continue;
       await pointClick(page, candidate.point.x, candidate.point.y, device.touch);
@@ -598,6 +608,7 @@ try {
       const selected = await page.evaluate(() => window.oneRoom.stats().selected);
       if (selected?.kind === 'room') {
         room3d = selected.id;
+        room3dPoint = candidate.point;
         break;
       }
     }
@@ -631,15 +642,33 @@ try {
     await closeSheet(page, device.touch);
     await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
     await page.waitForTimeout(500);
-    const actorPoints = await page.evaluate(
-      (ids) =>
-        ids.map((id) => {
-          const point = window.oneRoom.screenOf('actor', id);
-          if (point?.inside) point.canvas = document.elementFromPoint(point.x, point.y)?.id === 'stage';
-          return { id, point };
-        }),
-      pickActors,
-    );
+    const actorPointsInView = () =>
+      page.evaluate(
+        (ids) =>
+          ids.map((id) => {
+            const point = window.oneRoom.screenOf('actor', id);
+            if (point?.inside) point.canvas = document.elementFromPoint(point.x, point.y)?.id === 'stage';
+            return { id, point };
+          }),
+        pickActors,
+      );
+    let actorPoints = await actorPointsInView();
+    const visibleActor = (points) => points.find((candidate) => candidate.point?.inside && candidate.point?.canvas) || null;
+    if (!visibleActor(actorPoints) && room3dPoint) {
+      // On a narrow portrait screen no desk is in the hall view: a person taps
+      // the room first, closes its sheet, and the camera stays in that room
+      // with the team in frame.
+      await pointClick(page, room3dPoint.x, room3dPoint.y, device.touch);
+      await page.waitForTimeout(240);
+      const focused = await page.evaluate(() => window.oneRoom.stats().selected);
+      if (focused?.kind === 'room') {
+        await closeSheet(page, device.touch);
+        for (let attempt = 0; attempt < 25 && !visibleActor(actorPoints); attempt += 1) {
+          await page.waitForTimeout(320);
+          actorPoints = await actorPointsInView();
+        }
+      }
+    }
     let pickedActor = null;
     for (const candidate of actorPoints) {
       if (!candidate.point?.inside || !candidate.point?.canvas) continue;

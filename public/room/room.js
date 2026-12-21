@@ -818,7 +818,10 @@ function routeTo(fromX, fromZ, toX, toZ) {
 
 /** Where the camera stands on a new visit: inside the hall, looking down it. */
 function overviewFraming(aspect) {
-  if (aspect < 0.8) return { radius: 6.2, theta: 1.5, phi: 1.4 };
+  // A portrait screen has a narrow horizontal field of view: the camera looks
+  // slightly from the founder's side of the hall so the founder is in frame,
+  // not just at its edge.
+  if (aspect < 0.8) return { radius: 6.4, theta: 1.66, phi: 1.4 };
   if (aspect < 1.2) return { radius: 7, theta: 1.5, phi: 1.4 };
   return { radius: 8.4, theta: 1.53, phi: 1.41 };
 }
