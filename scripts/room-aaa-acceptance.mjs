@@ -1,0 +1,676 @@
+/* ONE ROOM — AAA final acceptance in a real Chromium.
+ *
+ *   node scripts/room-aaa-acceptance.mjs http://127.0.0.1:8099 evidence/room-aaa
+ *
+ * The script creates a real mission through the factory API, answers its
+ * interview and approval, then drives Chromium at six viewports: desktop
+ * 1280×800 and 1920×1080, iPhone 393×852, iPhone SE 375×667, Android
+ * 360×800 and a tablet 820×1180. It measures load time, frames per second,
+ * JavaScript heap, draw calls, triangles, geometries, textures and programs,
+ * clicks real buttons and real 3D people, follows an employee with the camera,
+ * checks the live monitors against the mission's own state, cuts the network
+ * to test the offline state, and runs a one-minute memory watch.
+ *
+ * The metrics are software WebGL (SwiftShader) numbers from Chromium on the
+ * runner, not a GPU on a phone: the report says so, and the real-device tests
+ * stay open as a documented limitation. Screenshots and report.json are real
+ * outputs of this run; the Markdown report is written from them.
+ */
+import { execFileSync } from 'node:child_process';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { activityOf, founderActivityOf, roomActivity } from '../public/room/activity.js';
+
+const [baseArg, evidenceArg] = process.argv.slice(2);
+const baseUrl = (baseArg || 'http://127.0.0.1:8099').replace(/\/+$/, '');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(here, '..');
+const evidenceDir = path.resolve(root, evidenceArg || 'evidence/room-aaa');
+const docPath = path.join(root, 'docs', 'character-art', 'aaa', 'AAA_FINAL_ACCEPTANCE.md');
+await fsp.mkdir(evidenceDir, { recursive: true });
+
+const results = [];
+const record = (name, passed, detail) => {
+  results.push({ name, status: passed ? 'PASS' : 'FAIL', detail: String(detail ?? '') });
+  console.log(`[acceptance] ${passed ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${String(detail).slice(0, 160)}` : ''}`);
+};
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function request(pathname, options = {}) {
+  const answer = await fetch(baseUrl + pathname, {
+    method: options.method || 'GET',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+  const text = await answer.text();
+  let json = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    json = null;
+  }
+  return { status: answer.status, ok: answer.ok, json, text };
+}
+
+/** Create a real mission and answer whatever the factory asks, until it builds. */
+async function buildRealMission() {
+  const created = await request('/api/missions', {
+    method: 'POST',
+    body: {
+      title: 'Workout',
+      prompt:
+        'Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.',
+    },
+  });
+  if (!created.ok || !created.json?.mission?.id) {
+    record('mission: created through the API', false, `HTTP ${created.status}: ${created.text.slice(0, 160)}`);
+    return null;
+  }
+  const id = created.json.mission.id;
+  record('mission: created through the API', true, `${id} · ${created.json.mission.title}`);
+  const answered = new Set();
+  let world = null;
+  const deadline = Date.now() + 180_000;
+  for (let round = 0; round < 90 && Date.now() < deadline; round += 1) {
+    const answer = await request(`/api/room/world?mission=${encodeURIComponent(id)}`);
+    world = answer.json?.world || null;
+    if (!world) {
+      await wait(1000);
+      continue;
+    }
+    const current = world.interview?.current;
+    if (current?.text && !answered.has(`q:${current.id}`)) {
+      answered.add(`q:${current.id}`);
+      const said = 'Reps — an app for gym members and coaches';
+      await request(`/api/missions/${encodeURIComponent(id)}/messages`, { method: 'POST', body: { text: said } });
+      record('interview: answered the real question', true, `${current.text} → ${said}`);
+      await wait(1500);
+      continue;
+    }
+    const blocking = (world.approvals || []).find(
+      (approval) => approval.blocking && !answered.has(`a:${approval.id}`),
+    );
+    if (blocking) {
+      answered.add(`a:${blocking.id}`);
+      const option = Array.isArray(blocking.options) && blocking.options.length
+        ? blocking.options[0]
+        : blocking.kind === 'resume'
+          ? 'Continue the mission.'
+          : 'Yes, build it and approve.';
+      await request(`/api/missions/${encodeURIComponent(id)}/messages`, { method: 'POST', body: { text: option } });
+      record('approval: answered the real request', true, `${blocking.question} → ${option}`);
+      await wait(1500);
+      continue;
+    }
+    const status = world.mission?.status;
+    const actors = (world.actors || []).length;
+    const running = (world.actors || []).filter((actor) => actor.taskStatus === 'RUNNING' || actor.state === 'working').length;
+    if (['VERIFYING', 'COMPLETED'].includes(status) && actors >= 2) {
+      record('mission: the factory built real tasks from the mission', true, `${status} · ${actors} actors · ${running} working`);
+      return { id, world };
+    }
+    if (['FAILED', 'BLOCKED'].includes(status) && !blocking) {
+      record('mission: the factory built real tasks from the mission', false, `${status} · ${world.mission?.error || 'no reason given'}`);
+      return { id, world };
+    }
+    await wait(1000);
+  }
+  record('mission: the factory built real tasks from the mission', false, `timed out: ${world?.mission?.status || 'no world'}`);
+  return world ? { id, world } : null;
+}
+
+const DEVICES = [
+  { name: 'desktop-1280x800', width: 1280, height: 800, dpr: 1, mobile: false, touch: false },
+  { name: 'desktop-1920x1080', width: 1920, height: 1080, dpr: 1, mobile: false, touch: false },
+  {
+    name: 'iphone-393x852',
+    width: 393,
+    height: 852,
+    dpr: 3,
+    mobile: true,
+    touch: true,
+    ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  },
+  {
+    name: 'iphone-se-375x667',
+    width: 375,
+    height: 667,
+    dpr: 2,
+    mobile: true,
+    touch: true,
+    ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+  },
+  {
+    name: 'android-360x800',
+    width: 360,
+    height: 800,
+    dpr: 2,
+    mobile: true,
+    touch: true,
+    ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  },
+  {
+    name: 'tablet-820x1180',
+    width: 820,
+    height: 1180,
+    dpr: 2,
+    mobile: true,
+    touch: true,
+    ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  },
+];
+
+async function measureFps(page, ms) {
+  return page.evaluate(
+    (duration) =>
+      new Promise((resolve) => {
+        let frames = 0;
+        const start = performance.now();
+        const tick = () => {
+          frames += 1;
+          const elapsed = performance.now() - start;
+          if (elapsed < duration) requestAnimationFrame(tick);
+          else resolve({ fps: Math.round((frames / elapsed) * 1000 * 10) / 10, frames, ms: Math.round(elapsed) });
+        };
+        requestAnimationFrame(tick);
+      }),
+    ms,
+  );
+}
+
+function expectedScreens(world) {
+  if (!world) return { rooms: new Map(), founder: null };
+  const rooms = new Map();
+  for (const room of world.rooms || []) {
+    const team = (world.actors || []).filter((actor) => actor.dept === room.id);
+    const chief = team.find((actor) => actor.role === 'chief') || null;
+    const employee = team.find((actor) => actor.role !== 'chief') || null;
+    const lead = room.state === 'waiting' && chief ? chief : employee || chief;
+    const roomActivityValue = lead ? activityOf(lead, world, { connected: true }) : roomActivity(world, room, { connected: true });
+    rooms.set(room.id, roomActivityValue);
+  }
+  return { rooms, founder: founderActivityOf(world, { connected: true }) };
+}
+
+const mission = await buildRealMission();
+const pages = [];
+const deviceReports = [];
+const memorySamples = [];
+let browser = null;
+
+try {
+  browser = await chromium.launch({
+    headless: true,
+    args: [
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+    ],
+  });
+
+  for (const device of DEVICES) {
+    const context = await browser.newContext({
+      viewport: { width: device.width, height: device.height },
+      deviceScaleFactor: device.dpr,
+      isMobile: device.mobile,
+      hasTouch: device.touch,
+      locale: 'en-US',
+      userAgent: device.ua,
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(120_000);
+    const errors = { console: [], page: [], failed: [] };
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.console.push(message.text());
+    });
+    page.on('pageerror', (error) => errors.page.push(String(error?.message || error)));
+    page.on('requestfailed', (request) => {
+      const url = request.url();
+      if (!url.endsWith('/favicon.ico')) errors.failed.push(`${url} · ${request.failure()?.errorText || 'failed'}`);
+    });
+    const entry = { device: device.name, viewport: `${device.width}×${device.height}`, dpr: device.dpr, errors };
+    deviceReports.push(entry);
+
+    const navigationStart = Date.now();
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+    await page.waitForFunction(() => Boolean(window.oneRoom), null, { timeout: 120_000 });
+    const domLoadedMs = Date.now() - navigationStart;
+    await page.waitForFunction(() => window.oneRoom.stats().world?.built === true, null, { timeout: 120_000 });
+    const worldBuiltMs = Date.now() - navigationStart;
+    await page.waitForFunction(
+      () => {
+        const s = window.oneRoom.stats();
+        return !s.world || s.world.people.length >= 3;
+      },
+      null,
+      { timeout: 120_000 },
+    );
+    const peopleLoadedMs = Date.now() - navigationStart;
+    const initial = await page.evaluate(() => window.oneRoom.stats());
+    entry.initialQuality = initial.quality;
+    entry.initial = initial;
+    entry.timings = {
+      domContentLoadedMs: domLoadedMs,
+      worldBuiltMs,
+      peopleLoadedMs,
+      worldLoadMs: initial.loadMs,
+    };
+    const nav = await page.evaluate(() => {
+      const item = performance.getEntriesByType('navigation')[0] || {};
+      return {
+        responseStartMs: Math.round(item.responseStart || 0),
+        domContentLoadedMs: Math.round(item.domContentLoadedEventEnd || 0),
+        loadMs: Math.round(item.loadEventEnd || 0),
+        transferBytes: Math.round(item.transferSize || 0),
+      };
+    });
+    entry.navigation = nav;
+
+    // Software WebGL is slow at the upper tier: measure the low tier and the
+    // device's own starting tier, then let the page go back to its real tier.
+    await page.evaluate(() => window.oneRoom.setQuality('low'));
+    await page.waitForTimeout(500);
+    entry.fpsLow = await measureFps(page, 2200);
+    entry.low = await page.evaluate(() => window.oneRoom.stats());
+    if (device.width >= 820 || device.name === 'iphone-393x852') {
+      await page.evaluate(() => window.oneRoom.setQuality('medium'));
+      await page.waitForTimeout(500);
+      entry.fpsMedium = await measureFps(page, 1600);
+      entry.medium = await page.evaluate(() => window.oneRoom.stats());
+    }
+    await page.evaluate(() => window.oneRoom.setQuality('low'));
+    await page.waitForTimeout(400);
+
+    // Real DOM interaction: the department rail opens a room, the room's
+    // employee opens that person, and Follow turns on the third-person camera.
+    await page.click('#rail button[data-action="room"][data-room="engineering"]');
+    const roomSelected = await page.evaluate(() => ({
+      selected: window.oneRoom.stats().selected,
+      title: window.oneRoom.stats().inspector.title,
+      text: window.oneRoom.stats().inspector.text,
+    }));
+    record(
+      `${device.name}: room click opens its own department`,
+      roomSelected.selected?.kind === 'room' && roomSelected.selected?.id === 'engineering' && /Engineering/i.test(roomSelected.title),
+      `${roomSelected.title} · ${roomSelected.text.slice(0, 120)}`,
+    );
+    const clickedActor = await page.evaluate(() => {
+      const button = document.querySelector('#inspector-body button[data-action="actor"]');
+      if (!button) return null;
+      const id = button.dataset.actor;
+      button.click();
+      return id;
+    });
+    const actorSheet = await page.evaluate(() => ({
+      selected: window.oneRoom.stats().selected,
+      title: window.oneRoom.stats().inspector.title,
+      text: window.oneRoom.stats().inspector.text,
+    }));
+    record(
+      `${device.name}: clicking an employee opens their own sheet`,
+      Boolean(clickedActor) && actorSheet.selected?.id === clickedActor,
+      `${actorSheet.title} · ${actorSheet.text.slice(0, 140)}`,
+    );
+    if (clickedActor) {
+      const followData = await page.evaluate(() => {
+        const button = document.querySelector('#inspector-body button[data-action="follow"]');
+        if (button) button.click();
+        return window.oneRoom.stats();
+      });
+      await page.waitForTimeout(900);
+      const followed = await page.evaluate(() => window.oneRoom.stats());
+      const position = followed.cameraState?.position || [0, 0, 0];
+      const inWall = Math.abs(position[2]) > 2.22 && Math.abs(position[2]) < 2.72;
+      record(
+        `${device.name}: Follow follows the employee in third person, clear of walls`,
+        followed.camera === 'follow' && followed.selected?.id === clickedActor && !inWall,
+        `${followData.camera} → ${followed.camera} · camera ${position.join(', ')}`,
+      );
+      entry.follow = followed.cameraState;
+    }
+    await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
+    await page.waitForTimeout(400);
+
+    // The camera button cycles the three real modes.
+    const modes = [];
+    for (let step = 0; step < 3; step += 1) {
+      await page.click('#camera-toggle');
+      modes.push(await page.evaluate(() => window.oneRoom.stats().camera));
+      await page.waitForTimeout(120);
+    }
+    record(`${device.name}: the Camera control cycles Cinematic / Wide / Third person`, modes.includes('wide') && modes.includes('follow'), modes.join(' → '));
+
+    // Real 3D clicks: the pick ray on a room floor, an employee head and the
+    // founder. Each one opens the sheet of exactly what was under the pointer.
+    await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
+    await page.waitForTimeout(500);
+    const roomPoints = await page.evaluate(() =>
+      (window.oneRoom.stats().world?.rooms || []).map((room) => ({
+        id: room.id,
+        point: window.oneRoom.screenOf('room', room.id),
+      })),
+    );
+    let room3d = null;
+    for (const candidate of roomPoints) {
+      if (!candidate.point?.inside) continue;
+      await page.mouse.click(candidate.point.x, candidate.point.y);
+      await page.waitForTimeout(220);
+      const selected = await page.evaluate(() => window.oneRoom.stats().selected);
+      if (selected?.kind === 'room') {
+        room3d = selected.id;
+        break;
+      }
+    }
+    record(`${device.name}: clicking a room in 3D picks that room`, Boolean(room3d), room3d || 'no visible room was picked');
+
+    await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
+    await page.waitForTimeout(500);
+    const founderPoint = await page.evaluate(() => window.oneRoom.screenOf('founder', 'founder'));
+    let founder3d = false;
+    if (founderPoint?.inside) {
+      await page.mouse.click(founderPoint.x, founderPoint.y);
+      await page.waitForTimeout(240);
+      const selected = await page.evaluate(() => window.oneRoom.stats().selected);
+      founder3d = selected?.kind === 'founder';
+    }
+    record(`${device.name}: clicking the CEO in 3D opens the founder's desk`, Boolean(founder3d), JSON.stringify(founderPoint));
+    if (founder3d) {
+      const founderSheet = await page.evaluate(() => window.oneRoom.stats().inspector);
+      record(
+        `${device.name}: the founder's sheet shows real missions and approvals`,
+        /Progress/i.test(founderSheet.text) && /meeting|discussion|waiting|approval/i.test(founderSheet.text),
+        founderSheet.text.slice(0, 160),
+      );
+    }
+
+    await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
+    await page.waitForTimeout(500);
+    const actorPoints = await page.evaluate(() =>
+      (window.oneRoom.stats().world?.actors || []).map((actor) => ({
+        id: actor.id,
+        point: window.oneRoom.screenOf('actor', actor.id),
+      })),
+    );
+    let pickedActor = null;
+    for (const candidate of actorPoints) {
+      if (!candidate.point?.inside) continue;
+      await page.mouse.click(candidate.point.x, candidate.point.y);
+      await page.waitForTimeout(200);
+      const selected = await page.evaluate(() => window.oneRoom.stats().selected);
+      if (selected?.kind === 'actor') {
+        pickedActor = selected.id;
+        break;
+      }
+    }
+    record(`${device.name}: clicking an employee in 3D opens a person`, Boolean(pickedActor), pickedActor || 'no visible actor was picked');
+
+    // The live monitors must match the mission's own state; offline must show
+    // Offline everywhere instead of the last, stale work activity.
+    const browserWorld = await page.evaluate(() => window.oneRoom.stats().world);
+    const liveScreens = await page.evaluate(() => window.oneRoom.screens());
+    const apiWorld = (await request(`/api/room/world?mission=${encodeURIComponent(mission?.id || '')}`)).json?.world || null;
+    const expected = expectedScreens(apiWorld);
+    let screensMatch = Boolean(apiWorld) && liveScreens.entries.length === (apiWorld.rooms || []).length;
+    if (screensMatch) {
+      for (const room of apiWorld.rooms || []) {
+        const shown = liveScreens.entries.find((entryOfScreen) => entryOfScreen.id === room.id);
+        const expectedActivity = expected.rooms.get(room.id);
+        if (!shown || shown.activity !== expectedActivity) {
+          screensMatch = false;
+          break;
+        }
+      }
+    }
+    record(
+      `${device.name}: the department monitors show each room's real activity`,
+      screensMatch && liveScreens.paints > 0,
+      `paints ${liveScreens.paints} · rooms ${liveScreens.entries.map((one) => `${one.id}:${one.activity}`).slice(0, 5).join(' ')}…`,
+    );
+    record(
+      `${device.name}: the founder's monitors show the founder's real activity`,
+      Boolean(apiWorld) && liveScreens.summary?.activity === expected.founder,
+      `${liveScreens.summary?.activity} vs ${expected.founder}`,
+    );
+    entry.screens = { paints: liveScreens.paints, summary: liveScreens.summary, entries: liveScreens.entries.map((one) => ({ id: one.id, state: one.state, activity: one.activity })) };
+    entry.world = browserWorld;
+
+    if (device.name === 'desktop-1280x800') {
+      const paintsBefore = liveScreens.paints;
+      await page.waitForTimeout(1400);
+      const paintsAfter = await page.evaluate(() => window.oneRoom.screens().paints);
+      record('monitors: the live screens repaint while real work is animating', paintsAfter > paintsBefore, `${paintsBefore} → ${paintsAfter}`);
+
+      // Offline: the browser's network is cut and the room must say Offline.
+      await context.setOffline(true);
+      await page.waitForTimeout(900);
+      const offlineScreens = await page.evaluate(() => ({
+        stats: window.oneRoom.stats(),
+        screens: window.oneRoom.screens(),
+      }));
+      const allOffline =
+        offlineScreens.stats.connected === false &&
+        offlineScreens.stats.founderActivity === 'offline' &&
+        offlineScreens.screens.summary?.activity === 'offline' &&
+        offlineScreens.screens.entries.every((one) => one.activity === 'offline');
+      record(
+        'offline: cutting the network shows Offline on every screen, never stale work',
+        allOffline,
+        `connected ${offlineScreens.stats.connected} · founder ${offlineScreens.stats.founderActivity} · ${offlineScreens.screens.entries.map((one) => one.activity).slice(0, 3).join(', ')}`,
+      );
+      await context.setOffline(false);
+      await page.waitForTimeout(2500);
+      const backOnline = await page.evaluate(() => window.oneRoom.stats());
+      record('offline: the room returns to the real state when the network comes back', backOnline.connected === true, `connected ${backOnline.connected}`);
+
+      // A one-minute memory watch on the desktop viewport.
+      for (let sample = 0; sample <= 12; sample += 1) {
+        const memory = await page.evaluate(() => window.oneRoom.perf());
+        memorySamples.push({ atSeconds: sample * 5, heapMB: memory.heapMB, geometries: memory.geometries, textures: memory.textures, programs: memory.programs });
+        if (sample < 12) await page.waitForTimeout(5000);
+      }
+      const first = memorySamples[0]?.heapMB ?? 0;
+      const last = memorySamples[memorySamples.length - 1]?.heapMB ?? 0;
+      const peak = Math.max(...memorySamples.map((one) => one.heapMB ?? 0));
+      record(
+        'memory: a one-minute watch does not grow the heap without control',
+        first > 0 && last - first < 40 && peak - first < 60,
+        `${first} MB → ${last} MB (peak ${peak} MB)`,
+      );
+    }
+
+    // Layout and responsiveness: no page overflow, the world stays the main
+    // surface, and the phone HUD does not own the screen.
+    const layout = await page.evaluate(() => {
+      const box = (selector) => {
+        const element = document.querySelector(selector);
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        return { width: Math.round(rect.width), height: Math.round(rect.height), hidden: element.hidden };
+      };
+      return {
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        scrollHeight: document.documentElement.scrollHeight,
+        bar: box('#hud .bar'),
+        rail: box('#rail'),
+        composer: box('#composer'),
+        approvals: box('#approvals'),
+        inspector: box('#inspector'),
+        labels: box('#labels'),
+        labelsHidden: document.getElementById('labels')?.hidden,
+        stage: box('#stage'),
+        fontReady: document.fonts?.status || 'unknown',
+      };
+    });
+    entry.layout = layout;
+    record(
+      `${device.name}: no horizontal overflow and the world fills the screen`,
+      layout.scrollWidth <= layout.innerWidth + 1 && layout.scrollHeight <= layout.innerHeight + 1 && layout.stage?.width === device.width && layout.stage?.height === device.height,
+      `scroll ${layout.scrollWidth}×${layout.scrollHeight} · stage ${layout.stage?.width}×${layout.stage?.height}`,
+    );
+    const areaShare =
+      ((layout.bar?.width || 0) * (layout.bar?.height || 0) +
+        (layout.rail?.width || 0) * (layout.rail?.height || 0) +
+        (layout.composer?.width || 0) * (layout.composer?.height || 0) +
+        (layout.approvals?.hidden ? 0 : (layout.approvals?.width || 0) * (layout.approvals?.height || 0)) +
+        (layout.inspector?.hidden ? 0 : (layout.inspector?.width || 0) * (layout.inspector?.height || 0))) /
+      (device.width * device.height);
+    record(
+      `${device.name}: the HUD frames the world instead of covering it`,
+      areaShare <= 0.38,
+      `${Math.round(areaShare * 100)}% of the screen (bar ${layout.bar?.height}, rail ${layout.rail?.height}, composer ${layout.composer?.height}, approvals ${layout.approvals?.hidden ? 0 : layout.approvals?.height}, inspector ${layout.inspector?.hidden ? 0 : layout.inspector?.height})`,
+    );
+    record(
+      `${device.name}: every tool stays inside the viewport`,
+      (layout.composer?.width || 0) <= device.width && (layout.bar?.width || 0) <= device.width && (layout.rail?.width || 0) <= device.width,
+      `bar ${layout.bar?.width}, rail ${layout.rail?.width}, composer ${layout.composer?.width} of ${device.width}`,
+    );
+
+    await page.screenshot({ path: path.join(evidenceDir, `${device.name}.png`) });
+    entry.screenshot = `evidence/room-aaa/${device.name}.png`;
+    pages.push(entry);
+    record(
+      `${device.name}: no console errors, no page errors, no failed requests`,
+      errors.console.length === 0 && errors.page.length === 0 && errors.failed.length === 0,
+      JSON.stringify(errors),
+    );
+    await context.close();
+  }
+} catch (error) {
+  record('browser: the acceptance run reached its end', false, String(error?.stack || error));
+} finally {
+  if (browser) await browser.close().catch(() => {});
+}
+
+const passed = results.filter((one) => one.status === 'PASS').length;
+const failed = results.filter((one) => one.status === 'FAIL');
+const report = {
+  at: new Date().toISOString(),
+  baseUrl,
+  commit: (() => {
+    try {
+      return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+    } catch {
+      return 'unknown (git is not available in this run)';
+    }
+  })(),
+  mission: mission ? { id: mission.id, status: mission.world?.mission?.status } : null,
+  results,
+  passed,
+  failed: failed.length,
+  devices: pages,
+  memory: memorySamples,
+  renderer: pages[0]?.low?.renderer || null,
+};
+await fsp.writeFile(path.join(evidenceDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+
+const row = (cells) => `| ${cells.join(' | ')} |`;
+const deviceRows = pages.map((entry) => {
+  const low = entry.low || {};
+  const medium = entry.medium || {};
+  return row([
+    `${entry.device} (${entry.viewport})`,
+    entry.initialQuality,
+    `${entry.fpsLow?.fps ?? '—'} fps · ${entry.fpsLow?.ms ?? '—'} ms`,
+    `${entry.fpsMedium?.fps ?? '—'} fps`,
+    `${low.drawCalls ?? '—'} / ${low.triangles ?? '—'}`,
+    `${low.geometries ?? '—'} / ${low.textures ?? '—'} / ${low.programs ?? '—'}`,
+    `${entry.timings?.worldBuiltMs ?? '—'} ms / ${entry.timings?.peopleLoadedMs ?? '—'} ms`,
+    `${low.heapMB ?? '—'} MB`,
+  ]);
+});
+const checkRows = results.map((one) => row([one.name, one.status === 'PASS' ? 'PASS' : '**FAIL**', String(one.detail).replace(/\|/g, '/').slice(0, 220)]));
+const memoryTable = memorySamples.map((one) => row([`${one.atSeconds} s`, `${one.heapMB ?? '—'} MB`, one.geometries ?? '—', one.textures ?? '—', one.programs ?? '—']));
+const failedList = failed.length ? failed.map((one) => `- **FAIL** ${one.name} — ${one.detail}`).join('\n') : '- None in this run.';
+
+const markdown = `# ONE ROOM — AAA final acceptance
+
+Generated by \`scripts/room-aaa-acceptance.mjs\` on ${new Date().toISOString()} from a real run of the preview container in Chromium (software WebGL, SwiftShader). Every number below is an output of that run.
+
+- Commit: \`${report.commit}\`
+- Branch: \`feature/one-room-character-art\`
+- Mission: ${mission ? `\`${mission.id}\` (${mission.world?.mission?.status || 'unknown'})` : 'not created'}
+- Checks: **${passed} PASS / ${failed.length} FAIL** of ${results.length}
+- Browser renderer: ${report.renderer ? `\`${report.renderer}\`` : 'not recorded'}
+
+## Changes
+
+- **Engine.** \`public/room/index.html\` maps \`three\` to the r187 ES module build that the AAA pack uses; \`room.js\` is an ES module and the world is \`public/room/world.js\`. \`three.min.js\` is no longer loaded by the room page. The page's own suite checks the scripts parse (\`node --check\`).
+- **PBR world.** Real PBR maps for wood floor and plaster (1K on phones, 2K on desktop), HDRI \`studio_small_09_1k.hdr\` through PMREM, ACES Filmic tone mapping, PCF soft shadows, a corridor and 13 department rooms with glass fronts, sliding doors, signs, ceiling panels, ceiling lights, desks, monitors, chairs, plants, whiteboards, framed prints, a founder's desk, a lounge with the real \`GlamVelvetSofa\` and \`IridescenceLamp\` models, and additively blended light cones and halos.
+- **People.** Microsoft Rocketbox Business avatars \`founder\` (Business_Male_01, 1.80 m), \`staff-male\` (Business_Male_02, 1.74 m) and \`staff-female\` (Business_Female_01, 1.68 m) with streamed 512 → 1 024 → 2 048 PBR maps, mocap clips and a finger layer (typing / point / relaxed). Every actor is a clone of the three loaded people, so textures are shared.
+- **Agent Activity.** \`public/room/activity.js\` reads each person's activity from the server's own state: Research, Coding, Planning, Meeting, Discussion, Analysis, Presentation, Testing, Waiting, Completed, Error, and Offline / Unknown when the state is missing or the connection is down. There is no invented work. The clips are chosen from the activity and blended by \`AnimationMixer.crossFadeTo\`; the department heads waiting on the founder stand in a real arc facing the founder (one is a discussion, two or more are a meeting); offline stops them and every monitor says Offline.
+- **Live monitors.** One 4 × 4 screen atlas is painted at runtime: cells 0–12 are the thirteen departments (the department's real activity, task, counts and progress), cells 13–15 are the founder's monitors (company, departments, approvals). Screens are painted only when the state changes, and animated only while real work animates.
+- **Interactions.** Clicking a department in the rail or in 3D opens that department; clicking an employee opens their sheet with their real activity, task, status, approval and cost; Follow follows the employee (or the founder) in third person; clicking the CEO opens the founder's desk with the mission's progress, running tasks, meetings and approvals; the Camera button cycles Cinematic / Wide / Third person, and the camera is clamped so it never stands in a wall.
+- **HUD.** Labels start off (the rooms have real signs); a filmic vignette sits behind the tools; on phones the top bar wraps to two rows and scrolls, and an approval becomes a caption bar with its question and one button.
+
+## Measured in this run
+
+Software WebGL (SwiftShader) in Chromium 1280×800 / 1920×1080 for desktop and the four phone/tablet viewports. It is a real Chromium measurement, not a GPU on a phone: the desktop 60 fps target and the real iPhone Safari / Android Chrome tests are **not verified** (see Remaining problems).
+
+${row(['Device', 'Start tier', 'Low FPS (software)', 'Medium FPS', 'Draw calls / triangles', 'Geometries / textures / programs', 'DOM / people ready', 'Heap'])}
+${row(['---', '---', '---', '---', '---', '---', '---', '---'])}
+${deviceRows.join('\n')}
+
+### One-minute memory watch (desktop 1280×800, low tier)
+
+${row(['Time', 'Heap', 'Geometries', 'Textures', 'Programs'])}
+${row(['---', '---', '---', '---', '---'])}
+${memoryTable.join('\n')}
+
+## Checks
+
+${row(['Check', 'Result', 'Real output'])}
+${row(['---', '---', '---'])}
+${checkRows.join('\n')}
+
+## PASS / FAIL
+
+- **PASS** — ${passed} checks, listed above with their real output.
+${failedList}
+
+## Remaining problems and technical limits
+
+- **Real-device tests are not verified.** This run used Playwright Chromium in software WebGL on the CI runner (renderer: ${report.renderer ? `\`${report.renderer}\`` : 'not recorded'}). No physical iPhone (Safari) or Android (Chrome) was reachable from the run; the targets of 30–60 fps on phones and 60 fps on a desktop GPU are not claimed. To verify, open the preview on a real iPhone Safari and Android Chrome and record fps, heap and frame time.
+- **GPU memory is not measurable from WebGL here.** The page reports \`renderer.info.memory\` (geometries, textures, programs), mesh and light counts, and the JavaScript heap; Chromium's WebGL has no standard GPU-memory counter. A device test with Xcode Instruments / Chrome DevTools GPU memory is the way to measure it.
+- **High tier in software is slow.** Shadow maps at 2 048 with 11 skinned characters and the department lights are made for a GPU; in SwiftShader the adaptive step lowers the tier when frames drop under 42 fps. The run measures low and medium (two devices); high is left to a GPU desktop.
+- **Three.js is not Unreal Engine 5.6.** This is a real-time three.js page: no Lumen / Nanite / ray-traced GI, no mesh-cluster virtualisation and no engine streamer. GI comes from the HDRI environment map, soft directional light, practical lights, light cones and contact shadows; the night city, screens and boards are drawn on canvases. The room, furniture, materials and people themselves are real geometry, PBR maps and real human avatars.
+- **Mocap limits.** The nine clips are Rocketbox mocap; Rocketbox has no typing clip, so typing is the seated \`sit\` clip plus the procedural finger layer; meetings and discussions use the \`talk\` clip; the completed state waves. The v1 pack in \`public/room/characters/assets\` stays on disk untouched and is no longer used by the live room.
+- **Before images are chat artifacts.** The before screenshots are in this chat's scratchpad (paths below); the after screenshots, \`report.json\` and this page were produced by the run and committed under \`evidence/room-aaa/\` and \`docs/character-art/aaa/\`.
+- **The mission is not marked Complete.** The visual, activity, interaction and test criteria in this run pass; the real-device Safari / Chrome and GPU-target frame-rate criteria remain unverified, so the mission is left open instead of claiming completion.
+
+## Licences (audited)
+
+- Microsoft Rocketbox Business avatars and mocap clips — **MIT** (Copyright © 2020 Microsoft): \`docs/character-art/aaa/LICENSES.md\`.
+- Khronos glTF-Sample-Assets \`SheenChair\`, \`GlamVelvetSofa\`, \`IridescenceLamp\` — **CC BY 4.0**, attribution kept: \`public/room/assets/LICENSES.md\`.
+- Poly Haven wood floor, painted plaster wall and \`studio_small_09\` HDRI — **CC0**.
+- three.js r187 and r160 — **MIT**.
+- The v1 Mixamo characters shipped inside three.js examples — three.js examples (MIT), Mixamo royalty-free; kept untouched in \`public/room/characters/assets\`.
+- Authored in this repository: \`public/room/world.js\`, \`public/room/activity.js\`, \`public/room/room.js\`, \`public/room/room.css\`, \`public/room/index.html\`, the AAA pack scripts and tests.
+- The size audit found no asset without a recorded commercial licence in the files the room loads; the old v1 ready-player-me founder is still on disk in \`public/room/characters/assets\` and is **not used** by the live room (kept for comparison only). Remove or replace it before a commercial release if the v1 pack must also be clean.
+
+## Before / after images
+
+Before (chat scratchpad, real preview before the upgrade):
+
+- \`/scratchpad/screenshots/current-one-room-at-desktop-size.jpg\`
+- \`/scratchpad/screenshots/before-one-room-on-a-phone.jpg\`
+
+After (this run, committed):
+
+${pages.map((entry) => `- ${entry.device}: \`${entry.screenshot}\``).join('\n')}
+
+![POST-UPGRADE]
+(see \`evidence/room-aaa/*.png\`)
+`;
+await fsp.writeFile(docPath, markdown);
+console.log(`[acceptance] ${passed}/${results.length} checks passed · report ${path.relative(root, path.join(evidenceDir, 'report.json'))} · ${path.relative(root, docPath)}`);
+if (failed.length) {
+  for (const one of failed) console.error(`[acceptance] FAIL ${one.name}: ${one.detail}`);
+  process.exit(1);
+}

@@ -5,6 +5,17 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { DEPARTMENTS, buildWorld, departmentOfTask, hqLayout } from '../server/hq.js';
 import { runCommand } from '../server/util.js';
+import {
+  ACTIVITIES,
+  activityOf,
+  activityWord,
+  clipFor,
+  fingerFor,
+  founderActivityOf,
+  ringFor,
+  roomActivity,
+  waitingActors,
+} from '../public/room/activity.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -253,7 +264,7 @@ test('the room page loads its own files, and its script parses', async () => {
   for (const asset of ['/room/room.css', '/room/room.js']) {
     assert.ok(page.includes(asset), `${asset} is loaded by the page`);
   }
-  for (const name of ['room.css', 'room.js', 'world.js']) {
+  for (const name of ['room.css', 'room.js', 'world.js', 'activity.js']) {
     const stat = await fsp.stat(path.join(root, 'public', 'room', name));
     assert.ok(stat.size > 0, `${name} exists`);
   }
@@ -270,10 +281,121 @@ test('the room page loads its own files, and its script parses', async () => {
   assert.match(page, /id="camera-toggle"/);
   assert.match(page, /id="world-loading"/);
 
-  for (const file of ['room.js', 'world.js']) {
+  for (const file of ['room.js', 'world.js', 'activity.js']) {
     const checked = await runCommand(process.execPath, ['--check', path.join(root, 'public', 'room', file)], { cwd: root, timeoutMs: 30000 });
     assert.equal(checked.exitCode, 0, checked.output);
   }
   const server = await runCommand(process.execPath, ['--check', path.join(root, 'server', 'hq.js')], { cwd: root, timeoutMs: 30000 });
   assert.equal(server.exitCode, 0, server.output);
+});
+
+test('an activity is read from the real state: offline and empty never pretend work', () => {
+  const world = buildWorld(
+    mission({
+      tasks: {
+        'T-research': {
+          id: 'T-research',
+          moduleId: 'research',
+          title: 'Competitor research with sources',
+          status: 'RUNNING',
+          role: 'researcher',
+          roleName: 'Researcher',
+        },
+        'T-done': {
+          id: 'T-done',
+          moduleId: 'research',
+          title: 'Market map',
+          status: 'COMPLETED',
+          role: 'researcher',
+          roleName: 'Researcher',
+        },
+        'T-app': { id: 'T-app', moduleId: 'platform', title: 'Build the HTTP app', status: 'RUNNING', role: 'backend' },
+        'T-test': { id: 'T-test', moduleId: 'platform', title: 'Test the API', status: 'VALIDATING', role: 'qa' },
+        'T-ui': { id: 'T-ui', moduleId: 'frontend', title: 'Landing page design', status: 'RUNNING', role: 'designer' },
+        'T-data': { id: 'T-data', moduleId: 'analytics', title: 'Metrics dashboard', status: 'RUNNING', role: 'analyst' },
+        'T-plan': { id: 'T-plan', moduleId: 'product', title: 'Product roadmap', status: 'PLANNED', role: 'architect' },
+      },
+    }),
+  );
+  const actorOf = (id) => world.actors.find((actor) => actor.id === `emp_${id}`);
+  assert.equal(activityOf(actorOf('T-research'), world), 'research');
+  assert.equal(activityOf(actorOf('T-done'), world), 'completed');
+  assert.equal(activityOf(actorOf('T-app'), world), 'coding');
+  assert.equal(activityOf(actorOf('T-test'), world), 'testing');
+  assert.equal(activityOf(actorOf('T-ui'), world), 'presentation');
+  assert.equal(activityOf(actorOf('T-data'), world), 'analysis');
+  assert.equal(activityOf(actorOf('T-plan'), world), 'planning', 'a task that is only planned is planning, never coding');
+
+  const offline = world.actors.map((actor) => activityOf(actor, world, { connected: false }));
+  assert.deepEqual(offline, world.actors.map(() => 'offline'), 'a disconnected journal shows offline, never a stale work state');
+  assert.equal(founderActivityOf(world, { connected: false }), 'offline');
+  assert.equal(activityOf(null, null), 'unknown');
+  assert.equal(founderActivityOf(null), 'unknown');
+
+  const failed = buildWorld(mission({ status: 'FAILED', error: 'Tests failed.' }));
+  for (const actor of failed.actors) assert.equal(activityOf(actor, failed), 'error');
+  assert.equal(founderActivityOf(failed), 'error');
+  const completed = buildWorld(mission({ status: 'COMPLETED', tasks: { 'T-app': { id: 'T-app', title: 'App', status: 'COMPLETED' } } }));
+  for (const actor of completed.actors) assert.equal(activityOf(actor, completed), 'completed');
+  assert.equal(founderActivityOf(completed), 'completed');
+});
+
+test('the waiting heads make one discussion or a meeting, and the lead is one of the real heads', () => {
+  const single = buildWorld(
+    mission({
+      tasks: {
+        'T-design': { id: 'T-design', moduleId: 'frontend', title: 'Design the screen', status: 'RUNNING', role: 'frontend' },
+      },
+      interview: {
+        lang: 'en',
+        current: { id: 'q1', text: 'What should the app be called?', options: ['Reps', 'Workout'] },
+      },
+    }),
+  );
+  const waitingOne = waitingActors(single);
+  assert.equal(waitingOne.length, 1);
+  assert.equal(activityOf(waitingOne[0], single), 'discussion');
+  assert.equal(founderActivityOf(single), 'discussion');
+
+  const two = buildWorld(
+    mission({
+      status: 'PAUSED',
+      tasks: {
+        'T-design': { id: 'T-design', moduleId: 'frontend', title: 'Design the screen', status: 'COMPLETED', role: 'frontend' },
+        'T-finance': { id: 'T-finance', moduleId: 'finance', title: 'Pricing model', status: 'COMPLETED', role: 'finance' },
+      },
+      venture: {
+        approval: { required: true, question: 'Change the direction?', proposal: 'Keep the plan', acceptLabel: 'Accept', keepLabel: 'Keep' },
+      },
+    }),
+  );
+  const waitingTwo = waitingActors(two);
+  assert.equal(waitingTwo.length, 2, 'the strategy head and the operations head both wait');
+  for (const actor of waitingTwo) assert.equal(activityOf(actor, two), 'meeting');
+  assert.equal(founderActivityOf(two), 'meeting');
+});
+
+test('the completed, failed and offline states each have their own clip and ring', () => {
+  assert.equal(ACTIVITIES.includes('meeting'), true);
+  for (const activity of ACTIVITIES) assert.ok(activityWord(activity, 'fa').length > 0, `${activity} has a word`);
+  assert.equal(activityWord('coding', 'fa'), 'کدنویسی');
+
+  assert.equal(clipFor('coding', { seated: true }), 'sit', 'a Coding employee sits at the keyboard');
+  assert.equal(clipFor('coding', { moving: true, seated: true }), 'walk', 'walking always wins');
+  assert.equal(clipFor('meeting', { seated: false }), 'talk', 'a meeting head gestures to the desk');
+  assert.equal(clipFor('discussion', { seated: false }), 'talk');
+  assert.equal(clipFor('completed', { seated: false }), 'wave', 'a department head waves when the work is complete');
+  assert.equal(clipFor('completed', { seated: true }), 'sit');
+  assert.equal(clipFor('error', { seated: false }), 'idle_look');
+  assert.equal(clipFor('offline', { seated: false }), 'idle', 'offline never types');
+
+  assert.equal(fingerFor('coding'), 'typing');
+  assert.equal(fingerFor('presentation'), 'point');
+  assert.equal(fingerFor('offline'), 'relaxed');
+  assert.equal(ringFor('waiting'), 0xf5a524);
+  assert.equal(ringFor('error'), 0xe5484d);
+  assert.equal(ringFor('completed'), 0x35c28f);
+  assert.equal(ringFor('coding'), null);
+  assert.equal(roomActivity(null, { state: 'locked' }), 'unknown');
+  assert.equal(roomActivity(null, { state: 'locked' }, { connected: false }), 'offline');
 });

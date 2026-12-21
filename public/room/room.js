@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { buildAaaWorld } from './world.js';
+import { activityOf, founderActivityOf, roomActivity, clipFor, ringFor, waitingActors } from './activity.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -302,11 +303,24 @@ function toast(message) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(path, {
-    method: options.method || 'GET',
-    headers: { 'content-type': 'application/json' },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-  });
+  let response;
+  try {
+    response = await fetch(path, {
+      method: options.method || 'GET',
+      headers: { 'content-type': 'application/json' },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    });
+    state.connected = true;
+  } catch (error) {
+    // Fetch itself failed: the server is unreachable, so nobody is shown working
+    // on a state that may already be stale.
+    if (state.connected) {
+      state.connected = false;
+      view.dirty = true;
+      refreshScreens(true);
+    }
+    throw new Error(error?.message || 'The server is unreachable.');
+  }
   const text = await response.text();
   let payload = null;
   try {
@@ -357,6 +371,14 @@ const view = {
   followTarget: null,
   followCamera: null,
   followLook: null,
+  founderActivity: 'unknown',
+  screenEntries: [],
+  screenSummary: null,
+  screenSignature: '',
+  screenPaints: 0,
+  lastScreenPaint: 0,
+  loadStartedAt: 0,
+  loadMs: null,
 };
 
 function hasWebGL() {
@@ -383,6 +405,7 @@ function linearize(object) {
 }
 
 function initStage() {
+  view.loadStartedAt = performance.now();
   // The flat plan is also reachable on purpose: `#flat` (or `?flat=1`) shows the
   // same HQ as a plan, so a slow device can choose it and anyone can check it.
   const params = new URLSearchParams(window.location.search);
@@ -438,6 +461,7 @@ function initStage() {
   view.world.ready
     .then(() => {
       view.worldReady = Boolean(view.world && view.world.built);
+      view.loadMs = Math.round(performance.now() - view.loadStartedAt);
       hideLoading();
       if (!view.worldReady) {
         toast(String(view.world?.failed || 'The HQ did not build.'));
@@ -449,6 +473,7 @@ function initStage() {
         syncActors(state.world.actors || []);
         syncDeliveries(state.world.deliveries || []);
       }
+      refreshScreens(true);
       view.dirty = true;
     })
     .catch(() => {
@@ -560,17 +585,34 @@ function buildRoom(room) {
 /** The people: a chief per open room and one employee per task in flight. */
 function syncActors(actors) {
   if (!view.scene) return;
+  const list = actors || [];
+  const waiting = list
+    .filter((actor) => actor.state === 'waiting' || actor.approvalId)
+    .slice()
+    .sort((one, other) => String(one.approvalId || one.id).localeCompare(String(other.approvalId || other.id)));
   const seen = new Set();
-  for (const data of actors) {
+  for (const data of list) {
     seen.add(data.id);
     let built = view.actors.get(data.id);
+    const at = waiting.findIndex((actor) => actor.id === data.id);
+    const meta = { waitingIndex: at < 0 ? 0 : at, waitingTotal: waiting.length };
     const place = view.world
-      ? view.world.placeFor(data, view.roomList)
+      ? view.world.placeFor(data, view.roomList, meta)
       : { x: data.at[0], z: data.at[2], yaw: 0, seated: false };
     if (!built) built = buildActor(data, place);
     built.data = data;
     built.state = data.state;
     built.place = place;
+    built.role = data.role || built.role || '';
+    built.taskId = data.taskId || null;
+    built.taskStatus = data.taskStatus || '';
+    built.approvalId = data.approvalId || null;
+    built.cost = data.cost || 0;
+    built.waitingIndex = meta.waitingIndex;
+    built.waitingTotal = meta.waitingTotal;
+    // In a meeting of several heads at the founder's desk, the head at the
+    // centre is the one who leads it (and points while the others listen).
+    built.lead = waiting.length >= 2 && meta.waitingIndex === 0;
     const destination = new THREE.Vector3(place.x, 0, place.z);
     if (!built.goal || built.goal.distanceTo(destination) > 0.35 || built.path.length === 0) {
       built.path = routeTo(built.group.position.x, built.group.position.z, destination.x, destination.z);
@@ -622,6 +664,17 @@ function buildActor(data, place) {
     character: null,
     clip: '',
     yaw: place.yaw || 0,
+    activity: 'unknown',
+    role: data.role || '',
+    taskId: data.taskId || null,
+    taskStatus: data.taskStatus || '',
+    approvalId: data.approvalId || null,
+    cost: data.cost || 0,
+    waitingIndex: 0,
+    waitingTotal: 0,
+    lead: false,
+    moving: false,
+    seated: Boolean(place.seated),
   };
   view.actors.set(data.id, built);
 
@@ -754,6 +807,7 @@ function setCameraMode(mode, quiet = false) {
   if (!view.camera) return;
   const next = ['cinematic', 'wide', 'follow'].includes(mode) ? mode : 'cinematic';
   view.cameraMode = next;
+  view.cameraFocus = next === 'follow' ? view.cameraFocus : { kind: 'overview', id: 'overview' };
   view.followCamera = null;
   view.followLook = null;
   view.cameras.focus = false;
@@ -792,6 +846,7 @@ function focusOn(kind, id) {
   if (!view.camera) return;
   const cameras = view.cameras;
   view.dirty = true;
+  view.cameraFocus = { kind, id };
   if (kind === 'room') {
     const room = view.roomList.find((item) => item.id === id);
     if (!room) return;
@@ -915,6 +970,10 @@ function pick(event) {
       select({ kind: 'room', id: data.id });
       return;
     }
+    if (data?.kind === 'founder') {
+      select({ kind: 'founder', id: 'founder' });
+      return;
+    }
   }
 }
 
@@ -993,21 +1052,68 @@ function followPerson() {
 function updateFollowCamera(dt) {
   const person = followPerson();
   const yaw = person.yaw || 0;
-  const back = 2.6;
-  const side = 0.6;
-  const bx = person.x - Math.sin(yaw) * back + Math.cos(yaw) * side;
-  const bz = person.z - Math.cos(yaw) * back - Math.sin(yaw) * side;
-  if (!view.followCamera) view.followCamera = new THREE.Vector3(bx, 1.78, bz);
+  // Which room the person is in: the founder desk and the heads who wait on
+  // an approval are in the corridor; a seated employee or a department head
+  // at the head of their room is inside that room's four walls.
+  let room = null;
+  if (state.selected?.kind === 'actor') {
+    const built = view.actors.get(state.selected.id);
+    if (built && Math.abs(built.group.position.z) > 2.5) {
+      room = view.roomList.find((item) => item.id === built.data?.dept) || null;
+    }
+  }
+  const back = room ? 1.45 : 1.15;
+  const side = 0.62;
+  let bx = person.x - Math.sin(yaw) * back + Math.cos(yaw) * side;
+  let bz = person.z - Math.cos(yaw) * back - Math.sin(yaw) * side;
+  if (room) {
+    // The camera stays inside the room, never behind its back wall or in a
+    // partition: an over-the-shoulder view free of crossed walls.
+    bx = Math.min(room.x + room.w / 2 - 0.35, Math.max(room.x - room.w / 2 + 0.35, bx));
+    bz = Math.min(room.z + room.d / 2 - 0.35, Math.max(room.z - room.d / 2 + 0.35, bz));
+  } else {
+    // At the founder's desk the camera stays in the corridor, never through
+    // the glass front of the rooms on either side.
+    bx = Math.min(21.8, Math.max(-21.8, bx));
+    bz = Math.min(2.1, Math.max(-2.1, bz));
+  }
+  const by = 1.86;
+  if (!view.followCamera) view.followCamera = new THREE.Vector3(bx, by, bz);
   if (!view.followLook) view.followLook = new THREE.Vector3(person.x, 1.24, person.z);
   const ease = Math.min(1, Math.max(dt, 0.008) * 4);
   view.followCamera.x += (bx - view.followCamera.x) * ease;
-  view.followCamera.y += (1.78 - view.followCamera.y) * ease;
+  view.followCamera.y += (by - view.followCamera.y) * ease;
   view.followCamera.z += (bz - view.followCamera.z) * ease;
   view.followLook.x += (person.x - view.followLook.x) * Math.min(1, ease * 1.4);
   view.followLook.y += (1.24 - view.followLook.y) * Math.min(1, ease * 1.4);
   view.followLook.z += (person.z - view.followLook.z) * Math.min(1, ease * 1.4);
   view.camera.position.copy(view.followCamera);
   view.camera.lookAt(view.followLook);
+}
+
+/**
+ * The cinematic camera never stands in a wall: at the founder it stays inside
+ * the corridor, a room view stays in the hall before the glass, and an actor
+ * view stays inside that person's own room. The wide view is an aerial cutaway
+ * above the building, so it is not clamped.
+ */
+function clampCinematicCamera() {
+  const camera = view.camera;
+  if (!camera || view.cameraMode === 'wide' || view.cameraMode === 'follow') return;
+  const focus = view.cameraFocus || { kind: 'overview' };
+  if (focus.kind === 'actor') {
+    const built = view.actors.get(focus.id);
+    const room = built && view.roomList.find((item) => item.id === built.data?.dept);
+    if (built && room && Math.abs(built.group.position.z) > 2.5) {
+      camera.position.x = Math.min(room.x + room.w / 2 - 0.28, Math.max(room.x - room.w / 2 + 0.28, camera.position.x));
+      camera.position.z = Math.min(room.z + room.d / 2 - 0.28, Math.max(room.z - room.d / 2 + 0.28, camera.position.z));
+      camera.position.y = Math.min(3.25, Math.max(0.55, camera.position.y));
+      return;
+    }
+  }
+  camera.position.x = Math.min(22.0, Math.max(-22.0, camera.position.x));
+  camera.position.z = Math.min(2.2, Math.max(-2.2, camera.position.z));
+  camera.position.y = Math.min(3.3, Math.max(0.5, camera.position.y));
 }
 
 function frame(now) {
@@ -1040,7 +1146,7 @@ function frame(now) {
     view.parcels.size > 0 ||
     waiting ||
     view.cameraMode === 'follow' ||
-    view.cameraMode === 'cinematic';
+    Boolean(view.screenAnimating);
   if (!moving) {
     view.idleFrames = (view.idleFrames || 0) + 1;
     return;
@@ -1058,6 +1164,7 @@ function frame(now) {
       target.y + radius * Math.cos(phi),
       target.z + radius * Math.sin(phi) * Math.cos(theta),
     );
+    clampCinematicCamera();
     view.camera.lookAt(target);
   }
 
@@ -1091,6 +1198,7 @@ function adaptQuality(now) {
   view.frameTimes = [];
   view.lastAdapt = now;
   view.measuredFps = Math.round(fps);
+  view.measuredFrameMs = Math.round(average * 10) / 10;
   if (fps < 42 && state.quality !== 'low') {
     setQuality(state.quality === 'high' ? 'medium' : 'low');
   }
@@ -1101,71 +1209,211 @@ function animateActors(now) {
   const delta = Math.min((now - (animateActors.last || now)) / 1000, 0.1);
   animateActors.last = now;
   const dt = Math.min(delta, 0.05);
+  const world = state.world;
+  const online = state.connected !== false;
+  const waitingList = world ? waitingActors(world) : [];
+
   for (const built of view.actors.values()) {
+    const data = built.data || {};
+    // The activity is read from the server's real state every frame: offline
+    // when the connection is down, never a pretend activity of its own.
+    const activity = activityOf(data, world, { connected: online });
+    built.activity = activity;
+    built.role = data.role || built.role || '';
+    built.taskId = data.taskId || null;
+    built.taskStatus = data.taskStatus || '';
+    built.approvalId = data.approvalId || null;
+    built.cost = data.cost || 0;
     const group = built.group;
 
     // Walking to the seat the mission's state put the person at: the path
-    // goes through the hall and the doors, never through a wall.
-    while (built.path.length > 1) {
-      const next = built.path[0];
-      const distance = Math.hypot(next[0] - group.position.x, next[1] - group.position.z);
-      if (distance > 0.22) break;
-      built.path.shift();
-    }
-    const goal = built.path[0];
+    // goes through the hall and the doors, never through a wall. While the
+    // connection is down the person stands still on the last real state.
     let walking = false;
-    if (goal) {
-      const dx = goal[0] - group.position.x;
-      const dz = goal[1] - group.position.z;
-      const length = Math.hypot(dx, dz);
-      if (length > 0.14) {
-        walking = true;
-        const step = Math.min(length, 1.65 * delta);
-        group.position.x += (dx / length) * step;
-        group.position.z += (dz / length) * step;
-        built.yaw = Math.atan2(dx, dz);
-        group.rotation.y = turnToward(group.rotation.y, built.yaw, delta);
+    if (activity !== 'offline' && activity !== 'unknown') {
+      while (built.path.length > 1) {
+        const next = built.path[0];
+        const distance = Math.hypot(next[0] - group.position.x, next[1] - group.position.z);
+        if (distance > 0.22) break;
+        built.path.shift();
       }
-    }
-    if (!walking) {
-      const place = built.place || {};
-      if (place.x !== undefined) {
-        const dx = place.x - group.position.x;
-        const dz = place.z - group.position.z;
+      const goal = built.path[0];
+      if (goal) {
+        const dx = goal[0] - group.position.x;
+        const dz = goal[1] - group.position.z;
         const length = Math.hypot(dx, dz);
-        if (length > 0.02 && length < 1.4) {
-          group.position.x += dx * Math.min(1, delta * 5);
-          group.position.z += dz * Math.min(1, delta * 5);
+        if (length > 0.14) {
+          walking = true;
+          const step = Math.min(length, 1.65 * delta);
+          group.position.x += (dx / length) * step;
+          group.position.z += (dz / length) * step;
+          built.yaw = Math.atan2(dx, dz);
+          group.rotation.y = turnToward(group.rotation.y, built.yaw, delta);
         }
       }
-      if (place.yaw !== undefined) {
-        // Face the desk when seated, the founder when waiting, the corridor
-        // when standing at the head of a department.
-        group.rotation.y = turnToward(group.rotation.y, place.yaw, delta * 1.4);
+      if (!walking) {
+        const place = built.place || {};
+        if (place.x !== undefined) {
+          const dx = place.x - group.position.x;
+          const dz = place.z - group.position.z;
+          const length = Math.hypot(dx, dz);
+          if (length > 0.02 && length < 1.4) {
+            group.position.x += dx * Math.min(1, delta * 5);
+            group.position.z += dz * Math.min(1, delta * 5);
+          }
+        }
+        if (place.yaw !== undefined) {
+          // Face the desk when seated, the founder when waiting in a session
+          // or at a meeting, the corridor when standing at a room's head.
+          group.rotation.y = turnToward(group.rotation.y, place.yaw, delta * 1.4);
+        }
       }
     }
+    built.moving = walking;
+    built.seated = !walking && Boolean(built.place?.seated);
 
     if (built.character) {
-      const seated = !walking && Boolean(built.place?.seated);
-      let clip = 'idle';
-      if (walking) clip = 'walk';
-      else if (seated) clip = 'sit';
-      else if (built.state === 'working') clip = 'talk';
-      else if (built.state === 'waiting') clip = 'idle_look';
-      else clip = 'idle';
+      const clip = clipFor(activity, { moving: walking, seated: built.seated });
       if (built.clip !== clip) {
         built.clip = clip;
-        built.character.play(clip, 0.28);
+        built.character.play(clip, 0.3);
       }
-      built.character.update(dt);
+      built.character.update(dt, activity, Boolean(built.lead));
     }
 
-    // Waiting for the founder: the amber ring on the floor.
-    const waiting = built.state === 'waiting';
-    built.ring.material.opacity = waiting ? 0.35 + Math.abs(Math.sin(now * 0.003 + built.phase)) * 0.3 : 0;
-    built.ring.visible = waiting;
-    built.ring.material.color.setHex(built.state === 'blocked' ? 0xe5484d : 0xf5a524);
+    // A state the founder has to see carries a thin ring: amber for waiting,
+    // meeting or a discussion, red for an error, green for completed work.
+    const ringColour = ringFor(activity);
+    built.ring.visible = Boolean(ringColour);
+    if (ringColour) {
+      built.ring.material.color.setHex(ringColour);
+      built.ring.material.opacity = 0.34 + Math.abs(Math.sin(now * 0.0028 + built.phase)) * 0.24;
+    }
   }
+
+  // The founder at the executive desk: typing only while the work is real,
+  // looking at the head who waits on an approval, and relaxed when offline.
+  if (view.world) {
+    const founderActivity = founderActivityOf(world, { connected: online });
+    view.founderActivity = founderActivity;
+    let look = null;
+    if (online && waitingList.length) {
+      const built = view.actors.get(waitingList[0].id);
+      if (built) {
+        if (!view.lookTarget) view.lookTarget = new THREE.Vector3();
+        view.lookTarget.set(built.group.position.x, 1.48, built.group.position.z);
+        look = view.lookTarget;
+      }
+    }
+    view.world.setFounderActivity(founderActivity, look);
+  }
+  refreshScreens();
+}
+
+/** Which activity a room's monitor shows: its own team's real work. */
+function screenTeam(world, room, online) {
+  if (!world) return { activity: online ? 'waiting' : 'offline', lead: null };
+  if (!online) return { activity: 'offline', lead: null };
+  const team = (world.actors || []).filter((actor) => actor.dept === room.id);
+  const chief = team.find((actor) => actor.role === 'chief') || null;
+  const employee = team.find((actor) => actor.role !== 'chief') || null;
+  const lead = room.state === 'waiting' && chief ? chief : employee || chief;
+  if (lead) return { activity: activityOf(lead, world, { connected: true }), lead };
+  return { activity: roomActivity(world, room, { connected: true }), lead: null };
+}
+
+/**
+ * Paint the live monitors from the world the server sent: each department's
+ * screen shows its own real activity, and the founder's three screens show the
+ * company, the departments and the pending approvals. Static screens are only
+ * painted when the state changed; real work animates at the tier's rate.
+ */
+function refreshScreens(force = false) {
+  if (!view.world || !view.world.built) return;
+  const now = performance.now();
+  const world = state.world;
+  const online = state.connected !== false;
+  const rooms = world?.rooms?.length ? world.rooms : view.roomList;
+  const interval = state.quality === 'low' ? 900 : 320;
+  const entries = rooms.map((room, cell) => {
+    const { activity, lead } = screenTeam(world, room, online);
+    const approval = (world?.approvals || []).find((item) => item.id === room.approvalId) || null;
+    const counts = room.counts || {};
+    const tasks = Number(counts.tasks) || 0;
+    const completed = Number(counts.completed) || 0;
+    const running = Number(counts.running) || 0;
+    return {
+      cell,
+      id: room.id,
+      name: room.name || room.id,
+      nameEn: room.nameEn || room.id,
+      color: room.color || '#8fb8f5',
+      state: world ? room.state : online ? 'locked' : 'offline',
+      activity: world ? activity : online ? 'waiting' : 'offline',
+      taskTitle: lead?.duty || '',
+      taskStatus: lead?.taskStatus || '',
+      error: world?.mission?.error || '',
+      question: approval?.question || '',
+      approvalId: room.approvalId || null,
+      outputs: Number(room.artifacts) || 0,
+      counts: { tasks, running, completed, outputs: Number(room.artifacts) || 0 },
+      waiting: (world?.actors || []).filter((actor) => actor.dept === room.id && (actor.state === 'waiting' || actor.approvalId)).length,
+      progress: tasks > 0 ? Math.min(1, (completed + running * 0.5) / tasks) : completed > 0 ? 1 : 0,
+      online,
+      lang: state.lang,
+    };
+  });
+  const approvals = (world?.approvals || []).map((approval) => ({
+    id: approval.id,
+    dept: approval.dept,
+    question: approval.question || '',
+    blocking: Boolean(approval.blocking),
+  }));
+  const founderActivity = founderActivityOf(world, { connected: online });
+  view.founderActivity = founderActivity;
+  const runningTasks = (world?.actors || []).filter((actor) => actor.role !== 'chief' && actor.state === 'working').length;
+  const activeRooms = rooms.filter((room) => ['active', 'waiting', 'blocked'].includes(room.state)).length;
+  const summary = {
+    lang: state.lang,
+    online,
+    activity: founderActivity,
+    title: world?.mission?.title || 'ONE ROOM',
+    status: world ? world.mission?.status || 'IDLE' : 'IDLE',
+    stage: world?.stage || world?.mission?.stage || '',
+    running: Boolean(world?.mission?.running),
+    progress: Math.max(0, Math.min(1, Number(world?.progress) || 0)),
+    runningTasks,
+    activeRooms,
+    people: (world?.actors || []).length,
+    cost: world?.cost || {},
+    approvals,
+    rooms: entries.map((entry) => ({ id: entry.id, name: entry.name, nameEn: entry.nameEn, state: entry.state, activity: entry.activity })),
+  };
+  const signature = JSON.stringify([
+    state.lang,
+    online,
+    entries.map((entry) => [entry.id, entry.state, entry.activity, entry.taskTitle, entry.taskStatus, entry.error, entry.question, entry.outputs, entry.waiting, entry.counts]),
+    summary.title,
+    summary.status,
+    summary.stage,
+    summary.running,
+    summary.progress,
+    summary.runningTasks,
+    summary.activeRooms,
+    summary.people,
+    summary.cost,
+    approvals,
+  ]);
+  const live = ['coding', 'analysis', 'testing', 'research', 'presentation', 'meeting', 'discussion'];
+  const animating = online && (live.includes(founderActivity) || entries.some((entry) => live.includes(entry.activity)));
+  view.screenAnimating = animating;
+  if (!force && signature === view.screenSignature && (!animating || now - view.lastScreenPaint < interval)) return;
+  view.world.setScreens(entries, summary, now);
+  view.screenEntries = entries;
+  view.screenSummary = summary;
+  view.screenSignature = signature;
+  view.lastScreenPaint = now;
+  view.screenPaints = (view.screenPaints || 0) + 1;
 }
 
 function animateParcels(now) {
@@ -1560,8 +1808,19 @@ function renderInspector() {
     selected,
     state.file?.path,
     state.file?.contents?.length || 0,
-    world.rooms.map((room) => [room.id, room.state, room.artifacts]),
-    world.actors.map((actor) => [actor.id, actor.state, actor.taskStatus]),
+    world.mission?.status,
+    world.mission?.stage,
+    world.stage,
+    world.mission?.running,
+    world.mission?.error,
+    world.progress,
+    world.cost,
+    world.approvals,
+    world.rooms.map((room) => [room.id, room.state, room.artifacts, room.counts, room.approvalId]),
+    world.actors.map((actor) => [actor.id, actor.state, actor.role, actor.duty, actor.taskStatus, actor.cost, actor.approvalId]),
+    view.founderActivity,
+    view.cameraMode,
+    state.connected,
     world.preview?.state || null,
     world.preview?.url || null,
     state.lang,
@@ -1571,6 +1830,7 @@ function renderInspector() {
 
   if (selected.kind === 'room') renderRoomSheet(world, selected.id);
   else if (selected.kind === 'actor') renderActorSheet(world, selected.id);
+  else if (selected.kind === 'founder') renderFounderSheet(world);
   else if (selected.kind === 'preview') renderPreviewSheet(world);
   else if (selected.kind === 'artifact') renderFileSheet();
 }
@@ -1589,6 +1849,18 @@ function renderPreviewSheet(world) {
 
 function stateTag(value) {
   return `<span class="tag state ${escapeHtml(value)}">${escapeHtml(value)}</span>`;
+}
+
+function activityTag(activity) {
+  const tone =
+    activity === 'error'
+      ? 'blocked'
+      : activity === 'completed'
+        ? 'active'
+        : ['waiting', 'meeting', 'discussion'].includes(activity)
+          ? 'waiting'
+          : '';
+  return `<span class="tag ${tone}">${escapeHtml(activityWord(activity, state.lang))}</span>`;
 }
 
 /** What an output is, in words: a department record, or a file with its path. */
@@ -1611,22 +1883,26 @@ function renderRoomSheet(world, id) {
   const actors = world.actors.filter((actor) => actor.dept === id);
   const artifacts = world.artifacts.filter((artifact) => artifact.dept === id);
   const approval = world.approvals.find((item) => item.dept === id);
+  const counts = room.counts || {};
+  const online = state.connected !== false;
+  const activity = roomActivity(world, room, { connected: online });
 
   el.inspectorBody.innerHTML = `
-    <div class="row">${stateTag(room.state)}<span class="tag">${escapeHtml(room.counts.tasks)} ${escapeHtml(t('tasks'))}</span><span class="tag">${escapeHtml(room.counts.outputs)} ${escapeHtml(t('outputs'))}</span></div>
+    <div class="row">${stateTag(room.state)}${activityTag(activity)}<span class="tag">${escapeHtml(counts.tasks || 0)} ${escapeHtml(t('tasks'))}</span><span class="tag">${escapeHtml(counts.outputs || 0)} ${escapeHtml(t('outputs'))}</span></div>
     <p>${escapeHtml(state.lang === 'fa' ? room.duty : room.dutyEn)}</p>
     ${approval ? `<p class="muted">${escapeHtml(approval.question)}</p>` : ''}
     <h3>${escapeHtml(t('employees'))}</h3>
     ${
       actors.length
         ? actors
-            .map(
-              (actor) => `
+            .map((actor) => {
+              const actorActivity = activityOf(actor, world, { connected: online });
+              return `
           <button class="item" type="button" data-action="actor" data-actor="${escapeHtml(actor.id)}">
             <strong>${escapeHtml(actor.name)}</strong>
-            <span>${escapeHtml(words.jobStates[actor.state] || actor.state)} · ${escapeHtml(actor.duty)}</span>
-          </button>`,
-            )
+            <span>${escapeHtml(activityWord(actorActivity, state.lang))} · ${escapeHtml(actor.duty)}${actor.taskStatus ? ` · ${escapeHtml(actor.taskStatus)}` : ''}</span>
+          </button>`;
+            })
             .join('')
         : `<p class="muted">${escapeHtml(t('none'))}</p>`
     }
@@ -1652,19 +1928,27 @@ function renderActorSheet(world, id) {
     el.inspector.hidden = true;
     return;
   }
+  const fa = state.lang === 'fa';
   const words = STRINGS[state.lang] || STRINGS.fa;
+  const online = state.connected !== false;
+  const activity = activityOf(actor, world, { connected: online });
+  const approval = world.approvals.find((item) => item.id === actor.approvalId);
   el.inspectorTitle.textContent = actor.name;
   const artifacts = world.artifacts.filter((artifact) => artifact.taskId && artifact.taskId === actor.taskId);
 
   el.inspectorBody.innerHTML = `
-    <div class="row">${stateTag(actor.state)}<span class="tag">${escapeHtml(state.lang === 'fa' ? roomName(actor.dept) : roomNameEn(actor.dept))}</span>${actor.taskStatus ? `<span class="tag">${escapeHtml(actor.taskStatus)}</span>` : ''}</div>
+    <div class="row">${stateTag(actor.state)}${activityTag(activity)}<span class="tag">${escapeHtml(fa ? roomName(actor.dept) : roomNameEn(actor.dept))}</span>${actor.taskStatus ? `<span class="tag">${escapeHtml(actor.taskStatus)}</span>` : ''}</div>
     <p>${escapeHtml(actor.duty)}</p>
-    ${actor.approvalId ? `<p class="muted">${escapeHtml(t('waiting'))}</p>` : ''}
-    <button class="item" type="button" data-action="room" data-room="${escapeHtml(actor.dept)}"><strong>${escapeHtml(t('openRoom'))}</strong><span>${escapeHtml(state.lang === 'fa' ? roomName(actor.dept) : roomNameEn(actor.dept))}</span></button>
+    ${approval ? `<p class="muted">${escapeHtml(approval.question)}</p>` : ''}
+    <div class="options">
+      <button class="option primary" type="button" data-action="follow" data-actor="${escapeHtml(actor.id)}">${escapeHtml(fa ? 'دنبال کردن با دوربین' : 'Follow with camera')}</button>
+      <button class="option" type="button" data-action="room" data-room="${escapeHtml(actor.dept)}">${escapeHtml(t('openRoom'))}</button>
+    </div>
+    ${actor.taskId ? `<p class="muted">${escapeHtml(fa ? 'کار' : 'Task')}: ${escapeHtml(actor.taskId)}</p>` : ''}
     ${actor.cost ? `<p class="muted">${escapeHtml(t('cost'))}: ${escapeHtml(usd(actor.cost))}</p>` : ''}
     ${
       artifacts.length
-        ? `<h3>${escapeHtml(t('working'))}</h3>${artifacts
+        ? `<h3>${escapeHtml(fa ? 'خروجی' : 'Work')}</h3>${artifacts
             .map(
               (artifact) => `
           <button class="item" type="button" data-action="artifact" data-artifact="${escapeHtml(artifact.id)}">
@@ -1674,7 +1958,70 @@ function renderActorSheet(world, id) {
             )
             .join('')}`
         : ''
-    }`;
+    }
+    ${actor.approvalId ? `<p class="muted">${escapeHtml(t('waiting'))}: ${escapeHtml(approval?.question || '')}</p>` : ''}
+    <p class="muted">${escapeHtml(fa ? 'وضعیت' : 'State')}: ${escapeHtml(words.jobStates[actor.state] || actor.state)}</p>`;
+}
+
+/** The founder and the company: what the mission is doing, and who waits. */
+function renderFounderSheet(world) {
+  const fa = state.lang === 'fa';
+  const online = state.connected !== false;
+  const activity = founderActivityOf(world, { connected: online });
+  const mission = world?.mission || {};
+  const approvals = world?.approvals || [];
+  const waiting = approvals.filter((item) => item.blocking);
+  const running = (world?.actors || []).filter((actor) => actor.role !== 'chief' && actor.state === 'working');
+  el.inspectorTitle.textContent = fa ? 'بنیان‌گذار' : 'Founder';
+  el.inspectorBody.innerHTML = `
+    <div class="row">${activityTag(activity)}<span class="tag">${escapeHtml(mission.status || 'IDLE')}</span><span class="tag">${escapeHtml(world?.stage || mission.stage || '')}</span></div>
+    <p><strong>${escapeHtml(mission.title || 'ONE ROOM')}</strong></p>
+    ${mission.prompt ? `<p class="muted">${escapeHtml(mission.prompt)}</p>` : ''}
+    <p>${escapeHtml(fa ? 'پیشرفت' : 'Progress')}: ${Math.round((world?.progress || 0) * 100)}% · ${running.length} ${escapeHtml(fa ? 'مأموریت در حال اجرا' : 'tasks running')}</p>
+    ${mission.error ? `<p class="muted">${escapeHtml(mission.error)}</p>` : ''}
+    <div class="options">
+      <button class="option primary" type="button" data-action="follow" data-founder="founder">${escapeHtml(fa ? 'دنبال کردن با دوربین' : 'Follow with camera')}</button>
+    </div>
+    <h3>${escapeHtml(fa ? 'جلسه‌ها و گفت‌وگوهای فعال' : 'Active meetings and discussions')}</h3>
+    ${
+      waiting.length
+        ? waiting
+            .slice(0, 4)
+            .map(
+              (approval) =>
+                `<p class="muted">${escapeHtml((fa ? roomName(approval.dept) : roomNameEn(approval.dept)) + ' — ' + approval.question)}</p>`,
+            )
+            .join('')
+        : `<p class="muted">${escapeHtml(fa ? 'درخواستی منتظر نیست.' : 'No request is waiting.')}</p>`
+    }
+    ${waiting.length >= 2 ? `<p class="muted">${escapeHtml(fa ? `${waiting.length} مدیر دپارتمان در جلسه با بنیان‌گذار هستند.` : `${waiting.length} department heads are in a meeting with the founder.`)}</p>` : ''}
+    <h3>${escapeHtml(fa ? 'مأموریت‌های در حال اجرا' : 'Missions in flight')}</h3>
+    ${
+      running.length
+        ? running
+            .slice(0, 6)
+            .map(
+              (actor) => `
+          <button class="item" type="button" data-action="actor" data-actor="${escapeHtml(actor.id)}">
+            <strong>${escapeHtml(actor.duty || actor.name)}</strong>
+            <span>${escapeHtml((fa ? roomName(actor.dept) : roomNameEn(actor.dept)) + ' · ' + (actor.taskStatus || actor.state))}</span>
+          </button>`,
+            )
+            .join('')
+        : `<p class="muted">${escapeHtml(fa ? 'کاری در حال اجرا نیست.' : 'No task is running.')}</p>`
+    }
+    <h3>${escapeHtml(fa ? 'در انتظار تأیید' : 'Waiting for approval')}</h3>
+    ${
+      approvals.length
+        ? approvals
+            .slice(0, 4)
+            .map(
+              (approval) => `<p class="muted">• ${escapeHtml(approval.question)}</p>`,
+            )
+            .join('')
+        : `<p class="muted">${escapeHtml(fa ? 'چیزی منتظر تأیید نیست.' : 'Nothing is waiting.')}</p>`
+    }
+    <p class="muted">${escapeHtml(fa ? 'مصرف' : 'Cost')}: ${Number.isFinite(world?.cost?.usd) ? escapeHtml(usd(world.cost.usd)) : '—'} · ${Math.round((world?.cost?.tokens || 0) / 1000).toLocaleString()}k tokens</p>`;
 }
 
 function renderFileSheet() {
@@ -1708,6 +2055,9 @@ function renderAll() {
 /* ---------- the founder's actions ---------- */
 
 function select(selection) {
+  if ((selection?.kind === 'room' || selection?.kind === 'founder') && view.cameraMode === 'follow') {
+    setCameraMode('cinematic', true);
+  }
   state.selected = selection;
   state.file = null;
   state.signatures.inspector = '';
@@ -1715,6 +2065,7 @@ function select(selection) {
   el.feedToggle.classList.remove('on');
   if (selection?.kind === 'room') focusOn('room', selection.id);
   if (selection?.kind === 'actor') focusOn('actor', selection.id);
+  if (selection?.kind === 'founder') focusOn('founder', 'founder');
   renderRail();
   renderInspector();
 }
@@ -1912,6 +2263,23 @@ async function runAction(action, target) {
     if (world?.actors.some((actor) => actor.id === target.dataset.actor)) select({ kind: 'actor', id: target.dataset.actor });
     return;
   }
+  if (action === 'follow') {
+    const id = target.dataset.actor || '';
+    if (id && world?.actors.some((actor) => actor.id === id)) {
+      select({ kind: 'actor', id });
+      setCameraMode('follow');
+      return;
+    }
+    if (state.selected?.kind === 'founder' || target.dataset.founder) {
+      select({ kind: 'founder', id: 'founder' });
+      setCameraMode('follow');
+    }
+    return;
+  }
+  if (action === 'founder') {
+    select({ kind: 'founder', id: 'founder' });
+    return;
+  }
   if (action === 'artifact') {
     const artifact = world?.artifacts.find((item) => item.id === target.dataset.artifact);
     if (artifact) await openArtifact(artifact);
@@ -1951,14 +2319,34 @@ async function runAction(action, target) {
 
 function applyWorld(world) {
   state.world = world;
+  if (world) state.connected = true;
   if (!world) {
     state.missionId = null;
+    if (view.world) {
+      const activity = state.connected === false ? 'offline' : 'unknown';
+      view.founderActivity = activity;
+      view.world.setFounderActivity(activity, null);
+      view.world.update(0, performance.now());
+    }
+    refreshScreens(true);
     renderAll();
     drawFlat();
     return;
   }
   if (state.missionId !== world.mission.id) state.missionId = world.mission.id;
   if (state.lang !== world.lang) setLanguage(world.lang);
+
+  if (
+    state.selected &&
+    state.selected.kind !== 'founder' &&
+    state.selected.kind !== 'preview' &&
+    state.selected.kind !== 'artifact' &&
+    !(world.actors || []).some((actor) => actor.id === state.selected.id) &&
+    !(world.rooms || []).some((room) => room.id === state.selected.id)
+  ) {
+    state.selected = null;
+    state.signatures.inspector = '';
+  }
 
   view.founder = world.layout.founder;
   view.review = world.layout.review;
@@ -1968,6 +2356,13 @@ function applyWorld(world) {
   syncRooms(world.rooms);
   syncActors(world.actors);
   syncDeliveries(world.deliveries);
+  const founderActivity = founderActivityOf(world, { connected: state.connected !== false });
+  view.founderActivity = founderActivity;
+  if (view.world) {
+    view.world.setFounderActivity(founderActivity, null);
+    view.world.update(0, performance.now());
+  }
+  refreshScreens(true);
   view.dirty = true;
   renderAll();
   if (!view.roomList.length) view.roomList = world.rooms;
@@ -1984,8 +2379,10 @@ function connectJournal(missionId) {
   source.onopen = () => {
     state.connected = true;
     el.stopped.hidden = true;
-    state.signatures.bar = '';
-    renderBar();
+    state.signatures = {};
+    view.dirty = true;
+    refreshScreens(true);
+    renderAll();
   };
   source.onmessage = (event) => {
     try {
@@ -1996,11 +2393,20 @@ function connectJournal(missionId) {
     }
   };
   source.onerror = () => {
+    // The journal is down: the last world may be stale, so every screen and
+    // every person says offline until a real state comes back.
     state.connected = false;
     el.stopped.hidden = false;
     el.stopped.textContent = t('disconnected');
-    state.signatures.bar = '';
-    renderBar();
+    view.founderActivity = 'offline';
+    if (view.world) {
+      view.world.setFounderActivity('offline', null);
+      view.world.update(0, performance.now());
+    }
+    refreshScreens(true);
+    state.signatures = {};
+    view.dirty = true;
+    renderAll();
   };
 }
 
@@ -2036,21 +2442,125 @@ async function openMission(id, refocus) {
 
 /** A read-only look at what the room is drawing, for support and measurement. */
 function installDiagnostics() {
+  const cameraState = () => {
+    if (!view.camera) return null;
+    return {
+      mode: view.cameraMode,
+      position: view.camera.position.toArray().map((value) => Number(value.toFixed(3))),
+      target: view.cameras.targetNow ? view.cameras.targetNow.toArray().map((value) => Number(value.toFixed(3))) : null,
+      focus: Boolean(view.cameras.focus),
+      aspect: Number(view.aspect.toFixed(3)),
+    };
+  };
+  const screenOf = (kind, id) => {
+    if (!view.camera) return null;
+    let x = 0;
+    let y = 1;
+    let z = 0;
+    if (kind === 'actor') {
+      const built = view.actors.get(id);
+      if (!built) return null;
+      x = built.group.position.x;
+      y = 1.55;
+      z = built.group.position.z;
+    } else if (kind === 'room') {
+      const room = view.roomList.find((item) => item.id === id);
+      if (!room) return null;
+      x = room.x;
+      y = 0.05;
+      z = room.z + (room.side === 'north' ? 1.1 : -1.1);
+    } else if (kind === 'founder') {
+      x = 0;
+      y = 1.5;
+      z = -1.02;
+    } else {
+      return null;
+    }
+    const ndc = new THREE.Vector3(x, y, z).project(view.camera);
+    return {
+      x: Math.round((ndc.x * 0.5 + 0.5) * window.innerWidth),
+      y: Math.round((-ndc.y * 0.5 + 0.5) * window.innerHeight),
+      ndc: [Number(ndc.x.toFixed(3)), Number(ndc.y.toFixed(3)), Number(ndc.z.toFixed(3))],
+      inside: Math.abs(ndc.x) <= 1 && Math.abs(ndc.y) <= 1 && ndc.z <= 1,
+    };
+  };
   window.oneRoom = {
     stats() {
-      const info = view.renderer?.info?.render || null;
+      const info = view.renderer?.info || null;
+      const render = info?.render || null;
+      const memory = info?.memory || null;
+      const heap = window.performance?.memory
+        ? {
+            usedMB: Number((performance.memory.usedJSHeapSize / 1048576).toFixed(1)),
+            totalMB: Number((performance.memory.totalJSHeapSize / 1048576).toFixed(1)),
+            limitMB: Number((performance.memory.jsHeapSizeLimit / 1048576).toFixed(1)),
+          }
+        : null;
+      let lights = 0;
+      let meshes = 0;
+      if (view.scene) {
+        view.scene.traverse((object) => {
+          if (object.isLight) lights += 1;
+          if (object.isMesh) meshes += 1;
+        });
+      }
+      let gpu = null;
+      try {
+        const context = view.renderer?.getContext?.();
+        const extension = context?.getExtension('WEBGL_debug_renderer_info');
+        gpu = context ? (extension ? context.getParameter(extension.UNMASKED_RENDERER_WEBGL) : context.getParameter(context.RENDERER)) : null;
+      } catch {
+        gpu = null;
+      }
       return {
         quality: state.quality,
         flat: state.flat,
+        renderer: gpu,
+        connected: state.connected,
         measuredFps: view.measuredFps ?? null,
-        drawCalls: info ? info.calls : null,
-        triangles: info ? info.triangles : null,
+        frameMs: view.measuredFrameMs ?? null,
+        drawCalls: render ? render.calls : null,
+        triangles: render ? render.triangles : null,
+        points: render ? render.points : null,
+        lines: render ? render.lines : null,
+        geometries: memory ? memory.geometries : null,
+        textures: memory ? memory.textures : null,
+        programs: info?.programs ? info.programs.length : null,
+        heapMB: heap ? heap.usedMB : null,
+        heap,
+        loadMs: view.loadMs ?? null,
+        lights,
+        meshes,
         actors: view.actors.size,
         parcels: view.parcels.size,
         rooms: view.roomList.length,
         camera: view.cameraMode,
+        cameraState: cameraState(),
+        founderActivity: view.founderActivity,
+        screenPaints: view.screenPaints || 0,
+        screenAnimating: Boolean(view.screenAnimating),
+        selected: state.selected,
+        inspector: {
+          hidden: el.inspector.hidden,
+          title: el.inspectorTitle.textContent,
+          text: el.inspectorBody.textContent.slice(0, 600),
+        },
         world: view.world ? view.world.stats() : null,
         idle: !view.dirty && (view.idleFrames || 0) > 30,
+      };
+    },
+    perf() {
+      return {
+        fps: view.measuredFps ?? null,
+        frameMs: view.measuredFrameMs ?? null,
+        heapMB: window.performance?.memory ? Number((performance.memory.usedJSHeapSize / 1048576).toFixed(2)) : null,
+        loadMs: view.loadMs ?? null,
+        drawCalls: view.renderer?.info?.render?.calls ?? null,
+        triangles: view.renderer?.info?.render?.triangles ?? null,
+        geometries: view.renderer?.info?.memory?.geometries ?? null,
+        textures: view.renderer?.info?.memory?.textures ?? null,
+        programs: view.renderer?.info?.programs?.length ?? null,
+        screenPaints: view.screenPaints || 0,
       };
     },
     focus(kind, id) {
@@ -2069,10 +2579,38 @@ function installDiagnostics() {
       select({ kind, id });
       return state.selected;
     },
+    follow(kind = 'founder', id = 'founder') {
+      select({ kind, id });
+      setCameraMode('follow', true);
+      return state.selected;
+    },
+    screens() {
+      return { entries: view.screenEntries, summary: view.screenSummary, paints: view.screenPaints || 0 };
+    },
+    screenOf,
+    cameraState,
     overview() {
       return { camera: view.camera, scene: view.scene, actors: view.actors.size };
     },
   };
+}
+
+function bindNetwork() {
+  window.addEventListener('offline', () => {
+    state.connected = false;
+    view.dirty = true;
+    view.founderActivity = 'offline';
+    if (view.world) {
+      view.world.setFounderActivity('offline', null);
+      view.world.update(0, performance.now());
+    }
+    refreshScreens(true);
+    state.signatures = {};
+    renderAll();
+  });
+  window.addEventListener('online', () => {
+    if (state.missionId) refetch();
+  });
 }
 
 async function boot() {
@@ -2090,6 +2628,7 @@ async function boot() {
   installDiagnostics();
   setLanguage('fa');
   bindInterface();
+  bindNetwork();
 
   try {
     const list = await api('/api/missions');

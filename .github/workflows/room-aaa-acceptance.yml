@@ -1,0 +1,114 @@
+name: ONE ROOM AAA acceptance
+
+# Drives the real preview container in Chromium at six viewports: desktop
+# 1280×800 and 1920×1080, iPhone 393×852, iPhone SE 375×667, Android 360×800
+# and a tablet 820×1180. It creates a real mission through the factory API,
+# measures load, FPS and heap, clicks rooms, employees and the CEO in 3D,
+# follows a person, checks the live monitors against the mission state, cuts
+# the network to test Offline and watches the memory for a minute. The evidence
+# and AAA_FINAL_ACCEPTANCE.md are committed back from the real outputs.
+
+on:
+  push:
+    branches: ['feature/one-room-character-art']
+    paths:
+      - '.github/workflows/room-aaa-acceptance.yml'
+      - 'scripts/room-aaa-acceptance.mjs'
+      - 'public/room/**'
+      - 'tests/room.test.js'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: room-aaa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright Chromium (not saved to package.json)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.0
+          npx playwright install --with-deps chromium
+
+      - name: Check the scripts parse and the room's own suite passes
+        run: |
+          for file in public/room/room.js public/room/world.js public/room/activity.js; do
+            node --check "$file"
+          done
+          node --test tests/room.test.js
+
+      - name: Boot the preview container's server
+        run: |
+          rm -rf /tmp/room-aaa-data
+          DATA_DIR=/tmp/room-aaa-data PORT=8099 nohup node server/index.js > /tmp/room-aaa-server.log 2>&1 &
+          ready=''
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then ready=yes; break; fi
+            sleep 1
+          done
+          if [ -z "$ready" ]; then
+            echo 'the server did not answer' >&2
+            cat /tmp/room-aaa-server.log >&2
+            exit 1
+          fi
+
+      - name: Run the real Chromium acceptance
+        id: acceptance
+        continue-on-error: true
+        run: node scripts/room-aaa-acceptance.mjs http://127.0.0.1:8099 evidence/room-aaa
+
+      - name: Commit the evidence and the final acceptance report
+        if: always() && github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[room-aaa-ci]')
+        run: |
+          git config user.name "room-aaa-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add evidence/room-aaa docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+          else
+            git commit -m "chore(room-aaa): the real Chromium acceptance run, evidence and final report [room-aaa-ci] [character-art-aaa-ci]"
+            for attempt in 1 2 3 4; do
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+              echo "push rejected, rebasing on the branch and retrying ($attempt)"
+              git pull --rebase -X ours origin "${GITHUB_REF_NAME}" || git rebase --abort || true
+            done
+          fi
+
+      - name: Upload the acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-aaa-acceptance-${{ github.run_id }}
+          path: |
+            evidence/room-aaa
+            docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md
+            /tmp/room-aaa-server.log
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Show the server log when the run failed
+        if: failure() || steps.acceptance.outcome == 'failure'
+        run: tail -n 80 /tmp/room-aaa-server.log || true
+
+      - name: Stop the server
+        if: always()
+        run: pkill -f 'server/index.js' || true
+
+      - name: Fail the job if an acceptance check failed
+        if: steps.acceptance.outcome == 'failure'
+        run: exit 1

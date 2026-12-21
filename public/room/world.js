@@ -20,6 +20,8 @@ import { RGBELoader } from '/room/next/jsm/loaders/RGBELoader.js';
 import * as SkeletonUtils from '/room/characters/vendor/three/utils/SkeletonUtils.js';
 import { mergeGeometries } from '/room/characters/vendor/three/utils/BufferGeometryUtils.js';
 import { loadAaaCharacter, loadGlb } from '/room/characters/aaa/src/index.js';
+import { FINGER_BONES, fingerLayer } from '/room/characters/aaa/src/motion.js';
+import { activityWord, fingerFor } from './activity.js';
 
 const HALL = { x0: -22.4, x1: 22.4, z0: -7.8, z1: 7.8, wall: 8.0, height: 3.55, corridor: 2.4 };
 const TIER_OF = { high: 'high', medium: 'low', low: 'phone' };
@@ -454,6 +456,400 @@ function drawBoard(context, width, height) {
   context.fillText('one room · one mission', 120, 420);
 }
 
+/* ---------- the live screens of the monitors ---------- */
+
+const SCREEN_ATLAS = { cols: 4, rows: 4, cellW: 384, cellH: 216, width: 1536, height: 864 };
+
+function screenAccent(activity) {
+  switch (activity) {
+    case 'coding':
+      return '#7dd3fc';
+    case 'research':
+      return '#5bc8c0';
+    case 'planning':
+      return '#f5a524';
+    case 'meeting':
+    case 'discussion':
+      return '#ffc266';
+    case 'analysis':
+      return '#6ee7b7';
+    case 'presentation':
+      return '#c79bf2';
+    case 'testing':
+      return '#f2994a';
+    case 'completed':
+      return '#35c28f';
+    case 'error':
+      return '#e5484d';
+    case 'waiting':
+      return '#9aa6b6';
+    default:
+      return '#7b8794';
+  }
+}
+
+function clipText(context, text, maxWidth) {
+  const value = String(text || '');
+  if (context.measureText(value).width <= maxWidth) return value;
+  let cut = value;
+  while (cut.length > 1 && context.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1);
+  return `${cut}…`;
+}
+
+function wrapText(context, text, maxWidth, maxLines) {
+  const words = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ');
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (context.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+      if (lines.length === maxLines) break;
+    } else {
+      line = test;
+    }
+  }
+  if (lines.length < maxLines && line) lines.push(line);
+  return lines;
+}
+
+function pillRect(context, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + width, y, x + width, y + height, r);
+  context.arcTo(x + width, y + height, x, y + height, r);
+  context.arcTo(x, y + height, x, y, r);
+  context.arcTo(x, y, x + width, y, r);
+  context.closePath();
+}
+
+function paintScreenCell(context, cell, entry, time) {
+  const { cols, cellW: w, cellH: h } = SCREEN_ATLAS;
+  const x = (cell % cols) * w;
+  const y = Math.floor(cell / cols) * h;
+  const accent = screenAccent(entry.activity);
+  context.save();
+  context.beginPath();
+  context.rect(x, y, w, h);
+  context.clip();
+  context.fillStyle = '#060b12';
+  context.fillRect(x, y, w, h);
+
+  // The bar of the monitor: the department and the real state of its work.
+  context.fillStyle = '#0c1520';
+  context.fillRect(x, y, w, 30);
+  context.fillStyle = accent;
+  context.fillRect(x, y + 30, w, 2);
+  context.textBaseline = 'middle';
+  context.font = '600 17px -apple-system, "SF Pro Text", "Segoe UI", sans-serif';
+  context.textAlign = 'left';
+  context.fillStyle = '#e4edf7';
+  context.fillText(clipText(context, entry.nameEn || entry.name || '', w - 130), x + 12, y + 16);
+  context.textAlign = 'right';
+  context.fillStyle = accent;
+  context.font = '600 12px ui-monospace, monospace';
+  const stateWord = String(entry.state || '').toUpperCase();
+  if (stateWord) context.fillText(stateWord, x + w - 12, y + 16);
+
+  const fa = entry.lang === 'fa';
+  if (entry.online === false) {
+    context.textAlign = 'center';
+    context.fillStyle = '#9aa6b6';
+    context.font = '700 34px -apple-system, "SF Pro Display", sans-serif';
+    context.fillText(fa ? 'آفلاین' : 'OFFLINE', x + w / 2, y + h * 0.46);
+    context.font = '15px -apple-system, sans-serif';
+    context.fillStyle = '#7f8b9c';
+    context.fillText(fa ? 'وضعیت در دسترس نیست' : 'State unavailable', x + w / 2, y + h * 0.66);
+    context.restore();
+    return;
+  }
+
+  if (entry.activity === 'unknown' || (entry.state === 'locked' && entry.activity === 'waiting')) {
+    context.textAlign = 'center';
+    context.fillStyle = '#7f8b9c';
+    context.font = '700 32px -apple-system, "SF Pro Display", sans-serif';
+    context.fillText(fa ? 'قفل' : 'LOCKED', x + w / 2, y + h * 0.45);
+    context.font = '15px -apple-system, sans-serif';
+    context.fillText(fa ? 'هنوز کاری برای این دپارتمان نیست' : 'No work in this department yet', x + w / 2, y + h * 0.64);
+    context.restore();
+    return;
+  }
+
+  // The real activity in large letters, with the task it belongs to.
+  context.textAlign = 'left';
+  context.fillStyle = '#08111b';
+  pillRect(context, x + 14, y + 44, 176, 30, 9);
+  context.fill();
+  context.strokeStyle = `${accent}66`;
+  context.lineWidth = 1;
+  context.stroke();
+  context.fillStyle = accent;
+  context.font = '700 17px ui-monospace, monospace';
+  context.fillText(activityWord(entry.activity, 'en').toUpperCase(), x + 24, y + 60);
+
+  context.fillStyle = '#c4cfdb';
+  context.font = '15px -apple-system, "SF Pro Text", sans-serif';
+  const taskText =
+    entry.taskTitle ||
+    entry.question ||
+    (entry.activity === 'completed'
+      ? fa
+        ? `${entry.outputs || 0} خروجی تحویل شد`
+        : `${entry.outputs || 0} outputs delivered`
+      : entry.activity === 'waiting'
+        ? fa
+          ? 'در انتظار کار بعدی'
+          : 'Waiting for the next work'
+        : '');
+  const lines = wrapText(context, taskText, w - 36, 2);
+  lines.forEach((line, index) => context.fillText(line, x + 18, y + 98 + index * 19));
+
+  // The live panel of the activity: real counts and a clock that only moves
+  // while the activity itself is moving.
+  const px = x + 18;
+  const py = y + 134;
+  const pw = w - 36;
+  const ph = 54;
+  context.fillStyle = '#0a1320';
+  pillRect(context, px, py, pw, ph, 8);
+  context.fill();
+  context.strokeStyle = 'rgba(255,255,255,0.08)';
+  context.stroke();
+  if (entry.activity === 'coding') {
+    const palette = [accent, '#c79bf2', '#f5a524', '#e4edf7'];
+    for (let row = 0; row < 4; row += 1) {
+      const phase = (time * 0.00022 + row * 0.19) % 1;
+      const offset = (phase * 0.35 + row * 0.04) % 0.4;
+      context.fillStyle = palette[row % palette.length];
+      context.globalAlpha = 0.85;
+      context.fillRect(px + 12 + offset * pw, py + 9 + row * 10, Math.min(pw * 0.5, 46 + ((row * 71 + Math.floor(time * 0.0001 + row)) % 120)), 4);
+    }
+    context.globalAlpha = 1;
+  } else if (entry.activity === 'analysis' || entry.activity === 'research' || entry.activity === 'testing') {
+    const counts = entry.counts || {};
+    const values = [counts.tasks || 0, counts.running || 0, counts.completed || 0, counts.outputs || entry.outputs || 0];
+    const max = Math.max(1, ...values);
+    values.forEach((value, index) => {
+      const bh = Math.max(3, (value / max) * (ph - 12));
+      context.fillStyle = index === 2 ? accent : 'rgba(125,211,252,0.62)';
+      context.fillRect(px + 14 + index * 28, py + ph - 6 - bh, 18, bh);
+    });
+    context.strokeStyle = accent;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    const points = 8;
+    for (let point = 0; point < points; point += 1) {
+      const fx = px + pw * 0.48 + (point / (points - 1)) * (pw * 0.48);
+      const fy = py + ph * 0.6 - Math.sin(point * 0.9 + time * 0.001) * 12 - point * 1.6;
+      if (point === 0) context.moveTo(fx, fy);
+      else context.lineTo(fx, fy);
+    }
+    context.stroke();
+    context.fillStyle = '#9fb0c4';
+    context.font = '11px ui-monospace, monospace';
+    context.fillText(`${counts.running || 0} run · ${counts.completed || 0} done`, px + pw * 0.48, py + ph - 10);
+  } else if (entry.activity === 'meeting' || entry.activity === 'discussion') {
+    const people = Math.max(1, entry.waiting || 1);
+    for (let index = 0; index < Math.min(people, 5); index += 1) {
+      const angle = -0.7 + (index / Math.max(1, Math.min(people, 5) - 1 || 1)) * 1.4;
+      context.fillStyle = index === 0 ? '#ffd5a0' : 'rgba(255,209,160,0.62)';
+      context.beginPath();
+      context.arc(px + pw * 0.5 + Math.sin(angle) * 42, py + 20 + Math.cos(angle) * 12, 7, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.fillStyle = '#9fb0c4';
+    context.font = '12px -apple-system, sans-serif';
+    context.fillText(fa ? `${people} نفر در جلسه با بنیان‌گذار` : `${people} at the founder's desk`, px + 12, py + ph - 12);
+  } else if (entry.activity === 'presentation') {
+    for (let slide = 0; slide < 3; slide += 1) {
+      const slideX = px + 14 + slide * ((pw - 28) / 3);
+      const slideW = (pw - 40) / 3;
+      context.fillStyle = slide === Math.floor((time / 1400) % 3) ? 'rgba(199,155,242,0.42)' : 'rgba(255,255,255,0.07)';
+      context.fillRect(slideX, py + 8, slideW, ph - 16);
+    }
+  } else if (entry.activity === 'completed') {
+    context.strokeStyle = accent;
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(px + 18, py + ph * 0.52);
+    context.lineTo(px + 30, py + ph * 0.72);
+    context.lineTo(px + 52, py + ph * 0.28);
+    context.stroke();
+    context.fillStyle = '#b9c6d4';
+    context.font = '13px -apple-system, sans-serif';
+    context.fillText(fa ? 'مأموریت این دپارتمان تحویل شد' : 'This department delivered', px + 68, py + ph * 0.55);
+  } else if (entry.activity === 'error') {
+    context.fillStyle = 'rgba(229,72,77,0.22)';
+    pillRect(context, px + 10, py + 8, pw - 20, ph - 16, 7);
+    context.fill();
+    context.fillStyle = '#ffb3b5';
+    context.font = '13px -apple-system, sans-serif';
+    context.fillText(clipText(context, entry.error || entry.detail || (fa ? 'نیازمند توجه' : 'Needs attention'), pw - 32), px + 20, py + ph * 0.55);
+  } else {
+    context.fillStyle = '#8b97a8';
+    context.font = '13px -apple-system, sans-serif';
+    context.fillText(fa ? 'در انتظار کار بعدی' : 'Waiting for real work', px + 14, py + ph * 0.55);
+  }
+
+  // The real progress of the room at the bottom of the screen.
+  if (!['waiting', 'completed', 'error'].includes(entry.activity)) {
+    const progress = Math.max(0, Math.min(1, Number(entry.progress) || 0));
+    context.fillStyle = 'rgba(255,255,255,0.08)';
+    context.fillRect(x + 14, y + h - 12, w - 28, 5);
+    context.fillStyle = accent;
+    context.fillRect(x + 14, y + h - 12, (w - 28) * progress, 5);
+  }
+  context.restore();
+}
+
+function paintFounderCell(context, cell, kind, summary, time) {
+  const { cols, cellW: w, cellH: h } = SCREEN_ATLAS;
+  const x = (cell % cols) * w;
+  const y = Math.floor(cell / cols) * h;
+  const fa = summary.lang === 'fa';
+  const accent = screenAccent(summary.activity);
+  context.save();
+  context.beginPath();
+  context.rect(x, y, w, h);
+  context.clip();
+  context.fillStyle = '#060b12';
+  context.fillRect(x, y, w, h);
+  context.fillStyle = '#0c1520';
+  context.fillRect(x, y, w, 30);
+  context.fillStyle = accent;
+  context.fillRect(x, y + 30, w, 2);
+  context.textBaseline = 'middle';
+  context.textAlign = 'left';
+  context.fillStyle = '#e4edf7';
+  context.font = '600 17px -apple-system, "SF Pro Text", "Segoe UI", sans-serif';
+  const titles = {
+    company: fa ? 'شرکت' : 'Company',
+    departments: fa ? 'دپارتمان‌ها' : 'Departments',
+    approvals: fa ? 'در انتظار تأیید' : 'Approvals',
+  };
+  context.fillText(`FOUNDER · ${clipText(context, titles[kind] || '', w - 180)}`, x + 12, y + 16);
+  context.textAlign = 'right';
+  context.fillStyle = accent;
+  context.font = '600 12px ui-monospace, monospace';
+  context.fillText(fa ? 'زنده' : 'LIVE', x + w - 12, y + 16);
+
+  if (summary.online === false) {
+    context.textAlign = 'center';
+    context.fillStyle = '#9aa6b6';
+    context.font = '700 32px -apple-system, sans-serif';
+    context.fillText(fa ? 'آفلاین' : 'OFFLINE', x + w / 2, y + h * 0.5);
+    context.restore();
+    return;
+  }
+
+  if (kind === 'company') {
+    context.textAlign = 'left';
+    context.font = '600 21px -apple-system, sans-serif';
+    context.fillStyle = '#eef4fb';
+    wrapText(context, summary.title || (fa ? 'بدون مأموریت' : 'No mission yet'), w - 36, 2).forEach((line, index) =>
+      context.fillText(line, x + 18, y + 56 + index * 24),
+    );
+    context.font = '600 14px ui-monospace, monospace';
+    context.fillStyle = accent;
+    context.fillText(
+      `${summary.status || 'IDLE'}${summary.stage ? ` · ${summary.stage}` : ''}${summary.running ? ' · RUNNING' : ''}`,
+      x + 18,
+      y + 108,
+    );
+    const progress = Math.max(0, Math.min(1, Number(summary.progress) || 0));
+    context.fillStyle = 'rgba(255,255,255,0.09)';
+    pillRect(context, x + 18, y + 126, w - 36, 9, 4);
+    context.fill();
+    context.fillStyle = accent;
+    pillRect(context, x + 18, y + 126, Math.max(2, (w - 36) * progress), 9, 4);
+    context.fill();
+    context.fillStyle = '#aebbc9';
+    context.font = '14px -apple-system, sans-serif';
+    context.fillText(`${Math.round(progress * 100)}% · ${summary.runningTasks || 0} ${fa ? 'کار در حال اجرا' : 'tasks running'}`, x + 18, y + 150);
+    context.fillText(`${summary.activeRooms || 0}/13 ${fa ? 'دپارتمان فعال' : 'departments active'} · ${summary.people || 0} ${fa ? 'نفر' : 'people'}`, x + 18, y + 171);
+    if (summary.running > 0 || summary.activity === 'coding') {
+      for (let row = 0; row < 3; row += 1) {
+        const offset = ((time * 0.00025 + row * 0.22) % 1) * 0.6;
+        context.fillStyle = row === 1 ? '#c79bf2' : accent;
+        context.globalAlpha = 0.6;
+        context.fillRect(x + 18 + offset * (w - 60), y + 190 + row * 8, 80 + ((row * 61) % 180), 3);
+      }
+      context.globalAlpha = 1;
+    }
+  } else if (kind === 'departments') {
+    const rooms = summary.rooms || [];
+    rooms.forEach((room, index) => {
+      const rowY = y + 42 + index * 13.2;
+      context.fillStyle = screenAccent(room.activity);
+      context.beginPath();
+      context.arc(x + 22, rowY, 3.4, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = '#b9c6d4';
+      context.textAlign = 'left';
+      context.font = '11.5px -apple-system, sans-serif';
+      context.fillText(clipText(context, room.nameEn || room.name || '', 150), x + 32, rowY);
+      context.textAlign = 'right';
+      context.fillStyle = '#8e9bae';
+      context.font = '10px ui-monospace, monospace';
+      const word = room.state === 'locked' ? 'LOCKED' : activityWord(room.activity, 'en').toUpperCase();
+      context.fillText(word, x + w - 14, rowY);
+    });
+  } else {
+    const approvals = summary.approvals || [];
+    context.textAlign = 'left';
+    context.font = '600 22px -apple-system, sans-serif';
+    context.fillStyle = approvals.length ? '#ffd899' : '#8e9bae';
+    context.fillText(`${approvals.length} ${fa ? 'درخواست' : approvals.length === 1 ? 'request' : 'requests'}`, x + 18, y + 58);
+    context.fillStyle = '#c4cfdb';
+    context.font = '14px -apple-system, sans-serif';
+    if (approvals.length) {
+      approvals.slice(0, 3).forEach((approval, index) => {
+        wrapText(context, `• ${approval.question || ''}`, w - 40, 2).slice(0, 1).forEach((line) => {
+          context.fillText(clipText(context, line, w - 40), x + 18, y + 86 + index * 22);
+        });
+      });
+    } else {
+      context.fillText(fa ? 'چیزی منتظر تأیید نیست' : 'Nothing is waiting on you', x + 18, y + 86);
+    }
+    context.fillStyle = '#9fb0c4';
+    context.font = '13px ui-monospace, monospace';
+    const cost = summary.cost || {};
+    const parts = [];
+    if (Number.isFinite(cost.usd)) parts.push(`$${Number(cost.usd).toFixed(2)}`);
+    if (cost.tokens) parts.push(`${Math.round(cost.tokens / 1000)}k tokens`);
+    context.fillText(parts.join(' · ') || (fa ? 'بدون هزینهٔ ثبت‌شده' : 'No recorded cost'), x + 18, y + h - 30);
+    context.fillStyle = '#7f8b9c';
+    context.fillText(fa ? 'برای گفت‌وگو روی میز بنیان‌گذار کلیک کن' : 'Click the founder desk to answer', x + 18, y + h - 12);
+  }
+  context.restore();
+}
+
+function drawLiveScreens(context, entries, summary, time) {
+  context.fillStyle = '#04080e';
+  context.fillRect(0, 0, SCREEN_ATLAS.width, SCREEN_ATLAS.height);
+  for (const entry of entries) paintScreenCell(context, entry.cell, entry, time);
+  if (summary) {
+    paintFounderCell(context, 13, 'company', summary, time);
+    paintFounderCell(context, 14, 'departments', summary, time);
+    paintFounderCell(context, 15, 'approvals', summary, time);
+  } else {
+    for (const cell of [13, 14, 15]) {
+      paintFounderCell(
+        context,
+        cell,
+        cell === 13 ? 'company' : cell === 14 ? 'departments' : 'approvals',
+        { lang: 'en', online: true, title: 'ONE ROOM', status: 'IDLE', activity: 'unknown', rooms: [], approvals: [], cost: {} },
+        time,
+      );
+    }
+  }
+}
+
 /* ---------- static geometry batching ---------- */
 
 function roundedBoxGeometry(w, h, d, r = 0.03) {
@@ -484,6 +880,19 @@ function roundedBoxGeometry(w, h, d, r = 0.03) {
   geometry.translate(0, -(h / 2 - bevel), 0);
   geometry.computeVertexNormals();
   return geometry;
+}
+
+function remapScreenCell(geometry, cell) {
+  const { cols, rows } = SCREEN_ATLAS;
+  const column = cell % cols;
+  const row = Math.floor(cell / cols) % rows;
+  return remapUv(
+    geometry,
+    column / cols,
+    1 - (row + 1) / rows,
+    (column + 1) / cols,
+    1 - row / rows,
+  );
 }
 
 function scaleUv(geometry, su, sv) {
@@ -579,6 +988,11 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     setRooms,
     setWaiting,
     setQuality,
+    setScreens,
+    setFounderActivity,
+    founderActivity: 'unknown',
+    lookTarget: null,
+    screenPaints: 0,
     placeFor,
     makeActorCharacter,
     founder: null,
@@ -709,7 +1123,18 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     const concreteMap = canvasTexture(256, 256, (context, width, height) => noisePattern(context, width, height, [70, 75, 82], 26, 13), { repeat: [4, 4] });
     const clothMap = canvasTexture(256, 256, (context, width, height) => noisePattern(context, width, height, [36, 42, 52], 16, 29), { repeat: [2, 2] });
     const city = canvasTexture(2048, 1024, drawCity, { repeat: [1, 1] });
-    const screens = canvasTexture(2048, 320, drawScreens, { repeat: [1, 1] });
+    const liveCanvas = document.createElement('canvas');
+    liveCanvas.width = SCREEN_ATLAS.width;
+    liveCanvas.height = SCREEN_ATLAS.height;
+    const liveContext = liveCanvas.getContext('2d');
+    const liveTexture = new THREE.CanvasTexture(liveCanvas);
+    liveTexture.colorSpace = THREE.SRGBColorSpace;
+    liveTexture.anisotropy = 4;
+    liveTexture.minFilter = THREE.LinearMipmapLinearFilter;
+    liveTexture.magFilter = THREE.LinearFilter;
+    drawLiveScreens(liveContext, [], null, 0);
+    const live = { canvas: liveCanvas, context: liveContext, texture: liveTexture };
+    const screens = liveTexture;
     const signNames = Object.keys(SIGNS).map((key) => SIGNS[key]);
     const signs = canvasTexture(2048, 512, (context, width, height) => drawSigns(context, width, height, signNames), { repeat: [1, 1] });
     const art = canvasTexture(1024, 1024, drawArt, { repeat: [1, 1] });
@@ -801,7 +1226,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       white: standard({ color: 0xe6ebf1, roughness: 0.6, metalness: 0.02, envMapIntensity: 0.5 }),
       contact: new THREE.MeshBasicMaterial({ map: contactMap, transparent: true, depthWrite: false, opacity: 0.9, toneMapped: true }),
     };
-    return { materials, maps: { carpetMap, concreteMap, clothMap, city, screens, signs, art, board, contactMap, walnutMap, darkWoodMap } };
+    return { materials, maps: { carpetMap, concreteMap, clothMap, city, screens, signs, art, board, contactMap, walnutMap, darkWoodMap }, live };
   }
 
   /** A soft contact shadow that grounds a piece of furniture in every tier. */
@@ -1028,14 +1453,14 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
         z: desk[2],
         back,
         north,
-        kind: screensOf(room.id),
+        roomIndex: signIndex,
         room,
         deskIndex,
       });
     });
   }
 
-  function buildDesk(batch, materials, { x, z, back, north, kind, room, deskIndex }) {
+  function buildDesk(batch, materials, { x, z, back, north, roomIndex, room, deskIndex }) {
     addContact(batch, 2.05, 0.98, x, z);
     const top = roundedBoxGeometry(1.92, 0.058, 0.82, 0.05);
     batch.add('walnut', top, { x, y: 0.75, z });
@@ -1052,7 +1477,9 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     const ry = north ? Math.PI : 0;
     batch.add('black', roundedBoxGeometry(0.66, 0.4, 0.036, 0.025), { x, y: monitorY, z: monitorZ, ry });
     const screen = new THREE.PlaneGeometry(0.62, 0.35);
-    remapUv(screen, kind / 4, 0, (kind + 1) / 4, 1);
+    // Every monitor of the department shows that department's live screen:
+    // cell `roomIndex` of the 4 × 4 screen atlas (the servers paint it live).
+    remapScreenCell(screen, roomIndex);
     batch.add('screen', screen, { x, y: monitorY, z: monitorZ + (north ? -0.021 : 0.021), ry });
     batch.add('steel', new THREE.BoxGeometry(0.05, 0.24, 0.05), { x, y: 0.86, z: monitorZ });
     batch.add('steel', roundedBoxGeometry(0.24, 0.022, 0.17, 0.02), { x, y: 0.78, z: monitorZ });
@@ -1216,11 +1643,12 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     batch.add('darkWood', roundedBoxGeometry(2.7, 0.52, 0.06, 0.04), { x, y: 0.49, z: z - 0.62 });
     batch.add('steel', new THREE.BoxGeometry(2.86, 0.05, 0.06), { x, y: 0.64, z: z + 0.55 });
 
-    // Three monitors: one large curved centre display and two angled side.
+    // Three monitors: the executive's own three live screens — cell 13 the
+    // company, cell 14 the departments and cell 15 the approvals.
     const monitors = [
-      { x: -0.86, ry: 0.42, w: 0.92, kind: 0 },
-      { x: 0, ry: 0, w: 1.14, kind: 2 },
-      { x: 0.86, ry: -0.42, w: 0.92, kind: 1 },
+      { x: -0.86, ry: 0.42, w: 0.92, cell: 13 },
+      { x: 0, ry: 0, w: 1.14, cell: 14 },
+      { x: 0.86, ry: -0.42, w: 0.92, cell: 15 },
     ];
     for (const monitor of monitors) {
       const y = 1.12;
@@ -1229,7 +1657,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       const nz = Math.cos(monitor.ry);
       batch.add('black', roundedBoxGeometry(monitor.w + 0.035, 0.44, 0.04, 0.025), { x: monitor.x, y, z: mz, ry: monitor.ry });
       const screen = new THREE.PlaneGeometry(monitor.w, 0.39);
-      remapUv(screen, monitor.kind / 4, 0, (monitor.kind + 1) / 4, 1);
+      remapScreenCell(screen, monitor.cell);
       batch.add('screen', screen, {
         x: monitor.x + nx * 0.023,
         y,
@@ -1561,6 +1989,23 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
         restZ = armature.position.z;
       }
     });
+    // The finger bones of the AAA skeleton and their own rest pose: the typing
+    // layer is added onto the rest pose first, so it never accumulates, and the
+    // mocap clip still drives everything above the hands.
+    const fingerBones = [];
+    const fingerRest = [];
+    let seed = 1;
+    for (const character of String(actor.id || '')) seed = (seed * 31 + character.charCodeAt(0)) % 9973;
+    root.traverse((child) => {
+      if (!child.isBone) return;
+      if (FINGER_BONES.includes(child.name)) {
+        fingerBones.push(child);
+        fingerRest.push(child.quaternion.clone());
+      }
+    });
+    let personTime = 0;
+    const fingerEuler = new THREE.Euler();
+    const fingerRotation = new THREE.Quaternion();
     const person = {
       holder,
       root,
@@ -1579,13 +2024,22 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
         clipName = name;
         return true;
       },
-      update(dt) {
+      update(dt, activity = 'waiting', lead = false) {
+        personTime += dt;
         if (current) mixer.update(dt);
         if (armature && (clipName === 'walk' || clipName === 'run')) {
           armature.position.x = restX;
           armature.position.z = restZ;
         }
-        root.updateMatrixWorld(true);
+        const layer = fingerLayer(activity === 'meeting' && lead ? 'point' : fingerFor(activity), personTime, seed);
+        for (let index = 0; index < fingerBones.length; index += 1) {
+          const bone = fingerBones[index];
+          bone.quaternion.copy(fingerRest[index]);
+          const angles = layer && layer[bone.name];
+          if (!angles) continue;
+          fingerEuler.set(angles[0], angles[1], angles[2]);
+          bone.quaternion.multiply(fingerRotation.setFromEuler(fingerEuler));
+        }
       },
       get clip() {
         return clipName;
@@ -1596,15 +2050,28 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
 
   /* ---------- state + frame ---------- */
 
-  function placeFor(actor, rooms) {
+  const FOUNDER_SEAT = { x: 0, z: -1.02 };
+
+  function placeFor(actor, rooms, meta = {}) {
     const list = rooms && rooms.length ? rooms : world.rooms;
     const room = list.find((item) => item.id === actor.dept);
     const atX = Array.isArray(actor.at) ? actor.at[0] : 0;
     const atZ = Array.isArray(actor.at) ? actor.at[2] : 0;
     if (!room) return { x: atX, z: atZ, yaw: 0, seated: false };
     const north = room.side === 'north';
-    if (actor.state === 'waiting') {
-      return { x: atX, z: atZ, yaw: Math.atan2(-atX, -atZ), seated: false };
+    if (actor.state === 'waiting' || actor.approvalId) {
+      // The department heads who wait on the founder stand in an arc on the
+      // hall side of the desk, every one of them facing the founder: one is a
+      // discussion, two or more are a meeting led by the head at the centre.
+      const total = Math.max(1, Number(meta.waitingTotal) || 1);
+      const index = Math.max(0, Math.min(total - 1, Number(meta.waitingIndex) || 0));
+      const angle =
+        total <= 1
+          ? 0.5
+          : -0.74 + (index / Math.max(1, total - 1)) * 1.48;
+      const x = Math.sin(angle) * 2.4;
+      const z = FOUNDER_SEAT.z + Math.cos(angle) * 2.4;
+      return { x, z, yaw: Math.atan2(FOUNDER_SEAT.x - x, FOUNDER_SEAT.z - z), seated: false };
     }
     if (actor.role === 'chief') {
       return { x: room.head[0], z: room.head[2], yaw: north ? 0 : Math.PI, seated: false };
@@ -1676,6 +2143,27 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     if (world.rooms.length) setRooms(world.rooms, world.busy);
   }
 
+  /**
+   * Paint the monitors from the world the server sent: the thirteen department
+   * screens are cell 0..12 and the founder's three monitors are cell 13..15.
+   * The painter is only called when the state changed or to animate real work.
+   */
+  function setScreens(entries, summary, time = typeof performance !== 'undefined' ? performance.now() : 0) {
+    const live = detail && detail.live;
+    if (!live || !live.context) return false;
+    drawLiveScreens(live.context, entries || [], summary || null, Number(time) || 0);
+    live.texture.needsUpdate = true;
+    world.screenPaints = (world.screenPaints || 0) + 1;
+    world.screenEntries = entries || [];
+    world.screenSummary = summary || null;
+    return true;
+  }
+
+  function setFounderActivity(activity, lookTarget = null) {
+    world.founderActivity = activity || 'unknown';
+    world.lookTarget = lookTarget || null;
+  }
+
   function update(dt, now) {
     pulse += dt;
     if (world.built) {
@@ -1687,13 +2175,28 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       for (const material of glowMaterials) material.opacity = world.waiting ? 0.38 + wave * 0.12 : material.userData?.base || 0.34;
     }
     if (world.founder) {
-      world.founder.setFinger(world.founder.state === 'waiting' ? 'relaxed' : 'typing');
+      const activity = world.founderActivity;
+      const finger = activity === 'coding' || activity === 'planning' ? 'typing' : fingerFor(activity);
+      world.founder.setFinger(finger);
+      world.founder.setExpression(
+        activity === 'error'
+          ? 'concerned'
+          : activity === 'completed'
+            ? 'smile'
+            : activity === 'discussion' || activity === 'meeting'
+              ? 'friendly'
+              : activity === 'coding' || activity === 'planning' || activity === 'research'
+                ? 'focused'
+                : 'neutral',
+      );
+      world.founder.lookAt(world.lookTarget);
       world.founder.update(Math.min(dt, 0.05), null);
     }
   }
 
   function stats() {
     const info = renderer.info?.render || null;
+    const memory = renderer.info?.memory || null;
     return {
       built: world.built,
       level: world.level,
@@ -1702,9 +2205,13 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       rooms: world.rooms.length,
       busy: world.busy.size,
       founder: Boolean(world.founder),
+      founderActivity: world.founderActivity,
       people: Object.keys(people).filter((key) => people[key]),
+      screenPaints: world.screenPaints,
       drawCalls: info ? info.calls : null,
       triangles: info ? info.triangles : null,
+      geometries: memory ? memory.geometries : null,
+      textures: memory ? memory.textures : null,
       characters: Boolean(charactersPromise),
     };
   }
@@ -1738,7 +2245,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     scene.background = new THREE.Color(0x05070b);
     scene.fog = new THREE.FogExp2(0x060a11, high ? 0.006 : 0.004);
 
-    const { materials } = makeMaterials({
+    const { materials, live } = makeMaterials({
       textures: {
         woodDiff: woodDiff || null,
         woodNor: woodNor || null,
@@ -1748,7 +2255,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
         wallArm: wallArm || null,
       },
     });
-    detail = { materials };
+    detail = { materials, live };
     if (!materials.floor.map) materials.floor = new THREE.MeshStandardMaterial({ color: 0x6b543a, roughness: 0.7, metalness: 0 });
     if (!materials.wall.map) materials.wall = new THREE.MeshStandardMaterial({ color: 0x8c929b, roughness: 0.9, metalness: 0.02 });
 
