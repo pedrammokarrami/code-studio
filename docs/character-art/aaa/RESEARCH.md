@@ -155,6 +155,26 @@ WebP at quality 82 with the game's page pointed at them (the background is drawn
 blurred under a dark gradient). The script is idempotent: a small file is left
 alone and a converted image is not converted again.
 
+### 2.4 Still 106.3 MB: the HQ models and maps were never the slim ones
+
+The publish reported "This web app is 106.3 MB" again after the films and the
+game images were converted, so the count does not follow those files alone (or
+was measured before the conversion): the rest of the served files were still at
+full weight. Measured inside them: the HQ models carry their maps inside the
+GLB — IridescenceLamp is 5.11 MB and 4.65 MB of it three images — and the HQ
+room's 2K PBR JPEG maps (plaster 4.05 + 3.13 + 2.16 MB, wood floor 2.98 + 1.93
++ 1.86 MB) and the AAA streamed maps (7.75 MB) were all left as written.
+
+`publish-size.mjs` now also re-encodes, in place and name for name: the HQ
+models' embedded maps (JPEG at quality 80 when opaque, WebP at quality 80 when
+the map keeps alpha, rewritten through `@gltf-transform`), the HQ's 2K and 1K
+PBR maps (JPEG quality 80) and the AAA streamed maps (JPEG quality 80, WebP
+quality 80). A file is written only when it really got smaller, so every run
+leaves the files as they are; the AAA workflow commits the models and the
+textures back with the rest. The measured before and after sizes of every file
+are in `publish-size.json` and in the report's "Keeping the published site
+under 100 MB" table.
+
 ## 3. Rules respected
 
 - No engine file, no `public/room/hq.js`, `hq.html`, `index.html`, `room.js` or any

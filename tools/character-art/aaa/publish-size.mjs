@@ -160,39 +160,43 @@ for (const name of await fsp.readdir(modelsDir).catch(() => [])) {
   if (!name.toLowerCase().endsWith('.glb')) continue;
   const file = path.join(modelsDir, name);
   const before = (await fsp.stat(file)).size;
-  const document = await gltfIo.read(file);
-  let changed = 0;
-  for (const texture of document.getRoot().listTextures()) {
-    const image = texture.getImage();
-    if (!image) continue;
-    const source = Buffer.from(image);
-    let encoded;
-    let targetMime;
-    try {
-      const meta = await sharp(source).metadata();
-      if (meta.hasAlpha) {
-        encoded = await sharp(source).webp({ quality: 80, effort: 5 }).toBuffer();
-        targetMime = 'image/webp';
-      } else {
-        encoded = await sharp(source).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
-        targetMime = 'image/jpeg';
+  try {
+    const document = await gltfIo.read(file);
+    let changed = 0;
+    for (const texture of document.getRoot().listTextures()) {
+      const image = texture.getImage();
+      if (!image) continue;
+      const source = Buffer.from(image);
+      let encoded;
+      let targetMime;
+      try {
+        const meta = await sharp(source).metadata();
+        if (meta.hasAlpha) {
+          encoded = await sharp(source).webp({ quality: 80, effort: 5 }).toBuffer();
+          targetMime = 'image/webp';
+        } else {
+          encoded = await sharp(source).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
+          targetMime = 'image/jpeg';
+        }
+      } catch (error) {
+        report.warnings.push(`${name}: ${String(error.message || error)}`);
+        continue;
       }
-    } catch (error) {
-      report.warnings.push(`${name}: ${String(error.message || error)}`);
+      if (encoded.length < source.length) {
+        texture.setImage(new Uint8Array(encoded));
+        texture.setMimeType(targetMime);
+        changed += 1;
+      }
+    }
+    if (!changed) {
+      report.models.push({ name, skipped: 'already small' });
       continue;
     }
-    if (encoded.length < source.length) {
-      texture.setImage(new Uint8Array(encoded));
-      texture.setMimeType(targetMime);
-      changed += 1;
-    }
-  }
-  if (changed) {
     await gltfIo.write(file, document);
     const after = (await fsp.stat(file)).size;
     report.models.push({ name, before, after });
-  } else {
-    report.models.push({ name, skipped: 'already small' });
+  } catch (error) {
+    report.models.push({ name, skipped: String(error.message || error) });
   }
 }
 
@@ -201,11 +205,15 @@ for (const name of await fsp.readdir(modelsDir).catch(() => [])) {
 for (const name of await fsp.readdir(hqTexturesDir).catch(() => [])) {
   if (!/\.jpe?g$/i.test(name)) continue;
   const file = path.join(hqTexturesDir, name);
-  const before = (await fsp.stat(file)).size;
-  const encoded = await sharp(file).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
-  if (encoded.length < before) {
-    await fsp.writeFile(file, encoded);
-    report.hqTextures.push({ name, before, after: encoded.length });
+  try {
+    const before = (await fsp.stat(file)).size;
+    const encoded = await sharp(file).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
+    if (encoded.length < before) {
+      await fsp.writeFile(file, encoded);
+      report.hqTextures.push({ name, before, after: encoded.length });
+    }
+  } catch (error) {
+    report.warnings.push(`${name}: ${String(error.message || error)}`);
   }
 }
 
@@ -216,13 +224,17 @@ for (const key of ['founder', 'staff-male', 'staff-female']) {
   for (const name of await fsp.readdir(dir).catch(() => [])) {
     if (!/\.(jpe?g|webp)$/i.test(name)) continue;
     const file = path.join(dir, name);
-    const before = (await fsp.stat(file)).size;
-    const encoded = /\.jpe?g$/i.test(name)
-      ? await sharp(file).jpeg({ quality: 80, mozjpeg: true }).toBuffer()
-      : await sharp(file).webp({ quality: 80, effort: 5 }).toBuffer();
-    if (encoded.length < before) {
-      await fsp.writeFile(file, encoded);
-      report.aaaTextures.push({ name: `${key}/${name}`, before, after: encoded.length });
+    try {
+      const before = (await fsp.stat(file)).size;
+      const encoded = /\.jpe?g$/i.test(name)
+        ? await sharp(file).jpeg({ quality: 80, mozjpeg: true }).toBuffer()
+        : await sharp(file).webp({ quality: 80, effort: 5 }).toBuffer();
+      if (encoded.length < before) {
+        await fsp.writeFile(file, encoded);
+        report.aaaTextures.push({ name: `${key}/${name}`, before, after: encoded.length });
+      }
+    } catch (error) {
+      report.warnings.push(`${key}/${name}: ${String(error.message || error)}`);
     }
   }
 }
