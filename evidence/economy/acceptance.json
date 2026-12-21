@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-21T12:53:57.452Z",
+  "startedAt": "2026-12-21T12:56:35.181Z",
   "baseUrl": "http://127.0.0.1:8099",
   "devices": [
     {
@@ -44,7 +44,7 @@
       "device": "desktop-1440",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "137 ms to the hero figures"
+      "detail": "142 ms to the hero figures"
     },
     {
       "device": "desktop-1440",
@@ -344,7 +344,7 @@
       "device": "ipad-820",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "67 ms to the hero figures"
+      "detail": "84 ms to the hero figures"
     },
     {
       "device": "ipad-820",
@@ -644,7 +644,7 @@
       "device": "iphone-15-pro-max",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "61 ms to the hero figures"
+      "detail": "71 ms to the hero figures"
     },
     {
       "device": "iphone-15-pro-max",
@@ -902,7 +902,7 @@
       "device": "iphone-15-pro-max",
       "name": "reports: no horizontal overflow",
       "status": "PASS",
-      "detail": "503px of content in 503px"
+      "detail": "493px of content in 493px"
     },
     {
       "device": "iphone-15-pro-max",
@@ -944,7 +944,7 @@
       "device": "iphone-se",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "67 ms to the hero figures"
+      "detail": "53 ms to the hero figures"
     },
     {
       "device": "iphone-se",
@@ -1202,7 +1202,7 @@
       "device": "iphone-se",
       "name": "reports: no horizontal overflow",
       "status": "PASS",
-      "detail": "481px of content in 481px"
+      "detail": "497px of content in 497px"
     },
     {
       "device": "iphone-se",
@@ -1244,7 +1244,7 @@
       "device": "android-360",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "79 ms to the hero figures"
+      "detail": "57 ms to the hero figures"
     },
     {
       "device": "android-360",
@@ -1502,7 +1502,7 @@
       "device": "android-360",
       "name": "reports: no horizontal overflow",
       "status": "PASS",
-      "detail": "488px of content in 488px"
+      "detail": "508px of content in 508px"
     },
     {
       "device": "android-360",
@@ -2007,7 +2007,7 @@
   },
   "perDevice": {
     "desktop-1440": {
-      "heroMs": 137,
+      "heroMs": 142,
       "viewport": {
         "width": 1440,
         "height": 900
@@ -2015,7 +2015,7 @@
       "requests": 59
     },
     "ipad-820": {
-      "heroMs": 67,
+      "heroMs": 84,
       "viewport": {
         "width": 820,
         "height": 1180
@@ -2023,7 +2023,7 @@
       "requests": 59
     },
     "iphone-15-pro-max": {
-      "heroMs": 61,
+      "heroMs": 71,
       "viewport": {
         "width": 430,
         "height": 932
@@ -2031,7 +2031,7 @@
       "requests": 59
     },
     "iphone-se": {
-      "heroMs": 67,
+      "heroMs": 53,
       "viewport": {
         "width": 375,
         "height": 667
@@ -2039,7 +2039,7 @@
       "requests": 59
     },
     "android-360": {
-      "heroMs": 79,
+      "heroMs": 57,
       "viewport": {
         "width": 360,
         "height": 800
