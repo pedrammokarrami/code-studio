@@ -1,0 +1,116 @@
+TAP version 13
+# Subtest: a guest workspace is sample data, computed from a sample event log with a real hash chain
+ok 1 - a guest workspace is sample data, computed from a sample event log with a real hash chain
+  ---
+  duration_ms: 48.421077
+  type: 'test'
+  ...
+# Subtest: completing a quest adds XP and points and never creates money
+ok 2 - completing a quest adds XP and points and never creates money
+  ---
+  duration_ms: 17.779933
+  type: 'test'
+  ...
+# Subtest: an account is authenticated by the users API and never sees sample money
+ok 3 - an account is authenticated by the users API and never sees sample money
+  ---
+  duration_ms: 9.262164
+  type: 'test'
+  ...
+# Subtest: the end-to-end pipeline: source → verified earning → ledger → commission → audit trail
+ok 4 - the end-to-end pipeline: source → verified earning → ledger → commission → audit trail
+  ---
+  duration_ms: 9.900958
+  type: 'test'
+  ...
+# Subtest: reversals are new events: they correct the balance and never edit the original entry
+ok 5 - reversals are new events: they correct the balance and never edit the original entry
+  ---
+  duration_ms: 7.246348
+  type: 'test'
+  ...
+# Subtest: the audit trail is tamper-evident: a changed event is named by its sequence
+ok 6 - the audit trail is tamper-evident: a changed event is named by its sequence
+  ---
+  duration_ms: 2.756851
+  type: 'test'
+  ...
+# Subtest: commissions: a second level exists, a circle is refused and a duplicate earning pays nothing twice
+not ok 7 - commissions: a second level exists, a circle is refused and a duplicate earning pays nothing twice
+  ---
+  duration_ms: 8.812284
+  type: 'test'
+  location: '/home/runner/work/code-studio/code-studio/tests/economy-api.test.js:316:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    404 !== 422
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 422
+  actual: 404
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/code-studio/code-studio/tests/economy-api.test.js:328:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: security: every route needs auth, a service route needs the service key and another account cannot touch your books
+ok 8 - security: every route needs auth, a service route needs the service key and another account cannot touch your books
+  ---
+  duration_ms: 2.851898
+  type: 'test'
+  ...
+# Subtest: a rate limit answers 429 and an Idempotency-Key replays the first answer
+ok 9 - a rate limit answers 429 and an Idempotency-Key replays the first answer
+  ---
+  duration_ms: 3.861945
+  type: 'test'
+  ...
+# Subtest: the wallet: unavailable is never sample, transfers need the user signature and nothing is paid before confirmation
+ok 10 - the wallet: unavailable is never sample, transfers need the user signature and nothing is paid before confirmation
+  ---
+  duration_ms: 16.157166
+  type: 'test'
+  ...
+# Subtest: the wallet reads a live watch-only balance from the wallet service and never marks it as the ledger
+ok 11 - the wallet reads a live watch-only balance from the wallet service and never marks it as the ledger
+  ---
+  duration_ms: 2.122026
+  type: 'test'
+  ...
+# Subtest: sponsor marketplace: real profiles, offers, contracts and milestones across two accounts
+ok 12 - sponsor marketplace: real profiles, offers, contracts and milestones across two accounts
+  ---
+  duration_ms: 24.233383
+  type: 'test'
+  ...
+# Subtest: sponsors: the guest sample flow still works and a milestone is a verified earning event
+ok 13 - sponsors: the guest sample flow still works and a milestone is a verified earning event
+  ---
+  duration_ms: 39.57349
+  type: 'test'
+  ...
+# Subtest: the Guide is grounded: deterministic answers cite events, and a model answer is kept only when its facts and ids hold
+ok 14 - the Guide is grounded: deterministic answers cite events, and a model answer is kept only when its facts and ids hold
+  ---
+  duration_ms: 10.8173
+  type: 'test'
+  ...
+# Subtest: the account workspace is durable across a restart and keeps its chain
+ok 15 - the account workspace is durable across a restart and keeps its chain
+  ---
+  duration_ms: 2.662432
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 14
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 256.235324
