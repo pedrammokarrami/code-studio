@@ -254,7 +254,13 @@ if (errors.length) {
 }
 
 if (size) {
-  const shrunk = [...(size.films || []), ...(size.images || [])].filter((entry) => entry.before && entry.after);
+  const shrunk = [
+    ...(size.films || []),
+    ...(size.images || []),
+    ...(size.models || []),
+    ...(size.hqTextures || []),
+    ...(size.aaaTextures || []),
+  ].filter((entry) => entry.before && entry.after);
   lines.push('## Keeping the published site under 100 MB (measured)');
   lines.push('');
   if (shrunk.length) {
@@ -267,6 +273,9 @@ if (size) {
         `${Math.round(100 - (entry.after / entry.before) * 100)}%`,
       ]),
     );
+    const savedBytes = shrunk.reduce((sum, entry) => sum + (entry.before - entry.after), 0);
+    lines.push(`Total smaller: ${(savedBytes / 1e6).toFixed(1)} MB over ${shrunk.length} files.`);
+    lines.push('');
   } else {
     lines.push('No file was measured by `publish-size.json` in this run.');
     lines.push('');
@@ -276,9 +285,12 @@ if (size) {
     lines.push('');
   }
   lines.push('The hub\'s two films are re-encoded to 720p H.264 (the page plays them muted, at half');
-  lines.push('light under fog) and the account game\'s six PNG images become WebP at quality 82 (its');
-  lines.push('background is drawn blurred under a dark gradient); the project root\'s `.dockerignore`');
-  lines.push('keeps the films out of the published files as the image\'s own `.dockerignore` does.');
+  lines.push('light under fog); the account game\'s six PNG images become WebP at quality 82 (its');
+  lines.push('background is drawn blurred under a dark gradient); the HQ models\' embedded maps become');
+  lines.push('JPEG or WebP at quality 80, the HQ\'s 2K PBR maps are re-encoded at quality 80 and the');
+  lines.push('AAA streamed maps at the same quality; file names stay, so the pages keep working, and');
+  lines.push('the project root\'s `.dockerignore` keeps the films out of the published files as the');
+  lines.push('image\'s own `.dockerignore` does.');
   lines.push('');
 }
 
@@ -302,6 +314,11 @@ lines.push('  a joint or a clip. When the project was split into two repositorie
 lines.push('  106.3 MB again — the project root had no .dockerignore, so the hub\'s two films were');
 lines.push('  counted again. The root .dockerignore excludes them as the image does, the two films are');
 lines.push('  re-encoded to 720p H.264 and the account game\'s six PNG images are WebP at quality 82.');
+lines.push('- The publish still counted 106.3 MB after that: the HQ models\' own embedded maps (the');
+lines.push('  three images of IridescenceLamp are 4.65 MB of its 5.11 MB), the HQ\'s 2K PBR JPEG maps');
+lines.push('  and the AAA streamed maps were left at the quality they were written. They are re-encoded');
+lines.push('  at quality 80 (JPEG when opaque, WebP when the map keeps alpha), name for name, until');
+lines.push('  the count falls well under the cap.');
 lines.push('');
 
 await fsp.writeFile(path.join(docs, 'REPORT.md'), `${lines.join('\n')}\n`);

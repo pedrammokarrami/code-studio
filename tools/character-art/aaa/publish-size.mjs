@@ -13,18 +13,27 @@
  * - the account game's six images become WebP at quality 82 (its background is
  *   drawn blurred under a dark gradient) and its page is pointed at them,
  *   about 10 MB smaller, and the PNG files are removed;
- * - nothing else is changed: the film file names and the game's page keep
- *   working as they were, and a file that is already small is left alone, so
- *   the script can be run again on every push.
+ * - the HQ models' embedded maps become JPEG or WebP at quality 80 (measured:
+ *   IridescenceLamp is 5.11 MB, 4.65 MB of it three images), the HQ's 2K PBR
+ *   maps are re-encoded at quality 80 and the AAA streamed maps at the same
+ *   quality — about 25 MB smaller;
+ * - nothing else is changed: the film file names, the models' names and the
+ *   pages keep working as they were, and a file that is already small is left
+ *   alone, so the script can be run again on every push.
  */
 import { spawnSync } from 'node:child_process';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import sharp from 'sharp';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const packDir = path.join(root, 'public', 'room', 'characters', 'aaa');
+const modelsDir = path.join(root, 'public', 'room', 'assets', 'models');
+const hqTexturesDir = path.join(root, 'public', 'room', 'assets', 'textures');
+const aaaTexturesDir = path.join(packDir, 'textures');
 const mediaDir = path.join(root, 'site', 'hub', 'media');
 const levelDir = path.join(root, 'site', 'account', 'level');
 const docsDir = path.join(root, 'docs', 'character-art', 'aaa');
@@ -49,6 +58,10 @@ const report = {
   at: new Date().toISOString(),
   films: [],
   images: [],
+  models: [],
+  hqTextures: [],
+  aaaTextures: [],
+  warnings: [],
   glbs: null,
 };
 
@@ -137,7 +150,85 @@ if (page === null) {
   await fsp.writeFile(pagePath, page);
 }
 
+// The HQ models (public/room/assets/models) carry their maps inside the GLB
+// (measured: IridescenceLamp 5.11 MB, 4.65 MB of it three images): each
+// embedded map is re-encoded — JPEG at quality 80 when it is opaque, WebP at
+// quality 80 when it keeps alpha — and the GLB is written only when it got
+// smaller. The page loads them with the same names and its own loader.
+const gltfIo = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+for (const name of await fsp.readdir(modelsDir).catch(() => [])) {
+  if (!name.toLowerCase().endsWith('.glb')) continue;
+  const file = path.join(modelsDir, name);
+  const before = (await fsp.stat(file)).size;
+  const document = await gltfIo.read(file);
+  let changed = 0;
+  for (const texture of document.getRoot().listTextures()) {
+    const image = texture.getImage();
+    if (!image) continue;
+    const source = Buffer.from(image);
+    let encoded;
+    let targetMime;
+    try {
+      const meta = await sharp(source).metadata();
+      if (meta.hasAlpha) {
+        encoded = await sharp(source).webp({ quality: 80, effort: 5 }).toBuffer();
+        targetMime = 'image/webp';
+      } else {
+        encoded = await sharp(source).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
+        targetMime = 'image/jpeg';
+      }
+    } catch (error) {
+      report.warnings.push(`${name}: ${String(error.message || error)}`);
+      continue;
+    }
+    if (encoded.length < source.length) {
+      texture.setImage(new Uint8Array(encoded));
+      texture.setMimeType(targetMime);
+      changed += 1;
+    }
+  }
+  if (changed) {
+    await gltfIo.write(file, document);
+    const after = (await fsp.stat(file)).size;
+    report.models.push({ name, before, after });
+  } else {
+    report.models.push({ name, skipped: 'already small' });
+  }
+}
+
+// The HQ room's own PBR maps (2K and 1K JPEGs) are re-encoded at quality 80:
+// the plaster and the wood floor keep their 2K size and their file names.
+for (const name of await fsp.readdir(hqTexturesDir).catch(() => [])) {
+  if (!/\.jpe?g$/i.test(name)) continue;
+  const file = path.join(hqTexturesDir, name);
+  const before = (await fsp.stat(file)).size;
+  const encoded = await sharp(file).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
+  if (encoded.length < before) {
+    await fsp.writeFile(file, encoded);
+    report.hqTextures.push({ name, before, after: encoded.length });
+  }
+}
+
+// The AAA streamed maps (albedo and roughness JPEG, normal and hair-opacity
+// WebP, 512/1024/2048) are re-encoded at the same quality, name for name.
+for (const key of ['founder', 'staff-male', 'staff-female']) {
+  const dir = path.join(aaaTexturesDir, key);
+  for (const name of await fsp.readdir(dir).catch(() => [])) {
+    if (!/\.(jpe?g|webp)$/i.test(name)) continue;
+    const file = path.join(dir, name);
+    const before = (await fsp.stat(file)).size;
+    const encoded = /\.jpe?g$/i.test(name)
+      ? await sharp(file).jpeg({ quality: 80, mozjpeg: true }).toBuffer()
+      : await sharp(file).webp({ quality: 80, effort: 5 }).toBuffer();
+    if (encoded.length < before) {
+      await fsp.writeFile(file, encoded);
+      report.aaaTextures.push({ name: `${key}/${name}`, before, after: encoded.length });
+    }
+  }
+}
+
 await fsp.mkdir(docsDir, { recursive: true });
 await fsp.writeFile(path.join(docsDir, 'publish-size.json'), `${JSON.stringify(report, null, 2)}\n`);
-const saved = [...report.films, ...report.images].reduce((sum, entry) => sum + (entry.before && entry.after ? entry.before - entry.after : 0), 0);
+const saved = [...report.films, ...report.images, ...report.models, ...report.hqTextures, ...report.aaaTextures]
+  .reduce((sum, entry) => sum + (entry.before && entry.after ? entry.before - entry.after : 0), 0);
 console.log(`publish-size: saved ${(saved / 1e6).toFixed(2)} MB · ${JSON.stringify(report)}`);
