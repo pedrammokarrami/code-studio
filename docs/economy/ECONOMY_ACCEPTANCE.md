@@ -1,6 +1,6 @@
 # AIGAMERIA Economy OS — acceptance report
 
-Run: 2026-12-21T12:43:55.402Z
+Run: 2026-12-21T12:51:35.683Z
 Base: http://127.0.0.1:8099
 Browser: real Chromium through Playwright (same suite as the social acceptance)
 267 checks passed, 0 failed.
@@ -9,11 +9,11 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 
 | Device | Viewport | Checks passed | Hero figures |
 | --- | --- | --- | --- |
-| desktop-1440 | 1440×900 | 50/50 | 328 ms |
-| ipad-820 | 820×1180 | 50/50 | 76 ms |
-| iphone-15-pro-max | 430×932 | 50/50 | 64 ms |
-| iphone-se | 375×667 | 50/50 | 85 ms |
-| android-360 | 360×800 | 50/50 | 69 ms |
+| desktop-1440 | 1440×900 | 50/50 | 292 ms |
+| ipad-820 | 820×1180 | 50/50 | 72 ms |
+| iphone-15-pro-max | 430×932 | 50/50 | 67 ms |
+| iphone-se | 375×667 | 50/50 | 73 ms |
+| android-360 | 360×800 | 50/50 | 59 ms |
 | account-1440 | 1440×900 | 17/17 | 0 ms |
 
 ## What the run covers
@@ -41,7 +41,7 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 - Completing a quest adds XP and points only: `entry: null`, `moneyCreated: false`, available and total are unchanged.
 - The audit trail is hash-chained, recomputed from the first event, and holds the whole pipeline (referral, verified, approved, quest events).
 - The account wallet is marked live when a wallet service is configured, and "Wallet unavailable — no sample figure" when it is not; it never shows sample numbers.
-- Screenshots: `account-1440-account-overview.png` and `account-1440-account-wallet.png`.
+- Screenshots: `account-1440-account-overview.jpg` and `account-1440-account-wallet.jpg`.
 
 ## Failures
 
@@ -61,72 +61,72 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 
 ## Real screenshots
 
-- `evidence/economy/screenshots/desktop-1440-overview.png`
-- `evidence/economy/screenshots/desktop-1440-chart.png`
-- `evidence/economy/screenshots/desktop-1440-earnings.png`
-- `evidence/economy/screenshots/desktop-1440-guide.png`
-- `evidence/economy/screenshots/desktop-1440-gaming.png`
-- `evidence/economy/screenshots/desktop-1440-transfer-confirm.png`
-- `evidence/economy/screenshots/desktop-1440-wallet.png`
-- `evidence/economy/screenshots/desktop-1440-referral.png`
-- `evidence/economy/screenshots/desktop-1440-business.png`
-- `evidence/economy/screenshots/desktop-1440-offer-sheet.png`
-- `evidence/economy/screenshots/desktop-1440-contract-accepted.png`
-- `evidence/economy/screenshots/desktop-1440-reports.png`
-- `evidence/economy/screenshots/desktop-1440-settings.png`
-- `evidence/economy/screenshots/ipad-820-overview.png`
-- `evidence/economy/screenshots/ipad-820-chart.png`
-- `evidence/economy/screenshots/ipad-820-earnings.png`
-- `evidence/economy/screenshots/ipad-820-guide.png`
-- `evidence/economy/screenshots/ipad-820-gaming.png`
-- `evidence/economy/screenshots/ipad-820-transfer-confirm.png`
-- `evidence/economy/screenshots/ipad-820-wallet.png`
-- `evidence/economy/screenshots/ipad-820-referral.png`
-- `evidence/economy/screenshots/ipad-820-business.png`
-- `evidence/economy/screenshots/ipad-820-offer-sheet.png`
-- `evidence/economy/screenshots/ipad-820-contract-accepted.png`
-- `evidence/economy/screenshots/ipad-820-reports.png`
-- `evidence/economy/screenshots/ipad-820-settings.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-overview.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-chart.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-earnings.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-guide.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-gaming.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-transfer-confirm.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-wallet.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-referral.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-business.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-offer-sheet.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-contract-accepted.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-reports.png`
-- `evidence/economy/screenshots/iphone-15-pro-max-settings.png`
-- `evidence/economy/screenshots/iphone-se-overview.png`
-- `evidence/economy/screenshots/iphone-se-chart.png`
-- `evidence/economy/screenshots/iphone-se-earnings.png`
-- `evidence/economy/screenshots/iphone-se-guide.png`
-- `evidence/economy/screenshots/iphone-se-gaming.png`
-- `evidence/economy/screenshots/iphone-se-transfer-confirm.png`
-- `evidence/economy/screenshots/iphone-se-wallet.png`
-- `evidence/economy/screenshots/iphone-se-referral.png`
-- `evidence/economy/screenshots/iphone-se-business.png`
-- `evidence/economy/screenshots/iphone-se-offer-sheet.png`
-- `evidence/economy/screenshots/iphone-se-contract-accepted.png`
-- `evidence/economy/screenshots/iphone-se-reports.png`
-- `evidence/economy/screenshots/iphone-se-settings.png`
-- `evidence/economy/screenshots/android-360-overview.png`
-- `evidence/economy/screenshots/android-360-chart.png`
-- `evidence/economy/screenshots/android-360-earnings.png`
-- `evidence/economy/screenshots/android-360-guide.png`
-- `evidence/economy/screenshots/android-360-gaming.png`
-- `evidence/economy/screenshots/android-360-transfer-confirm.png`
-- `evidence/economy/screenshots/android-360-wallet.png`
-- `evidence/economy/screenshots/android-360-referral.png`
-- `evidence/economy/screenshots/android-360-business.png`
-- `evidence/economy/screenshots/android-360-offer-sheet.png`
-- `evidence/economy/screenshots/android-360-contract-accepted.png`
-- `evidence/economy/screenshots/android-360-reports.png`
-- `evidence/economy/screenshots/android-360-settings.png`
-- `evidence/economy/screenshots/account-1440-account-overview.png`
-- `evidence/economy/screenshots/account-1440-account-wallet.png`
+- `evidence/economy/screenshots/desktop-1440-overview.jpg`
+- `evidence/economy/screenshots/desktop-1440-chart.jpg`
+- `evidence/economy/screenshots/desktop-1440-earnings.jpg`
+- `evidence/economy/screenshots/desktop-1440-guide.jpg`
+- `evidence/economy/screenshots/desktop-1440-gaming.jpg`
+- `evidence/economy/screenshots/desktop-1440-transfer-confirm.jpg`
+- `evidence/economy/screenshots/desktop-1440-wallet.jpg`
+- `evidence/economy/screenshots/desktop-1440-referral.jpg`
+- `evidence/economy/screenshots/desktop-1440-business.jpg`
+- `evidence/economy/screenshots/desktop-1440-offer-sheet.jpg`
+- `evidence/economy/screenshots/desktop-1440-contract-accepted.jpg`
+- `evidence/economy/screenshots/desktop-1440-reports.jpg`
+- `evidence/economy/screenshots/desktop-1440-settings.jpg`
+- `evidence/economy/screenshots/ipad-820-overview.jpg`
+- `evidence/economy/screenshots/ipad-820-chart.jpg`
+- `evidence/economy/screenshots/ipad-820-earnings.jpg`
+- `evidence/economy/screenshots/ipad-820-guide.jpg`
+- `evidence/economy/screenshots/ipad-820-gaming.jpg`
+- `evidence/economy/screenshots/ipad-820-transfer-confirm.jpg`
+- `evidence/economy/screenshots/ipad-820-wallet.jpg`
+- `evidence/economy/screenshots/ipad-820-referral.jpg`
+- `evidence/economy/screenshots/ipad-820-business.jpg`
+- `evidence/economy/screenshots/ipad-820-offer-sheet.jpg`
+- `evidence/economy/screenshots/ipad-820-contract-accepted.jpg`
+- `evidence/economy/screenshots/ipad-820-reports.jpg`
+- `evidence/economy/screenshots/ipad-820-settings.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-overview.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-chart.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-earnings.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-guide.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-gaming.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-transfer-confirm.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-wallet.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-referral.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-business.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-offer-sheet.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-contract-accepted.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-reports.jpg`
+- `evidence/economy/screenshots/iphone-15-pro-max-settings.jpg`
+- `evidence/economy/screenshots/iphone-se-overview.jpg`
+- `evidence/economy/screenshots/iphone-se-chart.jpg`
+- `evidence/economy/screenshots/iphone-se-earnings.jpg`
+- `evidence/economy/screenshots/iphone-se-guide.jpg`
+- `evidence/economy/screenshots/iphone-se-gaming.jpg`
+- `evidence/economy/screenshots/iphone-se-transfer-confirm.jpg`
+- `evidence/economy/screenshots/iphone-se-wallet.jpg`
+- `evidence/economy/screenshots/iphone-se-referral.jpg`
+- `evidence/economy/screenshots/iphone-se-business.jpg`
+- `evidence/economy/screenshots/iphone-se-offer-sheet.jpg`
+- `evidence/economy/screenshots/iphone-se-contract-accepted.jpg`
+- `evidence/economy/screenshots/iphone-se-reports.jpg`
+- `evidence/economy/screenshots/iphone-se-settings.jpg`
+- `evidence/economy/screenshots/android-360-overview.jpg`
+- `evidence/economy/screenshots/android-360-chart.jpg`
+- `evidence/economy/screenshots/android-360-earnings.jpg`
+- `evidence/economy/screenshots/android-360-guide.jpg`
+- `evidence/economy/screenshots/android-360-gaming.jpg`
+- `evidence/economy/screenshots/android-360-transfer-confirm.jpg`
+- `evidence/economy/screenshots/android-360-wallet.jpg`
+- `evidence/economy/screenshots/android-360-referral.jpg`
+- `evidence/economy/screenshots/android-360-business.jpg`
+- `evidence/economy/screenshots/android-360-offer-sheet.jpg`
+- `evidence/economy/screenshots/android-360-contract-accepted.jpg`
+- `evidence/economy/screenshots/android-360-reports.jpg`
+- `evidence/economy/screenshots/android-360-settings.jpg`
+- `evidence/economy/screenshots/account-1440-account-overview.jpg`
+- `evidence/economy/screenshots/account-1440-account-wallet.jpg`
 
 The same list is in `evidence/economy/acceptance.json` beside every check and every measurement (smallest control per view, overflow widths, requests per device).
