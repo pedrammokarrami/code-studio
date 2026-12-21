@@ -60,7 +60,7 @@ function maskAccount(account) {
   if (at <= 0) return 'account';
   const name = text.slice(0, at);
   const domain = text.slice(at + 1);
-  return `${name.slice(0, 2)}${'*'.repeat(Math.max(2, Math.min(6, name.length - 2)))}@${domain}`;
+  return `${name.slice(0, 2)}${'*'.repeat(Math.max(3, Math.min(6, name.length - 2)))}@${domain}`;
 }
 
 function validAccount(account) {
@@ -831,7 +831,7 @@ export function createEconomy(options = {}) {
     const nowMs = ctx.now();
     const payload = body || {};
 
-    if (!rateCheck('all', ctx.rateLimit.perMinute + 200)) return fail(429, 'Too many requests. Try again in a moment.');
+    if (!rateCheck('all', ctx.rateLimit.perMinute)) return fail(429, 'Too many requests. Try again in a moment.');
     if (method !== 'GET' && !rateCheck('mutate', ctx.rateLimit.mutationsPerMinute)) return fail(429, 'Too many changes at once. Try again in a moment.');
 
     // Service routes: authenticated with the service key, never with a user token.
@@ -879,6 +879,25 @@ export function createEconomy(options = {}) {
       const identityHeader = targetIdentityOf(payload, h);
       if (!identityHeader) return fail(404, 'Name the account this reversal belongs to.');
       return reverseEarning(identityHeader, eventId, payload);
+    }
+    // The service pays a confirmed commission of a named account.
+    const payAction = route.match(/^commissions\/(evt-\d+)\/pay$/);
+    if (method === 'POST' && payAction) {
+      const target = targetIdentityOf(payload, h);
+      if (!target) return fail(404, 'Name the account whose commission is paid.');
+      return queue(target.key, async () => {
+        const log = logFor(target);
+        const latest = await projectionFor(target);
+        const entry = latest.projection.commissionEntries.get(payAction[1]);
+        if (!entry) return fail(404, 'That commission event was not found in this ledger.');
+        if (entry.status !== 'confirmed') return fail(409, 'Only a confirmed commission can be paid.');
+        const [written] = await log.append([{ userId: target.key, type: 'commission.paid', data: { eventId: payAction[1], demo: Boolean(target.demo) } }]);
+        return ok(200, {
+          event: written,
+          commission: publicEntry({ ...entry, status: 'paid', paidEventId: written.id, paidAt: written.at }),
+          totals: totalsOf((await projectionFor(target)).projection.entries),
+        });
+      });
     }
 
     // ----- the caller identity for every user route -----

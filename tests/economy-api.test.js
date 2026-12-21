@@ -229,7 +229,7 @@ test('the end-to-end pipeline: source → verified earning → ledger → commis
   assert.equal(commissionApproved.body.commission.status, 'confirmed');
   const sponsorAvailable = await request(economy, 'GET', 'summary', { token: 'token-sponsor' });
   assert.equal(sponsorAvailable.body.totals.availableCents, 200);
-  const paid = await signed(economy, 'POST', `commissions/${commissionEventId}/pay`, {});
+  const paid = await signed(economy, 'POST', `commissions/${commissionEventId}/pay`, { body: { account: 'sponsor@example.com' } });
   assert.equal(paid.status, 200);
   assert.equal(paid.body.commission.status, 'paid');
   const sponsorPaid = await request(economy, 'GET', 'summary', { token: 'token-sponsor' });
