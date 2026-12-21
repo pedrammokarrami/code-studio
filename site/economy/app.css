@@ -729,14 +729,15 @@ html[data-world="business"] .composer input { background: rgba(4, 10, 18, 0.44);
 .tree-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tree-search { flex: 1 1 160px; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(10, 7, 5, 0.36); color: var(--ink); font: inherit; font-size: 13px; }
 .tree-viewport {
-  position: relative; overflow: hidden; touch-action: pan-y; min-height: 280px;
+  position: relative; overflow: auto; max-height: 440px; touch-action: pan-x pan-y; min-height: 280px;
   border-radius: var(--r-md); border: 1px solid var(--line);
   background:
     radial-gradient(60% 60% at 50% 10%, rgba(196, 154, 84, 0.1), transparent 70%),
     rgba(12, 8, 5, 0.32);
+  -webkit-overflow-scrolling: touch;
 }
 html[data-world="business"] .tree-viewport { background: rgba(4, 10, 18, 0.34); }
-.tree-svg { display: block; width: 100%; height: 340px; cursor: grab; }
+.tree-svg { display: block; width: auto; height: auto; cursor: grab; }
 .tree-svg:active { cursor: grabbing; }
 .tree-edge { stroke: rgba(214, 194, 157, 0.3); stroke-width: 1.6; fill: none; }
 html[data-world="business"] .tree-edge { stroke: rgba(150, 190, 240, 0.3); }
@@ -1078,7 +1079,7 @@ html[data-motion="reduce"] .lift:hover, html[data-motion="reduce"] .path-card:ho
   .rail-key[aria-current="page"] .ic { color: var(--gold-bright); }
   html[data-world="business"] .rail-key[aria-current="page"] .ic { color: #8ac8ff; }
   .rail-key--end { margin-top: auto; }
-  .view { margin-left: var(--rail-w); max-width: none; padding: 30px 36px 46px; }
+  .view { margin-left: var(--rail-w); max-width: none; width: auto; min-width: 0; padding: 30px 36px 46px; }
   .quick { bottom: 26px; right: 28px; }
   .toast { bottom: 28px; }
   .page { gap: 20px; }

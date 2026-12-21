@@ -201,6 +201,9 @@ function seedWorkspace(nowMs) {
     add({ at: at(daysAgo, 11), kind: 'commission', source: 'referral', label: 'Referral commission — network', amountCents: range(180, 720), status: 'confirmed', asset: 'USD', memberId: 'm1' });
   }
   add({ at: at(64, 10), kind: 'payout', source: 'wallet', label: 'Payout — previous withdrawal', amountCents: 5000, status: 'confirmed', asset: 'USD' });
+  // The last week really has confirmed earnings, so the 7 day chart is not empty.
+  add({ at: at(4, 13), kind: 'income', source: 'gaming', label: 'Arena rewards — weekly pool', amountCents: 3200, status: 'confirmed', asset: 'USD' });
+  add({ at: at(5, 11), kind: 'income', source: 'creator', label: 'Creator fund — weekly reel', amountCents: 2100, status: 'confirmed', asset: 'USD' });
   // The one pending pair: $74.00 + $51.40 = $125.40 waiting for verification.
   add({ at: at(2, 14), kind: 'income', source: 'gaming', label: 'Gaming bounty — Ridgeline run', amountCents: 7400, status: 'pending', asset: 'USD' });
   add({ at: at(3, 10), kind: 'commission', source: 'referral', label: 'Referral commission — direct', amountCents: 5140, status: 'pending', asset: 'USD', memberId: 'm4' });

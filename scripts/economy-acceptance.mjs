@@ -129,6 +129,9 @@ async function checkViewport(page, device, view) {
 }
 
 async function controls(page, device, view) {
+  // Let a card's entrance animation settle before a size is measured: a card
+  // still arriving is scaled down and is not the size a finger meets.
+  await page.waitForTimeout(700);
   const measured = await page.evaluate(() => {
     const out = [];
     const nodes = document.querySelectorAll('button, a[href], input, select, textarea');
@@ -214,6 +217,16 @@ async function runDevice(browser, device) {
     });
     record(device.name, 'the chart responds to a series change (Net)', netOn, 'the Net series is drawn');
   }
+  // Back to a month of data before the tooltip: the last seven days of the
+  // sample ledger could be empty, and an empty window draws no chart.
+  const monthChip = page.locator('.chart-card .chip').filter({ hasText: /^30D$/ }).first();
+  if (await monthChip.count()) {
+    await monthChip.click();
+    await waitFor(page, () => {
+      const chip = Array.from(document.querySelectorAll('.chart-card .chip')).find((node) => node.textContent === '30D');
+      return Boolean(chip && chip.getAttribute('aria-pressed') === 'true');
+    });
+  }
   const chartSvg = page.locator('.chart-card .chart-svg').first();
   if (await chartSvg.count()) {
     const box = await chartSvg.boundingBox();
@@ -242,6 +255,22 @@ async function runDevice(browser, device) {
   await page.keyboard.press('Escape');
   const paletteClosed = await waitFor(page, () => document.getElementById('palette').hidden === true);
   record(device.name, 'the palette closes on Escape', paletteClosed, '');
+
+  // ---- Earnings: the whole ledger and its pending filter ----
+  await openView(page, 'earnings');
+  const earningsReady = await waitFor(page, () => /Income history/.test(document.getElementById('view').textContent || ''));
+  const ledgerRows = earningsReady ? await page.locator('#view .list .row-item').count() : 0;
+  record(device.name, 'the earnings view renders the whole ledger', earningsReady && ledgerRows > 20, `${ledgerRows} entries`);
+  if (earningsReady) {
+    await page.locator('.chip').filter({ hasText: /^Pending$/ }).first().click();
+    const pendingOnly = await waitFor(page, () => /2 of \d+ entries/.test(document.getElementById('view').textContent || ''));
+    record(device.name, 'the pending filter keeps only the pending entries', pendingOnly, 'two pending entries: $74.00 and $51.40');
+    await page.locator('.chip').filter({ hasText: /^All$/ }).first().click();
+    await waitFor(page, () => /of \d+ entries/.test(document.getElementById('view').textContent || ''));
+  }
+  await checkViewport(page, device.name, 'earnings');
+  await controls(page, device.name, 'earnings');
+  await shot(page, device.name, 'earnings');
 
   // ---- the Frontier Guide ----
   await openView(page, 'guide');
