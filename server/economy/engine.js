@@ -1639,8 +1639,8 @@ export function createEconomy(options = {}) {
       const isBrand = identity.mode === 'guest' || (contract.brandKey && identity.key === contract.brandKey);
       void owner;
       if (action === 'deliver') {
-        if (!isCreator) return fail(403, 'Only the creator marks a milestone delivered.');
         if (milestone.status !== 'pending') return fail(409, 'This milestone is already delivered or paid.');
+        if (!isCreator) return fail(403, 'Only the creator marks a milestone delivered.');
         milestone.status = 'delivered';
         milestone.deliveredAt = iso(nowMs);
         await saveState(holder, holder.mode === 'guest' ? state : await stateFor(holder));
@@ -1648,8 +1648,8 @@ export function createEconomy(options = {}) {
         return ok(200, { contract, milestone, note: 'Deliverable marked as delivered; the sponsor still has to confirm it.', demo: Boolean(holder.demo) });
       }
       if (action === 'confirm') {
-        if (!isBrand) return fail(403, 'Only the sponsor confirms a milestone.');
         if (milestone.status !== 'delivered') return fail(409, 'Mark the milestone delivered before it is confirmed.');
+        if (!isBrand) return fail(403, 'Only the sponsor confirms a milestone.');
         return queue(holder.key, async () => {
           const holderState = holder.mode === 'guest' ? state : await stateFor(holder);
           const externalId = `sponsor:${contract.id}:${milestone.id}`;
