@@ -50,18 +50,18 @@ jobs:
         run: |
           set +e
           mkdir -p evidence/economy
-          : > evidence/economy/suites.log
+          : > evidence/economy/suites.txt
           status=0
           for file in server/economy.js server/economy/*.js server/index.js site/economy/app.js scripts/economy-acceptance.mjs scripts/economy-users-stub.mjs tests/economy-api.test.js tests/economy-experience.test.js; do
-            node --check "$file" 2>&1 | tee -a evidence/economy/suites.log
+            node --check "$file" 2>&1 | tee -a evidence/economy/suites.txt
             if [ ${PIPESTATUS[0]} -ne 0 ]; then status=1; fi
           done
-          node --test tests/economy-api.test.js > evidence/economy/api-suite.log 2>&1
+          node --test tests/economy-api.test.js > evidence/economy/api-suite.txt 2>&1
           api=$?
-          node --test tests/economy-experience.test.js > evidence/economy/experience-suite.log 2>&1
+          node --test tests/economy-experience.test.js > evidence/economy/experience-suite.txt 2>&1
           static=$?
-          cat evidence/economy/api-suite.log evidence/economy/experience-suite.log >> evidence/economy/suites.log
-          echo "api suite exit $api; static suite exit $static" | tee -a evidence/economy/suites.log
+          cat evidence/economy/api-suite.txt evidence/economy/experience-suite.txt >> evidence/economy/suites.txt
+          echo "api suite exit $api; static suite exit $static" | tee -a evidence/economy/suites.txt
           if [ $status -ne 0 ] || [ $api -ne 0 ] || [ $static -ne 0 ]; then exit 1; fi
 
       - name: Install Playwright Chromium (not saved to package.json)
