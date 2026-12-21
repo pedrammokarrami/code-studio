@@ -1,4 +1,4 @@
-[acceptance] PASS mission: created through the API — msn_3d63f40d7350 · Workout
+[acceptance] PASS mission: created through the API — msn_08fa30d0d991 · Workout
 [acceptance] PASS desktop-1280x800: the room shows the founder's real pending approval — Level 2 · your approval
 CEO & Strategy
 
@@ -9,10 +9,10 @@ Workout
 Workouts
 I don’t know — suggest one
 Later
-[acceptance] PASS monitors: the live screens repaint while the real work is animating — discussion · paints 10 → 12
+[acceptance] PASS monitors: the live screens repaint while the real work is animating — discussion · paints 10 → 13
 [acceptance] PASS mission: the factory built real tasks from the mission — VERIFYING · 11 actors · 0 working
 [acceptance] PASS desktop-1280x800: clicking the approval's option in the room moves the mission on — What should the app be called? → Reps
-[acceptance] PASS desktop-1280x800: the live screens follow the real mission to completion — paints 12 → 36 · VERIFYING
+[acceptance] PASS desktop-1280x800: the live screens follow the real mission to completion — paints 13 → 34 · VERIFYING
 [acceptance] PASS desktop-1280x800: room click opens engineering in its own department — Software Engineering · 
     idleCompleted3 Tasks13 Outputs
     Builds the code and proves it with real tests
@@ -28,11 +28,209 @@ Later
 [acceptance] PASS desktop-1280x800: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
 [acceptance] PASS desktop-1280x800: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
 [acceptance] PASS desktop-1280x800: clicking a room in 3D picks that room — strategy
-[acceptance] FAIL browser: the acceptance run reached its end — Error: Too many arguments. If you need to pass more than 1 argument to the function wrap them in an object.
-    at assertEvaluateOptions (/home/runner/work/code
-[acceptance] 11/12 checks passed · report evidence/room-aaa/report.json · docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md
-[acceptance] FAIL browser: the acceptance run reached its end: Error: Too many arguments. If you need to pass more than 1 argument to the function wrap them in an object.
-    at assertEvaluateOptions (/home/runner/work/code-studio/code-studio/node_modules/playwright-core/lib/coreBundle.js:60611:11)
-    at _Frame.evaluate (/home/runner/work/code-studio/code-studio/node_modules/playwright-core/lib/coreBundle.js:63382:9)
-    at _Page.evaluate (/home/runner/work/code-studio/code-studio/node_modules/playwright-core/lib/coreBundle.js:64734:38)
-    at file:///home/runner/work/code-studio/code-studio/scripts/room-aaa-acceptance.mjs:683:37
+[acceptance] PASS desktop-1280x800: clicking the CEO in 3D opens the founder's desk — {"x":790,"y":450,"ndc":[0.235,-0.125,0.981],"inside":true,"canvas":true}
+[acceptance] PASS desktop-1280x800: the founder's sheet shows real missions and approvals — 
+    CompletedCOMPLETEDLAUNCH
+    Reps — Build a workout app with a training plan, progress charts and monthly…
+    Build a workout app with a training plan, pr
+[acceptance] PASS desktop-1280x800: clicking an employee in 3D opens a person — chief_strategy
+[acceptance] PASS desktop-1280x800: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
+[acceptance] PASS desktop-1280x800: the low-tier frame cost is measured at one fixed state — 13 frames / 4433 ms · median 150 ms (6.7 fps) · P95 1266.7 ms · P99 1266.7 ms · work median 5.5 ms (JS 0.9 + draw 4.6) · P95 work 8.3 ms · 176 calls / 267258 tr
+[acceptance] PASS desktop-1280x800: the frame summary reports P99, low fps and the share inside the tier budget — P99 1266.7 ms · low 0.8 fps · inside target 15% of frames (work 100%) · target 30 fps
+[acceptance] PASS desktop-1280x800: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 14
+[acceptance] PASS desktop-1280x800: long tasks and the memory estimates are real measurements — long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 87 geometries / 11.05 MB attribute buffers
+[acceptance] PASS desktop-1280x800: the reported render pixels match the real drawing buffer — CSS 1024000 px · render 576×360 px at ratio 0.45 · drawing buffer 576×360 · render scale 1
+[acceptance] PASS desktop-1280x800: the overdraw probe measures the fixed low-tier view — 100% covered · 5.2 layers/screen · average 5.2 · max 21 · ≥2 88% · ≥3 77% · ≥5 51% · probe 8460.9 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS desktop-1280x800: the adaptive render scale stays inside its floor and held steps — scale 1 → 0.85 (ratio 0.85) · pixel ratio 0.45 → 0.3825 · buffer 576×360 → 489×306
+[acceptance] PASS desktop-1280x800: the medium tier is measured at the same fixed state — 11 frames / 1483 ms · median 16.8 ms (59.5 fps) · P95 400 ms · P99 400 ms · 180 calls / 273682 tris / 169 programs · ratio 0.45 · buffer 576×360
+[acceptance] PASS desktop-1280x800: the department monitors show each room's real activity — paints 34 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
+[acceptance] PASS desktop-1280x800: the founder's monitors show the founder's real activity — completed vs completed
+[acceptance] PASS offline: cutting the network shows Offline on every screen, never stale work — connected false · founder offline · offline, offline, offline
+[acceptance] PASS offline: the room returns to the real state when the network comes back — connected true
+[acceptance] PASS memory: a one-minute watch does not grow the heap without control — 24.8 MB → 24.8 MB (peak 24.8 MB)
+[acceptance] PASS desktop-1280x800: no horizontal overflow and the world fills the screen — scroll 1280×800 · stage 1280×800
+[acceptance] PASS desktop-1280x800: the HUD frames the world instead of covering it — 17% of the screen (bar 44, rail 477, composer 48, approvals 104)
+[acceptance] PASS desktop-1280x800: an open sheet is a card over the world, not the whole screen — 0% of the screen (inspector 0×0, hidden true)
+[acceptance] PASS desktop-1280x800: every tool stays inside the viewport — bar 8,8 1264×44 · rail 10,162 45×477 · composer 10,742 1260×48 · approvals 440,612 400×104 of 1280×800
+[acceptance] PASS desktop-1280x800: no console errors, no page errors, no failed requests — {"console":[],"page":[],"failed":[]}
+[acceptance] PASS desktop-1920x1080: room click opens engineering in its own department — Software Engineering · 
+    idleCompleted3 Tasks13 Outputs
+    Builds the code and proves it with real tests
+    
+    Emplo · hit svg at {"x":32.5,"y":432}
+[acceptance] PASS desktop-1920x1080: clicking an employee opens their own sheet — Software Engineering lead · 
+    idleCompletedSoftware Engineering
+    Builds the code and proves it with real tests
+    
+    
+      Follow with camera
+      Go
+[acceptance] PASS desktop-1920x1080: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
+[acceptance] PASS desktop-1920x1080: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
+[acceptance] PASS desktop-1920x1080: clicking a room in 3D picks that room — strategy
+[acceptance] PASS desktop-1920x1080: clicking the CEO in 3D opens the founder's desk — {"x":1115,"y":539,"ndc":[0.162,0.003,0.982],"inside":true,"canvas":true}
+[acceptance] PASS desktop-1920x1080: the founder's sheet shows real missions and approvals — 
+    CompletedCOMPLETEDLAUNCH
+    Reps — Build a workout app with a training plan, progress charts and monthly…
+    Build a workout app with a training plan, pr
+[acceptance] PASS desktop-1920x1080: clicking an employee in 3D opens a person — chief_strategy
+[acceptance] PASS desktop-1920x1080: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
+[acceptance] PASS desktop-1920x1080: the low-tier frame cost is measured at one fixed state — 8 frames / 4250 ms · median 266.6 ms (3.8 fps) · P95 1516.6 ms · P99 1516.6 ms · work median 3.4 ms (JS 0.8 + draw 2.7) · P95 work 10 ms · 177 calls / 281308 tr
+[acceptance] PASS desktop-1920x1080: the frame summary reports P99, low fps and the share inside the tier budget — P99 1516.6 ms · low 0.7 fps · inside target 13% of frames (work 100%) · target 30 fps
+[acceptance] PASS desktop-1920x1080: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 9
+[acceptance] PASS desktop-1920x1080: long tasks and the memory estimates are real measurements — long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers
+[acceptance] PASS desktop-1920x1080: the reported render pixels match the real drawing buffer — CSS 2073600 px · render 864×486 px at ratio 0.45 · drawing buffer 864×486 · render scale 1
+[acceptance] PASS desktop-1920x1080: the overdraw probe measures the fixed low-tier view — 100% covered · 5.24 layers/screen · average 5.24 · max 21 · ≥2 89% · ≥3 79% · ≥5 53% · probe 15350.3 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS desktop-1920x1080: the adaptive render scale stays inside its floor and held steps — scale 1 → 0.85 (ratio 0.85) · pixel ratio 0.45 → 0.3825 · buffer 864×486 → 734×413
+[acceptance] PASS desktop-1920x1080: the department monitors show each room's real activity — paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
+[acceptance] PASS desktop-1920x1080: the founder's monitors show the founder's real activity — completed vs completed
+[acceptance] PASS desktop-1920x1080: no horizontal overflow and the world fills the screen — scroll 1920×1080 · stage 1920×1080
+[acceptance] PASS desktop-1920x1080: the HUD frames the world instead of covering it — 11% of the screen (bar 44, rail 477, composer 48, approvals 104)
+[acceptance] PASS desktop-1920x1080: an open sheet is a card over the world, not the whole screen — 0% of the screen (inspector 0×0, hidden true)
+[acceptance] PASS desktop-1920x1080: every tool stays inside the viewport — bar 8,8 1904×44 · rail 10,302 45×477 · composer 10,1022 1900×48 · approvals 760,892 400×104 of 1920×1080
+[acceptance] PASS desktop-1920x1080: no console errors, no page errors, no failed requests — {"console":[],"page":[],"failed":[]}
+[acceptance] PASS iphone-393x852: room click opens engineering in its own department — Software Engineering · 
+    idleCompleted3 Tasks13 Outputs
+    Builds the code and proves it with real tests
+    
+    Emplo · hit svg at {"x":127.5,"y":769.5}
+[acceptance] PASS iphone-393x852: clicking an employee opens their own sheet — Software Engineering lead · 
+    idleCompletedSoftware Engineering
+    Builds the code and proves it with real tests
+    
+    
+      Follow with camera
+      Go
+[acceptance] PASS iphone-393x852: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
+[acceptance] PASS iphone-393x852: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
+[acceptance] PASS iphone-393x852: clicking a room in 3D picks that room — strategy
+[acceptance] PASS iphone-393x852: clicking the CEO in 3D opens the founder's desk — {"x":249,"y":474,"ndc":[0.265,-0.113,0.974],"inside":true,"canvas":true}
+[acceptance] PASS iphone-393x852: the founder's sheet shows real missions and approvals — 
+    CompletedCOMPLETEDLAUNCH
+    Reps — Build a workout app with a training plan, progress charts and monthly…
+    Build a workout app with a training plan, pr
+[acceptance] PASS iphone-393x852: clicking an employee in 3D opens a person — chief_strategy
+[acceptance] PASS iphone-393x852: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
+[acceptance] PASS iphone-393x852: the low-tier frame cost is measured at one fixed state — 11 frames / 1467 ms · median 100.1 ms (10 fps) · P95 400 ms · P99 400 ms · work median 4.2 ms (JS 1 + draw 3.2) · P95 work 7.4 ms · 114 calls / 162982 tris / 73
+[acceptance] PASS iphone-393x852: the frame summary reports P99, low fps and the share inside the tier budget — P99 400 ms · low 2.5 fps · inside target 9% of frames (work 100%) · target 30 fps
+[acceptance] PASS iphone-393x852: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 12
+[acceptance] PASS iphone-393x852: long tasks and the memory estimates are real measurements — long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 88 geometries / 11.05 MB attribute buffers
+[acceptance] PASS iphone-393x852: the reported render pixels match the real drawing buffer — CSS 334836 px · render 150×325 px at ratio 0.3825 · drawing buffer 150×325 · render scale 0.85
+[acceptance] PASS iphone-393x852: the overdraw probe measures the fixed low-tier view — 100% covered · 3.95 layers/screen · average 3.95 · max 20 · ≥2 77% · ≥3 56% · ≥5 34% · probe 2141.8 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS iphone-393x852: the adaptive render scale stays inside its floor and held steps — scale 0.85 → 0.722 (ratio 0.849) · pixel ratio 0.3825 → 0.3249 · buffer 150×325 → 127×276
+[acceptance] PASS iphone-393x852: the department monitors show each room's real activity — paints 4 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
+[acceptance] PASS iphone-393x852: the founder's monitors show the founder's real activity — completed vs completed
+[acceptance] PASS iphone-393x852: no horizontal overflow and the world fills the screen — scroll 393×852 · stage 393×852
+[acceptance] PASS iphone-393x852: the HUD frames the world instead of covering it — 25% of the screen (bar 68, rail 41, composer 44, approvals 70)
+[acceptance] PASS iphone-393x852: an open sheet is a card over the world, not the whole screen — 0% of the screen (inspector 0×0, hidden true)
+[acceptance] PASS iphone-393x852: every tool stays inside the viewport — bar 6,6 381×68 · rail 8,749 377×41 · composer 8,800 377×44 · approvals 8,681 377×70 of 393×852
+[acceptance] PASS iphone-393x852: no console errors, no page errors, no failed requests — {"console":[],"page":[],"failed":[]}
+[acceptance] PASS iphone-se-375x667: room click opens engineering in its own department — Software Engineering · 
+    idleCompleted3 Tasks13 Outputs
+    Builds the code and proves it with real tests
+    
+    Emplo · hit svg at {"x":127.5,"y":584.5}
+[acceptance] PASS iphone-se-375x667: clicking an employee opens their own sheet — Software Engineering lead · 
+    idleCompletedSoftware Engineering
+    Builds the code and proves it with real tests
+    
+    
+      Follow with camera
+      Go
+[acceptance] PASS iphone-se-375x667: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
+[acceptance] PASS iphone-se-375x667: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
+[acceptance] PASS iphone-se-375x667: clicking a room in 3D picks that room — strategy
+[acceptance] PASS iphone-se-375x667: clicking the CEO in 3D opens the founder's desk — {"x":232,"y":384,"ndc":[0.237,-0.152,0.974],"inside":true,"canvas":true}
+[acceptance] PASS iphone-se-375x667: the founder's sheet shows real missions and approvals — 
+    CompletedCOMPLETEDLAUNCH
+    Reps — Build a workout app with a training plan, progress charts and monthly…
+    Build a workout app with a training plan, pr
+[acceptance] PASS iphone-se-375x667: clicking an employee in 3D opens a person — chief_strategy
+[acceptance] PASS iphone-se-375x667: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
+[acceptance] PASS iphone-se-375x667: the low-tier frame cost is measured at one fixed state — 15 frames / 1417 ms · median 66.6 ms (15 fps) · P95 233.4 ms · P99 233.4 ms · work median 3.2 ms (JS 0.8 + draw 2.3) · P95 work 4.9 ms · 119 calls / 169596 tris
+[acceptance] PASS iphone-se-375x667: the frame summary reports P99, low fps and the share inside the tier budget — P99 233.4 ms · low 4.3 fps · inside target 27% of frames (work 100%) · target 30 fps
+[acceptance] PASS iphone-se-375x667: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 16
+[acceptance] PASS iphone-se-375x667: long tasks and the memory estimates are real measurements — long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers
+[acceptance] PASS iphone-se-375x667: the reported render pixels match the real drawing buffer — CSS 250125 px · render 168×300 px at ratio 0.45 · drawing buffer 168×300 · render scale 1
+[acceptance] PASS iphone-se-375x667: the overdraw probe measures the fixed low-tier view — 100% covered · 4.15 layers/screen · average 4.15 · max 20 · ≥2 77% · ≥3 57% · ≥5 37% · probe 2156.5 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS iphone-se-375x667: the adaptive render scale stays inside its floor and held steps — scale 1 → 0.85 (ratio 0.85) · pixel ratio 0.45 → 0.3825 · buffer 168×300 → 143×255
+[acceptance] PASS iphone-se-375x667: the department monitors show each room's real activity — paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
+[acceptance] PASS iphone-se-375x667: the founder's monitors show the founder's real activity — completed vs completed
+[acceptance] PASS iphone-se-375x667: no horizontal overflow and the world fills the screen — scroll 375×667 · stage 375×667
+[acceptance] PASS iphone-se-375x667: the HUD frames the world instead of covering it — 32% of the screen (bar 68, rail 41, composer 44, approvals 70)
+[acceptance] PASS iphone-se-375x667: an open sheet is a card over the world, not the whole screen — 0% of the screen (inspector 0×0, hidden true)
+[acceptance] PASS iphone-se-375x667: every tool stays inside the viewport — bar 6,6 363×68 · rail 8,564 359×41 · composer 8,615 359×44 · approvals 8,496 359×70 of 375×667
+[acceptance] PASS iphone-se-375x667: no console errors, no page errors, no failed requests — {"console":[],"page":[],"failed":[]}
+[acceptance] PASS android-360x800: room click opens engineering in its own department — Software Engineering · 
+    idleCompleted3 Tasks13 Outputs
+    Builds the code and proves it with real tests
+    
+    Emplo · hit svg at {"x":127.5,"y":717.5}
+[acceptance] PASS android-360x800: clicking an employee opens their own sheet — Software Engineering lead · 
+    idleCompletedSoftware Engineering
+    Builds the code and proves it with real tests
+    
+    
+      Follow with camera
+      Go
+[acceptance] PASS android-360x800: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
+[acceptance] PASS android-360x800: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
+[acceptance] PASS android-360x800: clicking a room in 3D picks that room — strategy
+[acceptance] PASS android-360x800: clicking the CEO in 3D opens the founder's desk — {"x":229,"y":444,"ndc":[0.271,-0.11,0.974],"inside":true,"canvas":true}
+[acceptance] PASS android-360x800: the founder's sheet shows real missions and approvals — 
+    CompletedCOMPLETEDLAUNCH
+    Reps — Build a workout app with a training plan, progress charts and monthly…
+    Build a workout app with a training plan, pr
+[acceptance] PASS android-360x800: clicking an employee in 3D opens a person — chief_strategy
+[acceptance] PASS android-360x800: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
+[acceptance] PASS android-360x800: the low-tier frame cost is measured at one fixed state — 12 frames / 1450 ms · median 100.1 ms (10 fps) · P95 350 ms · P99 350 ms · work median 2.8 ms (JS 0.9 + draw 2) · P95 work 4.1 ms · 113 calls / 162980 tris / 71
+[acceptance] PASS android-360x800: the frame summary reports P99, low fps and the share inside the tier budget — P99 350 ms · low 2.9 fps · inside target 33% of frames (work 100%) · target 30 fps
+[acceptance] PASS android-360x800: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 13
+[acceptance] PASS android-360x800: long tasks and the memory estimates are real measurements — long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers
+[acceptance] PASS android-360x800: the reported render pixels match the real drawing buffer — CSS 288000 px · render 162×360 px at ratio 0.45 · drawing buffer 162×360 · render scale 1
+[acceptance] PASS android-360x800: the overdraw probe measures the fixed low-tier view — 100% covered · 3.92 layers/screen · average 3.92 · max 20 · ≥2 78% · ≥3 56% · ≥5 34% · probe 2231.7 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS android-360x800: the adaptive render scale stays inside its floor and held steps — scale 1 → 0.85 (ratio 0.85) · pixel ratio 0.45 → 0.3825 · buffer 162×360 → 137×306
+[acceptance] PASS android-360x800: the department monitors show each room's real activity — paints 3 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
+[acceptance] PASS android-360x800: the founder's monitors show the founder's real activity — completed vs completed
+[acceptance] PASS android-360x800: no horizontal overflow and the world fills the screen — scroll 360×800 · stage 360×800
+[acceptance] PASS android-360x800: the HUD frames the world instead of covering it — 27% of the screen (bar 68, rail 41, composer 44, approvals 70)
+[acceptance] PASS android-360x800: an open sheet is a card over the world, not the whole screen — 0% of the screen (inspector 0×0, hidden true)
+[acceptance] PASS android-360x800: every tool stays inside the viewport — bar 6,6 348×68 · rail 8,697 344×41 · composer 8,748 344×44 · approvals 8,629 344×70 of 360×800
+[acceptance] PASS android-360x800: no console errors, no page errors, no failed requests — {"console":[],"page":[],"failed":[]}
+[acceptance] PASS tablet-820x1180: room click opens engineering in its own department — Software Engineering · 
+    idleCompleted3 Tasks13 Outputs
+    Builds the code and proves it with real tests
+    
+    Emplo · hit svg at {"x":32.5,"y":482}
+[acceptance] PASS tablet-820x1180: clicking an employee opens their own sheet — Software Engineering lead · 
+    idleCompletedSoftware Engineering
+    Builds the code and proves it with real tests
+    
+    
+      Follow with camera
+      Go
+[acceptance] PASS tablet-820x1180: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
+[acceptance] PASS tablet-820x1180: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
+[acceptance] PASS tablet-820x1180: clicking a room in 3D picks that room — strategy
+[acceptance] PASS tablet-820x1180: clicking the CEO in 3D opens the founder's desk — {"x":473,"y":634,"ndc":[0.153,-0.075,0.974],"inside":true,"canvas":true}
+[acceptance] PASS tablet-820x1180: the founder's sheet shows real missions and approvals — 
+    CompletedCOMPLETEDLAUNCH
+    Reps — Build a workout app with a training plan, progress charts and monthly…
+    Build a workout app with a training plan, pr
+[acceptance] PASS tablet-820x1180: clicking an employee in 3D opens a person — chief_strategy
+[acceptance] PASS tablet-820x1180: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
+[acceptance] PASS tablet-820x1180: the low-tier frame cost is measured at one fixed state — 9 frames / 1467 ms · median 183.3 ms (5.5 fps) · P95 400 ms · P99 400 ms · work median 4.3 ms (JS 1.1 + draw 3.3) · P95 work 6.2 ms · 127 calls / 184684 tris / 
+[acceptance] PASS tablet-820x1180: the frame summary reports P99, low fps and the share inside the tier budget — P99 400 ms · low 2.5 fps · inside target 22% of frames (work 100%) · target 30 fps
+[acceptance] PASS tablet-820x1180: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 10
+[acceptance] PASS tablet-820x1180: long tasks and the memory estimates are real measurements — long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers
+[acceptance] PASS tablet-820x1180: the reported render pixels match the real drawing buffer — CSS 967600 px · render 369×531 px at ratio 0.45 · drawing buffer 369×531 · render scale 1
+[acceptance] PASS tablet-820x1180: the overdraw probe measures the fixed low-tier view — 100% covered · 4.38 layers/screen · average 4.38 · max 20 · ≥2 78% · ≥3 59% · ≥5 40% · probe 5707.4 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS tablet-820x1180: the adaptive render scale stays inside its floor and held steps — scale 1 → 0.85 (ratio 0.85) · pixel ratio 0.45 → 0.3825 · buffer 369×531 → 313×451
+[acceptance] PASS tablet-820x1180: the department monitors show each room's real activity — paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
+[acceptance] PASS tablet-820x1180: the founder's monitors show the founder's real activity — completed vs completed
+[acceptance] PASS tablet-820x1180: no horizontal overflow and the world fills the screen — scroll 820×1180 · stage 820×1180
+[acceptance] PASS tablet-820x1180: the HUD frames the world instead of covering it — 14% of the screen (bar 44, rail 477, composer 48, approvals 104)
+[acceptance] PASS tablet-820x1180: an open sheet is a card over the world, not the whole screen — 0% of the screen (inspector 0×0, hidden true)
+[acceptance] PASS tablet-820x1180: every tool stays inside the viewport — bar 8,8 804×44 · rail 10,352 45×477 · composer 10,1122 800×48 · approvals 210,992 400×104 of 820×1180
+[acceptance] PASS tablet-820x1180: no console errors, no page errors, no failed requests — {"console":[],"page":[],"failed":[]}
+[acceptance] 148/148 checks passed · report evidence/room-aaa/report.json · docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md
