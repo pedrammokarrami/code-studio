@@ -914,6 +914,16 @@ export function createEconomy(options = {}) {
     // ----- session -----
     if (method === 'GET' && route === 'session') {
       const config = await commissionConfigNow();
+      // An account's referral code is known as soon as its session is read, so
+      // another account can claim the code before anyone has claimed from it.
+      if (identity.mode === 'account') {
+        const code = referralCode(identity.key);
+        const index = await loadReferrals(ctx.dataDir);
+        if (index.byCode[code] !== identity.key) {
+          index.byCode[code] = identity.key;
+          await saveReferrals(ctx.dataDir, index);
+        }
+      }
       return ok(200, {
         mode: identity.mode,
         demo: Boolean(identity.demo),
