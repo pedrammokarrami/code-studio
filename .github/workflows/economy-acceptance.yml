@@ -13,8 +13,10 @@ on:
     paths:
       - '.github/workflows/economy-acceptance.yml'
       - 'scripts/economy-acceptance.mjs'
+      - 'scripts/economy-users-stub.mjs'
       - 'site/economy/**'
       - 'server/economy.js'
+      - 'server/economy/**'
       - 'server/index.js'
       - 'tests/economy-api.test.js'
       - 'tests/economy-experience.test.js'
@@ -44,7 +46,7 @@ jobs:
 
       - name: Check every economy script and run the static and API suites
         run: |
-          for file in server/economy.js server/index.js site/economy/app.js scripts/economy-acceptance.mjs tests/economy-api.test.js tests/economy-experience.test.js; do
+          for file in server/economy.js server/economy/*.js server/index.js site/economy/app.js scripts/economy-acceptance.mjs scripts/economy-users-stub.mjs tests/economy-api.test.js tests/economy-experience.test.js; do
             node --check "$file"
           done
           node --test tests/economy-api.test.js
@@ -58,7 +60,18 @@ jobs:
       - name: Boot the preview container's server
         run: |
           rm -rf /tmp/economy-os-data
-          DATA_DIR=/tmp/economy-os-data PORT=8099 nohup node server/index.js > /tmp/economy-os-server.log 2>&1 &
+          nohup node scripts/economy-users-stub.mjs > /tmp/economy-users-stub.log 2>&1 &
+          stub=''
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8098/health > /dev/null; then stub=yes; break; fi
+            sleep 1
+          done
+          if [ -z "$stub" ]; then
+            echo 'the users API stand-in did not answer' >&2
+            cat /tmp/economy-users-stub.log >&2
+            exit 1
+          fi
+          DATA_DIR=/tmp/economy-os-data PORT=8099 ECONOMY_USERS_API=http://127.0.0.1:8098 ECONOMY_SERVICE_KEY=ci-economy-service-key nohup node server/index.js > /tmp/economy-os-server.log 2>&1 &
           ready=''
           for attempt in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then ready=yes; break; fi
@@ -73,6 +86,8 @@ jobs:
       - name: Run the real Chromium acceptance
         id: acceptance
         continue-on-error: true
+        env:
+          ECONOMY_SERVICE_KEY: ci-economy-service-key
         run: node scripts/economy-acceptance.mjs http://127.0.0.1:8099 evidence/economy
 
       - name: Commit the evidence and the acceptance report
@@ -106,11 +121,15 @@ jobs:
 
       - name: Show the server log when the run failed
         if: failure() || steps.acceptance.outcome == 'failure'
-        run: tail -n 80 /tmp/economy-os-server.log || true
+        run: |
+          tail -n 80 /tmp/economy-os-server.log || true
+          tail -n 40 /tmp/economy-users-stub.log || true
 
       - name: Stop the server
         if: always()
-        run: pkill -f 'server/index.js' || true
+        run: |
+          pkill -f 'scripts/economy-users-stub.mjs' || true
+          pkill -f 'server/index.js' || true
 
       - name: Fail the job if an acceptance check failed
         if: steps.acceptance.outcome == 'failure'

@@ -31,6 +31,10 @@ const shotsDir = path.join(evidenceDir, 'screenshots');
 await fsp.mkdir(shotsDir, { recursive: true });
 
 const BTC_ADDRESS = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
+const SERVICE_KEY = process.env.ECONOMY_SERVICE_KEY || '';
+const MEMBER_TOKEN = 'ci-member-token';
+const SPONSOR_TOKEN = 'ci-sponsor-token';
+const MEMBER_ACCOUNT = 'member@economy.test';
 
 const DEVICES = [
   { name: 'desktop-1440', width: 1440, height: 900, scale: 1, mobile: false, touch: false },
@@ -394,7 +398,7 @@ async function runDevice(browser, device) {
       return Boolean(modal && !modal.hidden && /Confirm your transfer/.test(document.getElementById('modalTitle').textContent || ''));
     });
     const confirmText = await page.evaluate(() => (document.getElementById('modalBody') || {}).textContent || '');
-    record(device.name, 'the transfer opens a confirmation sheet with its fee', confirmOpen && /Final amount/.test(confirmText) && confirmText.includes('$') && /no tx hash exists/.test(confirmText), 'the fee, the final amount and the warnings are shown before anything is recorded');
+    record(device.name, 'the transfer opens a confirmation sheet with its fee', confirmOpen && /Final amount/.test(confirmText) && confirmText.includes('$') && /no transaction hash exists/.test(confirmText), 'the fee, the final amount and the warnings are shown before anything is recorded');
     if (confirmOpen) await shot(page, device.name, 'transfer-confirm');
     await page.locator('#modalBody .btn').filter({ hasText: 'Confirm transfer' }).first().click();
     const recorded = await waitFor(page, () => {
@@ -494,14 +498,133 @@ async function runDevice(browser, device) {
   return { entry, heroMs };
 }
 
+// ---- the signed-in account run: Source → EarningEvent → Ledger → Commission → Audit → UI ----
+async function runAccount(browser) {
+  const device = 'account-1440';
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(25000);
+  const entry = { consoleErrors: [], pageErrors: [], requests: [], failedRequests: [] };
+  page.on('console', (msg) => { if (msg.type() === 'error' && !/favicon/.test(msg.text())) entry.consoleErrors.push(msg.text()); });
+  page.on('pageerror', (error) => entry.pageErrors.push(String((error && error.message) || error)));
+  page.on('request', (request) => entry.requests.push(request.url()));
+  page.on('requestfailed', (request) => entry.failedRequests.push(`${request.method()} ${request.url()}`));
+  await page.addInitScript((token) => { try { window.localStorage.setItem('aigameria.token', token); } catch { /* storage can be refused */ } }, MEMBER_TOKEN);
+  await page.goto(`${baseUrl}/economy/#/overview`, { waitUntil: 'load' });
+  await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
+  const call = (method, route, options = {}) => page.evaluate(async ({ method, route, headers, body }) => {
+    const answer = await fetch(`/api/economy/${route}`, {
+      method,
+      headers: { accept: 'application/json', ...(body == null ? {} : { 'content-type': 'application/json' }), ...headers },
+      body: body == null ? undefined : JSON.stringify(body),
+      cache: 'no-store',
+    });
+    const text = await answer.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch { json = null; }
+    return { status: answer.status, json, text: text.slice(0, 240) };
+  }, { method, route, headers: options.headers || {}, body: options.body == null ? null : options.body });
+  const figures = () => page.evaluate(() => ({
+    total: (document.querySelector('[data-figure="total-earned"]') || {}).textContent || '',
+    available: (document.querySelector('[data-figure="available"]') || {}).textContent || '',
+    pending: (document.querySelector('[data-figure="pending"]') || {}).textContent || '',
+    badgeHidden: Boolean(document.getElementById('sampleBadge') && document.getElementById('sampleBadge').hidden),
+    sampleNote: Boolean(document.querySelector('.sample-note')),
+    ledgerRows: document.querySelectorAll('#view .list .row-item').length,
+  }));
+
+  const ready = await waitFor(page, () => Boolean(document.querySelector('[data-figure="total-earned"]')));
+  const start = ready ? await figures() : null;
+  record(device, 'a signed-in account reads its own empty ledger, never sample data', Boolean(start && start.total === '$0.00' && start.available === '$0.00' && start.pending === '$0.00' && start.badgeHidden && !start.sampleNote), start ? `earned ${start.total}, available ${start.available}, pending ${start.pending}, badge hidden ${start.badgeHidden}` : 'the hero figures did not render');
+
+  if (!SERVICE_KEY) {
+    record(device, 'the account run has a service key', false, 'ECONOMY_SERVICE_KEY is not set for the acceptance run');
+    await context.close();
+    return { entry, heroMs: 0, viewport: { width: 1440, height: 900 } };
+  }
+
+  const sponsorSession = await call('GET', 'session', { headers: { 'x-aigameria-token': SPONSOR_TOKEN } });
+  const memberSession = await call('GET', 'session', { headers: { 'x-aigameria-token': MEMBER_TOKEN } });
+  const sponsorCode = sponsorSession.json && sponsorSession.json.referralCode;
+  record(device, 'the signed-in accounts are real account sessions', sponsorSession.status === 200 && memberSession.status === 200 && sponsorSession.json.mode === 'account' && sponsorSession.json.demo === false && /^AIG-[0-9A-F]{8}$/.test(sponsorCode || '') && sponsorCode !== memberSession.json.referralCode, `mode ${sponsorSession.json && sponsorSession.json.mode}, code ${sponsorCode}`);
+
+  const claimed = await call('POST', 'referrals/claim', { headers: { 'x-aigameria-token': MEMBER_TOKEN }, body: { code: sponsorCode } });
+  record(device, 'a member claims the sponsor code from the authenticated accounts', claimed.status === 201, `the claim answered ${claimed.status}`);
+
+  const service = { 'x-economy-service-key': SERVICE_KEY };
+  const earningBody = { account: MEMBER_ACCOUNT, source: 'gaming', externalId: 'acceptance-e2e-1', type: 'arena', label: 'Acceptance verified earning', amountCents: 2000, verification: { method: 'platform', reference: 'acceptance-e2e-1' } };
+  const earning = await call('POST', 'events/earnings', { headers: service, body: earningBody });
+  const earningEventId = earning.json && earning.json.event ? earning.json.event.id : null;
+  const earningStatus = earning.json && earning.json.entry ? earning.json.entry.status : null;
+  record(device, 'the source posts a verified earning into the account ledger', earning.status === 201 && /^evt-\d+$/.test(earningEventId || '') && earningStatus === 'pending', `event ${earningEventId}, entry ${earningStatus}`);
+
+  const duplicate = await call('POST', 'events/earnings', { headers: service, body: earningBody });
+  const memberLedger = await call('GET', 'ledger', { headers: { 'x-aigameria-token': MEMBER_TOKEN } });
+  const sameExternal = memberLedger.json && Array.isArray(memberLedger.json.entries) ? memberLedger.json.entries.filter((row) => row.externalId === 'acceptance-e2e-1') : [];
+  record(device, 'a duplicate earning is refused and creates no second entry', duplicate.status === 200 && duplicate.json.duplicate === true && sameExternal.length === 1, `duplicate ${duplicate.status}, ${sameExternal.length} ledger entry for the source reference`);
+
+  const beforeApprove = await call('GET', 'summary', { headers: { 'x-aigameria-token': MEMBER_TOKEN } });
+  const beforeTotals = beforeApprove.json && beforeApprove.json.totals;
+  record(device, 'a verified earning waits for approval and is not withdrawable yet', beforeTotals && beforeTotals.pendingCents === 2000 && beforeTotals.availableCents === 0 && beforeTotals.totalEarnedCents === 0 && beforeApprove.json.demo === false, `pending ${beforeTotals && beforeTotals.pendingCents}, available ${beforeTotals && beforeTotals.availableCents}`);
+
+  await page.reload({ waitUntil: 'load' });
+  const afterVerifyUI = await waitFor(page, () => (document.querySelector('[data-figure="pending"]') || {}).textContent === '$20.00');
+  const verifiedFigures = afterVerifyUI ? await figures() : null;
+  record(device, 'the page shows the verified earning as pending, from the real ledger', afterVerifyUI && verifiedFigures.pending === '$20.00' && verifiedFigures.available === '$0.00' && verifiedFigures.total === '$0.00' && verifiedFigures.badgeHidden && !verifiedFigures.sampleNote, verifiedFigures ? `earned ${verifiedFigures.total}, available ${verifiedFigures.available}, pending ${verifiedFigures.pending}` : 'the pending figure did not reach $20.00');
+
+  const approved = await call('POST', `events/earnings/${earningEventId}/approve`, { headers: service, body: { account: MEMBER_ACCOUNT } });
+  const memberApproved = await call('GET', 'summary', { headers: { 'x-aigameria-token': MEMBER_TOKEN } });
+  const approvedTotals = memberApproved.json && memberApproved.json.totals;
+  record(device, 'the approval moves the earning into available balance', approved.status === 200 && approvedTotals.availableCents === 2000 && approvedTotals.pendingCents === 0 && approvedTotals.totalEarnedCents === 2000, `available ${approvedTotals && approvedTotals.availableCents}, pending ${approvedTotals && approvedTotals.pendingCents}, total ${approvedTotals && approvedTotals.totalEarnedCents}`);
+
+  const sponsorCommissions = await call('GET', 'commissions', { headers: { 'x-aigameria-token': SPONSOR_TOKEN } });
+  const commission = sponsorCommissions.json && Array.isArray(sponsorCommissions.json.commissions) ? sponsorCommissions.json.commissions.find((row) => row.sourceEventId === earningEventId) : null;
+  const commissionEventId = commission ? commission.eventId : null;
+  record(device, 'the referral commission is generated only by the verified earning', sponsorCommissions.status === 200 && Boolean(commission) && commission.amountCents === 200 && commission.status === 'pending' && /^evt-\d+$/.test(commissionEventId || ''), commission ? `commission ${commissionEventId} of ${commission.amountCents} cents, ${commission.status}` : 'no commission for the earning was found');
+
+  const commissionApproved = await call('POST', `commissions/${commissionEventId}/approve`, { headers: { 'x-aigameria-token': SPONSOR_TOKEN } });
+  const sponsorApproved = await call('GET', 'summary', { headers: { 'x-aigameria-token': SPONSOR_TOKEN } });
+  const sponsorTotals = sponsorApproved.json && sponsorApproved.json.totals;
+  record(device, 'the sponsor approves the commission and it becomes available', commissionApproved.status === 200 && sponsorTotals.availableCents === 200 && sponsorTotals.totalEarnedCents === 200, `available ${sponsorTotals && sponsorTotals.availableCents}, total ${sponsorTotals && sponsorTotals.totalEarnedCents}`);
+
+  const questAccept = await call('POST', 'quests/q-arena-wins/accept', { headers: { 'x-aigameria-token': MEMBER_TOKEN }, body: {} });
+  const questComplete = await call('POST', 'quests/q-arena-wins/complete', { headers: { 'x-aigameria-token': MEMBER_TOKEN }, body: {} });
+  const afterQuest = await call('GET', 'summary', { headers: { 'x-aigameria-token': MEMBER_TOKEN } });
+  const questTotals = afterQuest.json && afterQuest.json.totals;
+  record(device, 'completing a quest adds XP and points and never creates withdrawable money', questAccept.status === 200 && questComplete.status === 200 && questComplete.json.moneyCreated === false && questComplete.json.entry === null && questTotals.availableCents === 2000 && questTotals.totalEarnedCents === 2000 && questComplete.json.progress && questComplete.json.progress.xp > 0, `available ${questTotals && questTotals.availableCents}, total ${questTotals && questTotals.totalEarnedCents}, XP ${questComplete.json && questComplete.json.progress && questComplete.json.progress.xp}`);
+
+  const audit = await call('GET', 'audit', { headers: { 'x-aigameria-token': MEMBER_TOKEN } });
+  const auditTypes = audit.json && Array.isArray(audit.json.events) ? audit.json.events.map((event) => event.type) : [];
+  record(device, 'the audit trail is hash-chained and holds the whole pipeline', audit.status === 200 && audit.json.integrity && audit.json.integrity.ok === true && auditTypes.includes('referral.claimed') && auditTypes.includes('earning.verified') && auditTypes.includes('earning.approved') && auditTypes.includes('quest.accepted') && auditTypes.includes('quest.completed'), `${auditTypes.length} events, integrity ${audit.json && audit.json.integrity && audit.json.integrity.ok}`);
+
+  await shot(page, device, 'account-overview');
+  await page.evaluate(() => { window.location.hash = '#/wallet'; });
+  const walletReady = await waitFor(page, () => /Watch-only: AIGAMERIA holds no key/.test(document.getElementById('view').textContent || ''));
+  const walletText = await page.evaluate(() => document.getElementById('view').textContent || '');
+  const liveWallet = Boolean(process.env.ECONOMY_WALLET_URL);
+  record(device, 'the account wallet is marked live or unavailable, never sample', walletReady && (liveWallet ? /Live wallet service/.test(walletText) : (/Wallet unavailable/.test(walletText) && /No sample figure is shown/.test(walletText) && /Watch-only: AIGAMERIA holds no key/.test(walletText))), liveWallet ? 'a live wallet service is configured' : 'no wallet service is configured, so the page says it is unavailable');
+  await shot(page, device, 'account-wallet');
+
+  const outside = entry.requests.filter((url) => !url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:'));
+  record(device, 'the account run loads nothing from another origin', outside.length === 0, outside.length ? outside.slice(0, 3).join(', ') : `${entry.requests.length} requests, all same-origin`);
+  record(device, 'the account run shows no console error', entry.consoleErrors.length === 0, entry.consoleErrors.slice(0, 3).join(' | '));
+  record(device, 'the account run throws no script error', entry.pageErrors.length === 0, entry.pageErrors.slice(0, 3).join(' | '));
+  record(device, 'no account request failed', entry.failedRequests.length === 0, entry.failedRequests.slice(0, 3).join(' | '));
+  await context.close();
+  return { entry, heroMs: 0, viewport: { width: 1440, height: 900 } };
+}
+
 const startedAt = new Date().toISOString();
 const browser = await chromium.launch();
 const perDevice = {};
+let accountRun = null;
 try {
   for (const device of DEVICES) {
     const run = await runDevice(browser, device);
     perDevice[device.name] = { heroMs: run.heroMs, viewport: { width: device.width, height: device.height }, requests: run.entry.requests.length };
   }
+  accountRun = await runAccount(browser);
+  perDevice['account-1440'] = { heroMs: 0, viewport: accountRun.viewport, requests: accountRun.entry.requests.length };
 } finally {
   await browser.close();
 }
@@ -514,6 +637,7 @@ const summary = {
   devices: DEVICES.map((device) => ({ name: device.name, width: device.width, height: device.height })),
   passed: passed.length,
   failed: failed.length,
+  account: accountRun ? { mode: 'account', tokens: ['ci-sponsor-token', 'ci-member-token'], serviceKey: Boolean(SERVICE_KEY), walletService: Boolean(process.env.ECONOMY_WALLET_URL) } : 'not run',
   results,
   measurements,
   perDevice,
@@ -548,10 +672,10 @@ ${deviceRows}
 
 ## What the run covers
 
-- The Command Center: Total verified earnings, Available balance, Pending earnings, Monthly performance, Total crypto assets, Income sources.
+- The Command Center (guest sample workspace): Total verified earnings, Available balance, Pending earnings, Monthly performance, Total crypto assets, Income sources.
 - The chart: range change (7D), series change (Net) and the hover/tap tooltip with a real dollar value.
 - The command palette: opens from the top bar, finds "wallet" and closes on Escape.
-- The Frontier Guide: the character renders, the question goes to \`POST /api/economy/advisor/ask\`, and the answer carries the real pending figure ($125.40).
+- The Frontier Guide (guest): the character renders, the question goes to \`POST /api/economy/advisor/ask\`, and the answer carries the real pending figure ($125.40).
 - Gaming & Quests: a quest is accepted, completed, XP grows and the level-up dialog opens when the level is reached.
 - Wallet: the transfer confirmation sheet shows the fee, the final amount and the security warnings; confirming records the transfer as "Recorded — not broadcast".
 - Referral: the tree renders every member, the search matches one member and dims the rest, and a member opens their own details.
@@ -560,18 +684,34 @@ ${deviceRows}
 - Every view is checked for horizontal overflow and for every control being at least 44 px tall.
 - Nothing is requested from another origin, no console error, no page error and no failed request.
 
+## The signed-in account run (Source → EarningEvent → Ledger → Commission → Audit → UI)
+
+- Two signed-in accounts are verified by the stand-in users API (\`scripts/economy-users-stub.mjs\`); every other token is refused.
+- The account starts with an empty, real ledger ($0.00, \`demo: false\`), no sample note and no sample badge.
+- A member claims the sponsor's referral code from the authenticated accounts.
+- The source posts a verified earning with the service key; it is recorded as pending, and a duplicate of the same (source, externalId, type) is refused and creates no second entry.
+- The approval event moves the earning into Available balance; the page shows the pending figure from the real ledger before approval.
+- The commission is generated only by the verified earning of the referred account, and the sponsor approves it to make it available.
+- Completing a quest adds XP and points only: \`entry: null\`, \`moneyCreated: false\`, available and total are unchanged.
+- The audit trail is hash-chained, recomputed from the first event, and holds the whole pipeline (referral, verified, approved, quest events).
+- The account wallet is marked live when a wallet service is configured, and "Wallet unavailable — no sample figure" when it is not; it never shows sample numbers.
+- Screenshots: \`account-1440-account-overview.png\` and \`account-1440-account-wallet.png\`.
+
 ## Failures
 
 ${failLines}
 
 ## What is real and what is sample
 
-- Every figure the page shows is computed by \`/api/economy\` from the workspace ledger; the page never adds money up itself.
-- A new workspace starts from a **sample ledger, sample network and demo sponsor catalogue**, flagged \`demo: true\` and shown on the page as "Sample workspace — demo data". No sample figure is presented as real income.
-- The wallet portfolio is **sample** unless the wallet service answers with an account session; the page marks it "Sample portfolio" and shows the reason it was not read live.
-- A transfer request is **recorded in the ledger**; AIGAMERIA holds no key and broadcasts nothing on-chain, and the page says so before and after confirmation.
-- The Frontier Guide answers from the numbers in the ledger; every recommendation is labelled "Estimate — not guaranteed".
-- A real sponsor catalogue, a real commission engine and a live chain fee oracle do not exist in this repository yet: the rates, the sponsor brands and the fee table are sample data from the economy service and are labelled as sample.
+- Every figure the page shows is computed by \`/api/economy\` from the event log of that identity; the page never adds money up itself.
+- A **guest workspace** starts from the sample event log, sample network and demo sponsor catalogue, flagged \`demo: true\`, and the page says "Sample workspace — demo data". A **signed-in account** starts empty from its own \`acct-…\` folder, \`demo: false\`, and never sees sample data.
+- The ledger is an append-only, hash-chained event log (\`events.jsonl\`, SHA-256 chained). A correction is a new event (a reversal or an approval); nothing is edited or deleted. \`GET /api/economy/audit\` recomputes the chain from the first event and reports the first break.
+- A verified earning is posted by a source with a verification method and reference with the service key; a duplicate (source, externalId, type) is refused. Quest accept/complete add only XP and points and never create money.
+- Referral commissions come from one engine: the rates live in \`<DATA_DIR>/economy/commission.json\` (not in the page), referrals are claimed by authenticated accounts, and a commission exists only for a verified earning of a referred account.
+- The wallet portfolio is read from \`ECONOMY_WALLET_URL\` when configured and is marked "Live"; without it the account wallet says "Wallet unavailable" and shows no sample numbers. A guest workspace shows a sample portfolio marked "Sample". Transfers on an account are intents signed on the device; a transfer is a payout only after its transaction is confirmed (the chain check or the service operator), and the page says whether it was broadcast.
+- The sponsor directory, profiles, offers, contracts and milestones are persisted JSON for real accounts; the demo catalogue is the guest sample data. A confirmed milestone becomes a verified earning event of the creator ledger through the same pipeline.
+- The Frontier Guide answers from the ledger with event citations. A configured model (the server's provider router) rewrites an answer only when it cites a ledger event and every dollar figure in it exists in the ledger; otherwise the deterministic answer stands.
+- Users, wallet prices, on-chain RPC and the model provider are external services: the users API is the stand-in in this run, and the wallet service is not configured in CI, so the page shows it as unavailable.
 
 ## Real screenshots
 
