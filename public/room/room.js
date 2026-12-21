@@ -730,11 +730,11 @@ function routeTo(fromX, fromZ, toX, toZ) {
 
 /* ---------- the camera and the pointer ---------- */
 
-/** Where the camera stands on a new visit: a close, cinematic view of the hall. */
+/** Where the camera stands on a new visit: inside the hall, looking down it. */
 function overviewFraming(aspect) {
-  if (aspect < 0.8) return { radius: 11.5, theta: 0.42, phi: 1.06 };
-  if (aspect < 1.2) return { radius: 12.5, theta: 0.38, phi: 1.03 };
-  return { radius: 14, theta: 0.48, phi: 0.99 };
+  if (aspect < 0.8) return { radius: 6.6, theta: 1.5, phi: 1.4 };
+  if (aspect < 1.2) return { radius: 7.6, theta: 1.5, phi: 1.4 };
+  return { radius: 9.4, theta: 1.53, phi: 1.41 };
 }
 
 /** The whole HQ from further away: every room at once for the labels and plan. */
