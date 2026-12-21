@@ -175,6 +175,10 @@ async function runDevice(browser, device) {
 
   const started = Date.now();
   await page.goto(`${baseUrl}/economy/`, { waitUntil: 'load' });
+  // A smooth scroll moves an element under the pointer between the hit test and
+  // the click; the acceptance turns smooth scrolling off so a click lands where
+  // the test aimed, while every animation stays as it is.
+  await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
   const ready = await waitFor(page, () => Boolean(document.querySelector('[data-figure="total-earned"]')));
   const heroMs = Date.now() - started;
   record(device.name, 'the Command Center renders', ready, `${heroMs} ms to the hero figures`);

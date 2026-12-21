@@ -343,6 +343,40 @@ the accent and seen alerts are kept on this device and the page says so. Posts/c
 server notifications, message edit/delete, voice/files in messages and profile editing have no
 backend endpoint yet, and the page does not pretend otherwise.
 
+### AIGAMERIA Economy OS — `/economy/`
+
+`site/economy/index.html`, `app.css` and `app.js` are three self-contained files (nothing loaded
+from another origin), served at `/economy/` in the server preview and in the deploy. The page is one
+Economy Command Center with two visual worlds: the **Frontier Economy** (a vintage western ledger:
+dark walnut, saddle leather, aged paper, antique gold, a CSS sunset ridge and drifting dust) and the
+**Sports Business** sponsor desk (deep navy, graphite, clean white and electric blue). Every figure,
+balance, chart series, commission and recommendation is computed by `server/economy.js` from a
+ledger stored per workspace under `<DATA_DIR>/economy/`; the page never adds money up itself.
+
+| Route | What it answers |
+| --- | --- |
+| `GET /economy/` | the page (`site/economy/`) |
+| `GET /api/economy/summary` | verified earnings, available, pending, monthly performance, sources, crypto, referral, quests, the next recommendation and recent entries |
+| `GET /api/economy/series?range=&series=` | the chart series (ranges `7d`…`3y`, `all`, `custom`; series gross, net, expenses, referral, gaming, crypto, creator) |
+| `GET /api/economy/ledger` · `/reports` | the whole ledger and the weekly, monthly and lifetime reports |
+| `GET /api/economy/quests` · `POST /api/economy/quests/:id/accept\|complete` | the quest board, XP, points, badges and monetary rewards |
+| `GET /api/economy/advisor` · `POST /api/economy/advisor/ask` | the Frontier Guide and its answers read from the ledger |
+| `GET /api/economy/wallet` · `POST /api/economy/wallet/link\|estimate\|transfer` · `DELETE /api/economy/wallet/:id` | wallets (addresses only), portfolio, fee estimate and a confirmed transfer request |
+| `GET /api/economy/referrals` | the referral dashboard, commission split and the member tree |
+| `GET /api/economy/sponsors` and its POST routes | profiles, campaigns, matching, proposals, offers, contracts and milestones |
+| `POST /api/economy/workspace/reset` | bring the sample workspace back |
+
+A new workspace starts from a sample ledger, a sample network and a demo sponsor catalogue, flagged
+`demo: true` and shown on the page as "Sample workspace — demo data". The wallet portfolio is live
+only when the wallet service answers with an account session; otherwise it is marked sample with its
+reason. A transfer is recorded as a request in the ledger — no key is held and nothing is broadcast
+on-chain, and the page says so before and after confirmation. The guide's recommendations are
+labelled "Estimate — not guaranteed". The design, the rules and the honesty record are in
+[docs/economy/ECONOMY_OS.md](./docs/economy/ECONOMY_OS.md), the real Chromium acceptance at five
+viewports is in [docs/economy/ECONOMY_ACCEPTANCE.md](./docs/economy/ECONOMY_ACCEPTANCE.md), and the
+suites are `tests/economy-api.test.js`, `tests/economy-experience.test.js` and
+`scripts/economy-acceptance.mjs`.
+
 ## What is verified, and what is not
 
 Verified inside this repository's suite: the dependency graph and scheduler rules, plan shape and file

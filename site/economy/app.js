@@ -301,6 +301,8 @@
     refs.panelTitle.textContent = title;
     refs.panelBody.replaceChildren();
     append(refs.panelBody, body);
+    const card = refs.panel.querySelector('.panel-card');
+    if (card) card.scrollTop = 0;
     refs.panelBody.scrollTop = 0;
     openOverlay(refs.panel);
   }
@@ -309,6 +311,10 @@
     refs.modalTitle.textContent = title;
     refs.modalBody.replaceChildren();
     append(refs.modalBody, body);
+    // The scroll container is the dialog card itself: a dialog opened after a
+    // scrolled one always starts at its own title.
+    const card = refs.modal.querySelector('.modal-card');
+    if (card) card.scrollTop = 0;
     refs.modalBody.scrollTop = 0;
     openOverlay(refs.modal);
   }
