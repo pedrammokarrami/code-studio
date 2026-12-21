@@ -735,7 +735,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
         normalMap: textures.woodNor,
         roughnessMap: textures.woodArm,
         aoMap: textures.woodArm,
-        color: 0xd9c4a6,
+        color: 0xc9c0b2,
         normalScale: new THREE.Vector2(1.15, 1.15),
         envMapIntensity: 0.7,
       }),
@@ -795,7 +795,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       city: new THREE.MeshBasicMaterial({ map: city, toneMapped: true, fog: false }),
       warmPanel: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe6c4).multiplyScalar(2.4), toneMapped: true }),
       coolPanel: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xd6e8ff).multiplyScalar(1.3), toneMapped: true }),
-      pendant: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd7a6).multiplyScalar(2.1), toneMapped: true }),
+      pendant: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd2a0).multiplyScalar(1.55), toneMapped: true }),
       lampWarm: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb25e).multiplyScalar(2.2), toneMapped: true }),
       monitorGlow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7dd3fc).multiplyScalar(0.9), toneMapped: true }),
       white: standard({ color: 0xe6ebf1, roughness: 0.6, metalness: 0.02, envMapIntensity: 0.5 }),
@@ -863,7 +863,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       batch.add('darkCeiling', new THREE.BoxGeometry(0.32, 0.035, depth - 0.2), { x, y: H - 0.05, z: 0 });
     }
     for (const z of [-1.42, 1.42]) {
-      batch.add('steel', new THREE.CylinderGeometry(0.1, 0.1, 45, 16), { x: 0, y: H - 0.29, z, rz: Math.PI / 2 });
+      batch.add('darkCeiling', new THREE.CylinderGeometry(0.1, 0.1, 45, 16), { x: 0, y: H - 0.29, z, rz: Math.PI / 2 });
       batch.add('steel', new THREE.CylinderGeometry(0.115, 0.115, 0.05, 16), { x: -4, y: H - 0.29, z, rz: Math.PI / 2 });
       batch.add('steel', new THREE.CylinderGeometry(0.115, 0.115, 0.05, 16), { x: 4, y: H - 0.29, z, rz: Math.PI / 2 });
     }
@@ -980,7 +980,13 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     const strip = new THREE.Mesh(new THREE.BoxGeometry(room.w - 1.5, 0.045, 0.06), stripMaterial);
     strip.position.set(room.x, 3.16, corridorZ + (north ? 0.075 : -0.075));
     parent.add(strip);
-    world.states[room.id] = { strip: stripMaterial };
+    // The room's own ceiling light: a real warm light that comes on with the
+    // department, and that a phone without the shadow pass leaves off.
+    const roomLight = new THREE.PointLight(0xffdcb4, 0, 7.2, 2);
+    roomLight.position.set(room.x, 2.98, room.z + (north ? 0.9 : -0.9));
+    roomLight.visible = false;
+    parent.add(roomLight);
+    world.states[room.id] = { strip: stripMaterial, light: roomLight };
 
     // The room's two recessed ceiling panels, warm and real-looking.
     for (const offset of [-1.5, 1.5]) {
@@ -1352,7 +1358,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       batch.add('pendant', new THREE.BoxGeometry(1.32, 0.045, 0.1), { x, y: 2.97, z: 0 });
       batch.add('steel', new THREE.CylinderGeometry(0.007, 0.007, HALL.height - 2.97, 6), { x: x - 0.52, y: 2.97 + (HALL.height - 2.97) / 2, z: 0 });
       batch.add('steel', new THREE.CylinderGeometry(0.007, 0.007, HALL.height - 2.97, 6), { x: x + 0.52, y: 2.97 + (HALL.height - 2.97) / 2, z: 0 });
-      view_halo(parent, glow, new THREE.Vector3(x, 2.93, 0), 0xffd4a0, 0.34);
+      view_halo(parent, glow, new THREE.Vector3(x, 2.93, 0), 0xffd4a0, 0.22);
       const cone = new THREE.ConeGeometry(1.32, 2.66, 20, 1, true);
       batch.add('cone', cone, { x, y: 2.97 - 1.33, z: 0 });
       if (x !== -12.4 && x !== 12.4) {
@@ -1374,12 +1380,19 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     });
     world.cones = cones;
 
-    // Two real spotlights over the founder's desk: a warm key and a cool rim.
-    const key = new THREE.SpotLight(0xffcf9e, 150, 13, 0.72, 0.8, 1.6);
-    key.position.set(0.6, 3.25, 1.15);
-    key.target.position.set(0, 0.9, -0.6);
+    // Two real spotlights over the founder's desk: a warm key from the hall
+    // side that lights the space, the founder and the person waiting there,
+    // and a cool rim from behind the counter.
+    const key = new THREE.SpotLight(0xffd2a2, 320, 14, 0.86, 0.82, 1.6);
+    key.position.set(1.4, 3.2, 1.6);
+    key.target.position.set(0, 0.95, -0.8);
     parent.add(key);
     parent.add(key.target);
+    const fill = new THREE.SpotLight(0xffe4c8, 90, 12, 0.9, 0.9, 1.6);
+    fill.position.set(-2.2, 2.9, 0.6);
+    fill.target.position.set(0, 1.0, -0.8);
+    parent.add(fill);
+    parent.add(fill.target);
     const rim = new THREE.SpotLight(0x9fc4ff, 42, 12, 0.8, 0.85, 1.7);
     rim.position.set(-2.6, 3.0, -2.8);
     rim.target.position.set(0, 1.0, -0.4);
@@ -1623,6 +1636,12 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       const colour = new THREE.Color(roomColor(room));
       const bright = room.state === 'locked' ? 0.18 : room.state === 'idle' ? 0.5 : 1;
       handle.strip.color.copy(colour).multiplyScalar(bright * 2.2);
+      if (handle.light) {
+        const on = world.level !== 'low' && room.state !== 'locked';
+        handle.light.visible = on;
+        handle.light.intensity = room.state === 'active' || room.state === 'waiting' ? 17 : 9;
+        handle.light.color.setHex(room.state === 'blocked' ? 0xe5484d : 0xffdcb4);
+      }
     }
   }
 
@@ -1651,6 +1670,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       mesh.castShadow = shadows;
       mesh.receiveShadow = shadows;
     }
+    if (world.rooms.length) setRooms(world.rooms, world.busy);
   }
 
   function update(dt, now) {

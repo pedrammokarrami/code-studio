@@ -811,10 +811,10 @@ function focusOn(kind, id) {
     cameras.goal.theta = room && room.side === 'north' ? 0 : Math.PI;
   } else if (kind === 'founder') {
     cameras.focus = true;
-    cameras.targetGoal.set(view.founder.x, 1.28, view.founder.z - 0.95);
-    cameras.goal.radius = 2.6;
-    cameras.goal.phi = 1.24;
-    cameras.goal.theta = 0.55;
+    cameras.targetGoal.set(view.founder.x, 1.32, view.founder.z - 0.95);
+    cameras.goal.radius = 2.4;
+    cameras.goal.phi = 1.28;
+    cameras.goal.theta = 1.25;
   } else if (kind === 'overview') {
     cameras.focus = false;
     setCameraMode(view.cameraMode === 'follow' ? 'cinematic' : view.cameraMode, true);
