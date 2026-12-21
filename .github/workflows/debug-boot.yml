@@ -12,6 +12,8 @@ on:
       - '.github/workflows/debug-boot.yml'
       - 'server/**'
       - 'Dockerfile'
+      - 'public/room/**'
+      - 'tests/room.test.js'
   workflow_dispatch:
 
 permissions:
@@ -23,6 +25,18 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: The room page's scripts parse and its own suite passes
+        run: |
+          node --check public/room/room.js
+          node --check public/room/world.js
+          node --test tests/room.test.js
 
       - name: Build the container image
         run: docker build -t code-studio:boot .
