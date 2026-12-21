@@ -313,7 +313,7 @@ test('an activity is read from the real state: offline and empty never pretend w
         'T-test': { id: 'T-test', moduleId: 'platform', title: 'Test the API', status: 'VALIDATING', role: 'qa' },
         'T-ui': { id: 'T-ui', moduleId: 'frontend', title: 'Landing page design', status: 'RUNNING', role: 'designer' },
         'T-data': { id: 'T-data', moduleId: 'analytics', title: 'Metrics dashboard', status: 'RUNNING', role: 'analyst' },
-        'T-plan': { id: 'T-plan', moduleId: 'product', title: 'Product roadmap', status: 'PLANNED', role: 'architect' },
+        'T-plan': { id: 'T-plan', moduleId: 'platform', title: 'Plan the HTTP request flow', status: 'PLANNED', role: 'architect' },
       },
     }),
   );
