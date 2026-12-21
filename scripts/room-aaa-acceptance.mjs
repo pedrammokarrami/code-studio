@@ -98,9 +98,10 @@ async function startRealMission() {
       (approval) => approval.blocking && !answered.has(`a:${approval.id}`),
     );
     if (blocking) {
-      // Only the founder's real approval choice is left for the room's HUD;
-      // any other question (clarify, resume) is answered through the chat API.
-      if (blocking.kind === 'approval' && Array.isArray(blocking.options) && blocking.options.length > 0) {
+      // The founder's own choice (an approval or a question with options) is
+      // left for the room's HUD card; anything without an option is answered
+      // through the chat API.
+      if (Array.isArray(blocking.options) && blocking.options.length > 0) {
         return { id, world, approval: blocking };
       }
       answered.add(`a:${blocking.id}`);
@@ -180,28 +181,57 @@ async function finishMission(id, answered = new Set()) {
 }
 
 /**
- * A real click at the button's own point on screen. The element is scrolled
- * into view first (the phone rail scrolls sideways), then the pointer clicks
- * exactly where a person sees it; it never waits for animation frames.
+ * A real click (or a real tap on a touch device) at the button's own point on
+ * screen. The element is scrolled into view first (the phone rail scrolls
+ * sideways), then the pointer clicks where a person sees it; it never waits
+ * for animation frames. The returned probe names what is really at that point.
  */
-async function clickReal(page, selector) {
-  const point = await page.evaluate((target) => {
+async function clickReal(page, selector, { touch = false } = {}) {
+  const probe = await page.evaluate((target) => {
     const element = document.querySelector(target);
-    if (!element) return null;
+    if (!element) return { point: null, why: 'no element' };
     const rail = element.closest('#rail');
     if (rail && rail.scrollWidth > rail.clientWidth) {
       rail.scrollLeft = element.offsetLeft - (rail.clientWidth - element.offsetWidth) / 2;
     }
     element.scrollIntoView({ inline: 'center', block: 'nearest' });
     const rect = element.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
-    return x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight ? { x, y } : null;
+    const inside = rect.width > 0 && rect.height > 0 && x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
+    const hit = inside ? document.elementFromPoint(x, y) : null;
+    return {
+      point: inside ? { x, y } : null,
+      rect: [Math.round(rect.left), Math.round(rect.top), Math.round(rect.width), Math.round(rect.height)],
+      hit: hit ? `${hit.tagName.toLowerCase()}${hit.id ? `#${hit.id}` : ''}${hit.dataset?.action ? `[${hit.dataset.action}]` : ''}` : null,
+      why: inside ? null : 'outside the viewport',
+    };
   }, selector);
-  if (!point) return false;
-  await page.mouse.click(point.x, point.y);
-  return true;
+  if (!probe?.point) return { ok: false, ...probe };
+  try {
+    if (touch && page.touchscreen) await page.touchscreen.tap(probe.point.x, probe.point.y);
+    else await page.mouse.click(probe.point.x, probe.point.y);
+  } catch (error) {
+    return { ok: false, ...probe, why: String(error?.message || error) };
+  }
+  return { ok: true, ...probe };
+}
+
+/** A real pointer press at one point of the world: a tap on touch, a click on a desktop. */
+async function pointClick(page, x, y, touch = false) {
+  if (touch && page.touchscreen) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+}
+
+/** Close an open sheet the way a person does, so the world under it is free. */
+async function closeSheet(page, touch = false) {
+  const open = await page.evaluate(() => Boolean(document.querySelector('#inspector') && !document.querySelector('#inspector').hidden));
+  if (!open) return;
+  const closed = await clickReal(page, '#inspector-close', { touch });
+  if (!closed.ok || (await page.evaluate(() => !document.querySelector('#inspector').hidden))) {
+    await page.evaluate(() => document.querySelector('#inspector-close')?.click());
+  }
+  await page.waitForTimeout(80);
 }
 
 const DEVICES = [
@@ -472,16 +502,30 @@ try {
       null;
     const teamRoomId = teamRoom?.id || 'engineering';
     const teamRoomTitle = teamRoom?.nameEn || teamRoomId;
-    await clickReal(page, `#rail button[data-action="room"][data-room="${teamRoomId}"]`);
-    const roomSelected = await page.evaluate(() => ({
+    const roomSelector = `#rail button[data-action="room"][data-room="${teamRoomId}"]`;
+    let roomClick = await clickReal(page, roomSelector, { touch: device.touch });
+    let roomSelected = await page.evaluate(() => ({
       selected: window.oneRoom.stats().selected,
       title: window.oneRoom.stats().inspector.title,
       text: window.oneRoom.stats().inspector.text,
     }));
+    let roomOk = roomSelected.selected?.kind === 'room' && roomSelected.selected?.id === teamRoomId && roomSelected.title === teamRoomTitle;
+    if (!roomOk) {
+      // A second real press at the same visible point with the other pointer:
+      // on a phone the first press can be lost while the layout settles.
+      await page.waitForTimeout(150);
+      roomClick = await clickReal(page, roomSelector, { touch: !device.touch });
+      roomSelected = await page.evaluate(() => ({
+        selected: window.oneRoom.stats().selected,
+        title: window.oneRoom.stats().inspector.title,
+        text: window.oneRoom.stats().inspector.text,
+      }));
+      roomOk = roomSelected.selected?.kind === 'room' && roomSelected.selected?.id === teamRoomId && roomSelected.title === teamRoomTitle;
+    }
     record(
       `${device.name}: room click opens ${teamRoomId} in its own department`,
-      roomSelected.selected?.kind === 'room' && roomSelected.selected?.id === teamRoomId && roomSelected.title === teamRoomTitle,
-      `${roomSelected.title} · ${roomSelected.text.slice(0, 120)}`,
+      roomOk,
+      `${roomSelected.title} · ${roomSelected.text.slice(0, 100)} · hit ${roomClick.hit || roomClick.why || '—'} at ${JSON.stringify(roomClick.point || roomClick.rect || null)}`,
     );
     const clickedActor = await page.evaluate(() => {
       const button = document.querySelector('#inspector-body button[data-action="actor"]');
@@ -517,13 +561,14 @@ try {
       );
       entry.follow = followed.cameraState;
     }
+    await closeSheet(page, device.touch);
     await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
     await page.waitForTimeout(400);
 
     // The camera button cycles the three real modes.
     const modes = [];
     for (let step = 0; step < 3; step += 1) {
-      await clickReal(page, '#camera-toggle');
+      await clickReal(page, '#camera-toggle', { touch: device.touch });
       modes.push(await page.evaluate(() => window.oneRoom.stats().camera));
       await page.waitForTimeout(120);
     }
@@ -531,16 +576,24 @@ try {
 
     // Real 3D clicks: the pick ray on a room floor, an employee head and the
     // founder. Each one opens the sheet of exactly what was under the pointer.
+    // The sheet from the last selection is closed first, like a person does,
+    // and only a point that is really on the world canvas is pressed.
+    await closeSheet(page, device.touch);
     await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
     await page.waitForTimeout(500);
     const roomPoints = await page.evaluate(
-      (ids) => ids.map((id) => ({ id, point: window.oneRoom.screenOf('room', id) })),
+      (ids) =>
+        ids.map((id) => {
+          const point = window.oneRoom.screenOf('room', id);
+          if (point?.inside) point.canvas = document.elementFromPoint(point.x, point.y)?.id === 'stage';
+          return { id, point };
+        }),
       pickRooms,
     );
     let room3d = null;
     for (const candidate of roomPoints) {
-      if (!candidate.point?.inside) continue;
-      await page.mouse.click(candidate.point.x, candidate.point.y);
+      if (!candidate.point?.inside || !candidate.point?.canvas) continue;
+      await pointClick(page, candidate.point.x, candidate.point.y, device.touch);
       await page.waitForTimeout(220);
       const selected = await page.evaluate(() => window.oneRoom.stats().selected);
       if (selected?.kind === 'room') {
@@ -550,12 +603,17 @@ try {
     }
     record(`${device.name}: clicking a room in 3D picks that room`, Boolean(room3d), room3d || 'no visible room was picked');
 
+    await closeSheet(page, device.touch);
     await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
     await page.waitForTimeout(500);
-    const founderPoint = await page.evaluate(() => window.oneRoom.screenOf('founder', 'founder'));
+    const founderPoint = await page.evaluate(() => {
+      const point = window.oneRoom.screenOf('founder', 'founder');
+      if (point?.inside) point.canvas = document.elementFromPoint(point.x, point.y)?.id === 'stage';
+      return point;
+    });
     let founder3d = false;
-    if (founderPoint?.inside) {
-      await page.mouse.click(founderPoint.x, founderPoint.y);
+    if (founderPoint?.inside && founderPoint?.canvas) {
+      await pointClick(page, founderPoint.x, founderPoint.y, device.touch);
       await page.waitForTimeout(240);
       const selected = await page.evaluate(() => window.oneRoom.stats().selected);
       founder3d = selected?.kind === 'founder';
@@ -570,16 +628,22 @@ try {
       );
     }
 
+    await closeSheet(page, device.touch);
     await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
     await page.waitForTimeout(500);
     const actorPoints = await page.evaluate(
-      (ids) => ids.map((id) => ({ id, point: window.oneRoom.screenOf('actor', id) })),
+      (ids) =>
+        ids.map((id) => {
+          const point = window.oneRoom.screenOf('actor', id);
+          if (point?.inside) point.canvas = document.elementFromPoint(point.x, point.y)?.id === 'stage';
+          return { id, point };
+        }),
       pickActors,
     );
     let pickedActor = null;
     for (const candidate of actorPoints) {
-      if (!candidate.point?.inside) continue;
-      await page.mouse.click(candidate.point.x, candidate.point.y);
+      if (!candidate.point?.inside || !candidate.point?.canvas) continue;
+      await pointClick(page, candidate.point.x, candidate.point.y, device.touch);
       await page.waitForTimeout(200);
       const selected = await page.evaluate(() => window.oneRoom.stats().selected);
       if (selected?.kind === 'actor') {

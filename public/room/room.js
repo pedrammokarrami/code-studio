@@ -1423,7 +1423,7 @@ function refreshScreens(force = false) {
     status: world ? world.mission?.status || 'IDLE' : 'IDLE',
     stage: world?.stage || world?.mission?.stage || '',
     running: Boolean(world?.mission?.running),
-    progress: Math.max(0, Math.min(1, Number(world?.progress) || 0)),
+    progress: progressOf(world),
     runningTasks,
     activeRooms,
     people: (world?.actors || []).length,
@@ -2005,6 +2005,17 @@ function renderActorSheet(world, id) {
     <p class="muted">${escapeHtml(fa ? 'وضعیت' : 'State')}: ${escapeHtml(words.jobStates[actor.state] || actor.state)}</p>`;
 }
 
+/** The mission's real progress, 0..1, from the task counts the server sent. */
+function progressOf(world) {
+  const progress = world?.progress;
+  if (!progress) return 0;
+  if (typeof progress === 'number') return Math.max(0, Math.min(1, progress));
+  const total = Number(progress.total) || 0;
+  if (total > 0) return Math.max(0, Math.min(1, (Number(progress.completed) || 0) / total));
+  if (Number(progress.completed) > 0) return 1;
+  return 0;
+}
+
 /** The founder and the company: what the mission is doing, and who waits. */
 function renderFounderSheet(world) {
   const fa = state.lang === 'fa';
@@ -2019,7 +2030,7 @@ function renderFounderSheet(world) {
     <div class="row">${activityTag(activity)}<span class="tag">${escapeHtml(mission.status || 'IDLE')}</span><span class="tag">${escapeHtml(world?.stage || mission.stage || '')}</span></div>
     <p><strong>${escapeHtml(mission.title || 'ONE ROOM')}</strong></p>
     ${mission.prompt ? `<p class="muted">${escapeHtml(mission.prompt)}</p>` : ''}
-    <p>${escapeHtml(fa ? 'پیشرفت' : 'Progress')}: ${Math.round((world?.progress || 0) * 100)}% · ${running.length} ${escapeHtml(fa ? 'مأموریت در حال اجرا' : 'tasks running')}</p>
+    <p>${escapeHtml(fa ? 'پیشرفت' : 'Progress')}: ${Math.round(progressOf(world) * 100)}% · ${running.length} ${escapeHtml(fa ? 'مأموریت در حال اجرا' : 'tasks running')}</p>
     ${mission.error ? `<p class="muted">${escapeHtml(mission.error)}</p>` : ''}
     <div class="options">
       <button class="option primary" type="button" data-action="follow" data-founder="founder">${escapeHtml(fa ? 'دنبال کردن با دوربین' : 'Follow with camera')}</button>
