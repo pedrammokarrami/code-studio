@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-21T16:39:09.918Z",
+  "at": "2026-12-21T16:53:06.357Z",
   "classification": "PARTIAL",
   "classificationReason": "all Phase 3 Chromium checks pass, but every run was software WebGL (SwiftShader) on the CI runner: no physical iPhone, Android or desktop GPU was reachable, so the real-device criteria stay PENDING",
   "before": {
@@ -9,10 +9,16 @@
     "failed": 0,
     "total": 105
   },
-  "instrumented": null,
-  "after": {
+  "instrumented": {
     "commit": "ce4e34eabcc3c4a8c85390c909cb95038f2c4ae7",
     "at": "2026-12-21T16:39:09.774Z",
+    "passed": 148,
+    "failed": 0,
+    "total": 148
+  },
+  "after": {
+    "commit": "d80ed245ee373118fd3e5795cf8a5ffab3feb1eb",
+    "at": "2026-12-21T16:53:06.159Z",
     "branch": "phase3/real-device-performance",
     "passed": 148,
     "failed": 0,
@@ -77,27 +83,27 @@
   "afterScreenshots": [
     {
       "name": "android-360x800.png",
-      "bytes": 564827
+      "bytes": 564717
     },
     {
       "name": "desktop-1280x800.png",
-      "bytes": 736418
+      "bytes": 736175
     },
     {
       "name": "desktop-1920x1080.png",
-      "bytes": 1329231
+      "bytes": 1329061
     },
     {
       "name": "iphone-393x852.png",
-      "bytes": 1148287
+      "bytes": 1149556
     },
     {
       "name": "iphone-se-375x667.png",
-      "bytes": 527643
+      "bytes": 519445
     },
     {
       "name": "tablet-820x1180.png",
-      "bytes": 1834999
+      "bytes": 1769556
     }
   ]
 }
