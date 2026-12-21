@@ -657,13 +657,47 @@ try {
       return point;
     });
     let founder3d = false;
+    const founderTrace = [];
     if (founderPoint?.inside && founderPoint?.canvas) {
-      await pointClick(page, founderPoint.x, founderPoint.y, device.touch);
-      await page.waitForTimeout(240);
-      const selected = await page.evaluate(() => window.oneRoom.stats().selected);
-      founder3d = selected?.kind === 'founder';
+      // The founder is seated and animated (typing, breathing): the head can
+      // move a few pixels between the projection and the click, so the real
+      // click is tried on the projected point first and then on a small
+      // neighbourhood of it until the click opens the founder's desk.
+      const offsets = [
+        [0, 0],
+        [0, -10],
+        [0, -20],
+        [0, 12],
+        [0, 22],
+        [-12, -8],
+        [12, -8],
+        [-20, 6],
+        [20, 6],
+        [-10, 18],
+        [10, 18],
+      ];
+      for (const [dx, dy] of offsets) {
+        const x = founderPoint.x + dx;
+        const y = founderPoint.y + dy;
+        if (x < 2 || y < 2 || x > device.width - 2 || y > device.height - 2) continue;
+        const onCanvas = await page.evaluate((px, py) => document.elementFromPoint(px, py)?.id === 'stage', x, y);
+        if (!onCanvas) continue;
+        await pointClick(page, x, y, device.touch);
+        await page.waitForTimeout(220);
+        const selected = await page.evaluate(() => window.oneRoom.stats().selected);
+        founderTrace.push(`${Math.round(x)},${Math.round(y)}→${selected?.kind || 'none'}`);
+        if (selected?.kind === 'founder') {
+          founder3d = true;
+          break;
+        }
+        if (selected) await closeSheet(page, device.touch);
+      }
     }
-    record(`${device.name}: clicking the CEO in 3D opens the founder's desk`, Boolean(founder3d), JSON.stringify(founderPoint));
+    record(
+      `${device.name}: clicking the CEO in 3D opens the founder's desk`,
+      Boolean(founder3d),
+      founder3d ? JSON.stringify(founderPoint) : `${JSON.stringify(founderPoint)} · ${founderTrace.join(' ') || 'nothing was tapped'}`,
+    );
     if (founder3d) {
       const founderSheet = await page.evaluate(() => window.oneRoom.stats().inspector);
       record(
