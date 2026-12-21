@@ -50,11 +50,11 @@ Medium tier (desktop-1280x800 only; the Phase 2 baseline did not record a medium
 
 ## Sustained 10-minute session
 
-- Run at: `2026-12-21T17:07:54.802Z` · device `desktop-1280x800` · browser renderer `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)` · windows 40 (one every 15 s)
-- Frame trend (window medians): first third 500 ms → last third 350 ms · drift -30 % · stable true · thermal suspect false (a rise over 10 % is only a suspicion; a real device test confirms the cause)
-- Heap trend: first 33.5 MB → last 33.5 MB · peak 33.5 MB · growth 0 MB · stable true
-- GPU timer: supported · 0 samples · 1566 dropped (disjoint)
-- Build: this session ran on commit `6b04d749ad8a9f193eac3e8d615f463f146ac015` (the after run's commit is `37bb572a929995db28adc3202f71b065fae47769`). A sustained session on the after build is still **PENDING**.
+- Run at: `2026-12-21T17:27:34.235Z` · device `desktop-1280x800` · browser renderer `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)` · windows 40 (one every 15 s)
+- Frame trend (window medians): first third 666.5 ms → last third 450 ms · drift -32.5 % · stable true · thermal suspect false (a rise over 10 % is only a suspicion; a real device test confirms the cause)
+- Heap trend: first 24.8 MB → last 24.8 MB · peak 24.8 MB · growth 0 MB · stable true
+- GPU timer: supported · 0 samples · 1102 dropped (disjoint)
+- Build: this session ran on the same build as the after run (commit `37bb572a929995db28adc3202f71b065fae47769`). It is the same code as the after run.
 
 
 ## Checks
@@ -117,7 +117,7 @@ To verify on real hardware, open the preview on each device at its own screen an
 - **Software WebGL only in this run.** Every device here was Chromium on the CI runner with SwiftShader; `benchmark().software` is true for every viewport. A physical iPhone (Safari), Android (Chrome) and a desktop GPU browser were not reachable, so their frame pacing, GPU timer samples and thermal behaviour are PENDING.
 - **GPU milliseconds are only reported when real.** A GPU millisecond appears only when `EXT_disjoint_timer_query_webgl2` exists and a query returned a value while `GPU_DISJOINT_EXT` was clear; the page's `draw` is always CPU submission (CPU rasterising in SwiftShader) and the report never turns CPU time into GPU time. In this Chromium/SwiftShader run the extension is exposed, but the driver flagged the timer results as disjoint when they were read, so every sample was dropped (the `samples` / `dropped` counts in each profile and in the sustained session are real) and no GPU millisecond is claimed; a GPU desktop or phone run is needed to measure GPU time (PENDING).
 - **The overdraw probe counts rasterised layers.** It uses no depth test and hides sprites; it measures layers submitted to the rasteriser, not the fragments the GPU would reject.
-- **The sustained 10-minute session.** The sustained workflow ran it (40 windows of 15 s, `evidence/room-aaa/phase3/sustained.json`) on commit `6b04d749ad8a9f193eac3e8d615f463f146ac015` (the after run's commit is `37bb572a929995db28adc3202f71b065fae47769`); its own windows flagged no rise over 10 % and its heap trend is in the table above. A sustained session on the after build is still PENDING.
+- **The sustained 10-minute session.** The sustained workflow ran it (40 windows of 15 s, `evidence/room-aaa/phase3/sustained.json`) on the same build as the after run (commit `37bb572a929995db28adc3202f71b065fae47769`); its own windows flagged no rise over 10 % and its heap trend is in the table above.
 - **The adaptive render scale only adapts on fast frames.** Its samples ignore frame deltas over 400 ms (so a stall never counts as a slow frame), so on the slow desktop viewports at the fixed state the scale stays at 1; the step rule is checked by the Node tests, by the two-reading stability check (which accepts only the held 15 % down / 8 % up steps inside its quiet band and floor 0.6) and by the phones whose frames are fast enough to exercise it.
 - **No visual change was intended in the instrumentation or optimisation work.** Every run keeps the same camera/viewport/tier state; the Phase 3 after screenshots are compared with the Phase 2 baseline and, when present, the instrumented run's screenshots (`evidence/room-aaa/phase3/instrumented/`).
 - **The mission is not marked Complete.** Real-device Safari/Chrome and GPU-target frame rate criteria remain PENDING; the classification stays PARTIAL until they are verified on hardware.
