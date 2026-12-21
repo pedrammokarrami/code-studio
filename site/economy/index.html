@@ -7,8 +7,8 @@
 <meta name="description" content="AIGAMERIA Economy OS: your earnings, quests, wallet, referral network and sponsor business in one screen. Every figure is computed from your ledger.">
 <meta name="application-name" content="AIGAMERIA Economy">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#241a13">
-<link rel="stylesheet" href="/economy/app.css?v=1">
+<meta name="theme-color" content="#0c0b09">
+<link rel="stylesheet" href="/economy/app.css?v=2">
 </head>
 <body>
 
@@ -53,15 +53,10 @@
   <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M8.4 15.4h7.2l1.8 4H6.6z"/><path d="M9.4 15.4V9.6a2.6 2.6 0 0 1 2.6-2.6 2.6 2.6 0 0 1 2.6 2.6v5.8"/></symbol>
 </defs></svg>
 
-<!-- World A — the Frontier: a sunset over the ridge drawn in CSS and lit by
-     dust on a canvas. World B is all CSS, switched by data-world on <html>. -->
-<div class="ambient" aria-hidden="true">
-  <span class="ambient-sun"></span>
-  <span class="ambient-ridge"></span>
-  <span class="ambient-haze"></span>
-  <span class="ambient-grain"></span>
-  <canvas class="ambient-dust" id="dust" width="320" height="200"></canvas>
-</div>
+<!-- World A — the Frontier: a dark western ledger, warm ivory type and
+     aged red. World B is the same system at dusk, switched by data-world
+     on <html>. One textured layer, no drawn scenery. -->
+<div class="ambient" aria-hidden="true"></div>
 
 <a class="skip" href="#view">Skip to the economy</a>
 
@@ -179,6 +174,6 @@
   <button type="button" class="key" id="toastClose" aria-label="Dismiss"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-close"/></svg></button>
 </div>
 
-<script src="/economy/app.js?v=1" defer></script>
+<script src="/economy/app.js?v=2" defer></script>
 </body>
 </html>
