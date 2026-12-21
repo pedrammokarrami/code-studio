@@ -103,11 +103,15 @@ jobs:
           mkdir -p evidence/room-aaa/phase3/after evidence/room-aaa/phase3/instrumented
           # A run that already saved an after report (for example the
           # measurement-only run before an optimisation commit) is kept as the
-          # instrumented checkpoint instead of being overwritten.
+          # instrumented checkpoint instead of being overwritten. The Phase 2
+          # baseline report is never taken for an instrumented run.
           if [ -f evidence/room-aaa/phase3/after/report.json ] && [ -f evidence/room-aaa/report.json ]; then
             if ! cmp -s evidence/room-aaa/phase3/after/report.json evidence/room-aaa/report.json; then
-              cp evidence/room-aaa/phase3/after/report.json evidence/room-aaa/phase3/instrumented/report.json
-              cp evidence/room-aaa/phase3/after/*.png evidence/room-aaa/phase3/instrumented/ 2>/dev/null || true
+              prev_commit=$(node -e "try{const r=require('./evidence/room-aaa/phase3/after/report.json');process.stdout.write(String(r.commit||''))}catch{process.stdout.write('')}")
+              if [ -n "$prev_commit" ] && [ "$prev_commit" != "${PHASE2_BASELINE_COMMIT}" ] && git merge-base --is-ancestor "${PHASE2_BASELINE_COMMIT}" "$prev_commit"; then
+                cp evidence/room-aaa/phase3/after/report.json evidence/room-aaa/phase3/instrumented/report.json
+                cp evidence/room-aaa/phase3/after/*.png evidence/room-aaa/phase3/instrumented/ 2>/dev/null || true
+              fi
             fi
           fi
           if [ -f evidence/room-aaa/report.json ]; then

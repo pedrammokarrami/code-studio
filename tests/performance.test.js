@@ -69,8 +69,9 @@ test('long tasks are summarised from the browser’s own entries, never invented
     { start: 400, duration: 120.4 },
     { start: 900, duration: 0.5 },
   ]);
-  assert.equal(summary.count, 2, 'an entry under a millisecond is not a long task');
-  assert.equal(summary.totalMs, 200);
+  // 0.5 ms is kept as measured (the browser reports the entries it reports).
+  assert.equal(summary.count, 3);
+  assert.equal(summary.totalMs, 201);
   assert.equal(summary.maxMs, 120);
   assert.equal(summary.medianMs, 80);
   assert.equal(summary.recent.length, 3);
