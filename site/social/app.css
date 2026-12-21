@@ -160,6 +160,8 @@ body.webgl .sky-glow { opacity: 0.55; }
 }
 .key:hover, .icon-btn:hover { translate: 0 -2px; border-color: rgba(255, 179, 71, 0.45); }
 .key:active, .icon-btn:active { translate: 0 2px; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), inset 0 1px 3px rgba(0, 0, 0, 0.45); }
+.key.exit { color: var(--gold); border-color: rgba(255, 179, 71, 0.4); text-decoration: none; }
+.key.exit:hover { border-color: rgba(255, 179, 71, 0.8); box-shadow: var(--shadow-key), 0 0 20px rgba(255, 179, 71, 0.22); }
 
 .avatar {
   width: 44px; height: 44px; flex: none;

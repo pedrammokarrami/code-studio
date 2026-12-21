@@ -26,7 +26,6 @@
   var view = document.getElementById('view');
   var dock = document.getElementById('dock');
   var menuBtn = document.getElementById('menuBtn');
-  var searchBtn = document.getElementById('searchBtn');
   var soundBtn = document.getElementById('soundBtn');
   var meBtn = document.getElementById('meBtn');
   var meFace = document.getElementById('meFace');
@@ -3334,13 +3333,6 @@
   /* ---- the top bar and the keyboard ------------------------------------- */
 
   menuBtn.addEventListener('click', paintMenu);
-
-  searchBtn.addEventListener('click', function () {
-    play('tab');
-    open('explore');
-    var input = view.querySelector('.search input');
-    if (input) input.focus();
-  });
 
   soundBtn.addEventListener('click', function () {
     toggleSound();
