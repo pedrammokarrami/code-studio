@@ -1,0 +1,63 @@
+name: Boot check
+
+# The published container answers "The factory server did not start" at the
+# root: the edge is up but the factory child on 8091 never listens. This run
+# builds the same Dockerfile as the preview, starts it under the same memory
+# and environment, and prints what the child says.
+
+on:
+  push:
+    branches: ['feature/one-room-character-art']
+    paths:
+      - '.github/workflows/debug-boot.yml'
+      - 'server/**'
+      - 'Dockerfile'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the container image
+        run: docker build -t code-studio:boot .
+
+      - name: Start the factory server the way the preview does
+        run: |
+          set +e
+          timeout 40 docker run --rm --memory=512m \
+            -e NODE_ENV=production -e PORT=8091 -e DATA_DIR=/tmp/boot-data \
+            --entrypoint sh code-studio:boot -c '
+              node -e "console.log(\"node\", process.version)"
+              PORT=$PORT DATA_DIR=$DATA_DIR node server/index.js
+              echo "factory exit: $?"
+            ' > factory-direct.log 2>&1
+          echo '--- the factory server run directly'
+          cat factory-direct.log
+
+      - name: Start the edge and request its pages
+        run: |
+          set +e
+          docker run -d --name factory --memory=512m \
+            -e NODE_ENV=production -e PORT=8080 -e DATA_DIR=/app/data \
+            -p 8099:8080 code-studio:boot
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:8099/api/health > health.json; then break; fi
+            sleep 1
+          done
+          echo '--- health'
+          cat health.json 2>/dev/null || echo 'no health answer'
+          echo
+          echo '--- root'
+          curl -s -o /dev/null -w 'root %{http_code}\n' http://127.0.0.1:8099/
+          curl -s -o /dev/null -w 'social %{http_code}\n' http://127.0.0.1:8099/social/
+          echo '--- logs'
+          docker logs factory 2>&1 | tail -80
+          echo '--- processes'
+          docker exec factory ps aux 2>&1 || true
+          docker rm -f factory
