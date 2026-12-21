@@ -243,6 +243,19 @@ async function closeSheet(page, touch = false) {
   await page.waitForTimeout(80);
 }
 
+/** Wait until the camera stops moving, so a tap is aimed at what is on screen. */
+async function settleCamera(page, timeoutMs = 7000) {
+  let last = null;
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const at = await page.evaluate(() => window.oneRoom.stats().cameraState?.position || null);
+    if (!Array.isArray(at)) return;
+    if (last && Math.abs(at[0] - last[0]) < 0.02 && Math.abs(at[1] - last[1]) < 0.02 && Math.abs(at[2] - last[2]) < 0.02) return;
+    last = at;
+    await page.waitForTimeout(140);
+  }
+}
+
 const DEVICES = [
   { name: 'desktop-1280x800', width: 1280, height: 800, dpr: 1, mobile: false, touch: false },
   { name: 'desktop-1920x1080', width: 1920, height: 1080, dpr: 1, mobile: false, touch: false },
@@ -656,22 +669,30 @@ try {
     if (!visibleActor(actorPoints) && room3dPoint) {
       // On a narrow portrait screen no desk is in the hall view: a person taps
       // the room first, closes its sheet, and the camera stays in that room
-      // with the team in frame.
+      // with the team in frame. The tap is only aimed once the camera rests.
       await pointClick(page, room3dPoint.x, room3dPoint.y, device.touch);
       await page.waitForTimeout(240);
       const focused = await page.evaluate(() => window.oneRoom.stats().selected);
       if (focused?.kind === 'room') {
         await closeSheet(page, device.touch);
-        for (let attempt = 0; attempt < 25 && !visibleActor(actorPoints); attempt += 1) {
-          await page.waitForTimeout(320);
+        await settleCamera(page, 8000);
+        actorPoints = await actorPointsInView();
+        for (let attempt = 0; attempt < 12 && !visibleActor(actorPoints); attempt += 1) {
+          await page.waitForTimeout(300);
           actorPoints = await actorPointsInView();
         }
+        await settleCamera(page, 4000);
       }
+    }
+    if (!visibleActor(actorPoints)) {
+      await settleCamera(page, 4000);
+      actorPoints = await actorPointsInView();
     }
     let pickedActor = null;
     const actorTrace = [];
     const tried = new Set();
     for (let round = 0; round < 4 && !pickedActor; round += 1) {
+      if (round > 0) await settleCamera(page, 3000);
       const points = await actorPointsInView();
       for (const candidate of points) {
         if (!candidate.point?.inside || !candidate.point?.canvas) continue;
