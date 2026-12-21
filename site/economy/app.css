@@ -670,9 +670,15 @@ html[data-world="business"] .composer input { background: rgba(4, 10, 18, 0.44);
   padding: 14px; border-radius: var(--r-md);
   background: linear-gradient(180deg, var(--panel-2), var(--panel));
   border: 1px solid var(--line); box-shadow: var(--lift-sm);
-  transition: border-color var(--mid) var(--ease), transform var(--mid) var(--ease);
+  transition: border-color var(--mid) var(--ease), transform var(--mid) var(--ease), box-shadow var(--mid) var(--ease);
 }
 .quest:hover { border-color: var(--line-strong); }
+/* A quest card carries buttons: its hover lift is a plain rise, never a 3D
+   tilt, so a button never slides out from under the pointer that is about to
+   tap it. The 3D lift stays on the cards that hold no controls. */
+@media (hover: hover) and (pointer: fine) {
+  .quest:hover { transform: translateY(-3px); box-shadow: 0 22px 44px rgba(8, 6, 4, 0.5), inset 0 1px 0 rgba(255, 240, 214, 0.12); }
+}
 .quest--active { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(196, 154, 84, 0.32), var(--lift-sm); }
 .quest--completed { opacity: 0.86; }
 .quest--flash { animation: quest-done 900ms var(--ease) both; }

@@ -1380,7 +1380,7 @@
     }
     actions.append(el('button', { type: 'button', class: 'btn btn--ghost btn--sm', on: { click: () => openQuestPanel(quest) } }, 'Details'));
     return el('article', {
-      class: `quest lift ${quest.status === 'active' ? 'quest--active' : ''} ${quest.status === 'completed' ? 'quest--completed' : ''}`,
+      class: `quest ${quest.status === 'active' ? 'quest--active' : ''} ${quest.status === 'completed' ? 'quest--completed' : ''}`,
       dataset: { questId: quest.id },
     },
       el('div', { class: 'quest-head' },
