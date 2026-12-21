@@ -1,6 +1,6 @@
 # AIGAMERIA Economy OS — acceptance report
 
-Run: 2026-12-21T10:18:39.811Z
+Run: 2026-12-21T10:31:22.591Z
 Base: http://127.0.0.1:8099
 Browser: real Chromium through Playwright (same suite as the social acceptance)
 243 checks passed, 2 failed.
@@ -9,11 +9,11 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 
 | Device | Viewport | Checks passed | Hero figures |
 | --- | --- | --- | --- |
-| desktop-1440 | 1440×900 | 47/49 | 159 ms |
-| ipad-820 | 820×1180 | 49/49 | 70 ms |
-| iphone-15-pro-max | 430×932 | 49/49 | 64 ms |
-| iphone-se | 375×667 | 49/49 | 66 ms |
-| android-360 | 360×800 | 49/49 | 69 ms |
+| desktop-1440 | 1440×900 | 47/49 | 197 ms |
+| ipad-820 | 820×1180 | 49/49 | 91 ms |
+| iphone-15-pro-max | 430×932 | 49/49 | 118 ms |
+| iphone-se | 375×667 | 49/49 | 102 ms |
+| android-360 | 360×800 | 49/49 | 112 ms |
 
 ## What the run covers
 

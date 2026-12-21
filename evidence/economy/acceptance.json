@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-21T10:18:39.811Z",
+  "startedAt": "2026-12-21T10:31:22.591Z",
   "baseUrl": "http://127.0.0.1:8099",
   "devices": [
     {
@@ -35,7 +35,7 @@
       "device": "desktop-1440",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "159 ms to the hero figures"
+      "detail": "197 ms to the hero figures"
     },
     {
       "device": "desktop-1440",
@@ -329,7 +329,7 @@
       "device": "ipad-820",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "70 ms to the hero figures"
+      "detail": "91 ms to the hero figures"
     },
     {
       "device": "ipad-820",
@@ -623,7 +623,7 @@
       "device": "iphone-15-pro-max",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "64 ms to the hero figures"
+      "detail": "118 ms to the hero figures"
     },
     {
       "device": "iphone-15-pro-max",
@@ -917,7 +917,7 @@
       "device": "iphone-se",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "66 ms to the hero figures"
+      "detail": "102 ms to the hero figures"
     },
     {
       "device": "iphone-se",
@@ -1211,7 +1211,7 @@
       "device": "android-360",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "69 ms to the hero figures"
+      "detail": "112 ms to the hero figures"
     },
     {
       "device": "android-360",
@@ -1866,7 +1866,7 @@
   },
   "perDevice": {
     "desktop-1440": {
-      "heroMs": 159,
+      "heroMs": 197,
       "viewport": {
         "width": 1440,
         "height": 900
@@ -1874,7 +1874,7 @@
       "requests": 53
     },
     "ipad-820": {
-      "heroMs": 70,
+      "heroMs": 91,
       "viewport": {
         "width": 820,
         "height": 1180
@@ -1882,7 +1882,7 @@
       "requests": 56
     },
     "iphone-15-pro-max": {
-      "heroMs": 64,
+      "heroMs": 118,
       "viewport": {
         "width": 430,
         "height": 932
@@ -1890,7 +1890,7 @@
       "requests": 56
     },
     "iphone-se": {
-      "heroMs": 66,
+      "heroMs": 102,
       "viewport": {
         "width": 375,
         "height": 667
@@ -1898,7 +1898,7 @@
       "requests": 56
     },
     "android-360": {
-      "heroMs": 69,
+      "heroMs": 112,
       "viewport": {
         "width": 360,
         "height": 800
