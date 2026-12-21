@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-21T10:31:22.591Z",
+  "startedAt": "2026-12-21T10:40:39.471Z",
   "baseUrl": "http://127.0.0.1:8099",
   "devices": [
     {
@@ -28,14 +28,14 @@
       "height": 800
     }
   ],
-  "passed": 243,
-  "failed": 2,
+  "passed": 249,
+  "failed": 1,
   "results": [
     {
       "device": "desktop-1440",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "197 ms to the hero figures"
+      "detail": "154 ms to the hero figures"
     },
     {
       "device": "desktop-1440",
@@ -153,15 +153,21 @@
     },
     {
       "device": "desktop-1440",
-      "name": "a quest completes and raises XP",
+      "name": "the pointer click on Mark complete reaches the API",
       "status": "FAIL",
-      "detail": "completed without a level change · no complete response was seen · last toast: “Arena Sprint: five ranked wins” is now active. Finish it and mark it complete."
+      "detail": "{\"box\":[295,852,135,44],\"hit\":\"div.quest-actions\",\"hitText\":\"Mark completeDetails\",\"connected\":true,\"viewport\":[1440,900],\"scroll\":[0,448]}"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "a quest completes and raises XP",
+      "status": "PASS",
+      "detail": "the level-up dialog opened · the complete call answered 200"
     },
     {
       "device": "desktop-1440",
       "name": "the XP figure really grew",
-      "status": "FAIL",
-      "detail": "180 → 180 XP"
+      "status": "PASS",
+      "detail": "180 → 300 XP"
     },
     {
       "device": "desktop-1440",
@@ -305,7 +311,7 @@
       "device": "desktop-1440",
       "name": "nothing is loaded from another origin",
       "status": "PASS",
-      "detail": "53 requests, all same-origin"
+      "detail": "56 requests, all same-origin"
     },
     {
       "device": "desktop-1440",
@@ -329,7 +335,7 @@
       "device": "ipad-820",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "91 ms to the hero figures"
+      "detail": "80 ms to the hero figures"
     },
     {
       "device": "ipad-820",
@@ -444,6 +450,12 @@
       "name": "a quest can be accepted",
       "status": "PASS",
       "detail": "the quest moves to Active"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the pointer click on Mark complete reaches the API",
+      "status": "PASS",
+      "detail": "the click reached the complete call"
     },
     {
       "device": "ipad-820",
@@ -623,7 +635,7 @@
       "device": "iphone-15-pro-max",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "118 ms to the hero figures"
+      "detail": "79 ms to the hero figures"
     },
     {
       "device": "iphone-15-pro-max",
@@ -738,6 +750,12 @@
       "name": "a quest can be accepted",
       "status": "PASS",
       "detail": "the quest moves to Active"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the pointer click on Mark complete reaches the API",
+      "status": "PASS",
+      "detail": "the click reached the complete call"
     },
     {
       "device": "iphone-15-pro-max",
@@ -917,7 +935,7 @@
       "device": "iphone-se",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "102 ms to the hero figures"
+      "detail": "70 ms to the hero figures"
     },
     {
       "device": "iphone-se",
@@ -1032,6 +1050,12 @@
       "name": "a quest can be accepted",
       "status": "PASS",
       "detail": "the quest moves to Active"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the pointer click on Mark complete reaches the API",
+      "status": "PASS",
+      "detail": "the click reached the complete call"
     },
     {
       "device": "iphone-se",
@@ -1211,7 +1235,7 @@
       "device": "android-360",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "112 ms to the hero figures"
+      "detail": "57 ms to the hero figures"
     },
     {
       "device": "android-360",
@@ -1326,6 +1350,12 @@
       "name": "a quest can be accepted",
       "status": "PASS",
       "detail": "the quest moves to Active"
+    },
+    {
+      "device": "android-360",
+      "name": "the pointer click on Mark complete reaches the API",
+      "status": "PASS",
+      "detail": "the click reached the complete call"
     },
     {
       "device": "android-360",
@@ -1866,15 +1896,15 @@
   },
   "perDevice": {
     "desktop-1440": {
-      "heroMs": 197,
+      "heroMs": 154,
       "viewport": {
         "width": 1440,
         "height": 900
       },
-      "requests": 53
+      "requests": 56
     },
     "ipad-820": {
-      "heroMs": 91,
+      "heroMs": 80,
       "viewport": {
         "width": 820,
         "height": 1180
@@ -1882,7 +1912,7 @@
       "requests": 56
     },
     "iphone-15-pro-max": {
-      "heroMs": 118,
+      "heroMs": 79,
       "viewport": {
         "width": 430,
         "height": 932
@@ -1890,7 +1920,7 @@
       "requests": 56
     },
     "iphone-se": {
-      "heroMs": 102,
+      "heroMs": 70,
       "viewport": {
         "width": 375,
         "height": 667
@@ -1898,7 +1928,7 @@
       "requests": 56
     },
     "android-360": {
-      "heroMs": 112,
+      "heroMs": 57,
       "viewport": {
         "width": 360,
         "height": 800
