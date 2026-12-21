@@ -997,14 +997,35 @@ button.item:hover {
     inset-inline: 6px;
     padding: 5px 7px;
     gap: 4px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .brand {
+    flex: 1 1 100%;
+    gap: 8px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .bar-right {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: 5px;
+    padding-bottom: 1px;
   }
 
   .brand-text strong {
-    max-width: 30vw;
+    max-width: 62vw;
     font-size: 11.5px;
   }
 
   .glass-btn {
+    flex: none;
+    white-space: nowrap;
     min-width: 28px;
     height: 27px;
     padding: 0 7px;
@@ -1061,13 +1082,24 @@ button.item:hover {
     max-height: 24vh;
   }
 
-  .card {
-    padding: 8px 10px;
+  /* One question, one tap: the approval is a caption bar, not a sheet. */
+  .approvals .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    padding: 7px 10px;
     border-radius: 14px;
   }
 
+  .card-head {
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+  }
+
   .card p {
-    margin: 0 0 5px;
+    grid-column: 1;
+    margin: 0;
     font-size: 12.5px;
   }
 
@@ -1075,8 +1107,14 @@ button.item:hover {
     display: none;
   }
 
+  .card .options {
+    grid-column: 2;
+    flex-wrap: nowrap;
+  }
+
   .option {
-    padding: 5px 9px;
+    flex: none;
+    padding: 6px 10px;
     font-size: 11.5px;
   }
 
