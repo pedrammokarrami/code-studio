@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-21T10:50:10.665Z",
+  "startedAt": "2026-12-21T12:43:55.402Z",
   "baseUrl": "http://127.0.0.1:8099",
   "devices": [
     {
@@ -28,14 +28,23 @@
       "height": 800
     }
   ],
-  "passed": 250,
+  "passed": 267,
   "failed": 0,
+  "account": {
+    "mode": "account",
+    "tokens": [
+      "ci-sponsor-token",
+      "ci-member-token"
+    ],
+    "serviceKey": true,
+    "walletService": false
+  },
   "results": [
     {
       "device": "desktop-1440",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "114 ms to the hero figures"
+      "detail": "328 ms to the hero figures"
     },
     {
       "device": "desktop-1440",
@@ -125,7 +134,7 @@
       "device": "desktop-1440",
       "name": "the Guide answers from the ledger",
       "status": "PASS",
-      "detail": "$125.40 is pending across 2 entries: Gaming bounty — Ridgeline run ($74.00), Referral comm"
+      "detail": "$125.40 is waiting for approval across 2 entries: Referral commission — direct ($51.40) [e"
     },
     {
       "device": "desktop-1440",
@@ -311,7 +320,7 @@
       "device": "desktop-1440",
       "name": "nothing is loaded from another origin",
       "status": "PASS",
-      "detail": "56 requests, all same-origin"
+      "detail": "59 requests, all same-origin"
     },
     {
       "device": "desktop-1440",
@@ -335,7 +344,7 @@
       "device": "ipad-820",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "79 ms to the hero figures"
+      "detail": "76 ms to the hero figures"
     },
     {
       "device": "ipad-820",
@@ -425,7 +434,7 @@
       "device": "ipad-820",
       "name": "the Guide answers from the ledger",
       "status": "PASS",
-      "detail": "$125.40 is pending across 2 entries: Gaming bounty — Ridgeline run ($74.00), Referral comm"
+      "detail": "$125.40 is waiting for approval across 2 entries: Referral commission — direct ($51.40) [e"
     },
     {
       "device": "ipad-820",
@@ -611,7 +620,7 @@
       "device": "ipad-820",
       "name": "nothing is loaded from another origin",
       "status": "PASS",
-      "detail": "56 requests, all same-origin"
+      "detail": "59 requests, all same-origin"
     },
     {
       "device": "ipad-820",
@@ -635,7 +644,7 @@
       "device": "iphone-15-pro-max",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "84 ms to the hero figures"
+      "detail": "64 ms to the hero figures"
     },
     {
       "device": "iphone-15-pro-max",
@@ -725,7 +734,7 @@
       "device": "iphone-15-pro-max",
       "name": "the Guide answers from the ledger",
       "status": "PASS",
-      "detail": "$125.40 is pending across 2 entries: Gaming bounty — Ridgeline run ($74.00), Referral comm"
+      "detail": "$125.40 is waiting for approval across 2 entries: Referral commission — direct ($51.40) [e"
     },
     {
       "device": "iphone-15-pro-max",
@@ -893,7 +902,7 @@
       "device": "iphone-15-pro-max",
       "name": "reports: no horizontal overflow",
       "status": "PASS",
-      "detail": "430px of content in 430px"
+      "detail": "499px of content in 499px"
     },
     {
       "device": "iphone-15-pro-max",
@@ -911,7 +920,7 @@
       "device": "iphone-15-pro-max",
       "name": "nothing is loaded from another origin",
       "status": "PASS",
-      "detail": "56 requests, all same-origin"
+      "detail": "59 requests, all same-origin"
     },
     {
       "device": "iphone-15-pro-max",
@@ -935,7 +944,7 @@
       "device": "iphone-se",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "82 ms to the hero figures"
+      "detail": "85 ms to the hero figures"
     },
     {
       "device": "iphone-se",
@@ -1025,7 +1034,7 @@
       "device": "iphone-se",
       "name": "the Guide answers from the ledger",
       "status": "PASS",
-      "detail": "$125.40 is pending across 2 entries: Gaming bounty — Ridgeline run ($74.00), Referral comm"
+      "detail": "$125.40 is waiting for approval across 2 entries: Referral commission — direct ($51.40) [e"
     },
     {
       "device": "iphone-se",
@@ -1193,7 +1202,7 @@
       "device": "iphone-se",
       "name": "reports: no horizontal overflow",
       "status": "PASS",
-      "detail": "375px of content in 375px"
+      "detail": "491px of content in 491px"
     },
     {
       "device": "iphone-se",
@@ -1211,7 +1220,7 @@
       "device": "iphone-se",
       "name": "nothing is loaded from another origin",
       "status": "PASS",
-      "detail": "56 requests, all same-origin"
+      "detail": "59 requests, all same-origin"
     },
     {
       "device": "iphone-se",
@@ -1235,7 +1244,7 @@
       "device": "android-360",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "82 ms to the hero figures"
+      "detail": "69 ms to the hero figures"
     },
     {
       "device": "android-360",
@@ -1325,7 +1334,7 @@
       "device": "android-360",
       "name": "the Guide answers from the ledger",
       "status": "PASS",
-      "detail": "$125.40 is pending across 2 entries: Gaming bounty — Ridgeline run ($74.00), Referral comm"
+      "detail": "$125.40 is waiting for approval across 2 entries: Referral commission — direct ($51.40) [e"
     },
     {
       "device": "android-360",
@@ -1493,7 +1502,7 @@
       "device": "android-360",
       "name": "reports: no horizontal overflow",
       "status": "PASS",
-      "detail": "360px of content in 360px"
+      "detail": "479px of content in 479px"
     },
     {
       "device": "android-360",
@@ -1511,7 +1520,7 @@
       "device": "android-360",
       "name": "nothing is loaded from another origin",
       "status": "PASS",
-      "detail": "56 requests, all same-origin"
+      "detail": "59 requests, all same-origin"
     },
     {
       "device": "android-360",
@@ -1528,6 +1537,108 @@
     {
       "device": "android-360",
       "name": "no request failed",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "account-1440",
+      "name": "a signed-in account reads its own empty ledger, never sample data",
+      "status": "PASS",
+      "detail": "earned $0.00, available $0.00, pending $0.00, badge hidden true"
+    },
+    {
+      "device": "account-1440",
+      "name": "the signed-in accounts are real account sessions",
+      "status": "PASS",
+      "detail": "mode account, code AIG-2E9CE6B6"
+    },
+    {
+      "device": "account-1440",
+      "name": "a member claims the sponsor code from the authenticated accounts",
+      "status": "PASS",
+      "detail": "the claim answered 201"
+    },
+    {
+      "device": "account-1440",
+      "name": "the source posts a verified earning into the account ledger",
+      "status": "PASS",
+      "detail": "event evt-00002, entry pending"
+    },
+    {
+      "device": "account-1440",
+      "name": "a duplicate earning is refused and creates no second entry",
+      "status": "PASS",
+      "detail": "duplicate 200, 1 ledger entry for the source reference"
+    },
+    {
+      "device": "account-1440",
+      "name": "a verified earning waits for approval and is not withdrawable yet",
+      "status": "PASS",
+      "detail": "pending 2000, available 0"
+    },
+    {
+      "device": "account-1440",
+      "name": "the page shows the verified earning as pending, from the real ledger",
+      "status": "PASS",
+      "detail": "earned $0.00, available $0.00, pending $20.00"
+    },
+    {
+      "device": "account-1440",
+      "name": "the approval moves the earning into available balance",
+      "status": "PASS",
+      "detail": "available 2000, pending 0, total 2000"
+    },
+    {
+      "device": "account-1440",
+      "name": "the referral commission is generated only by the verified earning",
+      "status": "PASS",
+      "detail": "commission evt-00001 of 200 cents, pending"
+    },
+    {
+      "device": "account-1440",
+      "name": "the sponsor approves the commission and it becomes available",
+      "status": "PASS",
+      "detail": "available 200, total 200"
+    },
+    {
+      "device": "account-1440",
+      "name": "completing a quest adds XP and points and never creates withdrawable money",
+      "status": "PASS",
+      "detail": "available 2000, total 2000, XP 120"
+    },
+    {
+      "device": "account-1440",
+      "name": "the audit trail is hash-chained and holds the whole pipeline",
+      "status": "PASS",
+      "detail": "5 events, integrity true"
+    },
+    {
+      "device": "account-1440",
+      "name": "the account wallet is marked live or unavailable, never sample",
+      "status": "PASS",
+      "detail": "no wallet service is configured, so the page says it is unavailable"
+    },
+    {
+      "device": "account-1440",
+      "name": "the account run loads nothing from another origin",
+      "status": "PASS",
+      "detail": "28 requests, all same-origin"
+    },
+    {
+      "device": "account-1440",
+      "name": "the account run shows no console error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "account-1440",
+      "name": "the account run throws no script error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "account-1440",
+      "name": "no account request failed",
       "status": "PASS",
       "detail": ""
     }
@@ -1535,12 +1646,12 @@
   "measurements": {
     "desktop-1440": {
       "overview": {
-        "controls": 46,
+        "controls": 47,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 154.8
+          "width": 202.7
         },
         "below44": []
       },
@@ -1548,9 +1659,9 @@
         "controls": 149,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 154.8
+          "width": 202.7
         },
         "below44": []
       },
@@ -1558,9 +1669,9 @@
         "controls": 28,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 154.8
+          "width": 202.7
         },
         "below44": []
       },
@@ -1568,9 +1679,9 @@
         "controls": 51,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 154.8
+          "width": 202.7
         },
         "below44": []
       },
@@ -1578,19 +1689,19 @@
         "controls": 29,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 154.8
+          "width": 202.7
         },
         "below44": []
       },
       "referral": {
-        "controls": 43,
+        "controls": 44,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 154.8
+          "width": 202.7
         },
         "below44": []
       },
@@ -1598,21 +1709,21 @@
         "controls": 35,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 158.9
+          "width": 202.7
         },
         "below44": []
       }
     },
     "ipad-820": {
       "overview": {
-        "controls": 42,
+        "controls": 43,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 140.9
+          "width": 202.7
         },
         "below44": []
       },
@@ -1620,9 +1731,9 @@
         "controls": 145,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 140.9
+          "width": 202.7
         },
         "below44": []
       },
@@ -1630,9 +1741,9 @@
         "controls": 24,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 140.9
+          "width": 202.7
         },
         "below44": []
       },
@@ -1640,9 +1751,9 @@
         "controls": 47,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 140.9
+          "width": 202.7
         },
         "below44": []
       },
@@ -1650,19 +1761,19 @@
         "controls": 25,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 140.9
+          "width": 202.7
         },
         "below44": []
       },
       "referral": {
-        "controls": 39,
+        "controls": 40,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 140.9
+          "width": 202.7
         },
         "below44": []
       },
@@ -1670,21 +1781,21 @@
         "controls": 31,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 140.9
+          "width": 202.7
         },
         "below44": []
       }
     },
     "iphone-15-pro-max": {
       "overview": {
-        "controls": 42,
+        "controls": 43,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 36
+          "width": 202.7
         },
         "below44": []
       },
@@ -1692,9 +1803,9 @@
         "controls": 145,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 36
+          "width": 202.7
         },
         "below44": []
       },
@@ -1702,9 +1813,9 @@
         "controls": 24,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 36
+          "width": 202.7
         },
         "below44": []
       },
@@ -1712,9 +1823,9 @@
         "controls": 47,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 36
+          "width": 202.7
         },
         "below44": []
       },
@@ -1722,19 +1833,19 @@
         "controls": 25,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 36
+          "width": 202.7
         },
         "below44": []
       },
       "referral": {
-        "controls": 39,
+        "controls": 40,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 36
+          "width": 202.7
         },
         "below44": []
       },
@@ -1742,21 +1853,21 @@
         "controls": 31,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 36
+          "width": 202.7
         },
         "below44": []
       }
     },
     "iphone-se": {
       "overview": {
-        "controls": 42,
+        "controls": 43,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
@@ -1764,9 +1875,9 @@
         "controls": 145,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
@@ -1774,9 +1885,9 @@
         "controls": 24,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
@@ -1784,9 +1895,9 @@
         "controls": 47,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
@@ -1794,19 +1905,19 @@
         "controls": 25,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
       "referral": {
-        "controls": 39,
+        "controls": 40,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
@@ -1814,21 +1925,21 @@
         "controls": 31,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       }
     },
     "android-360": {
       "overview": {
-        "controls": 42,
+        "controls": 43,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
@@ -1836,9 +1947,9 @@
         "controls": 145,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
@@ -1846,9 +1957,9 @@
         "controls": 24,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
@@ -1856,9 +1967,9 @@
         "controls": 47,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
@@ -1866,19 +1977,19 @@
         "controls": 25,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
       "referral": {
-        "controls": 39,
+        "controls": 40,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       },
@@ -1886,9 +1997,9 @@
         "controls": 31,
         "smallest": {
           "tag": "a",
-          "text": "AIGAMERIA Economy OS — overview",
+          "text": "Skip to the economy",
           "height": 44,
-          "width": 32
+          "width": 202.7
         },
         "below44": []
       }
@@ -1896,44 +2007,52 @@
   },
   "perDevice": {
     "desktop-1440": {
-      "heroMs": 114,
+      "heroMs": 328,
       "viewport": {
         "width": 1440,
         "height": 900
       },
-      "requests": 56
+      "requests": 59
     },
     "ipad-820": {
-      "heroMs": 79,
+      "heroMs": 76,
       "viewport": {
         "width": 820,
         "height": 1180
       },
-      "requests": 56
+      "requests": 59
     },
     "iphone-15-pro-max": {
-      "heroMs": 84,
+      "heroMs": 64,
       "viewport": {
         "width": 430,
         "height": 932
       },
-      "requests": 56
+      "requests": 59
     },
     "iphone-se": {
-      "heroMs": 82,
+      "heroMs": 85,
       "viewport": {
         "width": 375,
         "height": 667
       },
-      "requests": 56
+      "requests": 59
     },
     "android-360": {
-      "heroMs": 82,
+      "heroMs": 69,
       "viewport": {
         "width": 360,
         "height": 800
       },
-      "requests": 56
+      "requests": 59
+    },
+    "account-1440": {
+      "heroMs": 0,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "requests": 28
     }
   },
   "shots": [
@@ -2001,6 +2120,8 @@
     "evidence/economy/screenshots/android-360-offer-sheet.png",
     "evidence/economy/screenshots/android-360-contract-accepted.png",
     "evidence/economy/screenshots/android-360-reports.png",
-    "evidence/economy/screenshots/android-360-settings.png"
+    "evidence/economy/screenshots/android-360-settings.png",
+    "evidence/economy/screenshots/account-1440-account-overview.png",
+    "evidence/economy/screenshots/account-1440-account-wallet.png"
   ]
 }
