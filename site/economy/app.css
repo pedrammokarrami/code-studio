@@ -1948,9 +1948,13 @@ html[data-world="business"] .business-hero {
   .bubble-tag { justify-content: center; }
 }
 
+@media (max-width: 760px) {
+  .sample-badge { display: none; }
+}
+
 @media (max-width: 640px) {
   .world-key span { display: none; }
-  .world-key { padding: 0 12px; }
+  .world-key { min-width: 44px; padding: 0 12px; }
 
   .grid--2,
   .grid--3,
@@ -1985,6 +1989,11 @@ html[data-world="business"] .business-hero {
   .tx-icon { width: 32px; height: 32px; }
 
   .tree-viewport { max-height: 360px; }
+}
+
+@media (max-width: 420px) {
+  .brand-text { display: none; }
+  .brand { gap: 0; }
 }
 
 @media (max-width: 390px) {
