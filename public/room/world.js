@@ -26,6 +26,12 @@ import { activityWord, fingerFor } from './activity.js';
 const HALL = { x0: -22.4, x1: 22.4, z0: -7.8, z1: 7.8, wall: 8.0, height: 3.55, corridor: 2.4 };
 const TIER_OF = { high: 'high', medium: 'low', low: 'phone' };
 const SHADOW_OF = { high: 2048, medium: 1024, low: 512 };
+// The low tier (phones and software renderers) builds plain boxes for the
+// rounded parts and fewer leaf segments; the shape is still the same size.
+let lowDetail = false;
+// Geometry shared by, and already padded for, every cloned actor.
+const paddedSpheres = new WeakSet();
+const actorGeometry = new Map();
 
 /** The thirteen departments of the server's floor plan, in the same order. */
 const DEPARTMENTS = [
@@ -853,6 +859,7 @@ function drawLiveScreens(context, entries, summary, time) {
 /* ---------- static geometry batching ---------- */
 
 function roundedBoxGeometry(w, h, d, r = 0.03) {
+  if (lowDetail) return new THREE.BoxGeometry(w, h, d);
   const shape = new THREE.Shape();
   const hw = w / 2;
   const hd = d / 2;
@@ -1548,15 +1555,15 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     shape.bezierCurveTo(0.075, 0.06, 0.105, 0.2, 0.02, 0.34);
     shape.bezierCurveTo(0.01, 0.36, -0.01, 0.36, -0.02, 0.34);
     shape.bezierCurveTo(-0.105, 0.2, -0.075, 0.06, 0, 0);
-    const geometry = new THREE.ShapeGeometry(shape, 6);
+    const geometry = new THREE.ShapeGeometry(shape, lowDetail ? 2 : 6);
     geometry.computeVertexNormals();
     return geometry;
   }
 
   function buildPlant(batch, x, z, height = 1.6) {
     addContact(batch, 0.74, 0.74, x, z, 0.019);
-    batch.add('ceramic', new THREE.CylinderGeometry(0.24, 0.2, 0.4, 18), { x, y: 0.2, z });
-    batch.add('soil', new THREE.CylinderGeometry(0.21, 0.21, 0.03, 18), { x, y: 0.4, z });
+    batch.add('ceramic', new THREE.CylinderGeometry(0.24, 0.2, 0.4, lowDetail ? 10 : 18), { x, y: 0.2, z });
+    batch.add('soil', new THREE.CylinderGeometry(0.21, 0.21, 0.03, lowDetail ? 10 : 18), { x, y: 0.4, z });
     batch.add('darkWood', new THREE.CylinderGeometry(0.028, 0.038, height * 0.62, 8), { x, y: 0.42 + height * 0.31, z });
     let seed = Math.floor((Math.abs(x) * 31 + Math.abs(z) * 17 + height * 13) * 100) % 1000;
     const random = () => {
@@ -1579,7 +1586,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       });
     }
     const leaf = leafGeometry();
-    const leaves = Math.max(22, Math.round(height * 18));
+    const leaves = lowDetail ? Math.max(14, Math.round(height * 10)) : Math.max(22, Math.round(height * 18));
     for (let index = 0; index < leaves; index += 1) {
       const angle = random() * Math.PI * 2;
       const radius = 0.1 + Math.sqrt(random()) * 0.44;
@@ -1597,9 +1604,10 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
         sz: size,
       });
     }
-    // The crown closes the plant with six upright leaves over the trunk.
-    for (let index = 0; index < 6; index += 1) {
-      const angle = (index / 6) * Math.PI * 2 + random() * 0.5;
+    // The crown closes the plant with upright leaves over the trunk.
+    const crown = lowDetail ? 4 : 6;
+    for (let index = 0; index < crown; index += 1) {
+      const angle = (index / crown) * Math.PI * 2 + random() * 0.5;
       const size = 0.7 + random() * 0.25;
       batch.add('leaf', leaf, {
         x: x + Math.sin(angle) * 0.05,
@@ -1901,16 +1909,34 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     return sprite;
   }
 
-  function buildRoomPick(parent, room) {
-    const plane = new THREE.Mesh(
-      new THREE.PlaneGeometry(room.w - 0.1, room.d - 0.1),
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }),
-    );
-    plane.rotation.x = -Math.PI / 2;
-    plane.position.set(room.x, 0.03, room.z);
-    plane.userData = { kind: 'room', id: room.id };
-    plane.name = `pick:${room.id}`;
-    parent.add(plane);
+  function buildRoomPick(parent, room, collector) {
+    const plane = new THREE.PlaneGeometry(room.w - 0.1, room.d - 0.1);
+    plane.rotateX(-Math.PI / 2);
+    plane.translate(room.x, 0.03, room.z);
+    if (collector) {
+      collector.geometries.push(plane);
+      collector.ids.push(room.id);
+      return;
+    }
+    const mesh = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+    mesh.userData = { kind: 'room', id: room.id };
+    mesh.name = `pick:${room.id}`;
+    parent.add(mesh);
+  }
+
+  /** One invisible mesh for every room floor: one draw call, face i/2 is a room. */
+  function buildRoomPicks(parent, rooms) {
+    const collector = { geometries: [], ids: [] };
+    for (const room of rooms) buildRoomPick(parent, room, collector);
+    if (!collector.geometries.length) return;
+    const merged = collector.geometries.length > 1 ? mergeGeometries(collector.geometries, false) : collector.geometries[0];
+    if (merged !== collector.geometries[0]) for (const geometry of collector.geometries) geometry.dispose();
+    if (!merged) return;
+    merged.computeBoundingSphere();
+    const mesh = new THREE.Mesh(merged, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+    mesh.userData = { kind: 'room', ids: collector.ids };
+    mesh.name = 'pick:rooms';
+    parent.add(mesh);
   }
 
   /* ---------- the people ---------- */
@@ -1949,7 +1975,15 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     person.holder.rotation.y = 0;
     scene.add(person.holder);
     person.holder.traverse((child) => {
-      if (child.isMesh) child.userData = { kind: 'founder', id: 'founder' };
+      if (!child.isMesh) return;
+      child.userData = { kind: 'founder', id: 'founder' };
+      child.frustumCulled = true;
+      const geometry = child.geometry;
+      if (geometry && !paddedSpheres.has(geometry)) {
+        paddedSpheres.add(geometry);
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        if (geometry.boundingSphere) geometry.boundingSphere.radius *= 1.4;
+      }
     });
     person.setExpression('focused');
     person.setFinger('typing');
@@ -1975,7 +2009,32 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       if (!child.isMesh) return;
       child.castShadow = world.level === 'high';
       child.receiveShadow = world.level === 'high';
-      child.frustumCulled = false;
+      // The actor clones never write facial weights: they get the body, skin
+      // and hair geometry without the 67 blendshapes, so the vertex shader is
+      // not asked to blend 67 morph targets on every vertex of every person.
+      const geometry = child.geometry;
+      if (geometry) {
+        let simple = actorGeometry.get(geometry);
+        if (!simple) {
+          simple = geometry.clone();
+          simple.morphAttributes = {};
+          simple.morphTargetsRelative = false;
+          actorGeometry.set(geometry, simple);
+        }
+        child.geometry = simple;
+        child.morphTargetInfluences = null;
+        child.morphTargetDictionary = null;
+      }
+      // Every full person is clipped by the camera frustum with a padded
+      // bind-pose sphere; the old false drew and skinned all 12 people on
+      // every frame even when they were out of view.
+      child.frustumCulled = true;
+      const cullGeometry = child.geometry;
+      if (cullGeometry && !paddedSpheres.has(cullGeometry)) {
+        paddedSpheres.add(cullGeometry);
+        if (!cullGeometry.boundingSphere) cullGeometry.computeBoundingSphere();
+        if (cullGeometry.boundingSphere) cullGeometry.boundingSphere.radius *= 1.4;
+      }
     });
     const holder = new THREE.Group();
     holder.add(root);
@@ -2231,6 +2290,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
 
   async function build() {
     const high = world.level === 'high';
+    lowDetail = world.level === 'low';
     const [woodDiff, woodNor, woodArm, wallDiff, wallNor, wallArm, env, sofa, lamp] = await Promise.all([
       loadTexture(high ? URLS.woodDiff2k : URLS.woodDiff1k, true),
       loadTexture(high ? URLS.woodNor2k : URLS.woodNor1k, false),
@@ -2291,8 +2351,8 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       receive: ['floor', 'wall', 'concrete', 'walnut', 'darkWood', 'steel', 'alu', 'black', 'chair', 'carpet', 'runner', 'white', 'cloth'],
     });
 
-    // Every room can be picked on its own floor.
-    for (const room of roomLayout) buildRoomPick(root, room);
+    // Every room can be picked on its own floor; one merged invisible mesh.
+    buildRoomPicks(root, roomLayout);
 
     // Track shadow casters for the quality switch.
     root.traverse((child) => {

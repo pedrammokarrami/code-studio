@@ -410,10 +410,13 @@ function softwareRenderer() {
   }
 }
 
-/** The renderer's own pixel ratio for one tier. */
+/** The renderer's own pixel ratio for one tier, with the dynamic render scale. */
 function pixelRatio(level) {
   const ratio = level === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : level === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
-  return view.software ? Math.max(0.5, ratio * 0.5) : ratio;
+  const scaled = ratio * (view.renderScale || 1);
+  // A software renderer rasterises on the CPU: it draws at 0.45 of the CSS
+  // pixels (and the adaptive step can lower its render scale further).
+  return view.software ? Math.max(0.28, scaled * 0.45) : scaled;
 }
 
 const LINEAR_COLOURS = new Map();
@@ -1021,7 +1024,9 @@ function pick(event) {
       return;
     }
     if (data?.kind === 'room') {
-      select({ kind: 'room', id: data.id });
+      // The thirteen room floors are one merged mesh: face i/2 is room ids[i].
+      const roomId = Array.isArray(data.ids) ? data.ids[Math.floor((hit.faceIndex || 0) / 2)] : data.id;
+      if (roomId) select({ kind: 'room', id: roomId });
       return;
     }
     if (data?.kind === 'founder') {
@@ -1079,6 +1084,10 @@ function bindResize() {
 function setQuality(level) {
   if (!['high', 'medium', 'low'].includes(level)) return;
   state.quality = level;
+  // A tier chosen here starts at its own render scale, and the frames from
+  // before the choice are not counted into the adaptive step.
+  view.renderScale = 1;
+  view.frameTimes = [];
   el.qualityBtn.textContent = `${t('qualityButton')} · ${level === 'high' ? '1' : level === 'medium' ? '2' : '3'}`;
   el.qualityBtn.classList.toggle('on', level !== 'high');
   if (!view.renderer) return;
@@ -1264,25 +1273,46 @@ function frame(now) {
  * always there to put it back.
  */
 function adaptQuality(now) {
-  if (now < (view.holdQualityUntil || 0)) return;
   const last = view.lastRender || now;
   view.lastRender = now;
   const delta = now - last;
-  if (delta <= 0 || delta > 400) return;
-  view.frameTimes = view.frameTimes || [];
-  view.frameTimes.push(delta);
-  if (view.frameTimes.length < 40) return;
-  if (now - (view.lastAdapt || 0) < 2500) return;
+  if (delta > 0 && delta <= 400) {
+    view.frameTimes = view.frameTimes || [];
+    view.frameTimes.push(delta);
+  }
+  if (!view.frameTimes || view.frameTimes.length < 24 || now - (view.lastAdapt || 0) < 2500) return;
   const average = view.frameTimes.reduce((total, value) => total + value, 0) / view.frameTimes.length;
   const fps = 1000 / average;
   view.frameTimes = [];
   view.lastAdapt = now;
   view.measuredFps = Math.round(fps);
   view.measuredFrameMs = Math.round(average * 10) / 10;
+  // Dynamic render scale: a device that cannot hold its tier's target lowers
+  // the internal resolution in small steps, and raises it back when it can.
+  // The tier itself is only changed after the founder's own choice is held.
+  const target = state.quality === 'high' ? 55 : state.quality === 'medium' ? 45 : 30;
+  const scale = view.renderScale || 1;
+  if (now >= (view.scaleHoldUntil || 0) && fps < target * 0.85 && scale > 0.6) {
+    view.renderScale = Math.max(0.6, Math.round(scale * 0.85 * 1000) / 1000);
+    view.scaleHoldUntil = now + 6000;
+    if (view.renderer) {
+      view.renderer.setPixelRatio(pixelRatio(state.quality));
+      view.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    }
+  } else if (now >= (view.scaleHoldUntil || 0) && fps > target * 1.15 && scale < 1) {
+    view.renderScale = Math.min(1, Math.round(scale * 1.08 * 1000) / 1000);
+    view.scaleHoldUntil = now + 6000;
+    if (view.renderer) {
+      view.renderer.setPixelRatio(pixelRatio(state.quality));
+      view.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    }
+  }
+  if (now < (view.holdQualityUntil || 0)) return;
   if (fps < 42 && state.quality !== 'low') {
     setQuality(state.quality === 'high' ? 'medium' : 'low');
+  } else if (fps > 55 && state.quality === 'low' && window.matchMedia('(pointer: fine)').matches) {
+    setQuality('medium');
   }
-  if (fps > 55 && state.quality === 'low' && window.matchMedia('(pointer: fine)').matches) setQuality('medium');
 }
 
 function animateActors(now) {
