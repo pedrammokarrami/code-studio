@@ -27,30 +27,30 @@
   },
   "realDeviceOnlySoftware": true,
   "sustained": {
-    "at": "2026-12-21T16:27:15.089Z",
+    "at": "2026-12-21T16:54:17.903Z",
     "device": "desktop-1280x800",
     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
     "windows": 40,
     "frameTrend": {
       "samples": 40,
-      "firstMedianMs": 850,
-      "lastMedianMs": 450.1,
-      "driftPct": -47,
+      "firstMedianMs": 516.6,
+      "lastMedianMs": 366.7,
+      "driftPct": -29,
       "stable": true,
       "thermalSuspect": false
     },
     "memoryTrend": {
       "samples": 40,
-      "firstMB": 33.5,
-      "lastMB": 33.5,
-      "peakMB": 33.5,
+      "firstMB": 28,
+      "lastMB": 28,
+      "peakMB": 28,
       "growthMB": 0,
       "stable": true
     },
     "gpuTimer": {
       "supported": true,
       "samples": 0,
-      "dropped": 1059,
+      "dropped": 1463,
       "lastMedianMs": null
     }
   },

@@ -94,7 +94,7 @@ Phase 3 after screenshots from this run (`evidence/room-aaa/phase3/after/`, also
 - `evidence/room-aaa/phase3/before/report.json` — the Phase 2 baseline run's own output.
 - `evidence/room-aaa/phase3/instrumented/report.json` — the Phase 3 measurement-only run's output, when that checkpoint exists.
 - `evidence/room-aaa/phase3/after/report.json` — this run's output (all checks, profiles, benchmarks, overdraw, memory watch).
-- `evidence/room-aaa/phase3/acceptance.log` — the full Phase 3 acceptance stdout/stderr (237 lines).
+- `evidence/room-aaa/phase3/acceptance.log` — not present in this copy.
 - `evidence/room-aaa/phase3/sustained.json` — the sustained session, when its workflow has run.
 - `evidence/room-aaa/phase3/performance.json` — this report's machine-readable summary.
 - `docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md` — the full acceptance report of the after run (the Phase 2 baseline copy is in `evidence/room-aaa/phase3/before/AAA_FINAL_ACCEPTANCE.md`).
