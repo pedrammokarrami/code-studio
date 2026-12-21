@@ -56,24 +56,42 @@ const backend = createSocialBackend({ dataDir });
 const site = createSocialSite({ siteDir: path.join(root, 'site', 'social') });
 
 let upstreamUp = false;
-const ready = new Promise((resolve) => {
-  const deadline = Date.now() + 30000;
-  const attempt = () => {
-    const socket = net.connect(upstreamPort, '127.0.0.1');
-    const failed = () => {
-      socket.destroy();
-      if (Date.now() > deadline) resolve(false);
-      else setTimeout(attempt, 200);
-    };
-    socket.once('connect', () => {
-      socket.end();
-      upstreamUp = true;
-      resolve(true);
+let booting = null;
+/**
+ * Wait for the factory server from inside a request.
+ *
+ * The published instance is given CPU while it answers a request, not between
+ * requests: the edge listens at once and its child is only scheduled while a
+ * request waits on it. Waiting on a timer of its own here let the child sit
+ * unstarted, and every page answered "The factory server did not start".
+ */
+function waitForUpstream(timeoutMs = Number(process.env.FACTORY_BOOT_MS || 45000)) {
+  if (upstreamUp) return Promise.resolve(true);
+  if (!booting) {
+    booting = new Promise((resolve) => {
+      const deadline = Date.now() + timeoutMs;
+      const attempt = () => {
+        if (upstreamUp) return resolve(true);
+        const socket = net.connect(upstreamPort, '127.0.0.1');
+        socket.once('connect', () => {
+          socket.end();
+          upstreamUp = true;
+          resolve(true);
+        });
+        socket.once('error', () => {
+          socket.destroy();
+          if (Date.now() > deadline) resolve(false);
+          else setTimeout(attempt, 200);
+        });
+      };
+      attempt();
+    }).then((up) => {
+      if (!up) booting = null;
+      return up;
     });
-    socket.once('error', failed);
-  };
-  attempt();
-});
+  }
+  return booting;
+}
 
 /** Everything that is not the social page or its API, passed through as it is. */
 function proxy(req, res) {
@@ -122,7 +140,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (await site(req, res, url)) return;
     if (await backend.handle(req, res, url)) return;
-    if (!upstreamUp) await ready;
+    if (!upstreamUp) await waitForUpstream();
     if (!upstreamUp) {
       const body = Buffer.from(JSON.stringify({ error: 'The factory server did not start' }), 'utf8');
       res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'content-length': body.length });
