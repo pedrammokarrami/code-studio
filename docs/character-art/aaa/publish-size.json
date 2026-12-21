@@ -1,11 +1,11 @@
 {
   "generatedBy": "tools/character-art/aaa/publish-size.mjs",
-  "at": "2026-12-21T00:15:56.007Z",
+  "at": "2026-12-21T00:25:09.643Z",
   "films": [
     {
       "name": "story-bg.mp4",
-      "before": 1911999,
-      "after": 1736183
+      "skipped": "already small",
+      "bytes": 1736183
     },
     {
       "name": "sport-bg.mp4",
@@ -54,28 +54,28 @@
   "models": [
     {
       "name": "GlamVelvetSofa.glb",
-      "before": 3149844,
-      "after": 421352
+      "before": 421352,
+      "after": 414624
     },
     {
       "name": "IridescenceLamp.glb",
-      "before": 5113260,
-      "after": 961792
+      "before": 961792,
+      "after": 946848
     },
     {
       "name": "Michelle.glb",
-      "before": 3276888,
-      "after": 2621112
+      "before": 2621112,
+      "after": 2618688
     },
     {
       "name": "SheenChair.glb",
-      "before": 4385048,
-      "after": 1525880
+      "before": 1525880,
+      "after": 1521808
     },
     {
       "name": "Soldier.glb",
-      "before": 2160468,
-      "after": 1527820
+      "before": 1527820,
+      "after": 1519700
     },
     {
       "name": "Xbot.glb",
@@ -85,63 +85,48 @@
   "hqTextures": [
     {
       "name": "plaster_arm_1k.jpg",
-      "before": 511105,
-      "after": 20330
-    },
-    {
-      "name": "plaster_arm_2k.jpg",
-      "before": 2159906,
-      "after": 146510
-    },
-    {
-      "name": "plaster_diff_1k.jpg",
-      "before": 686726,
-      "after": 87105
-    },
-    {
-      "name": "plaster_diff_2k.jpg",
-      "before": 3132937,
-      "after": 555772
+      "before": 20330,
+      "after": 20291
     },
     {
       "name": "plaster_nor_gl_1k.jpg",
-      "before": 900461,
-      "after": 103898
+      "before": 103898,
+      "after": 103499
     },
     {
       "name": "plaster_nor_gl_2k.jpg",
-      "before": 4048392,
-      "after": 665398
+      "before": 665398,
+      "after": 659140
     },
     {
       "name": "wood_floor_arm_1k.jpg",
-      "before": 447855,
-      "after": 31126
+      "before": 31126,
+      "after": 30486
     },
     {
       "name": "wood_floor_arm_2k.jpg",
-      "before": 1928292,
-      "after": 157551
+      "before": 157551,
+      "after": 150199
     },
     {
       "name": "wood_floor_diff_1k.jpg",
-      "before": 734493,
-      "after": 116598
+      "before": 116598,
+      "after": 116545
     },
     {
       "name": "wood_floor_diff_2k.jpg",
-      "before": 2983667,
-      "after": 535580
+      "before": 535580,
+      "after": 534197
     },
     {
       "name": "wood_floor_nor_gl_1k.jpg",
-      "before": 423303,
-      "after": 13661
+      "before": 13661,
+      "after": 13107
     },
     {
       "name": "wood_floor_nor_gl_2k.jpg",
-      "before": 1863576,
-      "after": 122040
+      "before": 122040,
+      "after": 119499
     }
   ],
   "aaaTextures": [
