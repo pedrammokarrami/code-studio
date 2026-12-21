@@ -68,10 +68,13 @@ const preview = createPreviewManager({
 
 // A model server running on this machine is looked for at boot: when one is
 // running, the router and the advisor use it with no external API at all.
-await ensureLocalModels().catch(() => {});
+// The lookup runs beside the server, never in front of it: a published
+// instance has no CPU between requests and the first page must not wait on
+// the network before the server listens.
+ensureLocalModels().catch(() => {});
 // The founder's own free AI site is read at boot too: its list of models is
 // what the router picks the best, newest model from for every request.
-if (config.aiFree !== false) await ensureAiFreeModels().catch(() => {});
+if (config.aiFree !== false) ensureAiFreeModels().catch(() => {});
 
 // A site mission builds nothing locally: it publishes to the live server. Its
 // published site is opened for the preview as soon as the plan names it, so
