@@ -1,6 +1,6 @@
 {
   "generatedBy": "tools/character-art/aaa/publish-size.mjs",
-  "at": "2026-12-21T00:25:09.643Z",
+  "at": "2026-12-21T00:40:53.080Z",
   "films": [
     {
       "name": "story-bg.mp4",
@@ -54,28 +54,28 @@
   "models": [
     {
       "name": "GlamVelvetSofa.glb",
-      "before": 421352,
-      "after": 414624
+      "before": 414624,
+      "after": 412800
     },
     {
       "name": "IridescenceLamp.glb",
-      "before": 961792,
-      "after": 946848
+      "before": 946848,
+      "after": 942928
     },
     {
       "name": "Michelle.glb",
-      "before": 2621112,
-      "after": 2618688
+      "before": 2618688,
+      "after": 2618008
     },
     {
       "name": "SheenChair.glb",
-      "before": 1525880,
-      "after": 1521808
+      "before": 1521808,
+      "after": 1520832
     },
     {
       "name": "Soldier.glb",
-      "before": 1527820,
-      "after": 1519700
+      "before": 1519700,
+      "after": 1516620
     },
     {
       "name": "Xbot.glb",
@@ -85,48 +85,48 @@
   "hqTextures": [
     {
       "name": "plaster_arm_1k.jpg",
-      "before": 20330,
-      "after": 20291
+      "before": 20291,
+      "after": 20257
     },
     {
       "name": "plaster_nor_gl_1k.jpg",
-      "before": 103898,
-      "after": 103499
+      "before": 103499,
+      "after": 103455
     },
     {
       "name": "plaster_nor_gl_2k.jpg",
-      "before": 665398,
-      "after": 659140
+      "before": 659140,
+      "after": 657847
     },
     {
       "name": "wood_floor_arm_1k.jpg",
-      "before": 31126,
-      "after": 30486
+      "before": 30486,
+      "after": 30363
     },
     {
       "name": "wood_floor_arm_2k.jpg",
-      "before": 157551,
-      "after": 150199
+      "before": 150199,
+      "after": 147482
     },
     {
       "name": "wood_floor_diff_1k.jpg",
-      "before": 116598,
-      "after": 116545
+      "before": 116545,
+      "after": 116534
     },
     {
       "name": "wood_floor_diff_2k.jpg",
-      "before": 535580,
-      "after": 534197
+      "before": 534197,
+      "after": 533992
     },
     {
       "name": "wood_floor_nor_gl_1k.jpg",
-      "before": 13661,
-      "after": 13107
+      "before": 13107,
+      "after": 13046
     },
     {
       "name": "wood_floor_nor_gl_2k.jpg",
-      "before": 122040,
-      "after": 119499
+      "before": 119499,
+      "after": 118859
     }
   ],
   "aaaTextures": [

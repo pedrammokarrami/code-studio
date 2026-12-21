@@ -1,6 +1,6 @@
 {
   "generatedBy": "tools/character-art/aaa/browser-check.mjs",
-  "at": "2026-12-21T00:23:37.506Z",
+  "at": "2026-12-21T00:38:23.636Z",
   "node": "v22.24.0",
   "chromium": "160.0.8195.19",
   "clips": [
@@ -167,7 +167,7 @@
     {
       "name": "single-pixel-7.png",
       "caption": "The founder on the pixel-7 viewport, waving",
-      "bytes": 309956
+      "bytes": 309146
     },
     {
       "name": "looks-iphone-13.png",
@@ -189,7 +189,7 @@
       },
       "pixelRatio": 1,
       "pageErrors": [],
-      "readyMs": 3725,
+      "readyMs": 5142,
       "boot": {
         "info": {
           "three": "187",
@@ -2012,7 +2012,7 @@
       "tiers": [
         {
           "tier": "ultra",
-          "fps": 18,
+          "fps": 14,
           "calls": 20,
           "triangles": 47796,
           "textures": 81,
@@ -2023,7 +2023,7 @@
         },
         {
           "tier": "high",
-          "fps": 19,
+          "fps": 18,
           "calls": 20,
           "triangles": 47796,
           "textures": 90,
@@ -2034,7 +2034,7 @@
         },
         {
           "tier": "low",
-          "fps": 4,
+          "fps": 3,
           "calls": 11,
           "triangles": 23947,
           "textures": 99,
@@ -2054,7 +2054,7 @@
       },
       "pixelRatio": 2.625,
       "pageErrors": [],
-      "readyMs": 958,
+      "readyMs": 3515,
       "boot": {
         "info": {
           "three": "187",
@@ -2283,7 +2283,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 25,
+          "fps": 21,
           "calls": 11,
           "triangles": 23947,
           "textures": 54,
@@ -2294,7 +2294,7 @@
         },
         {
           "tier": "high",
-          "fps": 25,
+          "fps": 20,
           "calls": 20,
           "triangles": 47796,
           "textures": 65,
@@ -2314,7 +2314,7 @@
       },
       "pixelRatio": 3,
       "pageErrors": [],
-      "readyMs": 956,
+      "readyMs": 3504,
       "boot": {
         "info": {
           "three": "187",
@@ -2543,7 +2543,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 26,
+          "fps": 23,
           "calls": 11,
           "triangles": 23947,
           "textures": 54,
@@ -2554,7 +2554,7 @@
         },
         {
           "tier": "high",
-          "fps": 24,
+          "fps": 22,
           "calls": 20,
           "triangles": 47796,
           "textures": 65,
