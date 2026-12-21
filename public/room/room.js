@@ -2452,6 +2452,15 @@ function installDiagnostics() {
       aspect: Number(view.aspect.toFixed(3)),
     };
   };
+  const screenPoint = new THREE.Vector3();
+  const headOf = (root) => {
+    let head = null;
+    root?.traverse?.((child) => {
+      if (head) return;
+      if (child.isBone && String(child.name).toLowerCase().endsWith('head')) head = child;
+    });
+    return head;
+  };
   const screenOf = (kind, id) => {
     if (!view.camera) return null;
     let x = 0;
@@ -2460,9 +2469,17 @@ function installDiagnostics() {
     if (kind === 'actor') {
       const built = view.actors.get(id);
       if (!built) return null;
-      x = built.group.position.x;
-      y = 1.55;
-      z = built.group.position.z;
+      const head = headOf(built.character?.root);
+      if (head) {
+        head.getWorldPosition(screenPoint);
+        x = screenPoint.x;
+        y = screenPoint.y;
+        z = screenPoint.z;
+      } else {
+        x = built.group.position.x;
+        y = 1.4;
+        z = built.group.position.z;
+      }
     } else if (kind === 'room') {
       const room = view.roomList.find((item) => item.id === id);
       if (!room) return null;
@@ -2470,13 +2487,21 @@ function installDiagnostics() {
       y = 0.05;
       z = room.z + (room.side === 'north' ? 1.1 : -1.1);
     } else if (kind === 'founder') {
-      x = 0;
-      y = 1.5;
-      z = -1.02;
+      const head = headOf(view.world?.founder?.root);
+      if (head) {
+        head.getWorldPosition(screenPoint);
+        x = screenPoint.x;
+        y = screenPoint.y;
+        z = screenPoint.z;
+      } else {
+        x = 0;
+        y = 1.5;
+        z = -1.02;
+      }
     } else {
       return null;
     }
-    const ndc = new THREE.Vector3(x, y, z).project(view.camera);
+    const ndc = screenPoint.set(x, y, z).project(view.camera);
     return {
       x: Math.round((ndc.x * 0.5 + 0.5) * window.innerWidth),
       y: Math.round((-ndc.y * 0.5 + 0.5) * window.innerHeight),
