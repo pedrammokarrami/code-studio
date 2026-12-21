@@ -41,7 +41,9 @@ const docsDir = path.join(root, 'docs', 'character-art', 'aaa');
 const FILMS = ['story-bg.mp4', 'sport-bg.mp4'];
 const FILM_MAX_WIDTH = 1280;
 const FILM_CRF = 30;
-const FILM_SMALL_ENOUGH = 1_500_000;
+// story-bg.mp4 is 1.74 MB after its first pass (1911999 → 1736183), so a lower
+// limit re-encodes it on every run and loses a second generation each time.
+const FILM_SMALL_ENOUGH = 2_500_000;
 const IMAGES = [
   'Jungle Environment Background.png',
   'Wumpa Fruit UI Icon.png',
