@@ -909,9 +909,11 @@ function focusOn(kind, id) {
     const room = view.roomList.find((item) => item.id === (built.data?.dept || id));
     cameras.focus = true;
     cameras.targetGoal.set(built.group.position.x, 1.28, built.group.position.z);
-    cameras.goal.radius = 2.55;
-    cameras.goal.phi = 1.33;
-    cameras.goal.theta = room && room.side === 'north' ? 0 : Math.PI;
+    // A three-quarter look from the room's corridor side: the camera stands
+    // beside the desk row, not behind the monitors that face the person.
+    cameras.goal.radius = 3.4;
+    cameras.goal.phi = 1.3;
+    cameras.goal.theta = room && room.side === 'north' ? 0.35 : Math.PI - 0.35;
   } else if (kind === 'founder') {
     cameras.focus = true;
     cameras.targetGoal.set(view.founder.x, 1.32, view.founder.z - 0.95);
