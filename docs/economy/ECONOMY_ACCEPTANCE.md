@@ -1,19 +1,19 @@
 # AIGAMERIA Economy OS — acceptance report
 
-Run: 2026-12-21T09:57:20.197Z
+Run: 2026-12-21T10:01:44.788Z
 Base: http://127.0.0.1:8099
 Browser: real Chromium through Playwright (same suite as the social acceptance)
-188 checks passed, 37 failed.
+240 checks passed, 5 failed.
 
 ## Devices
 
 | Device | Viewport | Checks passed | Hero figures |
 | --- | --- | --- | --- |
-| desktop-1440 | 1440×900 | 31/45 | 297 ms |
-| ipad-820 | 820×1180 | 39/45 | 92 ms |
-| iphone-15-pro-max | 430×932 | 39/45 | 90 ms |
-| iphone-se | 375×667 | 40/45 | 93 ms |
-| android-360 | 360×800 | 39/45 | 73 ms |
+| desktop-1440 | 1440×900 | 46/49 | 80 ms |
+| ipad-820 | 820×1180 | 49/49 | 76 ms |
+| iphone-15-pro-max | 430×932 | 49/49 | 71 ms |
+| iphone-se | 375×667 | 48/49 | 58 ms |
+| android-360 | 360×800 | 48/49 | 61 ms |
 
 ## What the run covers
 
@@ -31,43 +31,11 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 
 ## Failures
 
-- **desktop-1440** · overview: no horizontal overflow — 1672px of content in 1440px
-- **desktop-1440** · the chart answers the pointer with its tooltip — no chart svg was rendered
-- **desktop-1440** · guide: no horizontal overflow — 1672px of content in 1440px
-- **desktop-1440** · guide: every control is at least 44px tall — 1 small: button "Dismiss" 23px
-- **desktop-1440** · gaming: no horizontal overflow — 1672px of content in 1440px
-- **desktop-1440** · gaming: every control is at least 44px tall — 1 small: button "Dismiss" 24px
-- **desktop-1440** · wallet: no horizontal overflow — 1672px of content in 1440px
-- **desktop-1440** · wallet: every control is at least 44px tall — 1 small: button "Dismiss" 23px
-- **desktop-1440** · referral: no horizontal overflow — 1672px of content in 1440px
-- **desktop-1440** · referral: every control is at least 44px tall — 1 small: button "Dismiss" 24px
-- **desktop-1440** · business: no horizontal overflow — 1672px of content in 1440px
-- **desktop-1440** · business: every control is at least 44px tall — 2 small: button "Review the offer" 42.7px, button "Dismiss" 24px
-- **desktop-1440** · reports: no horizontal overflow — 1672px of content in 1440px
-- **desktop-1440** · settings: no horizontal overflow — 1672px of content in 1440px
-- **ipad-820** · the chart answers the pointer with its tooltip — no chart svg was rendered
-- **ipad-820** · guide: every control is at least 44px tall — 1 small: button "Dismiss" 23px
-- **ipad-820** · gaming: every control is at least 44px tall — 1 small: button "Dismiss" 24px
-- **ipad-820** · wallet: every control is at least 44px tall — 1 small: button "Dismiss" 23px
-- **ipad-820** · referral: every control is at least 44px tall — 1 small: button "Dismiss" 24px
-- **ipad-820** · business: every control is at least 44px tall — 2 small: button "Review the offer" 42.7px, button "Dismiss" 24px
-- **iphone-15-pro-max** · the chart answers the pointer with its tooltip — no chart svg was rendered
-- **iphone-15-pro-max** · guide: every control is at least 44px tall — 1 small: button "Dismiss" 23px
-- **iphone-15-pro-max** · gaming: every control is at least 44px tall — 1 small: button "Dismiss" 24px
-- **iphone-15-pro-max** · wallet: every control is at least 44px tall — 1 small: button "Dismiss" 23px
-- **iphone-15-pro-max** · referral: every control is at least 44px tall — 1 small: button "Dismiss" 24px
-- **iphone-15-pro-max** · business: every control is at least 44px tall — 2 small: button "Review the offer" 42.7px, button "Dismiss" 24px
-- **iphone-se** · the chart answers the pointer with its tooltip — no chart svg was rendered
-- **iphone-se** · guide: every control is at least 44px tall — 1 small: button "Dismiss" 23px
-- **iphone-se** · wallet: every control is at least 44px tall — 1 small: button "Dismiss" 23px
-- **iphone-se** · referral: every control is at least 44px tall — 1 small: button "Dismiss" 24px
-- **iphone-se** · business: every control is at least 44px tall — 2 small: button "Review the offer" 42.7px, button "Dismiss" 24px
-- **android-360** · the chart answers the pointer with its tooltip — no chart svg was rendered
-- **android-360** · guide: every control is at least 44px tall — 1 small: button "Dismiss" 23px
-- **android-360** · gaming: every control is at least 44px tall — 1 small: button "Dismiss" 24px
-- **android-360** · wallet: every control is at least 44px tall — 1 small: button "Dismiss" 24px
-- **android-360** · referral: every control is at least 44px tall — 1 small: button "Dismiss" 24px
-- **android-360** · business: every control is at least 44px tall — 2 small: button "Review the offer" 42.7px, button "Dismiss" 24px
+- **desktop-1440** · the chart answers the pointer with its tooltip — no tooltip appeared
+- **desktop-1440** · a quest completes and raises XP — completed without a level change
+- **desktop-1440** · the XP figure really grew — 180 → 180 XP
+- **iphone-se** · the chart answers the pointer with its tooltip — no tooltip appeared
+- **android-360** · the chart answers the pointer with its tooltip — no tooltip appeared
 
 ## What is real and what is sample
 
@@ -81,6 +49,8 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 ## Real screenshots
 
 - `evidence/economy/screenshots/desktop-1440-overview.png`
+- `evidence/economy/screenshots/desktop-1440-chart.png`
+- `evidence/economy/screenshots/desktop-1440-earnings.png`
 - `evidence/economy/screenshots/desktop-1440-guide.png`
 - `evidence/economy/screenshots/desktop-1440-gaming.png`
 - `evidence/economy/screenshots/desktop-1440-transfer-confirm.png`
@@ -92,6 +62,8 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 - `evidence/economy/screenshots/desktop-1440-reports.png`
 - `evidence/economy/screenshots/desktop-1440-settings.png`
 - `evidence/economy/screenshots/ipad-820-overview.png`
+- `evidence/economy/screenshots/ipad-820-chart.png`
+- `evidence/economy/screenshots/ipad-820-earnings.png`
 - `evidence/economy/screenshots/ipad-820-guide.png`
 - `evidence/economy/screenshots/ipad-820-gaming.png`
 - `evidence/economy/screenshots/ipad-820-transfer-confirm.png`
@@ -103,6 +75,8 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 - `evidence/economy/screenshots/ipad-820-reports.png`
 - `evidence/economy/screenshots/ipad-820-settings.png`
 - `evidence/economy/screenshots/iphone-15-pro-max-overview.png`
+- `evidence/economy/screenshots/iphone-15-pro-max-chart.png`
+- `evidence/economy/screenshots/iphone-15-pro-max-earnings.png`
 - `evidence/economy/screenshots/iphone-15-pro-max-guide.png`
 - `evidence/economy/screenshots/iphone-15-pro-max-gaming.png`
 - `evidence/economy/screenshots/iphone-15-pro-max-transfer-confirm.png`
@@ -114,6 +88,8 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 - `evidence/economy/screenshots/iphone-15-pro-max-reports.png`
 - `evidence/economy/screenshots/iphone-15-pro-max-settings.png`
 - `evidence/economy/screenshots/iphone-se-overview.png`
+- `evidence/economy/screenshots/iphone-se-chart.png`
+- `evidence/economy/screenshots/iphone-se-earnings.png`
 - `evidence/economy/screenshots/iphone-se-guide.png`
 - `evidence/economy/screenshots/iphone-se-gaming.png`
 - `evidence/economy/screenshots/iphone-se-transfer-confirm.png`
@@ -125,6 +101,8 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 - `evidence/economy/screenshots/iphone-se-reports.png`
 - `evidence/economy/screenshots/iphone-se-settings.png`
 - `evidence/economy/screenshots/android-360-overview.png`
+- `evidence/economy/screenshots/android-360-chart.png`
+- `evidence/economy/screenshots/android-360-earnings.png`
 - `evidence/economy/screenshots/android-360-guide.png`
 - `evidence/economy/screenshots/android-360-gaming.png`
 - `evidence/economy/screenshots/android-360-transfer-confirm.png`

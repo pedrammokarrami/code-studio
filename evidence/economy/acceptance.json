@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-21T09:57:20.197Z",
+  "startedAt": "2026-12-21T10:01:44.788Z",
   "baseUrl": "http://127.0.0.1:8099",
   "devices": [
     {
@@ -28,20 +28,20 @@
       "height": 800
     }
   ],
-  "passed": 188,
-  "failed": 37,
+  "passed": 240,
+  "failed": 5,
   "results": [
     {
       "device": "desktop-1440",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "297 ms to the hero figures"
+      "detail": "80 ms to the hero figures"
     },
     {
       "device": "desktop-1440",
       "name": "the hero carries the five figures it promises",
       "status": "PASS",
-      "detail": "earned $1,247.52, available $995.27, pending $125.40, crypto $25,121.50"
+      "detail": "earned $1,300.52, available $1,048.27, pending $125.40, crypto $25,121.50"
     },
     {
       "device": "desktop-1440",
@@ -52,8 +52,8 @@
     {
       "device": "desktop-1440",
       "name": "overview: no horizontal overflow",
-      "status": "FAIL",
-      "detail": "1672px of content in 1440px"
+      "status": "PASS",
+      "detail": "1440px of content in 1440px"
     },
     {
       "device": "desktop-1440",
@@ -77,7 +77,7 @@
       "device": "desktop-1440",
       "name": "the chart answers the pointer with its tooltip",
       "status": "FAIL",
-      "detail": "no chart svg was rendered"
+      "detail": "no tooltip appeared"
     },
     {
       "device": "desktop-1440",
@@ -90,6 +90,30 @@
       "name": "the palette closes on Escape",
       "status": "PASS",
       "detail": ""
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the earnings view renders the whole ledger",
+      "status": "PASS",
+      "detail": "126 entries"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the pending filter keeps only the pending entries",
+      "status": "PASS",
+      "detail": "two pending entries: $74.00 and $51.40"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "earnings: no horizontal overflow",
+      "status": "PASS",
+      "detail": "1440px of content in 1440px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "earnings: every control is at least 44px tall",
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "desktop-1440",
@@ -106,14 +130,14 @@
     {
       "device": "desktop-1440",
       "name": "guide: no horizontal overflow",
-      "status": "FAIL",
-      "detail": "1672px of content in 1440px"
+      "status": "PASS",
+      "detail": "1440px of content in 1440px"
     },
     {
       "device": "desktop-1440",
       "name": "guide: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 23px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "desktop-1440",
@@ -130,26 +154,26 @@
     {
       "device": "desktop-1440",
       "name": "a quest completes and raises XP",
-      "status": "PASS",
-      "detail": "the level-up dialog opened"
+      "status": "FAIL",
+      "detail": "completed without a level change"
     },
     {
       "device": "desktop-1440",
       "name": "the XP figure really grew",
-      "status": "PASS",
-      "detail": "180 → 300 XP"
+      "status": "FAIL",
+      "detail": "180 → 180 XP"
     },
     {
       "device": "desktop-1440",
       "name": "gaming: no horizontal overflow",
-      "status": "FAIL",
-      "detail": "1672px of content in 1440px"
+      "status": "PASS",
+      "detail": "1440px of content in 1440px"
     },
     {
       "device": "desktop-1440",
       "name": "gaming: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "desktop-1440",
@@ -172,14 +196,14 @@
     {
       "device": "desktop-1440",
       "name": "wallet: no horizontal overflow",
-      "status": "FAIL",
-      "detail": "1672px of content in 1440px"
+      "status": "PASS",
+      "detail": "1440px of content in 1440px"
     },
     {
       "device": "desktop-1440",
       "name": "wallet: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 23px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "desktop-1440",
@@ -202,14 +226,14 @@
     {
       "device": "desktop-1440",
       "name": "referral: no horizontal overflow",
-      "status": "FAIL",
-      "detail": "1672px of content in 1440px"
+      "status": "PASS",
+      "detail": "1440px of content in 1440px"
     },
     {
       "device": "desktop-1440",
       "name": "referral: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "desktop-1440",
@@ -244,14 +268,14 @@
     {
       "device": "desktop-1440",
       "name": "business: no horizontal overflow",
-      "status": "FAIL",
-      "detail": "1672px of content in 1440px"
+      "status": "PASS",
+      "detail": "1440px of content in 1440px"
     },
     {
       "device": "desktop-1440",
       "name": "business: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "2 small: button \"Review the offer\" 42.7px, button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "desktop-1440",
@@ -262,8 +286,8 @@
     {
       "device": "desktop-1440",
       "name": "reports: no horizontal overflow",
-      "status": "FAIL",
-      "detail": "1672px of content in 1440px"
+      "status": "PASS",
+      "detail": "1440px of content in 1440px"
     },
     {
       "device": "desktop-1440",
@@ -274,14 +298,14 @@
     {
       "device": "desktop-1440",
       "name": "settings: no horizontal overflow",
-      "status": "FAIL",
-      "detail": "1672px of content in 1440px"
+      "status": "PASS",
+      "detail": "1440px of content in 1440px"
     },
     {
       "device": "desktop-1440",
       "name": "nothing is loaded from another origin",
       "status": "PASS",
-      "detail": "48 requests, all same-origin"
+      "detail": "53 requests, all same-origin"
     },
     {
       "device": "desktop-1440",
@@ -305,13 +329,13 @@
       "device": "ipad-820",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "92 ms to the hero figures"
+      "detail": "76 ms to the hero figures"
     },
     {
       "device": "ipad-820",
       "name": "the hero carries the five figures it promises",
       "status": "PASS",
-      "detail": "earned $1,247.52, available $995.27, pending $125.40, crypto $25,121.50"
+      "detail": "earned $1,300.52, available $1,048.27, pending $125.40, crypto $25,121.50"
     },
     {
       "device": "ipad-820",
@@ -346,8 +370,8 @@
     {
       "device": "ipad-820",
       "name": "the chart answers the pointer with its tooltip",
-      "status": "FAIL",
-      "detail": "no chart svg was rendered"
+      "status": "PASS",
+      "detail": "tooltip says Dec 9, 2026$28.26Net income"
     },
     {
       "device": "ipad-820",
@@ -360,6 +384,30 @@
       "name": "the palette closes on Escape",
       "status": "PASS",
       "detail": ""
+    },
+    {
+      "device": "ipad-820",
+      "name": "the earnings view renders the whole ledger",
+      "status": "PASS",
+      "detail": "126 entries"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the pending filter keeps only the pending entries",
+      "status": "PASS",
+      "detail": "two pending entries: $74.00 and $51.40"
+    },
+    {
+      "device": "ipad-820",
+      "name": "earnings: no horizontal overflow",
+      "status": "PASS",
+      "detail": "820px of content in 820px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "earnings: every control is at least 44px tall",
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "ipad-820",
@@ -382,8 +430,8 @@
     {
       "device": "ipad-820",
       "name": "guide: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 23px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "ipad-820",
@@ -418,8 +466,8 @@
     {
       "device": "ipad-820",
       "name": "gaming: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "ipad-820",
@@ -448,8 +496,8 @@
     {
       "device": "ipad-820",
       "name": "wallet: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 23px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "ipad-820",
@@ -478,8 +526,8 @@
     {
       "device": "ipad-820",
       "name": "referral: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "ipad-820",
@@ -520,8 +568,8 @@
     {
       "device": "ipad-820",
       "name": "business: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "2 small: button \"Review the offer\" 42.7px, button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "ipad-820",
@@ -551,7 +599,7 @@
       "device": "ipad-820",
       "name": "nothing is loaded from another origin",
       "status": "PASS",
-      "detail": "48 requests, all same-origin"
+      "detail": "56 requests, all same-origin"
     },
     {
       "device": "ipad-820",
@@ -575,13 +623,13 @@
       "device": "iphone-15-pro-max",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "90 ms to the hero figures"
+      "detail": "71 ms to the hero figures"
     },
     {
       "device": "iphone-15-pro-max",
       "name": "the hero carries the five figures it promises",
       "status": "PASS",
-      "detail": "earned $1,247.52, available $995.27, pending $125.40, crypto $25,121.50"
+      "detail": "earned $1,300.52, available $1,048.27, pending $125.40, crypto $25,121.50"
     },
     {
       "device": "iphone-15-pro-max",
@@ -616,8 +664,8 @@
     {
       "device": "iphone-15-pro-max",
       "name": "the chart answers the pointer with its tooltip",
-      "status": "FAIL",
-      "detail": "no chart svg was rendered"
+      "status": "PASS",
+      "detail": "tooltip says Dec 9, 2026$28.26Net income"
     },
     {
       "device": "iphone-15-pro-max",
@@ -630,6 +678,30 @@
       "name": "the palette closes on Escape",
       "status": "PASS",
       "detail": ""
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the earnings view renders the whole ledger",
+      "status": "PASS",
+      "detail": "126 entries"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the pending filter keeps only the pending entries",
+      "status": "PASS",
+      "detail": "two pending entries: $74.00 and $51.40"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "earnings: no horizontal overflow",
+      "status": "PASS",
+      "detail": "430px of content in 430px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "earnings: every control is at least 44px tall",
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "iphone-15-pro-max",
@@ -652,8 +724,8 @@
     {
       "device": "iphone-15-pro-max",
       "name": "guide: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 23px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "iphone-15-pro-max",
@@ -688,8 +760,8 @@
     {
       "device": "iphone-15-pro-max",
       "name": "gaming: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "iphone-15-pro-max",
@@ -718,8 +790,8 @@
     {
       "device": "iphone-15-pro-max",
       "name": "wallet: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 23px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "iphone-15-pro-max",
@@ -748,8 +820,8 @@
     {
       "device": "iphone-15-pro-max",
       "name": "referral: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "iphone-15-pro-max",
@@ -790,8 +862,8 @@
     {
       "device": "iphone-15-pro-max",
       "name": "business: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "2 small: button \"Review the offer\" 42.7px, button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "iphone-15-pro-max",
@@ -821,7 +893,7 @@
       "device": "iphone-15-pro-max",
       "name": "nothing is loaded from another origin",
       "status": "PASS",
-      "detail": "48 requests, all same-origin"
+      "detail": "56 requests, all same-origin"
     },
     {
       "device": "iphone-15-pro-max",
@@ -845,13 +917,13 @@
       "device": "iphone-se",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "93 ms to the hero figures"
+      "detail": "58 ms to the hero figures"
     },
     {
       "device": "iphone-se",
       "name": "the hero carries the five figures it promises",
       "status": "PASS",
-      "detail": "earned $1,247.52, available $995.27, pending $125.40, crypto $25,121.50"
+      "detail": "earned $1,300.52, available $1,048.27, pending $125.40, crypto $25,121.50"
     },
     {
       "device": "iphone-se",
@@ -887,7 +959,7 @@
       "device": "iphone-se",
       "name": "the chart answers the pointer with its tooltip",
       "status": "FAIL",
-      "detail": "no chart svg was rendered"
+      "detail": "no tooltip appeared"
     },
     {
       "device": "iphone-se",
@@ -900,6 +972,30 @@
       "name": "the palette closes on Escape",
       "status": "PASS",
       "detail": ""
+    },
+    {
+      "device": "iphone-se",
+      "name": "the earnings view renders the whole ledger",
+      "status": "PASS",
+      "detail": "126 entries"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the pending filter keeps only the pending entries",
+      "status": "PASS",
+      "detail": "two pending entries: $74.00 and $51.40"
+    },
+    {
+      "device": "iphone-se",
+      "name": "earnings: no horizontal overflow",
+      "status": "PASS",
+      "detail": "375px of content in 375px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "earnings: every control is at least 44px tall",
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "iphone-se",
@@ -922,8 +1018,8 @@
     {
       "device": "iphone-se",
       "name": "guide: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 23px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "iphone-se",
@@ -988,8 +1084,8 @@
     {
       "device": "iphone-se",
       "name": "wallet: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 23px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "iphone-se",
@@ -1018,8 +1114,8 @@
     {
       "device": "iphone-se",
       "name": "referral: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "iphone-se",
@@ -1060,8 +1156,8 @@
     {
       "device": "iphone-se",
       "name": "business: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "2 small: button \"Review the offer\" 42.7px, button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "iphone-se",
@@ -1091,7 +1187,7 @@
       "device": "iphone-se",
       "name": "nothing is loaded from another origin",
       "status": "PASS",
-      "detail": "48 requests, all same-origin"
+      "detail": "56 requests, all same-origin"
     },
     {
       "device": "iphone-se",
@@ -1115,13 +1211,13 @@
       "device": "android-360",
       "name": "the Command Center renders",
       "status": "PASS",
-      "detail": "73 ms to the hero figures"
+      "detail": "61 ms to the hero figures"
     },
     {
       "device": "android-360",
       "name": "the hero carries the five figures it promises",
       "status": "PASS",
-      "detail": "earned $1,247.52, available $995.27, pending $125.40, crypto $25,121.50"
+      "detail": "earned $1,300.52, available $1,048.27, pending $125.40, crypto $25,121.50"
     },
     {
       "device": "android-360",
@@ -1157,7 +1253,7 @@
       "device": "android-360",
       "name": "the chart answers the pointer with its tooltip",
       "status": "FAIL",
-      "detail": "no chart svg was rendered"
+      "detail": "no tooltip appeared"
     },
     {
       "device": "android-360",
@@ -1170,6 +1266,30 @@
       "name": "the palette closes on Escape",
       "status": "PASS",
       "detail": ""
+    },
+    {
+      "device": "android-360",
+      "name": "the earnings view renders the whole ledger",
+      "status": "PASS",
+      "detail": "126 entries"
+    },
+    {
+      "device": "android-360",
+      "name": "the pending filter keeps only the pending entries",
+      "status": "PASS",
+      "detail": "two pending entries: $74.00 and $51.40"
+    },
+    {
+      "device": "android-360",
+      "name": "earnings: no horizontal overflow",
+      "status": "PASS",
+      "detail": "360px of content in 360px"
+    },
+    {
+      "device": "android-360",
+      "name": "earnings: every control is at least 44px tall",
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "android-360",
@@ -1192,8 +1312,8 @@
     {
       "device": "android-360",
       "name": "guide: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 23px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "android-360",
@@ -1228,8 +1348,8 @@
     {
       "device": "android-360",
       "name": "gaming: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "android-360",
@@ -1258,8 +1378,8 @@
     {
       "device": "android-360",
       "name": "wallet: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "android-360",
@@ -1288,8 +1408,8 @@
     {
       "device": "android-360",
       "name": "referral: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "1 small: button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "android-360",
@@ -1330,8 +1450,8 @@
     {
       "device": "android-360",
       "name": "business: every control is at least 44px tall",
-      "status": "FAIL",
-      "detail": "2 small: button \"Review the offer\" 42.7px, button \"Dismiss\" 24px"
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
     },
     {
       "device": "android-360",
@@ -1361,7 +1481,7 @@
       "device": "android-360",
       "name": "nothing is loaded from another origin",
       "status": "PASS",
-      "detail": "48 requests, all same-origin"
+      "detail": "56 requests, all same-origin"
     },
     {
       "device": "android-360",
@@ -1394,96 +1514,65 @@
         },
         "below44": []
       },
+      "earnings": {
+        "controls": 149,
+        "smallest": {
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 154.8
+        },
+        "below44": []
+      },
       "guide": {
         "controls": 28,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 23,
-          "width": 29.8
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 154.8
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 23,
-            "width": 29.8
-          }
-        ]
+        "below44": []
       },
       "gaming": {
         "controls": 51,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 154.8
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       },
       "wallet": {
         "controls": 29,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 23,
-          "width": 29.8
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 154.8
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 23,
-            "width": 29.8
-          }
-        ]
+        "below44": []
       },
       "referral": {
         "controls": 43,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 154.8
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       },
       "business": {
         "controls": 35,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 158.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Review the offer",
-            "height": 42.7,
-            "width": 142.3
-          },
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       }
     },
     "ipad-820": {
@@ -1497,96 +1586,65 @@
         },
         "below44": []
       },
+      "earnings": {
+        "controls": 145,
+        "smallest": {
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 140.9
+        },
+        "below44": []
+      },
       "guide": {
         "controls": 24,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 23,
-          "width": 29.8
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 140.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 23,
-            "width": 29.8
-          }
-        ]
+        "below44": []
       },
       "gaming": {
         "controls": 47,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 140.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       },
       "wallet": {
         "controls": 25,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 23,
-          "width": 29.8
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 140.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 23,
-            "width": 29.8
-          }
-        ]
+        "below44": []
       },
       "referral": {
         "controls": 39,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 140.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       },
       "business": {
         "controls": 31,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 140.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Review the offer",
-            "height": 42.7,
-            "width": 142.3
-          },
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       }
     },
     "iphone-15-pro-max": {
@@ -1600,96 +1658,65 @@
         },
         "below44": []
       },
+      "earnings": {
+        "controls": 145,
+        "smallest": {
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 78.2
+        },
+        "below44": []
+      },
       "guide": {
         "controls": 24,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 23,
-          "width": 29.8
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 78.2
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 23,
-            "width": 29.8
-          }
-        ]
+        "below44": []
       },
       "gaming": {
         "controls": 47,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 78.2
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       },
       "wallet": {
         "controls": 25,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 23,
-          "width": 29.8
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 78.2
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 23,
-            "width": 29.8
-          }
-        ]
+        "below44": []
       },
       "referral": {
         "controls": 39,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 78.2
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       },
       "business": {
         "controls": 31,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 78.2
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Review the offer",
-            "height": 42.7,
-            "width": 142.3
-          },
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       }
     },
     "iphone-se": {
@@ -1703,22 +1730,25 @@
         },
         "below44": []
       },
+      "earnings": {
+        "controls": 145,
+        "smallest": {
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 113.9
+        },
+        "below44": []
+      },
       "guide": {
         "controls": 24,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 23,
-          "width": 29.8
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 113.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 23,
-            "width": 29.8
-          }
-        ]
+        "below44": []
       },
       "gaming": {
         "controls": 46,
@@ -1733,59 +1763,32 @@
       "wallet": {
         "controls": 25,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 23,
-          "width": 29.8
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 113.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 23,
-            "width": 29.8
-          }
-        ]
+        "below44": []
       },
       "referral": {
         "controls": 39,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 113.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       },
       "business": {
         "controls": 31,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 113.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Review the offer",
-            "height": 42.7,
-            "width": 142.3
-          },
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       }
     },
     "android-360": {
@@ -1799,143 +1802,114 @@
         },
         "below44": []
       },
+      "earnings": {
+        "controls": 145,
+        "smallest": {
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 98.9
+        },
+        "below44": []
+      },
       "guide": {
         "controls": 24,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 23,
-          "width": 29.8
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 98.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 23,
-            "width": 29.8
-          }
-        ]
+        "below44": []
       },
       "gaming": {
         "controls": 47,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 98.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       },
       "wallet": {
         "controls": 25,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 98.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       },
       "referral": {
         "controls": 39,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 98.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       },
       "business": {
         "controls": 31,
         "smallest": {
-          "tag": "button",
-          "text": "Dismiss",
-          "height": 24,
-          "width": 31
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 98.9
         },
-        "below44": [
-          {
-            "tag": "button",
-            "text": "Review the offer",
-            "height": 42.7,
-            "width": 142.3
-          },
-          {
-            "tag": "button",
-            "text": "Dismiss",
-            "height": 24,
-            "width": 31
-          }
-        ]
+        "below44": []
       }
     }
   },
   "perDevice": {
     "desktop-1440": {
-      "heroMs": 297,
+      "heroMs": 80,
       "viewport": {
         "width": 1440,
         "height": 900
       },
-      "requests": 48
+      "requests": 53
     },
     "ipad-820": {
-      "heroMs": 92,
+      "heroMs": 76,
       "viewport": {
         "width": 820,
         "height": 1180
       },
-      "requests": 48
+      "requests": 56
     },
     "iphone-15-pro-max": {
-      "heroMs": 90,
+      "heroMs": 71,
       "viewport": {
         "width": 430,
         "height": 932
       },
-      "requests": 48
+      "requests": 56
     },
     "iphone-se": {
-      "heroMs": 93,
+      "heroMs": 58,
       "viewport": {
         "width": 375,
         "height": 667
       },
-      "requests": 48
+      "requests": 56
     },
     "android-360": {
-      "heroMs": 73,
+      "heroMs": 61,
       "viewport": {
         "width": 360,
         "height": 800
       },
-      "requests": 48
+      "requests": 56
     }
   },
   "shots": [
     "evidence/economy/screenshots/desktop-1440-overview.png",
+    "evidence/economy/screenshots/desktop-1440-chart.png",
+    "evidence/economy/screenshots/desktop-1440-earnings.png",
     "evidence/economy/screenshots/desktop-1440-guide.png",
     "evidence/economy/screenshots/desktop-1440-gaming.png",
     "evidence/economy/screenshots/desktop-1440-transfer-confirm.png",
@@ -1947,6 +1921,8 @@
     "evidence/economy/screenshots/desktop-1440-reports.png",
     "evidence/economy/screenshots/desktop-1440-settings.png",
     "evidence/economy/screenshots/ipad-820-overview.png",
+    "evidence/economy/screenshots/ipad-820-chart.png",
+    "evidence/economy/screenshots/ipad-820-earnings.png",
     "evidence/economy/screenshots/ipad-820-guide.png",
     "evidence/economy/screenshots/ipad-820-gaming.png",
     "evidence/economy/screenshots/ipad-820-transfer-confirm.png",
@@ -1958,6 +1934,8 @@
     "evidence/economy/screenshots/ipad-820-reports.png",
     "evidence/economy/screenshots/ipad-820-settings.png",
     "evidence/economy/screenshots/iphone-15-pro-max-overview.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-chart.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-earnings.png",
     "evidence/economy/screenshots/iphone-15-pro-max-guide.png",
     "evidence/economy/screenshots/iphone-15-pro-max-gaming.png",
     "evidence/economy/screenshots/iphone-15-pro-max-transfer-confirm.png",
@@ -1969,6 +1947,8 @@
     "evidence/economy/screenshots/iphone-15-pro-max-reports.png",
     "evidence/economy/screenshots/iphone-15-pro-max-settings.png",
     "evidence/economy/screenshots/iphone-se-overview.png",
+    "evidence/economy/screenshots/iphone-se-chart.png",
+    "evidence/economy/screenshots/iphone-se-earnings.png",
     "evidence/economy/screenshots/iphone-se-guide.png",
     "evidence/economy/screenshots/iphone-se-gaming.png",
     "evidence/economy/screenshots/iphone-se-transfer-confirm.png",
@@ -1980,6 +1960,8 @@
     "evidence/economy/screenshots/iphone-se-reports.png",
     "evidence/economy/screenshots/iphone-se-settings.png",
     "evidence/economy/screenshots/android-360-overview.png",
+    "evidence/economy/screenshots/android-360-chart.png",
+    "evidence/economy/screenshots/android-360-earnings.png",
     "evidence/economy/screenshots/android-360-guide.png",
     "evidence/economy/screenshots/android-360-gaming.png",
     "evidence/economy/screenshots/android-360-transfer-confirm.png",
