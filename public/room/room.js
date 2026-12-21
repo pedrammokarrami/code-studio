@@ -811,10 +811,10 @@ function focusOn(kind, id) {
     cameras.goal.theta = room && room.side === 'north' ? 0 : Math.PI;
   } else if (kind === 'founder') {
     cameras.focus = true;
-    cameras.targetGoal.set(view.founder.x, 1.26, view.founder.z - 0.95);
-    cameras.goal.radius = 3.2;
-    cameras.goal.phi = 1.3;
-    cameras.goal.theta = 0.5;
+    cameras.targetGoal.set(view.founder.x, 1.28, view.founder.z - 0.95);
+    cameras.goal.radius = 2.6;
+    cameras.goal.phi = 1.24;
+    cameras.goal.theta = 0.55;
   } else if (kind === 'overview') {
     cameras.focus = false;
     setCameraMode(view.cameraMode === 'follow' ? 'cinematic' : view.cameraMode, true);
@@ -975,6 +975,9 @@ function setQuality(level) {
     view.scene.fog.density = level === 'low' ? 0.0035 : 0.006;
   }
   if (view.world) view.world.setQuality(level);
+  // A tier the founder or a check chose by hand is held for a while: the
+  // adaptive step never undoes the choice a moment after it was made.
+  view.holdQualityUntil = performance.now() + 15000;
   view.dirty = true;
 }
 
@@ -1074,6 +1077,7 @@ function frame(now) {
  * always there to put it back.
  */
 function adaptQuality(now) {
+  if (now < (view.holdQualityUntil || 0)) return;
   const last = view.lastRender || now;
   view.lastRender = now;
   const delta = now - last;

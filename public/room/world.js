@@ -753,7 +753,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       concrete: standard({ map: concreteMap, color: 0x9aa1a9, roughness: 0.85, metalness: 0.02, envMapIntensity: 0.4 }),
       carpet: standard({ map: carpetMap, color: 0x9aa3b0, roughness: 1, metalness: 0, envMapIntensity: 0.15 }),
       runner: standard({ map: clothMap, color: 0x9fb0c8, roughness: 1, metalness: 0, envMapIntensity: 0.25 }),
-      walnut: standard({ map: walnutMap, color: 0xffffff, roughness: 0.5, metalness: 0, envMapIntensity: 0.75 }),
+      walnut: standard({ map: walnutMap, color: 0xead0ae, roughness: 0.5, metalness: 0, envMapIntensity: 0.75 }),
       darkWood: standard({ map: darkWoodMap, color: 0xffffff, roughness: 0.55, metalness: 0, envMapIntensity: 0.65 }),
       steel: standard({ color: 0x1b2028, roughness: 0.32, metalness: 0.92, envMapIntensity: 1.25 }),
       alu: standard({ color: 0x9aa3ad, roughness: 0.28, metalness: 0.9, envMapIntensity: 1.3 }),
@@ -1106,42 +1106,75 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     void ry;
   }
 
+  function leafGeometry() {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.bezierCurveTo(0.075, 0.06, 0.105, 0.2, 0.02, 0.34);
+    shape.bezierCurveTo(0.01, 0.36, -0.01, 0.36, -0.02, 0.34);
+    shape.bezierCurveTo(-0.105, 0.2, -0.075, 0.06, 0, 0);
+    const geometry = new THREE.ShapeGeometry(shape, 6);
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+
   function buildPlant(batch, x, z, height = 1.6) {
     addContact(batch, 0.74, 0.74, x, z, 0.019);
     batch.add('ceramic', new THREE.CylinderGeometry(0.24, 0.2, 0.4, 18), { x, y: 0.2, z });
     batch.add('soil', new THREE.CylinderGeometry(0.21, 0.21, 0.03, 18), { x, y: 0.4, z });
-    batch.add('darkWood', new THREE.CylinderGeometry(0.035, 0.045, height * 0.6, 8), { x, y: 0.42 + height * 0.3, z });
+    batch.add('darkWood', new THREE.CylinderGeometry(0.028, 0.038, height * 0.62, 8), { x, y: 0.42 + height * 0.31, z });
     let seed = Math.floor((Math.abs(x) * 31 + Math.abs(z) * 17 + height * 13) * 100) % 1000;
     const random = () => {
       seed = (seed * 1664525 + 1013904223) % 4294967296;
       return seed / 4294967296;
     };
-    const leaves = Math.max(12, Math.round(height * 11));
-    for (let index = 0; index < leaves; index += 1) {
-      const angle = random() * Math.PI * 2;
-      const spread = 0.2 + random() * 0.48;
-      const y = 0.42 + height * (0.35 + random() * 0.62);
-      const leaf = new THREE.PlaneGeometry(0.19 + random() * 0.1, 0.46 + random() * 0.3);
-      leaf.translate(0, 0.28, 0);
-      batch.add('leaf', leaf, {
-        x: x + Math.sin(angle) * spread * 0.5,
+    // A tall ficus: thin side branches, then twenty-eight pointed leaves
+    // along the stems, each one small, tilted and turned in its own way.
+    const branches = 5;
+    for (let branch = 0; branch < branches; branch += 1) {
+      const angle = (branch / branches) * Math.PI * 2 + random() * 0.5;
+      const reach = 0.2 + random() * 0.22;
+      const y = 0.42 + height * (0.36 + random() * 0.4);
+      batch.add('darkWood', new THREE.CylinderGeometry(0.012, 0.018, reach * 2.1, 6), {
+        x: x + Math.sin(angle) * reach * 0.55,
         y,
-        z: z + Math.cos(angle) * spread * 0.5,
-        rx: -0.5 - random() * 0.9,
-        ry: angle,
-        rz: (random() - 0.5) * 0.6,
+        z: z + Math.cos(angle) * reach * 0.55,
+        rx: Math.cos(angle) * 0.7,
+        rz: -Math.sin(angle) * 0.7,
       });
     }
-    for (let index = 0; index < 3; index += 1) {
-      const angle = (index / 3) * Math.PI * 2 + 0.5;
-      const leaf = new THREE.PlaneGeometry(0.3, 0.62);
-      leaf.translate(0, 0.36, 0);
+    const leaf = leafGeometry();
+    const leaves = Math.max(22, Math.round(height * 18));
+    for (let index = 0; index < leaves; index += 1) {
+      const angle = random() * Math.PI * 2;
+      const radius = 0.1 + Math.sqrt(random()) * 0.44;
+      const y = 0.48 + height * (0.25 + random() * 0.72);
+      const size = 0.78 + random() * 0.42;
       batch.add('leaf', leaf, {
-        x: x + Math.sin(angle) * 0.12,
-        y: 0.42 + height * 0.3,
-        z: z + Math.cos(angle) * 0.12,
-        rx: -0.35,
+        x: x + Math.sin(angle) * radius,
+        y,
+        z: z + Math.cos(angle) * radius,
+        rx: -0.45 - random() * 0.95,
+        ry: angle + (random() - 0.5) * 0.8,
+        rz: (random() - 0.5) * 0.9,
+        sx: size,
+        sy: size,
+        sz: size,
+      });
+    }
+    // The crown closes the plant with six upright leaves over the trunk.
+    for (let index = 0; index < 6; index += 1) {
+      const angle = (index / 6) * Math.PI * 2 + random() * 0.5;
+      const size = 0.7 + random() * 0.25;
+      batch.add('leaf', leaf, {
+        x: x + Math.sin(angle) * 0.05,
+        y: 0.42 + height * 0.86,
+        z: z + Math.cos(angle) * 0.05,
+        rx: -0.25 - random() * 0.35,
         ry: angle,
+        rz: (random() - 0.5) * 0.3,
+        sx: size,
+        sy: size,
+        sz: size,
       });
     }
   }
@@ -1290,9 +1323,9 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
   /* ---------- light ---------- */
 
   function buildLights(parent, batch, materials) {
-    const hemi = new THREE.HemisphereLight(0xc4d8ff, 0x15171b, 0.38);
+    const hemi = new THREE.HemisphereLight(0xc4d8ff, 0x15171b, 0.3);
     parent.add(hemi);
-    const sun = new THREE.DirectionalLight(0xa9c6ff, 1.8);
+    const sun = new THREE.DirectionalLight(0xa9c6ff, 1.5);
     sun.position.set(-16, 14, -18);
     sun.target.position.set(0, 0.8, 0);
     sun.castShadow = true;
@@ -1342,12 +1375,12 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     world.cones = cones;
 
     // Two real spotlights over the founder's desk: a warm key and a cool rim.
-    const key = new THREE.SpotLight(0xffd8ad, 90, 12, 0.72, 0.75, 1.6);
+    const key = new THREE.SpotLight(0xffcf9e, 150, 13, 0.72, 0.8, 1.6);
     key.position.set(0.6, 3.25, 1.15);
-    key.target.position.set(0, 0.8, -0.4);
+    key.target.position.set(0, 0.9, -0.6);
     parent.add(key);
     parent.add(key.target);
-    const rim = new THREE.SpotLight(0x9fc4ff, 46, 12, 0.8, 0.85, 1.7);
+    const rim = new THREE.SpotLight(0x9fc4ff, 42, 12, 0.8, 0.85, 1.7);
     rim.position.set(-2.6, 3.0, -2.8);
     rim.target.position.set(0, 1.0, -0.4);
     parent.add(rim);
