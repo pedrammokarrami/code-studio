@@ -1,0 +1,240 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  estimateGeometryBytes,
+  estimateTextureBytes,
+  gpuSampleMs,
+  gpuTimerSupported,
+  heapTrend,
+  nextRenderScale,
+  overdrawSummary,
+  quantile,
+  renderPixels,
+  summarizeFrames,
+  summarizeLongTasks,
+  sustainedTrend,
+} from '../public/room/performance.js';
+
+test('the nearest-rank quantile reads the real samples, sorted', () => {
+  assert.equal(quantile([], 0.5), null);
+  assert.equal(quantile([50, 10, 40, 20, 30], 0.5), 30);
+  assert.equal(quantile([50, 10, 40, 20, 30], 0.95), 50);
+  assert.equal(quantile([50, 10, 40, 20, 30], 1), 50);
+  assert.equal(quantile([50, 10, 40, 20, 30], 0), 10);
+  assert.equal(quantile([5, Number.NaN, Infinity, 15], 0.5), 5, 'non-finite samples are not a frame time');
+  assert.equal(quantile([Number.NaN], 0.5), null);
+});
+
+test('the frame summary reports median, P95, P99, low fps and the share inside the budget', () => {
+  const samples = Array.from({ length: 100 }, (_, index) => ({
+    interval: index === 99 ? 90 : 20 + index * 0.2,
+    jsMs: 1 + index * 0.01,
+    drawMs: 10 + index * 0.1,
+    at: index * 25,
+  }));
+  const summary = summarizeFrames(samples, { targetMs: 33.3 });
+  assert.equal(summary.frames, 100);
+  assert.equal(summary.windowMs, 2475);
+  assert.equal(summary.frameMedianMs, 29.8);
+  assert.equal(summary.frameP95Ms, 38.8);
+  assert.equal(summary.frameP99Ms, 39.6);
+  assert.equal(summary.frameMaxMs, 90);
+  assert.equal(summary.fpsMedian, 33.6);
+  assert.equal(summary.fpsLow, 25.3, 'fpsLow reads the P99 interval');
+  assert.equal(summary.withinTargetPct, 67, 'the 67 frames up to 33.3 ms are inside the budget');
+  assert.equal(summary.workWithinTargetPct, 100);
+  assert.equal(summary.jsMedianMs, 1.5);
+  assert.equal(summary.drawMedianMs, 14.9);
+  assert.equal(summary.workMedianMs, 16.4);
+  assert.equal(summary.gpuSamples, 0);
+  assert.equal(summary.gpuMedianMs, null, 'no GPU sample is claimed without a real timer sample');
+
+  const gpu = summarizeFrames([{ interval: 20, jsMs: 1, drawMs: 5, gpuMs: 4.5, at: 0 }, { interval: 20, jsMs: 1, drawMs: 5, gpuMs: 2.5, at: 20 }], { targetMs: 16.7 });
+  assert.equal(gpu.gpuSamples, 2);
+  assert.equal(gpu.gpuMedianMs, 2.5);
+  assert.equal(gpu.gpuP95Ms, 4.5);
+  assert.equal(gpu.withinTargetPct, 0);
+
+  const empty = summarizeFrames([], { targetMs: 33.3 });
+  assert.equal(empty.frames, 0);
+  assert.equal(empty.frameMedianMs, null);
+  assert.equal(empty.fpsMedian, null);
+  assert.equal(empty.withinTargetPct, null);
+  assert.deepEqual(summarizeFrames(null), empty);
+});
+
+test('long tasks are summarised from the browser’s own entries, never invented', () => {
+  const summary = summarizeLongTasks([
+    { start: 100, duration: 80 },
+    { start: 400, duration: 120.4 },
+    { start: 900, duration: 0.5 },
+  ]);
+  assert.equal(summary.count, 2, 'an entry under a millisecond is not a long task');
+  assert.equal(summary.totalMs, 200);
+  assert.equal(summary.maxMs, 120);
+  assert.equal(summary.medianMs, 80);
+  assert.equal(summary.recent.length, 3);
+  assert.equal(summary.recent[0].durationMs, 80);
+  const empty = summarizeLongTasks(null);
+  assert.equal(empty.count, 0);
+  assert.equal(empty.totalMs, 0);
+  assert.equal(empty.medianMs, null);
+});
+
+test('the adaptive render scale holds inside the band, steps down 15 % to 0.6 and up 8 % to 1', () => {
+  assert.equal(nextRenderScale(30, 30, 1), 1, 'a device on target keeps its scale');
+  assert.equal(nextRenderScale(26, 30, 1), 1, 'inside the 85 % band the scale does not move');
+  assert.equal(nextRenderScale(34, 30, 1), 1, 'inside the 115 % band the scale does not move');
+  assert.equal(nextRenderScale(10, 30, 1), 0.85, 'a miss steps down by 15 %');
+  assert.equal(nextRenderScale(10, 30, 0.7), 0.6, 'the floor is 0.6');
+  assert.equal(nextRenderScale(10, 30, 0.6), 0.6, 'below the floor it stays at 0.6');
+  assert.equal(nextRenderScale(60, 30, 0.6), 0.648, 'a held device steps back up by 8 %');
+  assert.equal(nextRenderScale(60, 30, 1), 1, 'it never goes above 1');
+  assert.equal(nextRenderScale(Number.NaN, 30, 0.8), 0.8, 'a missing fps keeps the scale');
+  assert.equal(nextRenderScale(10, 0, 0.8), 0.8, 'a missing target keeps the scale');
+  assert.equal(nextRenderScale(10, 30, 0.1), 0.6, 'a scale under the floor is raised to the floor');
+  assert.equal(nextRenderScale(10, 30, 2), 0.85, 'a scale above 1 is clamped before the step');
+});
+
+test('the sustained trend flags a real drift over 10 %, and says when it is stable', () => {
+  const flat = Array.from({ length: 30 }, () => ({ interval: 33.3 }));
+  const stable = sustainedTrend(flat);
+  assert.equal(stable.samples, 30);
+  assert.equal(stable.stable, true);
+  assert.equal(stable.thermalSuspect, false);
+  assert.equal(stable.driftPct, 0);
+
+  const rising = Array.from({ length: 30 }, (_, index) => ({ interval: index < 15 ? 20 : 26 }));
+  const hot = sustainedTrend(rising);
+  assert.equal(hot.firstMedianMs, 20);
+  assert.equal(hot.lastMedianMs, 26);
+  assert.equal(hot.driftPct, 30);
+  assert.equal(hot.stable, false);
+  assert.equal(hot.thermalSuspect, true, 'a rise over 10 % is suspected thermal throttling');
+
+  const falling = sustainedTrend(Array.from({ length: 30 }, (_, index) => ({ interval: index < 15 ? 40 : 30 })));
+  assert.equal(falling.driftPct, -25);
+  assert.equal(falling.stable, true, 'a fall is not thermal throttling');
+  assert.equal(falling.thermalSuspect, false);
+
+  const few = sustainedTrend([{ interval: 20 }]);
+  assert.equal(few.samples, 1);
+  assert.equal(few.stable, null);
+  assert.equal(few.thermalSuspect, null);
+});
+
+test('the heap trend reads growth and peak from the real heap samples', () => {
+  const steady = heapTrend([{ heapMB: 25 }, { heapMB: 26 }, { heapMB: 25.5 }]);
+  assert.equal(steady.firstMB, 25);
+  assert.equal(steady.lastMB, 25.5);
+  assert.equal(steady.peakMB, 26);
+  assert.equal(steady.growthMB, 0.5);
+  assert.equal(steady.stable, true);
+  const growing = heapTrend([{ heapMB: 20 }, { heapMB: 50 }, { heapMB: 75 }]);
+  assert.equal(growing.growthMB, 55);
+  assert.equal(growing.stable, false);
+  const empty = heapTrend([]);
+  assert.equal(empty.samples, 0);
+  assert.equal(empty.stable, null);
+});
+
+test('overdraw is read from the additive probe’s real pixel values', () => {
+  // 4 pixels: 0 layers, 1 layer, 3 layers, 7 layers.
+  const pixels = new Uint8Array(4 * 4);
+  pixels[4] = 2;
+  pixels[8] = 6;
+  pixels[12] = 14;
+  const summary = overdrawSummary(pixels, 2, 2);
+  assert.equal(summary.width, 2);
+  assert.equal(summary.height, 2);
+  assert.equal(summary.coveredPct, 75);
+  assert.equal(summary.layersPerScreen, 2.75, '11 layers over 4 screen pixels');
+  assert.equal(summary.averageLayers, 3.67, '11 layers over the 3 covered pixels');
+  assert.equal(summary.maxLayers, 7);
+  assert.equal(summary.over2Pct, 50);
+  assert.equal(summary.over3Pct, 50);
+  assert.equal(summary.over5Pct, 25);
+
+  const unit = overdrawSummary(Uint8Array.from([0, 0, 0, 0, 4, 0, 0, 0]), 2, 1, { unit: 4 });
+  assert.equal(unit.coveredPct, 50);
+  assert.equal(unit.maxLayers, 1);
+
+  const missing = overdrawSummary(null, 160, 90);
+  assert.equal(missing.coveredPct, 0);
+  assert.equal(missing.layersPerScreen, 0);
+  const short = overdrawSummary(new Uint8Array(10), 160, 90);
+  assert.equal(short.coveredPct, 0, 'a partial readback is not counted as a full screen');
+});
+
+test('texture and geometry estimates count each unique object once', () => {
+  const photo = { uuid: 'photo', image: { width: 1024, height: 512 } };
+  const tiny = { uuid: 'tiny', image: { width: 1, height: 1 } };
+  const placeholder = { uuid: 'none', image: null };
+  const textures = estimateTextureBytes([photo, photo, tiny, placeholder, null]);
+  assert.equal(textures.textures, 3);
+  assert.equal(textures.bytes, 1024 * 512 * 4 + 4);
+  const video = { uuid: 'video', image: { videoWidth: 320, videoHeight: 240 } };
+  assert.equal(estimateTextureBytes([video]).bytes, 320 * 240 * 4);
+  assert.equal(estimateTextureBytes([video], 3).bytes, 320 * 240 * 3);
+
+  const position = { array: new Float32Array(9) };
+  const index = { array: new Uint16Array(6) };
+  const geometry = { uuid: 'box', attributes: { position }, index };
+  const other = { uuid: 'other', attributes: { position: { array: new Float32Array(3) } } };
+  const geometries = estimateGeometryBytes([geometry, geometry, other, { uuid: 'empty' }]);
+  assert.equal(geometries.geometries, 3);
+  assert.equal(geometries.bytes, 9 * 4 + 6 * 2 + 3 * 4);
+  assert.equal(estimateGeometryBytes([geometry]).bytes, 48);
+  assert.equal(estimateGeometryBytes([]).geometries, 0);
+});
+
+test('the render pixels match the drawing buffer the renderer really sets', () => {
+  const low = renderPixels(393, 852, 0.45);
+  assert.equal(low.css, Math.round(393 * 852));
+  assert.equal(low.width, Math.floor(393 * 0.45));
+  assert.equal(low.height, Math.floor(852 * 0.45));
+  assert.equal(low.pixels, low.width * low.height);
+  assert.equal(low.pixelRatio, 0.45);
+  const high = renderPixels(1280, 800, 2);
+  assert.equal(high.width, 2560);
+  assert.equal(high.height, 1600);
+  assert.equal(high.pixels, 2560 * 1600);
+  const fallback = renderPixels(100, 50, 0);
+  assert.equal(fallback.pixelRatio, 1);
+  assert.equal(fallback.width, 100);
+  assert.equal(fallback.height, 50);
+});
+
+test('the GPU timer is only claimed when the context really has the extension', () => {
+  class FakeWebGL2 {}
+  const withTimer = {
+    getExtension(name) {
+      return name === 'EXT_disjoint_timer_query_webgl2' ? {} : null;
+    },
+  };
+  const withoutTimer = {
+    getExtension() {
+      return null;
+    },
+  };
+  const throwing = {
+    getExtension() {
+      throw new Error('denied');
+    },
+  };
+  Object.setPrototypeOf(withTimer, FakeWebGL2.prototype);
+  Object.setPrototypeOf(withoutTimer, FakeWebGL2.prototype);
+  Object.setPrototypeOf(throwing, FakeWebGL2.prototype);
+  assert.equal(gpuTimerSupported(withTimer, FakeWebGL2), true);
+  assert.equal(gpuTimerSupported(withoutTimer, FakeWebGL2), false);
+  assert.equal(gpuTimerSupported(throwing, FakeWebGL2), false);
+  assert.equal(gpuTimerSupported(withTimer, undefined), false, 'a WebGL1 context has no WebGL2 timer');
+  assert.equal(gpuTimerSupported(null, FakeWebGL2), false);
+
+  assert.equal(gpuSampleMs(true, false, 2500000), 2.5);
+  assert.equal(gpuSampleMs(true, false, 123456), 0.123);
+  assert.equal(gpuSampleMs(false, false, 2500000), null, 'an unavailable result is not a sample');
+  assert.equal(gpuSampleMs(true, true, 2500000), null, 'a disjoint timer result is dropped');
+  assert.equal(gpuSampleMs(true, false, -1), null);
+  assert.equal(gpuSampleMs(true, false, Number.NaN), null);
+});

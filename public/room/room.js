@@ -13,6 +13,20 @@
 import * as THREE from 'three';
 import { buildAaaWorld } from './world.js';
 import { activityOf, founderActivityOf, roomActivity, activityWord, clipFor, ringFor, waitingActors } from './activity.js';
+import {
+  estimateGeometryBytes,
+  estimateTextureBytes,
+  gpuSampleMs,
+  gpuTimerSupported,
+  nextRenderScale,
+  overdrawSummary,
+  renderPixels,
+  summarizeFrames,
+  summarizeLongTasks,
+  sustainedTrend,
+  heapTrend,
+  quantile,
+} from './performance.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -464,6 +478,9 @@ function initStage() {
   view.renderer.toneMappingExposure = 1.05;
   view.renderer.shadowMap.enabled = state.quality !== 'low';
   view.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Phase 3 timing: EXT_disjoint_timer_query_webgl2 when the GL context has it.
+  view.gpuTimer = setupGpuTimer();
+  observeLongTasks();
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x05070b);
@@ -1181,6 +1198,95 @@ function clampCinematicCamera() {
   camera.position.y = Math.min(3.3, Math.max(0.5, camera.position.y));
 }
 
+/* ---------- Phase 3 measurements: GPU timer, long tasks ---------- */
+
+/** EXT_disjoint_timer_query_webgl2 on the WebGL2 context, when it exists. */
+function setupGpuTimer() {
+  try {
+    const context = view.renderer?.getContext?.() || null;
+    if (!gpuTimerSupported(context)) return null;
+    const extension = context.getExtension('EXT_disjoint_timer_query_webgl2');
+    return { context, extension, pending: [], samples: [], dropped: 0 };
+  } catch {
+    return null;
+  }
+}
+
+function beginGpuQuery() {
+  const timer = view.gpuTimer;
+  if (!timer) return null;
+  try {
+    const query = timer.context.createQuery();
+    timer.context.beginQuery(timer.extension.TIME_ELAPSED_EXT, query);
+    return query;
+  } catch {
+    return null;
+  }
+}
+
+function endGpuQuery(query) {
+  const timer = view.gpuTimer;
+  if (!timer || !query) return;
+  try {
+    timer.context.endQuery(timer.extension.TIME_ELAPSED_EXT);
+    timer.pending.push(query);
+    while (timer.pending.length > 4) {
+      const oldest = timer.pending.shift();
+      timer.context.deleteQuery(oldest);
+      timer.dropped += 1;
+    }
+  } catch {
+    timer.dropped += 1;
+  }
+}
+
+/** Read finished timer queries; a disjoint GPU timer drops the sample. */
+function pollGpuTimer() {
+  const timer = view.gpuTimer;
+  if (!timer) return;
+  try {
+    const gl = timer.context;
+    const disjoint = Boolean(gl.getParameter(timer.extension.GPU_DISJOINT_EXT));
+    for (let index = timer.pending.length - 1; index >= 0; index -= 1) {
+      const query = timer.pending[index];
+      if (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) continue;
+      const nanoseconds = gl.getQueryParameter(query, gl.QUERY_RESULT);
+      gl.deleteQuery(query);
+      timer.pending.splice(index, 1);
+      const ms = gpuSampleMs(true, disjoint, nanoseconds);
+      if (ms === null) {
+        timer.dropped += 1;
+        continue;
+      }
+      timer.samples.push(ms);
+      if (timer.samples.length > 120) timer.samples.splice(0, timer.samples.length - 120);
+    }
+  } catch {
+    /* a failed timer read never stops the frame */
+  }
+}
+
+/** Main-thread long tasks, as the browser reports them. */
+function observeLongTasks() {
+  view.longTasks = view.longTasks || [];
+  try {
+    if (typeof PerformanceObserver !== 'function') return;
+    const types = PerformanceObserver.supportedEntryTypes || [];
+    if (!types.includes('longtask')) return;
+    if (view.longTaskObserver) return;
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        view.longTasks.push({ start: entry.startTime, duration: entry.duration, name: entry.name });
+        if (view.longTasks.length > 120) view.longTasks.splice(0, view.longTasks.length - 120);
+      }
+    });
+    observer.observe({ entryTypes: ['longtask'] });
+    view.longTaskObserver = observer;
+  } catch {
+    /* long tasks are not observable in this browser */
+  }
+}
+
 function frame(now) {
   const frameDelta = Math.min((now - (view.lastFrame || now)) / 1000, 0.05);
   view.lastFrame = now;
@@ -1249,7 +1355,10 @@ function frame(now) {
   if (view.world) view.world.update(frameDelta, now);
 
   const beforeRender = performance.now();
+  const gpuQuery = beginGpuQuery();
   view.renderer.render(view.scene, view.camera);
+  endGpuQuery(gpuQuery);
+  pollGpuTimer();
   const afterRender = performance.now();
   // One real sample per rendered frame: the start-to-start interval keeps the
   // delivered frame pacing; the work time is the page's own clock around the
@@ -1288,19 +1397,13 @@ function adaptQuality(now) {
   view.measuredFps = Math.round(fps);
   view.measuredFrameMs = Math.round(average * 10) / 10;
   // Dynamic render scale: a device that cannot hold its tier's target lowers
-  // the internal resolution in small steps, and raises it back when it can.
-  // The tier itself is only changed after the founder's own choice is held.
+  // the internal resolution in small held steps, and raises it back when it can.
+  // The rule itself (band, floor, step) is the tested nextRenderScale.
   const target = state.quality === 'high' ? 55 : state.quality === 'medium' ? 45 : 30;
-  const scale = view.renderScale || 1;
-  if (now >= (view.scaleHoldUntil || 0) && fps < target * 0.85 && scale > 0.6) {
-    view.renderScale = Math.max(0.6, Math.round(scale * 0.85 * 1000) / 1000);
-    view.scaleHoldUntil = now + 6000;
-    if (view.renderer) {
-      view.renderer.setPixelRatio(pixelRatio(state.quality));
-      view.renderer.setSize(window.innerWidth, window.innerHeight, false);
-    }
-  } else if (now >= (view.scaleHoldUntil || 0) && fps > target * 1.15 && scale < 1) {
-    view.renderScale = Math.min(1, Math.round(scale * 1.08 * 1000) / 1000);
+  const current = view.renderScale || 1;
+  const next = nextRenderScale(fps, target, current);
+  if (next !== current && now >= (view.scaleHoldUntil || 0)) {
+    view.renderScale = next;
     view.scaleHoldUntil = now + 6000;
     if (view.renderer) {
       view.renderer.setPixelRatio(pixelRatio(state.quality));
@@ -2714,34 +2817,39 @@ function installDiagnostics() {
         screenPaints: view.screenPaints || 0,
       };
     },
+    /** Starts a clean measurement window: frames, GPU samples and long tasks. */
     profileReset() {
       view.frameProfile = { frames: [], prevRendered: false, lastRenderAt: 0 };
+      view.longTasks = [];
+      if (view.gpuTimer) {
+        view.gpuTimer.samples = [];
+        view.gpuTimer.dropped = 0;
+      }
       return true;
     },
     /**
      * Real measurements of the last rendered frames and the loaded scene:
-     * frame pacing (median/P95), the page's own work time split in JS and
-     * render(), renderer.info, what is in the scene and the heaviest meshes.
-     * WebGL has no GPU timer: render() here is the CPU side (in SwiftShader it
-     * is the CPU rasteriser); GPU milliseconds are not claimed.
+     * frame pacing (median/P95/P99, low fps, share inside the tier budget),
+     * the page's own work time split in JS and render(), renderer.info, the
+     * decoded size estimate of its textures and geometries, long tasks, the GPU
+     * timer samples when the WebGL2 context really offers the timer, what is in
+     * the scene and the heaviest meshes. render() here is the CPU side (in
+     * SwiftShader the CPU rasteriser); a GPU millisecond is only reported when
+     * a real timer query returned one.
      */
     profile() {
       const samples = (view.frameProfile?.frames || []).slice();
-      const quant = (values, q) => {
-        if (!values.length) return null;
-        const sorted = values.slice().sort((a, b) => a - b);
-        return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))];
-      };
-      const round = (value) => (value === null || value === undefined ? null : Math.round(value * 10) / 10);
-      const intervals = samples.map((one) => one.interval);
-      const js = samples.map((one) => one.jsMs);
-      const draws = samples.map((one) => one.drawMs);
-      const works = samples.map((one) => one.jsMs + one.drawMs);
-      const medianInterval = quant(intervals, 0.5);
+      const targetFps = state.quality === 'high' ? 55 : state.quality === 'medium' ? 45 : 30;
+      const targetMs = 1000 / targetFps;
+      // The same summary the tests check: median/P95/P99, the share of frames
+      // inside the tier's budget and the work time split in JS and render().
+      const summary = summarizeFrames(samples, { targetMs });
       const info = view.renderer?.info || null;
       const render = info?.render || null;
       const memory = info?.memory || null;
       const list = [];
+      const geometriesSeen = [];
+      const materialsSeen = [];
       let meshes = 0;
       let skinned = 0;
       let sprites = 0;
@@ -2764,33 +2872,78 @@ function installDiagnostics() {
           if (!object.visible) return;
           const geometry = object.geometry;
           if (!geometry) return;
+          geometriesSeen.push(geometry);
+          for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+            if (material) materialsSeen.push(material);
+          }
           const count = geometry.index ? geometry.index.count : geometry.getAttribute?.('position')?.count || 0;
           const instances = object.isInstancedMesh ? object.count : 1;
           list.push({ name: object.name || object.type, kind: object.type, triangles: Math.round((count / 3) * instances) });
         });
       }
       list.sort((a, b) => b.triangles - a.triangles);
+      // Estimated decoded bytes of the textures and geometries the scene holds
+      // (RGBA 8-bit and the real attribute byteLengths, not GPU memory).
+      const texturesSeen = [];
+      for (const material of materialsSeen) {
+        for (const value of Object.values(material)) {
+          if (value && value.isTexture) texturesSeen.push(value);
+        }
+        if (material.uniforms) {
+          for (const uniform of Object.values(material.uniforms)) {
+            const value = uniform?.value;
+            if (value && value.isTexture) texturesSeen.push(value);
+          }
+        }
+      }
+      if (view.scene?.environment?.isTexture) texturesSeen.push(view.scene.environment);
+      if (view.scene?.background?.isTexture) texturesSeen.push(view.scene.background);
+      const textureEstimate = estimateTextureBytes(texturesSeen);
+      const geometryEstimate = estimateGeometryBytes(geometriesSeen);
+      const timer = view.gpuTimer || null;
+      const gpuValues = timer ? timer.samples.slice() : [];
+      const gpuQuantile = (q) => {
+        const value = quantile(gpuValues, q);
+        return value === null ? null : Math.round(value * 1000) / 1000;
+      };
       let buffer = null;
       try {
         buffer = view.renderer ? view.renderer.getDrawingBufferSize(new THREE.Vector2()).toArray() : null;
       } catch {
         buffer = null;
       }
+      const pixelRatio = view.renderer?.getPixelRatio?.() ?? null;
       return {
-        frames: samples.length,
-        windowMs: samples.length ? Math.round(samples[samples.length - 1].at - samples[0].at) : 0,
-        frameMedianMs: round(medianInterval),
-        p95Ms: round(quant(intervals, 0.95)),
-        frameMaxMs: round(intervals.length ? Math.max(...intervals) : null),
-        fpsMedian: medianInterval ? round(1000 / medianInterval) : null,
-        jsMedianMs: round(quant(js, 0.5)),
-        jsP95Ms: round(quant(js, 0.95)),
-        drawMedianMs: round(quant(draws, 0.5)),
-        drawP95Ms: round(quant(draws, 0.95)),
-        workMedianMs: round(quant(works, 0.5)),
-        workP95Ms: round(quant(works, 0.95)),
+        ...summary,
+        // The Phase 2 name of the frame P95, kept for the checks that read it.
+        p95Ms: summary.frameP95Ms,
+        targetFps,
+        targetMs: Math.round(targetMs * 10) / 10,
+        gpuSamples: gpuValues.length,
+        gpuMedianMs: gpuQuantile(0.5),
+        gpuP95Ms: gpuQuantile(0.95),
+        gpuP99Ms: gpuQuantile(0.99),
+        gpuTimer: {
+          supported: Boolean(timer),
+          extension: timer ? 'EXT_disjoint_timer_query_webgl2' : null,
+          pending: timer ? timer.pending.length : 0,
+          dropped: timer ? timer.dropped : 0,
+          samples: gpuValues.length,
+        },
+        longTasks: {
+          ...summarizeLongTasks(view.longTasks || []),
+          observed: Boolean(view.longTaskObserver),
+        },
+        memoryEstimate: {
+          textures: textureEstimate.textures,
+          textureBytes: textureEstimate.bytes,
+          geometries: geometryEstimate.geometries,
+          geometryBytes: geometryEstimate.bytes,
+        },
+        renderPixels: renderPixels(window.innerWidth, window.innerHeight, pixelRatio ?? 1),
         quality: state.quality,
-        pixelRatio: view.renderer?.getPixelRatio?.() ?? null,
+        renderScale: view.renderScale ?? 1,
+        pixelRatio,
         drawingBuffer: buffer,
         calls: render ? render.calls : null,
         triangles: render ? render.triangles : null,
@@ -2805,6 +2958,152 @@ function installDiagnostics() {
         shadowMap: Boolean(view.renderer?.shadowMap?.enabled),
         heapMB: window.performance?.memory ? Number((performance.memory.usedJSHeapSize / 1048576).toFixed(1)) : null,
         topMeshes: list.slice(0, 12).map((one) => ({ name: one.name, kind: one.kind, triangles: one.triangles })),
+      };
+    },
+    /**
+     * Overdraw of the fixed low-tier view: the scene is drawn once more into a
+     * 160×90 additive target (every fragment adds 2/255 to red, no depth test,
+     * sprites hidden, shadows and the rest of the renderer state restored), and
+     * the real RGBA readback gives how many layers each pixel was drawn with.
+     * It measures every rasterised layer, not the GPU's hidden-fragment culling.
+     */
+    overdraw() {
+      if (!view.renderer || !view.scene || !view.camera) return null;
+      const width = 160;
+      const height = 90;
+      try {
+        let probe = view.overdrawProbe;
+        if (!probe) {
+          probe = {
+            target: new THREE.WebGLRenderTarget(width, height, { depthBuffer: false, stencilBuffer: false }),
+            material: new THREE.MeshBasicMaterial({
+              color: new THREE.Color(2 / 255, 0, 0),
+              blending: THREE.AdditiveBlending,
+              depthTest: false,
+              depthWrite: false,
+              toneMapped: false,
+              fog: false,
+              side: THREE.FrontSide,
+            }),
+            pixels: new Uint8Array(width * height * 4),
+          };
+          view.overdrawProbe = probe;
+        }
+        const renderer = view.renderer;
+        const scene = view.scene;
+        const previousOverride = scene.overrideMaterial || null;
+        // render() clears a render target with scene.background when it is a
+        // colour: the probe clears to black itself, so it hides the background.
+        const previousBackground = scene.background;
+        const hiddenSprites = [];
+        scene.traverse((object) => {
+          if (object.isSprite && object.visible) {
+            object.visible = false;
+            hiddenSprites.push(object);
+          }
+        });
+        const autoClear = renderer.autoClear;
+        const shadowAuto = renderer.shadowMap ? renderer.shadowMap.autoUpdate : null;
+        const shadowNeeds = renderer.shadowMap ? renderer.shadowMap.needsUpdate : null;
+        const previousTarget = renderer.getRenderTarget();
+        const previousClear = new THREE.Color();
+        renderer.getClearColor(previousClear);
+        const previousAlpha = renderer.getClearAlpha();
+        const started = performance.now();
+        let error = null;
+        try {
+          scene.overrideMaterial = probe.material;
+          scene.background = null;
+          renderer.autoClear = true;
+          if (renderer.shadowMap) {
+            renderer.shadowMap.autoUpdate = false;
+            renderer.shadowMap.needsUpdate = false;
+          }
+          renderer.setRenderTarget(probe.target);
+          renderer.setClearColor(0x000000, 1);
+          renderer.clear(true, false, false);
+          renderer.render(scene, view.camera);
+          renderer.readRenderTargetPixels(probe.target, 0, 0, width, height, probe.pixels);
+        } catch (caught) {
+          error = String(caught && caught.message ? caught.message : caught);
+        } finally {
+          scene.overrideMaterial = previousOverride;
+          scene.background = previousBackground;
+          for (const sprite of hiddenSprites) sprite.visible = true;
+          renderer.autoClear = autoClear;
+          if (renderer.shadowMap) {
+            renderer.shadowMap.autoUpdate = shadowAuto;
+            renderer.shadowMap.needsUpdate = shadowNeeds;
+          }
+          renderer.setClearColor(previousClear, previousAlpha);
+          renderer.setRenderTarget(previousTarget);
+        }
+        const probeMs = Math.round((performance.now() - started) * 10) / 10;
+        if (error) return { error, probeMs, width, height, ...overdrawSummary(null, width, height) };
+        return { probeMs, ...overdrawSummary(probe.pixels, width, height) };
+      } catch (caught) {
+        return { error: String(caught && caught.message ? caught.message : caught) };
+      }
+    },
+    /** The device, browser, WebGL context and tier this run is really on. */
+    benchmark() {
+      let gl = null;
+      let rendererName = null;
+      let vendor = null;
+      let version = null;
+      let shadingLanguage = null;
+      let maxTextureSize = null;
+      let textureUnits = null;
+      let vertexTextureUnits = null;
+      let maxSamples = null;
+      try {
+        gl = view.renderer?.getContext?.() || null;
+        if (gl) {
+          const extension = gl.getExtension('WEBGL_debug_renderer_info');
+          rendererName = extension ? gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+          vendor = extension ? gl.getParameter(extension.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+          version = gl.getParameter(gl.VERSION);
+          shadingLanguage = gl.getParameter(gl.SHADING_LANGUAGE_VERSION);
+          maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+          textureUnits = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS);
+          vertexTextureUnits = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS);
+          maxSamples = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext ? gl.getParameter(gl.MAX_SAMPLES) : null;
+        }
+      } catch {
+        /* the context reports what it can, never a made-up value */
+      }
+      const name = String(rendererName || '');
+      const software = /swiftshader|llvmpipe|software|basic render/i.test(name) || /swiftshader|llvmpipe/i.test(String(vendor || ''));
+      let buffer = null;
+      try {
+        buffer = view.renderer ? view.renderer.getDrawingBufferSize(new THREE.Vector2()).toArray() : null;
+      } catch {
+        buffer = null;
+      }
+      return {
+        renderer: rendererName,
+        vendor,
+        version,
+        shadingLanguage,
+        software,
+        webgl2: Boolean(view.renderer?.capabilities?.isWebGL2),
+        gpuTimer: Boolean(view.gpuTimer),
+        maxTextureSize,
+        textureUnits,
+        vertexTextureUnits,
+        maxSamples,
+        quality: state.quality,
+        renderScale: view.renderScale ?? 1,
+        pixelRatio: view.renderer?.getPixelRatio?.() ?? null,
+        drawingBuffer: buffer,
+        cores: Number(navigator.hardwareConcurrency) || null,
+        deviceMemoryGB: Number(navigator.deviceMemory) || null,
+        touch: Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches),
+        devicePixelRatio: window.devicePixelRatio || 1,
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        userAgent: navigator.userAgent,
+        platform: navigator.platform || null,
+        language: navigator.language || null,
       };
     },
     focus(kind, id) {

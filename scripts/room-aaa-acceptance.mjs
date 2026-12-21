@@ -1,4 +1,4 @@
-/* ONE ROOM — AAA final acceptance in a real Chromium.
+/* ONE ROOM — AAA final acceptance in a real Chromium (Phase 3 instrumentation).
  *
  *   node scripts/room-aaa-acceptance.mjs http://127.0.0.1:8099 evidence/room-aaa
  *
@@ -8,10 +8,14 @@
  * animate, then Chromium is driven at six viewports: desktop
  * 1280×800 and 1920×1080, iPhone 393×852, iPhone SE 375×667, Android
  * 360×800 and a tablet 820×1180. It measures load time, frames per second,
- * JavaScript heap, draw calls, triangles, geometries, textures and programs,
- * clicks real buttons and real 3D people, follows an employee with the camera,
- * checks the live monitors against the mission's own state, cuts the network
- * to test the offline state, and runs a one-minute memory watch.
+ * P95/P99 frame time, the share inside the tier budget, GPU timer samples
+ * when the WebGL2 context offers EXT_disjoint_timer_query_webgl2, main-thread
+ * long tasks, an additive overdraw probe, decoded texture and geometry size
+ * estimates, render pixels against the real drawing buffer, device/GL
+ * identity, JavaScript heap, draw calls, triangles, geometries, textures and
+ * programs, clicks real buttons and real 3D people, follows an employee with
+ * the camera, checks the live monitors against the mission's own state, cuts
+ * the network to test the offline state, and runs a one-minute memory watch.
  *
  * The metrics are software WebGL (SwiftShader) numbers from Chromium on the
  * runner, not a GPU on a phone: the report says so, and the real-device tests
@@ -39,6 +43,24 @@ const record = (name, passed, detail) => {
   console.log(`[acceptance] ${passed ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${String(detail).slice(0, 160)}` : ''}`);
 };
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Measure the page's own frame profile at one fixed state. The window runs
+ * until at least `minFrames` real frame intervals were recorded, or at most
+ * `maxMs` passed: in software WebGL one large desktop frame can take many
+ * seconds, so a fixed short window would report zero or two frames.
+ */
+async function measureProfile(page, { minFrames = 8, maxMs = 30000, stepMs = 1500 } = {}) {
+  await page.evaluate(() => window.oneRoom.profileReset());
+  const started = Date.now();
+  let profile = null;
+  while (Date.now() - started < maxMs) {
+    await page.waitForTimeout(stepMs);
+    profile = await page.evaluate(() => window.oneRoom.profile());
+    if (profile && profile.frames >= minFrames) break;
+  }
+  return profile || (await page.evaluate(() => window.oneRoom.profile()));
+}
 
 async function request(pathname, options = {}) {
   const answer = await fetch(baseUrl + pathname, {
@@ -731,15 +753,145 @@ try {
     await page.evaluate(() => window.oneRoom.setQuality('low'));
     await settleCamera(page, 8000);
     await page.waitForTimeout(400);
-    await page.evaluate(() => window.oneRoom.profileReset());
-    await page.waitForTimeout(5000);
-    const profile = await page.evaluate(() => window.oneRoom.profile());
+
+    // Phase 3: the real device/browser/WebGL identity this run draws in.
+    const benchmark = await page.evaluate(() => window.oneRoom.benchmark());
+    entry.benchmark = benchmark;
+    record(
+      `${device.name}: the page reports the real device and WebGL context it draws in`,
+      Boolean(benchmark) &&
+        benchmark.viewport?.width === device.width &&
+        benchmark.viewport?.height === device.height &&
+        typeof benchmark.software === 'boolean' &&
+        typeof benchmark.webgl2 === 'boolean' &&
+        benchmark.pixelRatio > 0,
+      `${benchmark?.renderer || 'unknown renderer'} · ${benchmark?.version || 'no GL version'} · WebGL2 ${benchmark?.webgl2} · tier ${benchmark?.quality} · scale ${benchmark?.renderScale} · ratio ${benchmark?.pixelRatio} · buffer ${(benchmark?.drawingBuffer || []).join('×')} · cores ${benchmark?.cores} · memory ${benchmark?.deviceMemoryGB ?? '—'} GB · GPU timer ${benchmark?.gpuTimer} · software ${benchmark?.software}`,
+    );
+
+    const profile = await measureProfile(page);
     entry.profile = profile;
     record(
       `${device.name}: the low-tier frame cost is measured at one fixed state`,
       Boolean(profile) && profile.frames >= 1 && profile.frameMedianMs > 0 && profile.p95Ms >= profile.frameMedianMs && profile.workMedianMs > 0,
-      `${profile.frames} frames / ${profile.windowMs} ms · median ${profile.frameMedianMs} ms (${profile.fpsMedian} fps) · P95 ${profile.p95Ms} ms · work median ${profile.workMedianMs} ms (JS ${profile.jsMedianMs} + draw ${profile.drawMedianMs}) · P95 work ${profile.workP95Ms} ms · ${profile.calls} calls / ${profile.triangles} tris / ${profile.programs} programs · pixel ratio ${profile.pixelRatio} · buffer ${profile.drawingBuffer?.join('×')}`,
+      `${profile.frames} frames / ${profile.windowMs} ms · median ${profile.frameMedianMs} ms (${profile.fpsMedian} fps) · P95 ${profile.p95Ms} ms · P99 ${profile.frameP99Ms} ms · work median ${profile.workMedianMs} ms (JS ${profile.jsMedianMs} + draw ${profile.drawMedianMs}) · P95 work ${profile.workP95Ms} ms · ${profile.calls} calls / ${profile.triangles} tris / ${profile.programs} programs · pixel ratio ${profile.pixelRatio} · buffer ${profile.drawingBuffer?.join('×')}`,
     );
+    record(
+      `${device.name}: the frame summary reports P99, low fps and the share inside the tier budget`,
+      Boolean(profile) &&
+        profile.frameP99Ms >= profile.frameP95Ms &&
+        profile.frameP95Ms >= profile.frameMedianMs &&
+        profile.fpsLow > 0 &&
+        profile.fpsLow <= profile.fpsMedian &&
+        profile.withinTargetPct >= 0 &&
+        profile.withinTargetPct <= 100 &&
+        profile.workWithinTargetPct >= 0 &&
+        profile.workWithinTargetPct <= 100 &&
+        profile.targetFps > 0 &&
+        profile.jsP99Ms >= profile.jsP95Ms &&
+        profile.drawP99Ms >= profile.drawP95Ms &&
+        profile.workP99Ms >= profile.workP95Ms,
+      `P99 ${profile.frameP99Ms} ms · low ${profile.fpsLow} fps · inside target ${profile.withinTargetPct}% of frames (work ${profile.workWithinTargetPct}%) · target ${profile.targetFps} fps`,
+    );
+    const gpu = profile?.gpuTimer || {};
+    const gpuConsistent = gpu.supported
+      ? profile.gpuSamples === gpu.samples &&
+        (profile.gpuSamples === 0 ||
+          (Number.isFinite(profile.gpuMedianMs) &&
+            profile.gpuMedianMs >= 0 &&
+            profile.gpuP95Ms >= profile.gpuMedianMs &&
+            profile.gpuP99Ms >= profile.gpuP95Ms))
+      : profile.gpuSamples === 0 && profile.gpuMedianMs === null;
+    record(
+      `${device.name}: the GPU timer is reported as measured or unavailable, never as a CPU time`,
+      Boolean(profile) && typeof gpu.supported === 'boolean' && gpuConsistent,
+      gpu.supported
+        ? `EXT_disjoint_timer_query_webgl2 · ${profile.gpuSamples} GPU samples · median ${profile.gpuMedianMs} ms · P95 ${profile.gpuP95Ms} ms · P99 ${profile.gpuP99Ms} ms · pending ${gpu.pending} · dropped ${gpu.dropped}`
+        : `not offered by this context: no GPU millisecond is claimed (render() is CPU submission${benchmark?.software ? '/SwiftShader rasterising' : ''})`,
+    );
+    record(
+      `${device.name}: long tasks and the memory estimates are real measurements`,
+      Boolean(profile) &&
+        typeof profile.longTasks?.observed === 'boolean' &&
+        Number.isFinite(profile.longTasks?.count) &&
+        profile.memoryEstimate?.textures > 0 &&
+        profile.memoryEstimate?.textureBytes > 0 &&
+        profile.memoryEstimate?.geometries > 0 &&
+        profile.memoryEstimate?.geometryBytes > 0,
+      `long tasks observed ${profile.longTasks?.observed} · count ${profile.longTasks?.count} · max ${profile.longTasks?.maxMs} ms · estimate ${profile.memoryEstimate?.textures} textures / ${(profile.memoryEstimate?.textureBytes / 1048576).toFixed(1)} MB decoded RGBA + ${profile.memoryEstimate?.geometries} geometries / ${(profile.memoryEstimate?.geometryBytes / 1048576).toFixed(2)} MB attribute buffers`,
+    );
+    record(
+      `${device.name}: the reported render pixels match the real drawing buffer`,
+      Boolean(profile) &&
+        Array.isArray(profile.drawingBuffer) &&
+        profile.drawingBuffer.length === 2 &&
+        profile.renderPixels?.width === profile.drawingBuffer[0] &&
+        profile.renderPixels?.height === profile.drawingBuffer[1] &&
+        profile.renderPixels?.pixels === profile.drawingBuffer[0] * profile.drawingBuffer[1],
+      `CSS ${profile.renderPixels?.css} px · render ${profile.renderPixels?.width}×${profile.renderPixels?.height} px at ratio ${profile.pixelRatio} · drawing buffer ${profile.drawingBuffer?.join('×')} · render scale ${profile.renderScale}`,
+    );
+
+    // Phase 3: the overdraw probe at the same fixed low-tier state.
+    const overdraw = await page.evaluate(() => window.oneRoom.overdraw());
+    entry.overdraw = overdraw;
+    record(
+      `${device.name}: the overdraw probe measures the fixed low-tier view`,
+      Boolean(overdraw) &&
+        !overdraw.error &&
+        overdraw.width === 160 &&
+        overdraw.height === 90 &&
+        overdraw.probeMs >= 0 &&
+        overdraw.coveredPct > 0 &&
+        overdraw.averageLayers >= 1 &&
+        overdraw.over2Pct >= overdraw.over3Pct &&
+        overdraw.over3Pct >= overdraw.over5Pct,
+      overdraw?.error
+        ? `probe error: ${overdraw.error}`
+        : `${overdraw?.coveredPct}% covered · ${overdraw?.layersPerScreen} layers/screen · average ${overdraw?.averageLayers} · max ${overdraw?.maxLayers} · ≥2 ${overdraw?.over2Pct}% · ≥3 ${overdraw?.over3Pct}% · ≥5 ${overdraw?.over5Pct}% · probe ${overdraw?.probeMs} ms (all rasterised layers, additive 160×90 probe)`,
+    );
+
+    // Adaptive resolution: two readings at the fixed state, 7 s apart. A step
+    // is only allowed to be the held 15 % down or 8 % up, never under 0.6.
+    const scaleBefore = await page.evaluate(() => window.oneRoom.profile());
+    await page.waitForTimeout(7000);
+    const scaleAfter = await page.evaluate(() => window.oneRoom.profile());
+    entry.adaptiveScale = {
+      before: scaleBefore?.renderScale ?? null,
+      after: scaleAfter?.renderScale ?? null,
+      beforePixelRatio: scaleBefore?.pixelRatio ?? null,
+      afterPixelRatio: scaleAfter?.pixelRatio ?? null,
+      beforeBuffer: scaleBefore?.drawingBuffer || null,
+      afterBuffer: scaleAfter?.drawingBuffer || null,
+    };
+    const scaleA = scaleBefore?.renderScale ?? 0;
+    const scaleB = scaleAfter?.renderScale ?? 0;
+    const scaleRatio = scaleA > 0 ? scaleB / scaleA : 0;
+    const heldStep =
+      scaleB === scaleA || Math.abs(scaleRatio - 0.85) < 0.02 || Math.abs(scaleRatio - 1.08) < 0.02;
+    record(
+      `${device.name}: the adaptive render scale stays inside its floor and held steps`,
+      scaleA >= 0.6 && scaleA <= 1 && scaleB >= 0.6 && scaleB <= 1 && heldStep,
+      `scale ${scaleA} → ${scaleB} · pixel ratio ${scaleBefore?.pixelRatio} → ${scaleAfter?.pixelRatio} · buffer ${(scaleBefore?.drawingBuffer || []).join('×')} → ${(scaleAfter?.drawingBuffer || []).join('×')}`,
+    );
+
+    if (device.name === 'desktop-1280x800') {
+      // The medium tier at the same fixed state (the World/desktop tuning).
+      await page.evaluate(() => window.oneRoom.setQuality('medium'));
+      await page.waitForTimeout(400);
+      const mediumProfile = await measureProfile(page);
+      entry.mediumProfile = mediumProfile;
+      record(
+        'desktop-1280x800: the medium tier is measured at the same fixed state',
+        Boolean(mediumProfile) &&
+          mediumProfile.frames >= 1 &&
+          mediumProfile.quality === 'medium' &&
+          mediumProfile.frameMedianMs > 0 &&
+          mediumProfile.frameP99Ms >= mediumProfile.frameP95Ms,
+        `${mediumProfile?.frames} frames / ${mediumProfile?.windowMs} ms · median ${mediumProfile?.frameMedianMs} ms (${mediumProfile?.fpsMedian} fps) · P95 ${mediumProfile?.frameP95Ms} ms · P99 ${mediumProfile?.frameP99Ms} ms · ${mediumProfile?.calls} calls / ${mediumProfile?.triangles} tris / ${mediumProfile?.programs} programs · ratio ${mediumProfile?.pixelRatio} · buffer ${(mediumProfile?.drawingBuffer || []).join('×')}`,
+      );
+      // Back to the low tier the rest of the checks and the memory watch run in.
+      await page.evaluate(() => window.oneRoom.setQuality('low'));
+      await page.waitForTimeout(400);
+    }
 
     // The live monitors must match the mission's own state; offline must show
     // Offline everywhere instead of the last, stale work activity.
@@ -910,9 +1062,18 @@ const finalWorld = mission?.id
 const finalStatus = finalWorld?.mission?.status || mission?.world?.mission?.status || null;
 const passed = results.filter((one) => one.status === 'PASS').length;
 const failed = results.filter((one) => one.status === 'FAIL');
+const branch = (() => {
+  if (process.env.GITHUB_REF_NAME) return process.env.GITHUB_REF_NAME;
+  try {
+    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  } catch {
+    return 'unknown';
+  }
+})();
 const report = {
   at: new Date().toISOString(),
   baseUrl,
+  branch,
   commit: (() => {
     try {
       return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
@@ -952,13 +1113,70 @@ const profileRows = pages.map((entry) => {
   return row([
     entry.device,
     `${p.frames ?? '—'} / ${p.windowMs ?? '—'} ms`,
-    `${p.frameMedianMs ?? '—'} ms / ${p.p95Ms ?? '—'} ms`,
-    `${p.fpsMedian ?? '—'}`,
+    `${p.frameMedianMs ?? '—'} / ${p.frameP95Ms ?? p.p95Ms ?? '—'} / ${p.frameP99Ms ?? '—'} ms`,
+    `${p.fpsMedian ?? '—'} / ${p.fpsLow ?? '—'}`,
+    `${p.withinTargetPct ?? '—'}% / ${p.workWithinTargetPct ?? '—'}%`,
     `${p.workMedianMs ?? '—'} / ${p.workP95Ms ?? '—'} ms (JS ${p.jsMedianMs ?? '—'} / draw ${p.drawMedianMs ?? '—'})`,
     `${p.calls ?? '—'} / ${p.triangles ?? '—'}`,
     `${p.programs ?? '—'} / ${p.geometries ?? '—'} / ${p.textures ?? '—'}`,
-    `${p.pixelRatio ?? '—'} / ${(p.drawingBuffer || []).join('×') || '—'}`,
+    `${p.pixelRatio ?? '—'} / ${(p.drawingBuffer || []).join('×') || '—'} (scale ${p.renderScale ?? '—'})`,
     top || '—',
+  ]);
+});
+const mediumAfterProfile = pages.find((entry) => entry.mediumProfile)?.mediumProfile || null;
+const mediumRow = mediumAfterProfile
+  ? row([
+      'desktop-1280x800 · medium',
+      `${mediumAfterProfile.frames} / ${mediumAfterProfile.windowMs} ms`,
+      `${mediumAfterProfile.frameMedianMs} / ${mediumAfterProfile.frameP95Ms} / ${mediumAfterProfile.frameP99Ms} ms`,
+      `${mediumAfterProfile.fpsMedian} / ${mediumAfterProfile.fpsLow}`,
+      `${mediumAfterProfile.withinTargetPct}% / ${mediumAfterProfile.workWithinTargetPct}%`,
+      `${mediumAfterProfile.workMedianMs} / ${mediumAfterProfile.workP95Ms} ms (JS ${mediumAfterProfile.jsMedianMs} / draw ${mediumAfterProfile.drawMedianMs})`,
+      `${mediumAfterProfile.calls} / ${mediumAfterProfile.triangles}`,
+      `${mediumAfterProfile.programs} / ${mediumAfterProfile.geometries} / ${mediumAfterProfile.textures}`,
+      `${mediumAfterProfile.pixelRatio} / ${(mediumAfterProfile.drawingBuffer || []).join('×')} (scale ${mediumAfterProfile.renderScale})`,
+      (mediumAfterProfile.topMeshes || []).slice(0, 4).map((one) => `${one.name}:${one.triangles}`).join(' ') || '—',
+    ])
+  : '';
+const benchmarkRows = pages.map((entry) => {
+  const b = entry.benchmark || {};
+  const g = entry.profile?.gpuTimer || {};
+  return row([
+    entry.device,
+    b.renderer || '—',
+    b.version || '—',
+    b.software === undefined ? '—' : String(b.software),
+    `${b.webgl2 ?? '—'} · tier ${b.quality ?? '—'} · scale ${b.renderScale ?? '—'}`,
+    `${b.cores ?? '—'} / ${b.deviceMemoryGB ?? '—'} GB · touch ${b.touch} · DPR ${b.devicePixelRatio}`,
+    `${b.viewport?.width ?? '—'}×${b.viewport?.height ?? '—'} · buffer ${(b.drawingBuffer || []).join('×') || '—'}`,
+    g.supported
+      ? `supported · ${g.samples} samples · drop ${g.dropped}`
+      : 'not offered (no GPU ms claimed)',
+  ]);
+});
+const overdrawRows = pages.map((entry) => {
+  const o = entry.overdraw || {};
+  return row([
+    entry.device,
+    o.error ? `error: ${o.error}` : `${o.width ?? '—'}×${o.height ?? '—'}`,
+    `${o.coveredPct ?? '—'}%`,
+    `${o.layersPerScreen ?? '—'} / ${o.averageLayers ?? '—'} / ${o.maxLayers ?? '—'}`,
+    `${o.over2Pct ?? '—'}% / ${o.over3Pct ?? '—'}% / ${o.over5Pct ?? '—'}%`,
+    `${o.probeMs ?? '—'} ms`,
+  ]);
+});
+const phase3Rows = pages.map((entry) => {
+  const p = entry.profile || {};
+  const m = p.memoryEstimate || {};
+  const l = p.longTasks || {};
+  const rp = p.renderPixels || {};
+  return row([
+    entry.device,
+    `${p.targetFps ?? '—'} fps budget ${p.targetMs ?? '—'} ms`,
+    l.observed === undefined ? '—' : `${l.observed} · ${l.count ?? 0} tasks · max ${l.maxMs ?? 0} ms`,
+    `${m.textures ?? '—'} / ${m.textureBytes ? `${(m.textureBytes / 1048576).toFixed(1)} MB` : '—'} · ${m.geometries ?? '—'} / ${m.geometryBytes ? `${(m.geometryBytes / 1048576).toFixed(2)} MB` : '—'}`,
+    `${rp.css ?? '—'} CSS px → ${rp.width ?? '—'}×${rp.height ?? '—'} px`,
+    `${p.renderScale ?? '—'} → ${entry.adaptiveScale?.after ?? '—'} (ratio ${entry.adaptiveScale?.beforePixelRatio ?? '—'} → ${entry.adaptiveScale?.afterPixelRatio ?? '—'})`,
   ]);
 });
 const memoryTable = memorySamples.map((one) => row([`${one.atSeconds} s`, `${one.heapMB ?? '—'} MB`, one.geometries ?? '—', one.textures ?? '—', one.programs ?? '—']));
@@ -969,7 +1187,7 @@ const markdown = `# ONE ROOM — AAA final acceptance
 Generated by \`scripts/room-aaa-acceptance.mjs\` on ${new Date().toISOString()} from a real run of the preview container in Chromium (software WebGL, SwiftShader). Every number below is an output of that run.
 
 - Commit: \`${report.commit}\`
-- Branch: \`feature/one-room-character-art\`
+- Branch: \`${branch}\`
 - Mission: ${mission ? `\`${mission.id}\` (${finalStatus || 'unknown'})` : 'not created'}
 - Checks: **${passed} PASS / ${failed.length} FAIL** of ${results.length}
 - Browser renderer: ${report.renderer ? `\`${report.renderer}\`` : 'not recorded'}
@@ -986,6 +1204,7 @@ Generated by \`scripts/room-aaa-acceptance.mjs\` on ${new Date().toISOString()} 
 - **Live monitors.** One 4 × 4 screen atlas is painted at runtime: cells 0–12 are the thirteen departments (the department's real activity, task, counts and progress), cells 13–15 are the founder's monitors (company, departments, approvals). Screens are painted only when the state changes, and animated only while real work animates.
 - **Interactions.** Clicking a department in the rail or in 3D opens that department; clicking an employee opens their sheet with their real activity, task, status, approval and cost; Follow follows the employee (or the founder) in third person; clicking the CEO opens the founder's desk with the mission's progress, running tasks, meetings and approvals; the Camera button cycles Cinematic / Wide / Third person, and the camera is clamped so it never stands in a wall.
 - **HUD.** Labels start off (the rooms have real signs); a filmic vignette sits behind the tools; the sheets hug their content (up to their cap) instead of covering the world; on phones the top bar wraps to two rows and scrolls, and an approval becomes a caption bar with its question and one button.
+- **Performance instrumentation (Phase 3).** \`public/room/performance.js\` holds the pure rules (quantiles, frame summary with P99 and inside-budget share, long tasks, adaptive render scale, sustained/heap trend, overdraw summary, decoded texture and geometry estimates, render pixels, GPU timer support/sample); \`room.js\` feeds it only real measurements. The GPU timer is \`EXT_disjoint_timer_query_webgl2\` when the context offers it; \`profileReset()\` starts a clean window (frames, GPU samples, long tasks); \`overdraw()\` reads a real 160×90 additive probe; \`benchmark()\` reports the device and WebGL context; \`tests/performance.test.js\` checks the rules without a browser.
 
 ## Measured in this run
 
@@ -993,11 +1212,29 @@ Software WebGL (SwiftShader) in Chromium 1280×800 / 1920×1080 for desktop and 
 
 ### Frame profile at the low tier (one fixed state, the page's own render loop)
 
-Every device is put in the same state for this measurement: the completed mission, the cinematic overview, the low tier, the world on the stage. "Frame" is the start-to-start interval of rendered frames; "work" is the page's own clock around one frame (JS + the time \`render()\` takes). In SwiftShader \`render()\` is CPU rasterising: WebGL has no GPU timer, so no GPU millisecond is claimed. The first number after "frames" is the count of real frame intervals inside the 5 s window.
+Every device is put in the same state for this measurement: the completed mission, the cinematic overview, the low tier, the world on the stage. "Frame" is the start-to-start interval of rendered frames; "work" is the page's own clock around one frame (JS + the time \`render()\` takes). The window waits until at least 8 real frame intervals were recorded, or at most 30 s (ten 1.5 s polls): on a large desktop viewport SwiftShader takes seconds per frame, so a fixed short window reported too few frames. A GPU millisecond is only reported when the WebGL2 context really offers \`EXT_disjoint_timer_query_webgl2\` and a query returned a value; otherwise no GPU millisecond is claimed and \`render()\` is CPU submission (CPU rasterising in SwiftShader). The share "inside target" is the share of real frame intervals within the tier's budget (1 000 / target fps).
 
-${row(['Device', 'Frames / window', 'Median / P95 frame', 'Median fps', 'Work median / P95 (JS + draw)', 'Calls / triangles', 'Programs / geometries / textures', 'Pixel ratio / buffer', 'Top meshes by triangles'])}
-${row(['---', '---', '---', '---', '---', '---', '---', '---', '---'])}
-${profileRows.join('\n')}
+${row(['Device', 'Frames / window', 'Median / P95 / P99 frame', 'Median / low fps', 'Inside target (frame / work)', 'Work median / P95 (JS + draw)', 'Calls / triangles', 'Programs / geometries / textures', 'Pixel ratio / buffer (scale)', 'Top meshes by triangles'])}
+${row(['---', '---', '---', '---', '---', '---', '---', '---', '---', '---'])}
+${profileRows.join('\n')}${mediumRow ? `\n${mediumRow}` : ''}
+
+### Phase 3: device, GPU timer, long tasks, memory estimate, render pixels
+
+${row(['Device', 'Renderer reported by WebGL', 'GL version', 'Software', 'WebGL2 · tier · scale', 'Cores / device memory · touch · DPR', 'Viewport · buffer', 'GPU timer'])}
+${row(['---', '---', '---', '---', '---', '---', '---', '---'])}
+${benchmarkRows.join('\n')}
+
+${row(['Device', 'Target fps · frame budget', 'Long tasks (observer · count · max)', 'Decoded texture estimate · geometry attribute estimate', 'CSS pixels → render pixels', 'Adaptive scale before → after (pixel ratio)'])}
+${row(['---', '---', '---', '---', '---', '---'])}
+${phase3Rows.join('\n')}
+
+### Phase 3: overdraw probe at the fixed low-tier state
+
+The scene is drawn once more into a 160×90 additive RGBA target (every fragment adds 2/255 to red, no depth test, sprites hidden, shadows and renderer state restored), and the real pixel readback counts the rasterised layers: every layer a mesh passed to the rasteriser, not the GPU's hidden-fragment rejection. The probe's own time is printed; it is not mixed into the frame profile.
+
+${row(['Device', 'Probe', 'Covered', 'Layers/screen / average / max', '≥2 / ≥3 / ≥5 layers', 'Probe time'])}
+${row(['---', '---', '---', '---', '---', '---'])}
+${overdrawRows.join('\n')}
 
 ${row(['Device', 'Start tier', 'Low FPS (software)', 'Medium FPS', 'Draw calls / triangles', 'Geometries / textures / programs', 'DOM / people ready', 'Heap'])}
 ${row(['---', '---', '---', '---', '---', '---', '---', '---'])}
@@ -1024,8 +1261,11 @@ ${failedList}
 
 - **Real-device tests are not verified.** This run used Playwright Chromium in software WebGL on the CI runner (renderer: ${report.renderer ? `\`${report.renderer}\`` : 'not recorded'}). No physical iPhone (Safari) or Android (Chrome) was reachable from the run; the targets of 30–60 fps on phones and 60 fps on a desktop GPU are not claimed. To verify, open the preview on a real iPhone Safari and Android Chrome and record fps, heap and frame time.
 - **GPU memory is not measurable from WebGL here.** The page reports \`renderer.info.memory\` (geometries, textures, programs), mesh and light counts, and the JavaScript heap; Chromium's WebGL has no standard GPU-memory counter. A device test with Xcode Instruments / Chrome DevTools GPU memory is the way to measure it.
-- **The software tier is slow, and it is the tier measured here.** The page itself lowers the software renderer to the low tier (half resolution, no MSAA, fewer practical lights), so the numbers here are the software renderer's own tier, not the high tier a GPU desktop draws. The high tier (shadow maps at 2 048, full pixel ratio) is left to a GPU desktop and is not measured here.
-- **The frame profile has few samples in software.** The interval count inside the 5 s window is printed with every device: SwiftShader renders so slowly that a desktop frame can take seconds, so the median/P95 come from a handful of real frames, not a long percentile curve. \`render()\` in SwiftShader is CPU rasterising. WebGL has no GPU timer query, so CPU frame time and GPU frame time are not separated and no GPU millisecond is claimed; a GPU desktop and real phones still need their own frame-time runs (PENDING).
+- **The software tier is slow, and it is the tier measured here.** The page itself lowers the software renderer to the low tier (0.45 of the CSS pixels, no MSAA, fewer practical lights), so the numbers here are the software renderer's own tier, not the high tier a GPU desktop draws. The high tier (shadow maps at 2 048, full pixel ratio) is left to a GPU desktop and is not measured here.
+- **The frame profile is software WebGL.** The window waits for at least 8 real frame intervals or 30 s: SwiftShader renders so slowly that a desktop frame can take seconds, so on the largest viewports the median/P95/P99 still come from a handful of real frames, not a long percentile curve. \`render()\` in SwiftShader is CPU rasterising. A GPU millisecond appears only when \`EXT_disjoint_timer_query_webgl2\` exists and returned a query; otherwise it is printed as "not offered" and never claimed. A GPU desktop and real phones still need their own frame-time runs (PENDING).
+- **The adaptive render scale only adapts on fast frames.** Its samples ignore frame deltas over 400 ms (so a stall never counts as a slow frame), so in software WebGL at the fixed state the scale stays at 1 and the step rule is checked by the tests (\`tests/performance.test.js\`) and by the two readings 7 s apart; a phone at 30 fps exercises it for real.
+- **The overdraw probe is a rasterised-layer count, not GPU timing.** It draws every mesh with an additive material and no depth test (front faces, sprites hidden), so it counts each layer submitted to the rasteriser, not the fragments the GPU's early depth test would reject. In software it is CPU rasterising; its time is printed only as the probe's own, never as GPU time.
+- **The sustained 10-minute run is a separate workflow.** \`.github/workflows/room-aaa-sustained.yml\` runs \`scripts/room-aaa-sustained.mjs\` for 10 minutes (a window every 15 s) and commits \`evidence/room-aaa/phase3/sustained.json\`; until that workflow has run, the sustained session and thermal trend are PENDING.
 - **Three.js is not Unreal Engine 5.6.** This is a real-time three.js page: no Lumen / Nanite / ray-traced GI, no mesh-cluster virtualisation and no engine streamer. GI comes from the HDRI environment map, soft directional light, practical lights, light cones and contact shadows; the night city, screens and boards are drawn on canvases. The room, furniture, materials and people themselves are real geometry, PBR maps and real human avatars.
 - **Mocap limits.** The nine clips are Rocketbox mocap; Rocketbox has no typing clip, so typing is the seated \`sit\` clip plus the procedural finger layer; meetings and discussions use the \`talk\` clip; the completed state waves. The v1 pack in \`public/room/characters/assets\` stays on disk untouched and is no longer used by the live room.
 - **Before images are chat artifacts.** The before screenshots are in this chat's scratchpad (paths below); the after screenshots, \`report.json\` and this page were produced by the run and committed under \`evidence/room-aaa/\` and \`docs/character-art/aaa/\`.
@@ -1038,7 +1278,7 @@ ${failedList}
 - Poly Haven wood floor, painted plaster wall and \`studio_small_09\` HDRI — **CC0**.
 - three.js r187 and r160 — **MIT**.
 - The v1 Mixamo characters shipped inside three.js examples — three.js examples (MIT), Mixamo royalty-free; kept untouched in \`public/room/characters/assets\`.
-- Authored in this repository: \`public/room/world.js\`, \`public/room/activity.js\`, \`public/room/room.js\`, \`public/room/room.css\`, \`public/room/index.html\`, the AAA pack scripts and tests.
+- Authored in this repository: \`public/room/world.js\`, \`public/room/activity.js\`, \`public/room/room.js\`, \`public/room/performance.js\`, \`public/room/room.css\`, \`public/room/index.html\`, the AAA pack scripts and tests.
 - The size audit found no asset without a recorded commercial licence in the files the room loads; the old v1 ready-player-me founder is still on disk in \`public/room/characters/assets\` and is **not used** by the live room (kept for comparison only). Remove or replace it before a commercial release if the v1 pack must also be clean.
 
 ## Before / after images
@@ -1047,6 +1287,10 @@ Before (chat scratchpad, real preview before the upgrade):
 
 - \`/scratchpad/screenshots/current-one-room-at-desktop-size.jpg\`
 - \`/scratchpad/screenshots/before-one-room-on-a-phone.jpg\`
+
+Before Phase 3 (the Phase 2 evidence run, same fixed state and viewports, copied by the workflow from the Phase 2 commit into \`evidence/room-aaa/phase3/before/\`):
+
+${pages.map((entry) => `- ${entry.device}: \`evidence/room-aaa/phase3/before/${entry.device}.png\``).join('\n')}
 
 After (this run, committed):
 

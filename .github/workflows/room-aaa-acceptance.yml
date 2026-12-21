@@ -3,19 +3,24 @@ name: ONE ROOM AAA acceptance
 # Drives the real preview container in Chromium at six viewports: desktop
 # 1280×800 and 1920×1080, iPhone 393×852, iPhone SE 375×667, Android 360×800
 # and a tablet 820×1180. It creates a real mission through the factory API,
-# measures load, FPS and heap, clicks rooms, employees and the CEO in 3D,
+# measures load, FPS, P95/P99 frame time, GPU timer samples when the WebGL2
+# context offers EXT_disjoint_timer_query_webgl2, long tasks, overdraw, heap
+# and decoded size estimates, clicks rooms, employees and the CEO in 3D,
 # follows a person, checks the live monitors against the mission state, cuts
-# the network to test Offline and watches the memory for a minute. The evidence
-# and AAA_FINAL_ACCEPTANCE.md are committed back from the real outputs.
+# the network to test Offline and watches the memory for a minute. It also
+# saves the Phase 2 baseline evidence and builds the Phase 3 performance
+# report from the real before/after outputs.
 
 on:
   push:
-    branches: ['feature/one-room-character-art']
+    branches: ['feature/one-room-character-art', 'phase3/real-device-performance']
     paths:
       - '.github/workflows/room-aaa-acceptance.yml'
       - 'scripts/room-aaa-acceptance.mjs'
+      - 'scripts/room-aaa-phase3-report.mjs'
       - 'public/room/**'
       - 'tests/room.test.js'
+      - 'tests/performance.test.js'
   workflow_dispatch:
 
 permissions:
@@ -28,12 +33,17 @@ concurrency:
 jobs:
   acceptance:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    env:
+      # The Phase 2 evidence commit on feature/one-room-character-art: the
+      # before run this branch compares against. It is read, never changed.
+      PHASE2_BASELINE_COMMIT: 5e4c0b0
     steps:
-      - name: Check out this branch
+      - name: Check out this branch (full history for the Phase 2 baseline)
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -45,12 +55,25 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.66.0
           npx playwright install --with-deps chromium
 
-      - name: Check the scripts parse and the room's own suite passes
+      - name: Check the scripts parse and the room's own suites pass
         run: |
-          for file in public/room/room.js public/room/world.js public/room/activity.js; do
+          for file in public/room/room.js public/room/world.js public/room/activity.js public/room/performance.js; do
             node --check "$file"
           done
-          node --test tests/room.test.js
+          for file in scripts/room-aaa-acceptance.mjs scripts/room-aaa-phase3-report.mjs scripts/room-aaa-sustained.mjs; do
+            node --check "$file"
+          done
+          node --test tests/room.test.js tests/performance.test.js
+
+      - name: Save the Phase 2 baseline report and screenshots (before)
+        run: |
+          mkdir -p evidence/room-aaa/phase3/before evidence/room-aaa/phase3/after
+          git show "${PHASE2_BASELINE_COMMIT}:evidence/room-aaa/report.json" > evidence/room-aaa/phase3/before/report.json
+          for name in desktop-1280x800 desktop-1920x1080 iphone-393x852 iphone-se-375x667 android-360x800 tablet-820x1180; do
+            git show "${PHASE2_BASELINE_COMMIT}:evidence/room-aaa/${name}.png" > "evidence/room-aaa/phase3/before/${name}.png"
+          done
+          git show "${PHASE2_BASELINE_COMMIT}:docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md" > evidence/room-aaa/phase3/before/AAA_FINAL_ACCEPTANCE.md
+          ls -l evidence/room-aaa/phase3/before
 
       - name: Boot the preview container's server
         run: |
@@ -67,21 +90,47 @@ jobs:
             exit 1
           fi
 
-      - name: Run the real Chromium acceptance
+      - name: Run the real Chromium acceptance (Phase 3 instrumentation)
         id: acceptance
         continue-on-error: true
-        run: node scripts/room-aaa-acceptance.mjs http://127.0.0.1:8099 evidence/room-aaa
+        run: |
+          set -o pipefail
+          node scripts/room-aaa-acceptance.mjs http://127.0.0.1:8099 evidence/room-aaa 2>&1 | tee evidence/room-aaa/phase3/acceptance.log
 
-      - name: Commit the evidence and the final acceptance report
+      - name: Keep the after report, screenshots and server log
+        if: always()
+        run: |
+          mkdir -p evidence/room-aaa/phase3/after evidence/room-aaa/phase3/instrumented
+          # A run that already saved an after report (for example the
+          # measurement-only run before an optimisation commit) is kept as the
+          # instrumented checkpoint instead of being overwritten.
+          if [ -f evidence/room-aaa/phase3/after/report.json ] && [ -f evidence/room-aaa/report.json ]; then
+            if ! cmp -s evidence/room-aaa/phase3/after/report.json evidence/room-aaa/report.json; then
+              cp evidence/room-aaa/phase3/after/report.json evidence/room-aaa/phase3/instrumented/report.json
+              cp evidence/room-aaa/phase3/after/*.png evidence/room-aaa/phase3/instrumented/ 2>/dev/null || true
+            fi
+          fi
+          if [ -f evidence/room-aaa/report.json ]; then
+            cp evidence/room-aaa/report.json evidence/room-aaa/phase3/after/report.json
+          fi
+          cp evidence/room-aaa/*.png evidence/room-aaa/phase3/after/ 2>/dev/null || true
+          cp /tmp/room-aaa-server.log evidence/room-aaa/phase3/server.log 2>/dev/null || true
+          ls -l evidence/room-aaa/phase3/after
+
+      - name: Build the Phase 3 performance report from the real runs
+        if: always()
+        run: node scripts/room-aaa-phase3-report.mjs evidence/room-aaa/phase3
+
+      - name: Commit the evidence and the reports
         if: always() && github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[room-aaa-ci]')
         run: |
           git config user.name "room-aaa-ci"
           git config user.email "actions@users.noreply.github.com"
-          git add evidence/room-aaa docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md
+          git add evidence/room-aaa docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md docs/character-art/aaa/PHASE3_PERFORMANCE_REPORT.md
           if git diff --cached --quiet; then
             echo "nothing new to commit"
           else
-            git commit -m "chore(room-aaa): the real Chromium acceptance run, evidence and final report [room-aaa-ci] [character-art-aaa-ci]"
+            git commit -m "chore(room-aaa): the real Chromium acceptance run, Phase 3 evidence and reports [room-aaa-ci] [character-art-aaa-ci]"
             for attempt in 1 2 3 4; do
               if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
               echo "push rejected, rebasing on the branch and retrying ($attempt)"
@@ -97,6 +146,7 @@ jobs:
           path: |
             evidence/room-aaa
             docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md
+            docs/character-art/aaa/PHASE3_PERFORMANCE_REPORT.md
             /tmp/room-aaa-server.log
           if-no-files-found: ignore
           retention-days: 30

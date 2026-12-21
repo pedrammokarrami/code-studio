@@ -1,0 +1,114 @@
+name: ONE ROOM AAA sustained session
+
+# A 10-minute sustained session in a real Chromium (desktop 1280×800, low
+# tier, one fixed state after a real mission has finished its work). Every
+# 15 s the page's own render loop is sampled as one window: median/P95/P99
+# frame time, heap, long tasks, GPU timer samples when the context offers
+# EXT_disjoint_timer_query_webgl2, render scale, draw calls and programs.
+# The first/last third drift and the heap trend are written to
+# evidence/room-aaa/phase3/sustained.json and the Phase 3 report is rebuilt.
+
+on:
+  push:
+    branches: ['phase3/real-device-performance']
+    paths:
+      - '.github/workflows/room-aaa-sustained.yml'
+      - 'scripts/room-aaa-sustained.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: room-aaa-sustained-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sustained:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright Chromium (not saved to package.json)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.0
+          npx playwright install --with-deps chromium
+
+      - name: Check the sustained script parses
+        run: node --check scripts/room-aaa-sustained.mjs
+
+      - name: Boot the preview container's server
+        run: |
+          rm -rf /tmp/room-aaa-sustained-data
+          DATA_DIR=/tmp/room-aaa-sustained-data PORT=8099 nohup node server/index.js > /tmp/room-aaa-sustained-server.log 2>&1 &
+          ready=''
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then ready=yes; break; fi
+            sleep 1
+          done
+          if [ -z "$ready" ]; then
+            echo 'the server did not answer' >&2
+            cat /tmp/room-aaa-sustained-server.log >&2
+            exit 1
+          fi
+
+      - name: Run the 10-minute sustained session
+        id: sustained
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/room-aaa-sustained.mjs http://127.0.0.1:8099 evidence/room-aaa/phase3 2>&1 | tee /tmp/room-aaa-sustained.log
+
+      - name: Keep the sustained log and rebuild the Phase 3 report
+        if: always()
+        run: |
+          mkdir -p evidence/room-aaa/phase3
+          cp /tmp/room-aaa-sustained-server.log evidence/room-aaa/phase3/sustained-server.log 2>/dev/null || true
+          cp /tmp/room-aaa-sustained.log evidence/room-aaa/phase3/sustained.log 2>/dev/null || true
+          node scripts/room-aaa-phase3-report.mjs evidence/room-aaa/phase3
+
+      - name: Commit the sustained evidence
+        if: always() && github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[room-aaa-ci]')
+        run: |
+          git config user.name "room-aaa-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add evidence/room-aaa/phase3 docs/character-art/aaa/PHASE3_PERFORMANCE_REPORT.md
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+          else
+            git commit -m "chore(room-aaa): the sustained session evidence and Phase 3 report [room-aaa-ci] [character-art-aaa-ci]"
+            for attempt in 1 2 3 4; do
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+              echo "push rejected, rebasing on the branch and retrying ($attempt)"
+              git pull --rebase -X ours origin "${GITHUB_REF_NAME}" || git rebase --abort || true
+            done
+          fi
+
+      - name: Upload the sustained evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-aaa-sustained-${{ github.run_id }}
+          path: |
+            evidence/room-aaa/phase3
+            docs/character-art/aaa/PHASE3_PERFORMANCE_REPORT.md
+            /tmp/room-aaa-sustained.log
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Stop the server
+        if: always()
+        run: pkill -f 'server/index.js' || true
+
+      - name: Fail the job if the sustained session failed
+        if: steps.sustained.outcome == 'failure'
+        run: exit 1
