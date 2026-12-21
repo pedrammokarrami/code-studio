@@ -25,6 +25,47 @@ const HALL = { x0: -22.4, x1: 22.4, z0: -7.8, z1: 7.8, wall: 8.0, height: 3.55, 
 const TIER_OF = { high: 'high', medium: 'low', low: 'phone' };
 const SHADOW_OF = { high: 2048, medium: 1024, low: 512 };
 
+/** The thirteen departments of the server's floor plan, in the same order. */
+const DEPARTMENTS = [
+  ['strategy', '#e8c66b'],
+  ['research', '#5bc8c0'],
+  ['product', '#8fb8f5'],
+  ['engineering', '#7da7d9'],
+  ['design', '#c79bf2'],
+  ['marketing', '#f2994a'],
+  ['sales', '#f2c14e'],
+  ['finance', '#9bd37a'],
+  ['legal', '#a0aec0'],
+  ['support', '#71c7ec'],
+  ['operations', '#b6c2cf'],
+  ['creative', '#f08bb4'],
+  ['data', '#6ee7b7'],
+];
+
+/** The empty HQ before a mission arrives: all thirteen rooms, dark and locked. */
+function defaultRooms() {
+  return DEPARTMENTS.map(([id, color], index) => {
+    const north = index < 7;
+    const slot = north ? index : index - 7;
+    const x = north ? -18.6 + slot * 6.2 : -15.5 + slot * 6.2;
+    const z = north ? -5 : 5;
+    const back = north ? -1 : 1;
+    return {
+      id,
+      color,
+      x,
+      z,
+      w: 5.6,
+      d: 5.2,
+      side: north ? 'north' : 'south',
+      state: 'locked',
+      door: [x, 0, z - back * 2.6],
+      desks: [-1.75, 0, 1.75].map((offset) => [x + offset, 0, z - back * 0.6]),
+      head: [x, 0, z + back * 1.5],
+    };
+  });
+}
+
 const URLS = {
   woodDiff2k: '/room/assets/textures/wood_floor_diff_2k.jpg',
   woodNor2k: '/room/assets/textures/wood_floor_nor_gl_2k.jpg',
@@ -1629,7 +1670,8 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     const parent = (object) => root.add(object);
 
     buildShell(root, batch, materials);
-    const roomLayout = world.rooms.length ? world.rooms : [];
+    const roomLayout = world.rooms.length ? world.rooms : defaultRooms();
+    world.rooms = roomLayout;
     roomLayout.forEach((room, index) => buildRoomShell(room, batch, materials, index, root));
     buildFounder(root, batch, materials);
     buildLounge(root, batch, materials, { sofa, lamp });
