@@ -85,6 +85,8 @@ jobs:
           curl -sI --http1.1 "https://aigameria.com/social/" | head -20 || true
           echo '--- nginx lines that name /social/'
           ssh_run "nginx -T 2>/dev/null | grep -n -B3 -A10 'social' | head -160 || true"
+          echo '--- the nginx roots'
+          ssh_run "nginx -T 2>/dev/null | grep -n -E 'root |alias |location /social/' | head -40 || true"
           echo '--- origin on loopback now'
           ssh_run "curl -sk -H 'Host: aigameria.com' 'https://127.0.0.1/social/' | grep -o '<title>[^<]*' | head -1 || true"
           echo '--- every html on disk that is the old social page'
@@ -114,36 +116,39 @@ jobs:
           stamp=$(date -u +%Y%m%d-%H%M%S)
           echo "stamp=$stamp" >> "$GITHUB_ENV"
           ssh_run "mkdir -p /root/code-studio-backups/nova-tide-$stamp"
-          # Every html that still is the old social page, the folder the hub
-          # serves it from, and the aigameria-v5.01 checkout the server keeps.
-          ssh_run "grep -rl --include='*.html' --exclude-dir=node_modules --exclude-dir=.git 'Text-First Gaming Community' /var/www /opt /srv 2>/dev/null | sort -u" > old-pages.txt || true
+          # Every social page on the server that still holds the old page's own
+          # words, the folder the hub serves, and the hub folder the deploy has
+          # always written. A backup copy of an older site is left as it is.
+          ssh_run "grep -rl --include='index.html' --exclude-dir=node_modules --exclude-dir=.git 'Text-First Gaming Community' /var/www /opt /srv 2>/dev/null | grep -E '/social/index\.html\$' | grep -Ev 'backup|\.bak-|/backups/' | sort -u" > old-pages.txt || true
           printf '%s\n' \
             "$TARGET/index.html" \
-            "/opt/aigameria-v5.01/site/social/index.html" >> old-pages.txt
+            "/opt/aigameria/AIGAMERIA-Hub/social/index.html" >> old-pages.txt
           sort -u old-pages.txt -o old-pages.txt
+          mapfile -t pages < old-pages.txt
           echo '--- the pages that are written'
-          cat old-pages.txt
-          while IFS= read -r page; do
-            [ -n "$page" ] || continue
+          printf '%s\n' "${pages[@]}"
+          # A list on disk, read into an array first: ssh reads the stdin of a
+          # while loop that feeds it, which once left every page after the first
+          # untouched. Nothing here takes a page from stdin.
+          for page in "${pages[@]}"; do
             dir=$(dirname "$page")
-            if ! ssh_run "test -d '$dir'"; then
+            if ! ssh_run "test -d '$dir'" </dev/null; then
               echo "no folder $dir on the server: skipped"
               continue
             fi
             safe=$(printf '%s' "$page" | tr '/' '_')
-            ssh_run "cp -a '$dir' '/root/code-studio-backups/nova-tide-$stamp/$safe' 2>/dev/null || true"
+            ssh_run "cp -a '$dir' '/root/code-studio-backups/nova-tide-$stamp/$safe' 2>/dev/null || true" </dev/null
             write_file staged/app.css "$dir/app.css"
             write_file staged/app.js "$dir/app.js"
             write_file staged/index.html "$page"
             if [ "$page" != "$dir/index.html" ]; then
               write_file staged/index.html "$dir/index.html"
             fi
-          done < old-pages.txt
+          done
           echo '--- the files on disk now'
-          while IFS= read -r page; do
-            [ -n "$page" ] || continue
-            ssh_run "ls -l '$page' && md5sum '$page' || true"
-          done < old-pages.txt
+          for page in "${pages[@]}"; do
+            ssh_run "ls -l '$page' && md5sum '$page' || true" </dev/null
+          done
           ssh_run "md5sum $TARGET/index.html $TARGET/app.css $TARGET/app.js && nginx -t"
 
       - name: Read the origin back on the server itself
