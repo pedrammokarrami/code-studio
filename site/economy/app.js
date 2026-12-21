@@ -263,7 +263,7 @@
       sub ? el('p', { class: 'page-sub' }, sub) : null);
   }
   function sampleNote(text) {
-    if (!DATA.summary || !DATA.summary.demo) return null;
+    if (!DATA.summary || !DATA.summary.demo) return document.createDocumentFragment();
     return el('p', { class: 'sample-note' }, icon('info', 'ic ic--sm'),
       el('span', {}, el('strong', {}, 'Sample workspace — demo data. '), text || 'These figures come from a sample event log and a sample network, not from real income.'));
   }
