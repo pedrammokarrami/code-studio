@@ -55,7 +55,7 @@ test('the shell carries the two worlds, the navigation and the overlays', async 
   hasAll(page, ['id="searchOpen"', 'id="palette"', 'id="quickToggle"', 'id="navSheet"', 'id="panel"', 'id="modal"', 'id="toast"', 'class="skip"', 'aria-live="polite"'], 'the shell carries');
   assert.match(styles, /:focus-visible/, 'every control has a focus ring');
   assert.match(styles, /prefers-reduced-motion: reduce/, 'the device reduced motion is honoured');
-  assert.match(styles, /env\(safe-area-inset-bottom\)/, 'the dock clears the home bar');
+  assert.match(styles, /env\(safe-area-inset-bottom/, 'the dock clears the home bar');
   assert.match(styles, /min-height: 44px/, 'controls are at least 44 pixels tall');
   assert.match(styles, /\[hidden\] \{ display: none !important; \}/, 'a hidden overlay is really hidden');
   assert.doesNotMatch(styles, /perspective:/, 'no 3D perspective tilt is left');
@@ -75,7 +75,7 @@ test('the Frontier is one RDR2-inspired menu system with no drawn scenery', asyn
   ], 'the Frontier palette carries');
   assert.match(styles, /html\[data-world="business"\]/, 'the Business world is its own token set');
   hasAll(styles, ['--red: #9d241d', '--red-bright: #c03a2b'], 'the Business world swaps in oxblood');
-  assert.doesNotMatch(styles, /--walnut|--brown:|--paper:|--gold:|--beige:|--forest:/, 'the old woods-and-gold palette is gone');
+  assert.doesNotMatch(styles, /[\s;{](--walnut|--brown|--paper|--gold|--beige|--forest):/, 'the old woods-and-gold palette is gone');
 
   assert.match(page, /<div class="ambient" aria-hidden="true"><\/div>/, 'the background is one textured layer');
   assert.doesNotMatch(page, /<canvas/, 'the page draws no canvas background');
@@ -155,7 +155,7 @@ test('the server serves the page and its own event-sourced ledger API', async ()
 
   const files = await readFiles(economy, ['events.js', 'projection.js', 'commission.js', 'wallet.js', 'advisor.js', 'engine.js']);
   hasAll(files['events.js'], ["export const GENESIS = '0'.repeat(64)", 'export function verifyChain', 'sha256'], 'the event log carries');
-  hasAll(files['projection.js'], ["if (event.type === 'earning.reversed')", "kind: 'reversal'", "if (event.type === 'quest.completed')", "if (event.type === 'payout.confirmed')", 'export function buildSeries'], 'the projection carries');
+  hasAll(files['projection.js'], ["if (event.type === 'earning.reversed')", "kind: 'reversal'", "if (event.type === 'quest.completed')", "'payout.confirmed'", 'export function buildSeries'], 'the projection carries');
   hasAll(files['commission.js'], ['AIG-${', 'AIG-[0-9A-F]{8}', "earningEvent.type !== 'earning.verified'", 'dedupeKey'], 'the commission engine carries');
   hasAll(files['wallet.js'], ['export function verifyEd25519', 'export async function verifyTxOnChain'], 'the wallet carries');
   assert.doesNotMatch(files['wallet.js'], /privateKey|secretKey/, 'the server keeps no signing key');

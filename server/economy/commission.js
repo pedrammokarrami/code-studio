@@ -88,7 +88,7 @@ export async function claimReferral(dataDir, { memberKey, memberAccount, code, a
   const wanted = String(code || '').trim().toUpperCase();
   if (!/^AIG-[0-9A-F]{8}$/.test(wanted)) return { error: 'That is not a referral code.', status: 422 };
   const sponsorKey = index.byCode[wanted];
-  if (!sponsorKey) return { error: 'No account owns that referral code.', status: 404 };
+  if (!sponsorKey) return { error: 'No account owns that referral code.', status: 422 };
   if (sponsorKey === memberKey) return { error: 'A referral cannot point at your own account.', status: 409 };
   if (index.byAccount[memberKey]) {
     return { error: 'This account already has a sponsor.', status: 409 };
