@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -6,409 +7,692 @@ import test from 'node:test';
 import { createEconomy } from '../server/economy.js';
 
 const NOW = Date.parse('2026-12-21T12:00:00.000Z');
-const HEADERS = { 'x-economy-workspace': 'test-workspace' };
+const SERVICE_KEY = 'service-key-for-tests';
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const BTC_ADDRESS = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
-const ETH_ADDRESS = '0x52908400098527886E0F7030069857D2E4169EE7';
+
+function base58(bytes) {
+  let value = 0n;
+  for (const byte of bytes) value = (value << 8n) + BigInt(byte);
+  let out = '';
+  while (value > 0n) {
+    out = B58[Number(value % 58n)] + out;
+    value /= 58n;
+  }
+  return out;
+}
+
+function ed25519(address) {
+  const pair = crypto.generateKeyPairSync('ed25519');
+  const der = pair.publicKey.export({ type: 'spki', format: 'der' });
+  const raw = der.subarray(der.length - 32);
+  const addressText = address || base58(raw);
+  return {
+    address: addressText,
+    sign(payload) {
+      return crypto.sign(null, Buffer.from(payload, 'utf8'), pair.privateKey).toString('base64');
+    },
+  };
+}
 
 async function fresh(options = {}) {
-  const dataDir = options.dataDir || (await fsp.mkdtemp(path.join(os.tmpdir(), 'economy-api-')));
-  const economy = createEconomy({ dataDir, now: () => NOW, fetch: options.fetch, walletUrl: options.walletUrl || '' });
-  return { economy, dataDir };
+  const dataDir = options.dataDir || (await fsp.mkdtemp(path.join(os.tmpdir(), 'economy-phase2-')));
+  const users = options.users || new Map();
+  const fetchStub = async (url, init) => {
+    const text = String(url);
+    if (text.includes('/api/v1/users/session?token=')) {
+      const token = decodeURIComponent(text.split('token=')[1] || '');
+      if (options.usersDown) throw new Error('connect ECONNREFUSED');
+      if (users.has(token)) {
+        return { ok: true, status: 200, json: async () => ({ data: { profile: { email: users.get(token) } } }) };
+      }
+      return { ok: false, status: 401, json: async () => ({ error: 'no session' }) };
+    }
+    if (options.wallet && text.startsWith(options.walletUrl || 'http://wallet.test')) {
+      return options.wallet(url, init);
+    }
+    throw new Error(`unexpected fetch: ${text}`);
+  };
+  const economy = createEconomy({
+    dataDir,
+    now: () => NOW,
+    fetch: options.fetch || fetchStub,
+    usersApi: 'http://users.test',
+    serviceKey: SERVICE_KEY,
+    walletUrl: options.walletUrl || '',
+    rateLimit: options.rateLimit,
+    provider: options.provider,
+    aiComplete: options.aiComplete,
+    verifyTx: options.verifyTx,
+  });
+  return { economy, dataDir, users };
 }
 
-function call(economy, method, route, body, headers = HEADERS) {
+function request(economy, method, route, options = {}) {
   const [pathname, query = ''] = String(route).split('?');
-  return economy.handle(method, `/api/economy/${pathname}`, new URLSearchParams(query), body || {}, headers);
+  const headers = { ...(options.headers || {}) };
+  if (options.token) headers.authorization = `Bearer ${options.token}`;
+  if (options.workspace) headers['x-economy-workspace'] = options.workspace;
+  if (options.service) headers['x-economy-service-key'] = SERVICE_KEY;
+  if (options.idempotencyKey) headers['idempotency-key'] = options.idempotencyKey;
+  return economy.handle(method, `/api/economy/${pathname}`, new URLSearchParams(query), options.body || {}, headers);
 }
 
-test('a new workspace starts from a sample ledger and every balance is computed from it', async () => {
+const GUEST = { workspace: 'guest-tests' };
+const guest = (economy, method, route, options = {}) => request(economy, method, route, { ...GUEST, ...options });
+const signed = (economy, method, route, options = {}) => request(economy, method, route, { service: true, ...options });
+
+test('a guest workspace is sample data, computed from a sample event log with a real hash chain', async () => {
   const { economy } = await fresh();
-  const summary = await call(economy, 'GET', 'summary');
+  const summary = await guest(economy, 'GET', 'summary');
   assert.equal(summary.status, 200);
-  assert.equal(summary.body.demo, true, 'the sample workspace says it is a sample');
-  const ledger = await call(economy, 'GET', 'ledger');
+  assert.equal(summary.body.mode, 'guest');
+  assert.equal(summary.body.demo, true);
+  assert.equal(summary.body.totals.pendingCents, 12540, 'the sample pending pair is $125.40');
+  assert.ok(summary.body.totals.totalEarnedCents > 0);
+  assert.equal(summary.body.audit.integrity, true, 'the sample log verifies');
+  const ledger = await guest(economy, 'GET', 'ledger');
   const rows = ledger.body.entries;
   const sum = (list) => list.reduce((total, entry) => total + entry.amountCents, 0);
-  const confirmedIncome = rows.filter((entry) => entry.kind === 'income' && entry.status === 'confirmed');
-  const pendingIncome = rows.filter((entry) => entry.kind === 'income' && entry.status === 'pending');
-  const pendingCommission = rows.filter((entry) => entry.kind === 'commission' && entry.status === 'pending');
-  const confirmedCommission = rows.filter((entry) => entry.kind === 'commission' && entry.status === 'confirmed');
-  const paidCommission = rows.filter((entry) => entry.kind === 'commission' && entry.status === 'paid');
-  const expenses = rows.filter((entry) => entry.kind === 'expense' && entry.status === 'confirmed');
+  const pending = rows.filter((entry) => (entry.kind === 'income' || entry.kind === 'commission' || entry.kind === 'reversal') && entry.status === 'pending');
+  const confirmed = rows.filter((entry) => (entry.kind === 'income' || entry.kind === 'commission' || entry.kind === 'reversal') && (entry.status === 'confirmed' || entry.status === 'paid'));
+  const expenses = rows.filter((entry) => entry.kind === 'expense');
   const payouts = rows.filter((entry) => entry.kind === 'payout' && entry.status === 'confirmed');
-
-  assert.equal(summary.body.totals.totalEarnedCents, sum(confirmedIncome) + sum(confirmedCommission) + sum(paidCommission));
-  assert.equal(summary.body.totals.pendingCents, sum(pendingIncome) + sum(pendingCommission));
-  assert.equal(
-    summary.body.totals.availableCents,
-    Math.max(0, sum(confirmedIncome) + sum(confirmedCommission) - sum(expenses) - sum(payouts)),
-  );
-  assert.equal(summary.body.totals.pendingCents, 12540, 'the pending pair is $125.40');
-  assert.ok(summary.body.totals.availableCents > 0, 'the sample ledger has something to withdraw');
-  assert.ok(summary.body.totals.totalEarnedCents > summary.body.totals.availableCents);
-
-  // Income sources add up to the confirmed earnings, and their shares add up to 100.
-  const sources = summary.body.sources;
-  const sourceTotal = sources.reduce((total, row) => total + row.cents, 0);
-  assert.ok(sourceTotal > 0);
-  assert.equal(sourceTotal, sum(confirmedIncome) + sum(confirmedCommission) + sum(paidCommission));
-  const share = Math.round(sources.reduce((total, row) => total + row.share, 0));
-  assert.ok(Math.abs(share - 100) <= 1, 'every source share adds up to about 100%');
+  assert.equal(summary.body.totals.pendingCents, sum(pending));
+  assert.equal(summary.body.totals.totalEarnedCents, sum(confirmed));
+  assert.equal(summary.body.totals.availableCents, sum(confirmed) - sum(expenses) - sum(payouts));
+  const audit = await guest(economy, 'GET', 'audit');
+  assert.equal(audit.body.integrity.ok, true);
+  assert.equal(audit.body.length, summary.body.audit.length);
+  assert.ok(audit.body.events.every((event, index, list) => index === 0 || event.seq === list[index - 1].seq + 1), 'events are numbered in order');
 });
 
-test('the series is built from the window the page asks for and nothing outside it', async () => {
+test('completing a quest adds XP and points and never creates money', async () => {
   const { economy } = await fresh();
-  const gross = await call(economy, 'GET', 'series?range=30d&series=gross');
-  assert.equal(gross.status, 200);
-  assert.equal(gross.body.series, 'gross');
-  assert.equal(gross.body.demo, true);
-  const window = await call(economy, 'GET', 'ledger');
-  const from = Date.parse(gross.body.from);
-  const to = Date.parse(gross.body.to);
-  const expected = window.body.entries
-    .filter((entry) => Date.parse(entry.at) >= from && Date.parse(entry.at) <= to)
-    .reduce((total, entry) => {
-      if (entry.kind === 'income' && entry.status === 'confirmed') return total + entry.amountCents;
-      if (entry.kind === 'commission' && (entry.status === 'confirmed' || entry.status === 'paid')) return total + entry.amountCents;
-      return total;
-    }, 0);
-  assert.equal(gross.body.totalCents, expected);
-  assert.equal(gross.body.points.reduce((total, point) => total + point.cents, 0), expected);
-  assert.equal(gross.body.bucket, 'day', 'a 30 day window is drawn by day');
-
-  const yearly = await call(economy, 'GET', 'series?range=1y&series=net');
-  assert.equal(yearly.body.bucket, 'month', 'a year is drawn by month');
-  const plus = await call(economy, 'GET', 'series?range=nonsense&series=unknown');
-  assert.equal(plus.body.range, '30d', 'an unknown range falls back to 30 days');
-  assert.equal(plus.body.series, 'gross', 'an unknown series falls back to gross');
-  const bad = await call(economy, 'GET', 'series?range=custom&from=2026-12-01&to=2026-11-01');
-  assert.equal(bad.status, 422);
-  const custom = await call(economy, 'GET', 'series?range=custom&from=2026-11-21&to=2026-12-21&series=gaming');
-  assert.equal(custom.status, 200);
-  assert.equal(custom.body.range, 'custom');
-  const forbidden = await call(economy, 'GET', 'series?range=custom&from=2019-01-01&to=2026-12-21');
-  assert.equal(forbidden.status, 422, 'a custom range longer than six years is refused');
-});
-
-test('a quest is accepted, completed once, and its reward waits as pending earnings', async () => {
-  const { economy } = await fresh();
-  const list = await call(economy, 'GET', 'quests');
-  assert.equal(list.status, 200);
-  assert.equal(list.body.categories.length, 9, 'all nine quest categories are carried');
-  const quest = list.body.quests.find((row) => row.id === 'q-arena-wins');
-  assert.ok(quest);
-  assert.equal(quest.status, 'available');
-  assert.equal(list.body.progress.level, 1);
-  assert.equal(list.body.progress.xp, 180);
-
-  const before = await call(economy, 'GET', 'summary');
-  const completedEarly = await call(economy, 'POST', 'quests/q-arena-wins/complete', {});
-  assert.equal(completedEarly.status, 409, 'a quest is completed only after it is accepted');
-  const accepted = await call(economy, 'POST', 'quests/q-arena-wins/accept', {});
+  const before = await guest(economy, 'GET', 'summary');
+  const accepted = await guest(economy, 'POST', 'quests/q-arena-wins/accept', {});
   assert.equal(accepted.status, 200);
-  assert.equal(accepted.body.quest.status, 'active');
-
-  const done = await call(economy, 'POST', 'quests/q-arena-wins/complete', {});
-  assert.equal(done.status, 200);
-  assert.equal(done.body.quest.status, 'completed');
-  assert.equal(done.body.progress.xp, 300, 'the quest XP is added');
-  assert.equal(done.body.progress.points, 720, 'the quest points are added');
-  assert.equal(done.body.progress.level, 2, 'the level is raised by the new XP');
-  assert.deepEqual(done.body.levelUp, { from: 1, to: 2 });
-  assert.equal(done.body.entry.status, 'pending', 'the reward waits for verification');
-  assert.equal(done.body.entry.amountCents, 450);
-  assert.ok(done.body.progress.badges.some((badge) => badge.id === 'first-trail'));
-  assert.ok(done.body.progress.badges.some((badge) => badge.id === 'level-two'));
-
-  const after = await call(economy, 'GET', 'summary');
-  assert.equal(after.body.totals.pendingCents, before.body.totals.pendingCents + 450, 'pending earnings grow by the reward');
-  assert.equal(after.body.totals.availableCents, before.body.totals.availableCents, 'a pending reward is not available yet');
-  assert.equal(after.body.totals.totalEarnedCents, before.body.totals.totalEarnedCents, 'a pending reward is not verified yet');
-  const again = await call(economy, 'POST', 'quests/q-arena-wins/complete', {});
-  assert.equal(again.status, 409, 'a quest cannot be completed twice');
-  const unknown = await call(economy, 'POST', 'quests/q-missing/accept', {});
-  assert.equal(unknown.status, 404);
+  const deja = await guest(economy, 'POST', 'quests/q-arena-wins/complete', {});
+  assert.equal(deja.status, 200);
+  assert.equal(deja.body.entry, null, 'no ledger entry was created');
+  assert.equal(deja.body.moneyCreated, false);
+  assert.equal(deja.body.progress.xp, 300);
+  assert.equal(deja.body.progress.points, 720);
+  assert.deepEqual(deja.body.levelUp, { from: 1, to: 2 });
+  const after = await guest(economy, 'GET', 'summary');
+  assert.equal(after.body.totals.pendingCents, before.body.totals.pendingCents, 'pending money did not move');
+  assert.equal(after.body.totals.availableCents, before.body.totals.availableCents, 'available money did not move');
+  assert.equal(after.body.totals.totalEarnedCents, before.body.totals.totalEarnedCents);
+  const events = await guest(economy, 'GET', 'audit');
+  assert.ok(events.body.events.some((event) => event.type === 'quest.completed' && event.amountCents === null));
 });
 
-test('referral commissions and the network are read from the ledger and the member tree', async () => {
-  const { economy } = await fresh();
-  const referrals = await call(economy, 'GET', 'referrals');
-  assert.equal(referrals.status, 200);
-  const dashboard = referrals.body.dashboard;
-  assert.equal(dashboard.totalMembers, 15);
-  assert.equal(dashboard.directReferrals, 3, 'three members sit directly under the root');
-  assert.ok(dashboard.activeMembers < dashboard.totalMembers, 'the sample network has inactive members too');
-  const ledger = await call(economy, 'GET', 'ledger');
-  const commission = ledger.body.entries.filter((entry) => entry.kind === 'commission');
-  const sum = (status) =>
-    commission.filter((entry) => entry.status === status).reduce((total, entry) => total + entry.amountCents, 0);
-  assert.equal(dashboard.commission.pendingCents, sum('pending'));
-  assert.equal(dashboard.commission.confirmedCents, sum('confirmed'));
-  assert.equal(dashboard.commission.paidCents, sum('paid'));
-  assert.equal(
-    dashboard.commission.lifetimeCents,
-    sum('pending') + sum('confirmed') + sum('paid'),
-    'the lifetime commission is the three states added up',
-  );
-  assert.equal(dashboard.commission.pendingCents, 5140);
-  assert.equal(referrals.body.history.length, commission.length);
-  assert.ok(referrals.body.rates.direct > 0, 'the rates come from the service, not the page');
+test('an account is authenticated by the users API and never sees sample money', async () => {
+  const { economy, users } = await fresh();
+  users.set('token-a', 'ada@example.com');
+  const summary = await request(economy, 'GET', 'summary', { token: 'token-a' });
+  assert.equal(summary.status, 200);
+  assert.equal(summary.body.mode, 'account');
+  assert.equal(summary.body.demo, false);
+  assert.equal(summary.body.account, 'ad***@example.com');
+  assert.equal(summary.body.totals.totalEarnedCents, 0, 'a new account starts with no money');
+  assert.equal(summary.body.recent.length, 0);
+  const ledger = await request(economy, 'GET', 'ledger', { token: 'token-a' });
+  assert.equal(ledger.body.entries.length, 0);
+  assert.equal(ledger.body.demo, false);
+  const guestSummary = await guest(economy, 'GET', 'summary');
+  assert.ok(guestSummary.body.totals.totalEarnedCents > 0, 'the guest keeps its own sample ledger');
+  assert.equal(summary.body.totals.totalEarnedCents, 0, 'sample data never leaks into the account');
+  const missing = await request(economy, 'GET', 'summary', {});
+  assert.equal(missing.status, 400, 'a request with no token and no workspace is refused');
+  const wrong = await request(economy, 'GET', 'summary', { token: 'nope' });
+  assert.equal(wrong.status, 401);
+  const down = await fresh({ usersDown: true });
+  const unavailable = await request(down.economy, 'GET', 'summary', { token: 'token-a' });
+  assert.equal(unavailable.status, 503, 'an unreachable users API is never treated as a guest');
 });
 
-test('the wallet is a sample portfolio when no live wallet is read, and it says why', async () => {
-  const { economy } = await fresh();
-  const wallet = await call(economy, 'GET', 'wallet');
-  assert.equal(wallet.status, 200);
-  assert.equal(wallet.body.source, 'sample');
-  assert.equal(wallet.body.reason, 'No account session was found on this browser.');
-  assert.equal(wallet.body.ledger.marketValueCents, wallet.body.totalUsdCents);
-  assert.ok(wallet.body.totalUsdCents > 0);
-  assert.ok(wallet.body.portfolio.tokens.length > 0);
-  assert.ok(wallet.body.portfolio.staking.length > 0, 'staking is kept apart from the tokens');
-  assert.ok(wallet.body.portfolio.vesting.length > 0, 'vesting is kept apart from the tokens');
-  assert.match(wallet.body.note, /Sample portfolio/);
+test('the end-to-end pipeline: source → verified earning → ledger → commission → audit trail', async () => {
+  const { economy, users } = await fresh();
+  users.set('token-sponsor', 'sponsor@example.com');
+  users.set('token-member', 'member@example.com');
+  const sponsorSession = await request(economy, 'GET', 'session', { token: 'token-sponsor' });
+  const memberSession = await request(economy, 'GET', 'session', { token: 'token-member' });
+  assert.match(sponsorSession.body.referralCode, /^AIG-[0-9A-F]{8}$/);
+  assert.match(memberSession.body.referralCode, /^AIG-[0-9A-F]{8}$/);
+  assert.notEqual(sponsorSession.body.referralCode, memberSession.body.referralCode, 'each account has its own code');
 
-  const live = createEconomy({
-    dataDir: await fsp.mkdtemp(path.join(os.tmpdir(), 'economy-live-')),
-    now: () => NOW,
-    walletUrl: 'http://wallet.test/api/v1/users/wallet',
-    fetch: async (url) => ({
-      ok: true,
-      json: async () => ({
-        ok: true,
-        wallet: { chain: 'btc', address: BTC_ADDRESS, label: 'Trail wallet', usd: 125.4 },
-        elapsedMs: 12,
-      }),
-      url,
-    }),
-  });
-  const liveWallet = await live.handle('GET', '/api/economy/wallet', new URLSearchParams(), {}, {
-    'x-economy-workspace': 'live-workspace',
-    'x-aigameria-token': 'token-abc',
-  });
-  assert.equal(liveWallet.body.source, 'live');
-  assert.equal(liveWallet.body.totalUsdCents, 12540);
-  assert.equal(liveWallet.body.portfolio.tokens[0].address, BTC_ADDRESS);
-  assert.equal(liveWallet.body.portfolio.tokens[0].live, true);
+  const claimed = await request(economy, 'POST', 'referrals/claim', { token: 'token-member', body: { code: sponsorSession.body.referralCode } });
+  assert.equal(claimed.status, 201);
+  const again = await request(economy, 'POST', 'referrals/claim', { token: 'token-member', body: { code: memberSession.body.referralCode } });
+  assert.equal(again.status, 409, 'one sponsor per account');
 
-  const broken = createEconomy({
-    dataDir: await fsp.mkdtemp(path.join(os.tmpdir(), 'economy-broken-')),
-    now: () => NOW,
-    walletUrl: 'http://wallet.test/api/v1/users/wallet',
-    fetch: async () => {
-      throw new Error('connect ECONNREFUSED');
+  // The source verifies an earning for the member and posts it with the service key.
+  const ingest = await signed(economy, 'POST', 'events/earnings', {
+    body: {
+      account: 'member@example.com',
+      source: 'gaming',
+      externalId: 'match-2026-12-21-0001',
+      type: 'match-win',
+      label: 'Arena match win — ranked',
+      amountCents: 2000,
+      verification: { method: 'arena-match-record', reference: 'arena:match:0001' },
     },
   });
-  const fallback = await broken.handle('GET', '/api/economy/wallet', new URLSearchParams(), {}, {
-    'x-economy-workspace': 'broken-workspace',
-    'x-aigameria-token': 'token-abc',
+  assert.equal(ingest.status, 201);
+  const earningEventId = ingest.body.event.id;
+  assert.equal(ingest.body.entry.status, 'pending');
+  assert.equal(ingest.body.entry.amountCents, 2000);
+  assert.equal(ingest.body.commissions.length, 1, 'a commission was generated for the sponsor');
+  assert.equal(ingest.body.commissions[0].amountCents, 200, 'the direct rate is 10 percent');
+  assert.equal(ingest.body.commissions[0].level, 1);
+
+  // Duplicate event: the unique key (source, externalId, type) stops a second earning.
+  const duplicate = await signed(economy, 'POST', 'events/earnings', {
+    body: {
+      account: 'member@example.com',
+      source: 'gaming',
+      externalId: 'match-2026-12-21-0001',
+      type: 'match-win',
+      label: 'Arena match win — ranked',
+      amountCents: 2000,
+      verification: { method: 'arena-match-record', reference: 'arena:match:0001' },
+    },
   });
-  assert.equal(fallback.body.source, 'sample');
-  assert.match(fallback.body.reason, /ECONNREFUSED/);
+  assert.equal(duplicate.status, 200);
+  assert.equal(duplicate.body.duplicate, true);
+  assert.equal(duplicate.body.event.id, earningEventId);
+
+  const memberLedger = await request(economy, 'GET', 'ledger', { token: 'token-member' });
+  assert.equal(memberLedger.body.entries.length, 1, 'one entry for one verified earning');
+  assert.equal(memberLedger.body.totals.pendingCents, 2000);
+  assert.equal(memberLedger.body.totals.availableCents, 0, 'a pending earning is not available yet');
+
+  const sponsorLedger = await request(economy, 'GET', 'ledger', { token: 'token-sponsor' });
+  assert.equal(sponsorLedger.body.entries.length, 1);
+  assert.equal(sponsorLedger.body.entries[0].kind, 'commission');
+  assert.equal(sponsorLedger.body.entries[0].sourceEventId, earningEventId, 'the commission points at the earning it came from');
+  assert.equal(sponsorLedger.body.totals.pendingCents, 200);
+
+  const approved = await signed(economy, 'POST', `events/earnings/${earningEventId}/approve`, { body: { accountKey: 'acct-' + crypto.createHash('sha256').update('member@example.com').digest('hex').slice(0, 32) } });
+  assert.equal(approved.status, 200);
+  assert.equal(approved.body.entry.status, 'confirmed');
+  const memberAfter = await request(economy, 'GET', 'summary', { token: 'token-member' });
+  assert.equal(memberAfter.body.totals.availableCents, 2000, 'an approved verified earning is available');
+  assert.equal(memberAfter.body.totals.pendingCents, 0);
+
+  const commissions = await request(economy, 'GET', 'commissions', { token: 'token-sponsor' });
+  const commissionEventId = commissions.body.commissions[0].eventId;
+  assert.equal(commissions.body.commissions[0].status, 'pending');
+  const commissionApproved = await request(economy, 'POST', `commissions/${commissionEventId}/approve`, { token: 'token-sponsor' });
+  assert.equal(commissionApproved.status, 200);
+  assert.equal(commissionApproved.body.commission.status, 'confirmed');
+  const sponsorAvailable = await request(economy, 'GET', 'summary', { token: 'token-sponsor' });
+  assert.equal(sponsorAvailable.body.totals.availableCents, 200);
+  const paid = await signed(economy, 'POST', `commissions/${commissionEventId}/pay`, {});
+  assert.equal(paid.status, 200);
+  assert.equal(paid.body.commission.status, 'paid');
+  const sponsorPaid = await request(economy, 'GET', 'summary', { token: 'token-sponsor' });
+  assert.equal(sponsorPaid.body.totals.availableCents, 0, 'paid commission has left the available balance');
+  assert.equal(sponsorPaid.body.totals.totalEarnedCents, 200);
+
+  const audit = await request(economy, 'GET', 'audit', { token: 'token-member' });
+  const types = audit.body.events.map((event) => event.type);
+  assert.deepEqual(types, ['referral.claimed', 'earning.verified', 'earning.approved']);
+  assert.equal(audit.body.integrity.ok, true);
+  const sponsorAudit = await request(economy, 'GET', 'audit', { token: 'token-sponsor' });
+  assert.ok(sponsorAudit.body.events.some((event) => event.type === 'commission.earned'));
+  assert.ok(sponsorAudit.body.events.some((event) => event.type === 'commission.approved'));
+  assert.ok(sponsorAudit.body.events.some((event) => event.type === 'commission.paid'));
+  assert.equal(sponsorAudit.body.integrity.ok, true);
+
+  const network = await request(economy, 'GET', 'referrals', { token: 'token-sponsor' });
+  assert.equal(network.body.dashboard.directReferrals, 1);
+  assert.equal(network.body.dashboard.totalMembers, 1);
+  assert.equal(network.body.dashboard.commission.paidCents, 200);
+  assert.equal(network.body.tree.members[0].level, 1);
+  assert.equal(network.body.tree.members[0].status, 'active');
 });
 
-test('a wallet is linked by address only, and a transfer needs explicit confirmation', async () => {
-  const { economy } = await fresh();
-  const bad = await call(economy, 'POST', 'wallet/link', { address: 'not-an-address' });
-  assert.equal(bad.status, 422);
-  const wrongChain = await call(economy, 'POST', 'wallet/link', { address: ETH_ADDRESS, chain: 'btc' });
-  assert.equal(wrongChain.status, 422);
-  const linked = await call(economy, 'POST', 'wallet/link', { address: BTC_ADDRESS, label: 'Trail wallet', selfCustody: true });
-  assert.equal(linked.status, 201);
-  assert.equal(linked.body.wallet.address, BTC_ADDRESS);
-  assert.match(linked.body.note, /no private key/i);
-  const duplicate = await call(economy, 'POST', 'wallet/link', { address: BTC_ADDRESS });
-  assert.equal(duplicate.status, 409);
+test('reversals are new events: they correct the balance and never edit the original entry', async () => {
+  const { economy, users } = await fresh();
+  users.set('token-r', 'rev@example.com');
+  const ingest = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'rev@example.com', source: 'creator', externalId: 'reel-9001', type: 'reel', amountCents: 1000, verification: { method: 'link-check', reference: 'https://example.test/reel' } },
+  });
+  const eventId = ingest.body.event.id;
+  const accountKey = 'acct-' + crypto.createHash('sha256').update('rev@example.com').digest('hex').slice(0, 32);
+  await signed(economy, 'POST', `events/earnings/${eventId}/approve`, { body: { accountKey } });
+  const before = await request(economy, 'GET', 'summary', { token: 'token-r' });
+  assert.equal(before.body.totals.availableCents, 1000);
 
-  const estimate = await call(economy, 'POST', 'wallet/estimate', { chain: 'btc', amountCents: 5000 });
-  assert.equal(estimate.status, 200);
-  assert.equal(estimate.body.finalCents, 5000 + estimate.body.feeCents);
-  assert.equal(estimate.body.source, 'sample');
-  assert.match(estimate.body.note, /not a live quote/i);
-
-  const before = await call(economy, 'GET', 'summary');
-  const unconfirmed = await call(economy, 'POST', 'wallet/transfer', {
-    chain: 'btc',
-    address: BTC_ADDRESS,
-    amountCents: 5000,
-  });
-  assert.equal(unconfirmed.status, 422, 'a transfer without confirm is not recorded');
-  const tooMuch = await call(economy, 'POST', 'wallet/transfer', {
-    chain: 'btc',
-    address: BTC_ADDRESS,
-    amountCents: before.body.totals.availableCents + 100000,
-    confirm: true,
-  });
-  assert.equal(tooMuch.status, 409);
-  const transfer = await call(economy, 'POST', 'wallet/transfer', {
-    chain: 'btc',
-    address: BTC_ADDRESS,
-    amountCents: 5000,
-    confirm: true,
-  });
-  assert.equal(transfer.status, 201);
-  assert.equal(transfer.body.transfer.broadcast, false, 'nothing is broadcast on-chain');
-  assert.equal(transfer.body.transfer.status, 'recorded');
-  assert.equal(transfer.body.entry.kind, 'payout');
-  assert.equal(transfer.body.entry.status, 'pending');
-  assert.equal(transfer.body.entry.amountCents, 5000 + transfer.body.transfer.feeCents);
-  assert.match(transfer.body.note, /Nothing was broadcast/);
-  const after = await call(economy, 'GET', 'summary');
-  assert.equal(after.body.totals.availableCents, before.body.totals.availableCents, 'a recorded request does not reduce the balance');
-  const wallet = await call(economy, 'GET', 'wallet');
-  assert.equal(wallet.body.transfers.length, 1);
-  const removed = await call(economy, 'DELETE', 'wallet/unknown-id');
-  assert.equal(removed.status, 404);
-  const removeLinked = await call(economy, 'DELETE', `wallet/${linked.body.wallet.id}`);
-  assert.equal(removeLinked.status, 200);
+  const bad = await request(economy, 'POST', 'ledger/reversals', { token: 'token-r', body: { eventId } });
+  assert.equal(bad.status, 422, 'a reversal needs a reason');
+  const tooMuch = await request(economy, 'POST', 'ledger/reversals', { token: 'token-r', body: { eventId, amountCents: 5000, reason: 'too much' } });
+  assert.equal(tooMuch.status, 422);
+  const reversed = await request(economy, 'POST', 'ledger/reversals', { token: 'token-r', body: { eventId, amountCents: 400, reason: 'the reel was taken down' } });
+  assert.equal(reversed.status, 201);
+  assert.equal(reversed.body.entry.kind, 'reversal');
+  assert.equal(reversed.body.entry.amountCents, -400);
+  assert.equal(reversed.body.original.amountCents, 1000, 'the original entry is unchanged');
+  const after = await request(economy, 'GET', 'summary', { token: 'token-r' });
+  assert.equal(after.body.totals.availableCents, 600);
+  assert.equal(after.body.totals.totalEarnedCents, 600);
+  const ledger = await request(economy, 'GET', 'ledger', { token: 'token-r' });
+  assert.equal(ledger.body.entries.length, 2, 'the original and the reversal are both in the ledger');
+  const rest = await request(economy, 'POST', 'ledger/reversals', { token: 'token-r', body: { eventId, reason: 'reverse the rest' } });
+  assert.equal(rest.status, 201);
+  assert.equal(rest.body.entry.amountCents, -600);
+  const empty = await request(economy, 'GET', 'summary', { token: 'token-r' });
+  assert.equal(empty.body.totals.availableCents, 0);
+  const over = await request(economy, 'POST', 'ledger/reversals', { token: 'token-r', body: { eventId, reason: 'one too many' } });
+  assert.equal(over.status, 409);
 });
 
-test('a sponsor offer is negotiated, accepted into a contract, and confirmed milestones reach the ledger', async () => {
-  const { economy } = await fresh();
-  const sponsors = await call(economy, 'GET', 'sponsors');
-  assert.equal(sponsors.status, 200);
-  assert.equal(sponsors.body.demo, true);
-  const offer = sponsors.body.offers[0];
-  assert.ok(offer);
-  assert.equal(offer.status, 'offered');
-  assert.equal(offer.amountCents, 48000);
+test('the audit trail is tamper-evident: a changed event is named by its sequence', async () => {
+  const { economy, dataDir, users } = await fresh();
+  users.set('token-t', 'tamper@example.com');
+  const ingest = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'tamper@example.com', source: 'gaming', externalId: 'tamper-1', type: 'match', amountCents: 1500, verification: { method: 'arena', reference: 'a:1' } },
+  });
+  assert.equal(ingest.status, 201);
+  const hash = crypto.createHash('sha256').update('tamper@example.com').digest('hex').slice(0, 32);
+  const file = path.join(dataDir, 'economy', 'accounts', hash, 'events.jsonl');
+  const before = await request(economy, 'GET', 'audit', { token: 'token-t' });
+  assert.equal(before.body.integrity.ok, true);
+  const lines = (await fsp.readFile(file, 'utf8')).split('\n').filter(Boolean).map((line) => JSON.parse(line));
+  lines[0].data.amountCents = 150000;
+  await fsp.writeFile(file, `${lines.map((event) => JSON.stringify(event)).join('\n')}\n`);
+  const reopened = createEconomy({ dataDir, now: () => NOW, fetch: async (url) => ({ ok: true, status: 200, json: async () => ({ data: { profile: { email: 'tamper@example.com' } } }) }), usersApi: 'http://users.test', serviceKey: SERVICE_KEY });
+  const after = await request(reopened, 'GET', 'audit', { token: 'token-t' });
+  assert.equal(after.body.integrity.ok, false, 'a changed event breaks the chain');
+  assert.equal(after.body.integrity.at, 1);
+  assert.match(after.body.integrity.reason, /changed after it was written/);
+  const summary = await request(reopened, 'GET', 'summary', { token: 'token-t' });
+  assert.equal(summary.body.audit.integrity, false, 'the summary reports the broken chain too');
+  assert.equal(summary.body.totals.pendingCents, 150000, 'the balance is the projection of what the log says');
+});
 
-  const noProfile = await call(economy, 'POST', 'sponsors/proposals', { target: 'Ridgeline Outfitters', amountCents: 20000, months: 2 });
-  assert.equal(noProfile.status, 409);
-  const profile = await call(economy, 'POST', 'sponsors/profile', {
-    role: 'creator',
-    name: 'Trail Team',
-    category: 'Arena commentary',
-    audience: 'arena players',
-    platforms: 'Arena, Social',
+test('commissions: a second level exists, a circle is refused and a duplicate earning pays nothing twice', async () => {
+  const { economy, users } = await fresh();
+  users.set('token-top', 'top@example.com');
+  users.set('token-mid', 'mid@example.com');
+  users.set('token-low', 'low@example.com');
+  const topCode = (await request(economy, 'GET', 'session', { token: 'token-top' })).body.referralCode;
+  const midCode = (await request(economy, 'GET', 'session', { token: 'token-mid' })).body.referralCode;
+  assert.equal((await request(economy, 'POST', 'referrals/claim', { token: 'token-mid', body: { code: topCode } })).status, 201);
+  assert.equal((await request(economy, 'POST', 'referrals/claim', { token: 'token-low', body: { code: midCode } })).status, 201);
+  const self = await request(economy, 'POST', 'referrals/claim', { token: 'token-top', body: { code: topCode } });
+  assert.equal(self.status, 409, 'top already has no sponsor');
+  const badCode = await request(economy, 'POST', 'referrals/claim', { token: 'token-low', body: { code: 'AIG-00000000' } });
+  assert.equal(badCode.status, 422);
+  const ingest = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'low@example.com', source: 'gaming', externalId: 'low-1', type: 'win', amountCents: 1000, verification: { method: 'arena', reference: 'a:low:1' } },
   });
-  assert.equal(profile.status, 200);
-  const brandProfile = await call(economy, 'POST', 'sponsors/profile', {
-    role: 'brand',
-    name: 'Ridgeline Outfitters',
-    category: 'Gaming gear',
-    audience: 'arena players',
+  assert.equal(ingest.status, 201);
+  assert.equal(ingest.body.commissions.length, 2, 'direct and network commission were generated');
+  const midLedger = await request(economy, 'GET', 'ledger', { token: 'token-mid' });
+  const topLedger = await request(economy, 'GET', 'ledger', { token: 'token-top' });
+  assert.equal(midLedger.body.totals.pendingCents, 100, 'level 1 earns 10 percent');
+  assert.equal(topLedger.body.totals.pendingCents, 30, 'level 2 earns 3 percent');
+  const dup = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'low@example.com', source: 'gaming', externalId: 'low-1', type: 'win', amountCents: 1000, verification: { method: 'arena', reference: 'a:low:1' } },
   });
-  assert.equal(brandProfile.status, 200);
-  const campaign = await call(economy, 'POST', 'sponsors/campaigns', {
-    name: 'Winter trail launch',
-    budgetCents: 200000,
-    audience: 'Arena players',
-    features: 'Social reels, arena takeover',
-    goal: '1,000 completed views',
+  assert.equal(dup.body.duplicate, true);
+  const midAgain = await request(economy, 'GET', 'ledger', { token: 'token-mid' });
+  assert.equal(midAgain.body.totals.pendingCents, 100, 'no duplicate commission was created');
+  const rates = await signed(economy, 'PUT', 'commission/config', { body: { direct: 0.2, network: 0.05 } });
+  assert.equal(rates.status, 200);
+  assert.equal(rates.body.config.direct, 0.2);
+  assert.ok(rates.body.config.version >= 2, 'a rate change is a new configuration version');
+  const second = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'low@example.com', source: 'gaming', externalId: 'low-2', type: 'win', amountCents: 1000, verification: { method: 'arena', reference: 'a:low:2' } },
   });
-  assert.equal(campaign.status, 201);
-  const proposal = await call(economy, 'POST', 'sponsors/proposals', {
-    target: 'Ridgeline Outfitters',
-    amountCents: 30000,
-    months: 2,
-    note: 'Two months of arena commentary.',
-  });
-  assert.equal(proposal.status, 201);
-  assert.equal(proposal.body.proposal.direction, 'brand');
+  const midAfter = await request(economy, 'GET', 'ledger', { token: 'token-mid' });
+  assert.equal(midAfter.body.totals.pendingCents, 300, 'the new rate applies to the new earning only');
+  assert.ok(second.body.commissions[0].amountCents === 200);
+  const wrongRate = await signed(economy, 'PUT', 'commission/config', { body: { direct: 1.5 } });
+  assert.equal(wrongRate.status, 422);
+});
 
-  const rejected = await call(economy, 'POST', 'sponsors/offers/unknown-id/respond', { action: 'accept' });
-  assert.equal(rejected.status, 404);
-  const counter = await call(economy, 'POST', `sponsors/offers/${offer.id}/respond`, {
-    action: 'counter',
-    amountCents: 54000,
-    months: 3,
-    note: 'A three month counter.',
+test('security: every route needs auth, a service route needs the service key and another account cannot touch your books', async () => {
+  const { economy, users } = await fresh();
+  users.set('token-a', 'alice@example.com');
+  users.set('token-b', 'bob@example.com');
+  const ingest = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'alice@example.com', source: 'gaming', externalId: 'a-1', type: 'win', amountCents: 500, verification: { method: 'arena', reference: 'a:1' } },
   });
+  const eventId = ingest.body.event.id;
+  const noService = await request(economy, 'POST', 'events/earnings', { body: { account: 'alice@example.com', source: 'gaming', externalId: 'x', type: 'win', amountCents: 1, verification: { method: 'a', reference: 'b' } } });
+  assert.equal(noService.status, 401, 'the service route refuses a request without the service key');
+  const wrongKey = await request(economy, 'POST', 'events/earnings', { headers: { 'x-economy-service-key': 'wrong' }, body: {} });
+  assert.equal(wrongKey.status, 401);
+  const bobLedger = await request(economy, 'GET', 'ledger', { token: 'token-b' });
+  assert.equal(bobLedger.body.entries.length, 0, 'bob cannot see alice’s ledger');
+  const bobReverse = await request(economy, 'POST', 'ledger/reversals', { token: 'token-b', body: { eventId, reason: 'not mine' } });
+  assert.equal(bobReverse.status, 404, 'bob cannot reverse an event he does not own');
+  const aliceCommission = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'alice@example.com', source: 'gaming', externalId: 'a-2', type: 'win', amountCents: 1000, verification: { method: 'arena', reference: 'a:2' } },
+  });
+  assert.equal(aliceCommission.status, 201);
+  const badSource = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'alice@example.com', source: 'telepathy', externalId: 'a-3', type: 'win', amountCents: 1000, verification: { method: 'arena', reference: 'a:3' } },
+  });
+  assert.equal(badSource.status, 422);
+  const noVerification = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'alice@example.com', source: 'gaming', externalId: 'a-4', type: 'win', amountCents: 1000 },
+  });
+  assert.equal(noVerification.status, 422, 'an earning without verification is refused');
+  const noServiceConfigured = createEconomy({ dataDir: (await fresh()).dataDir, now: () => NOW, fetch: async () => ({ ok: true, status: 200, json: async () => ({ data: { profile: { email: 'alice@example.com' } } }) }), usersApi: 'http://users.test', serviceKey: '' });
+  const closed = await request(noServiceConfigured, 'POST', 'events/earnings', { headers: { 'x-economy-service-key': 'anything' }, body: { account: 'alice@example.com' } });
+  assert.equal(closed.status, 503, 'with no service key configured the service routes stay closed');
+});
+
+test('a rate limit answers 429 and an Idempotency-Key replays the first answer', async () => {
+  const { economy, users } = await fresh({ rateLimit: { perMinute: 50, mutationsPerMinute: 3 } });
+  users.set('token-i', 'idem@example.com');
+  const first = await request(economy, 'POST', 'quests/q-play-hour/accept', { token: 'token-i', idempotencyKey: 'accept-1' });
+  assert.equal(first.status, 200);
+  const replay = await request(economy, 'POST', 'quests/q-play-hour/accept', { token: 'token-i', idempotencyKey: 'accept-1' });
+  assert.equal(replay.status, 200);
+  assert.equal(replay.body.replayed, true);
+  const audit = await request(economy, 'GET', 'audit', { token: 'token-i' });
+  assert.equal(audit.body.events.filter((event) => event.type === 'quest.accepted').length, 1, 'the replay added no second event');
+  await request(economy, 'POST', 'quests/q-play-hour/complete', { token: 'token-i', idempotencyKey: 'complete-1' });
+  const limited = await request(economy, 'POST', 'quests/q-web3-checkin/accept', { token: 'token-i', idempotencyKey: 'third' });
+  assert.equal(limited.status, 429, 'the fourth change in the minute is rate limited');
+  const tight = await fresh({ rateLimit: { perMinute: 2, mutationsPerMinute: 2 } });
+  tight.users.set('token-rl', 'rate@example.com');
+  assert.equal((await request(tight.economy, 'GET', 'summary', { token: 'token-rl' })).status, 200);
+  assert.equal((await request(tight.economy, 'GET', 'summary', { token: 'token-rl' })).status, 200);
+  assert.equal((await request(tight.economy, 'GET', 'summary', { token: 'token-rl' })).status, 429);
+});
+
+test('the wallet: unavailable is never sample, transfers need the user signature and nothing is paid before confirmation', async () => {
+  const { economy, users } = await fresh();
+  users.set('token-w', 'wallet@example.com');
+  const wallet = await request(economy, 'GET', 'wallet', { token: 'token-w' });
+  assert.equal(wallet.status, 200);
+  assert.equal(wallet.body.source, 'unavailable');
+  assert.equal(wallet.body.totalUsdCents, null, 'no sample portfolio is shown for an account');
+  assert.equal(wallet.body.portfolio.tokens.length, 0);
+  assert.match(wallet.body.reason, /not configured/i);
+  const link = await request(economy, 'POST', 'wallet/link', { token: 'token-w', body: { address: BTC_ADDRESS, label: 'Trail wallet' } });
+  assert.equal(link.status, 201);
+  const btcIntent = await request(economy, 'POST', 'wallet/transfer', { token: 'token-w', body: { chain: 'btc', address: BTC_ADDRESS, amountCents: 500, confirm: true } });
+  assert.equal(btcIntent.status, 409, 'an empty account has nothing to send');
+
+  // One verified, approved earning gives the account something to withdraw.
+  const ingest = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'wallet@example.com', source: 'gaming', externalId: 'w-1', type: 'win', amountCents: 5000, verification: { method: 'arena', reference: 'w:1' } },
+  });
+  const accountKey = 'acct-' + crypto.createHash('sha256').update('wallet@example.com').digest('hex').slice(0, 32);
+  await signed(economy, 'POST', `events/earnings/${ingest.body.event.id}/approve`, { body: { accountKey } });
+
+  const device = ed25519();
+  await request(economy, 'POST', 'wallet/link', { token: 'token-w', body: { address: device.address, chain: 'sol', selfCustody: true } });
+  const solIntent = await request(economy, 'POST', 'wallet/transfer', { token: 'token-w', body: { chain: 'sol', address: device.address, amountCents: 1000, confirm: true } });
+  assert.equal(solIntent.status, 201);
+  assert.equal(solIntent.body.transfer.status, 'intent');
+  assert.equal(solIntent.body.transfer.broadcast, false);
+  const intentId = solIntent.body.transfer.id;
+  const noConfirm = await request(economy, 'POST', 'wallet/transfer', { token: 'token-w', body: { chain: 'sol', address: device.address, amountCents: 1000 } });
+  assert.equal(noConfirm.status, 422, 'a transfer without confirmation is refused');
+
+  const wrongSignature = await request(economy, 'POST', `wallet/transfer/${intentId}/signature`, { token: 'token-w', body: { signature: ed25519().sign(solIntent.body.transfer.signPayload), signer: device.address } });
+  assert.equal(wrongSignature.status, 422, 'a signature from another key is refused');
+  const signature = device.sign(solIntent.body.transfer.signPayload);
+  const signedOut = await request(economy, 'POST', `wallet/transfer/${intentId}/signature`, { token: 'token-w', body: { signature, signer: device.address } });
+  assert.equal(signedOut.status, 200);
+  assert.equal(signedOut.body.transfer.status, 'signed');
+  assert.equal(signedOut.body.transfer.signatureVerified, true);
+  const earlyTx = await request(economy, 'POST', `wallet/transfer/${intentId}/txhash`, { token: 'token-w', body: { txHash: 'not-a-hash' } });
+  assert.equal(earlyTx.status, 422);
+  const txHash = '5'.repeat(88);
+  const submitted = await request(economy, 'POST', `wallet/transfer/${intentId}/txhash`, { token: 'token-w', body: { txHash } });
+  assert.equal(submitted.status, 200);
+  assert.equal(submitted.body.transfer.status, 'submitted');
+  assert.equal(submitted.body.transfer.broadcast, true);
+  const beforeConfirm = await request(economy, 'GET', 'summary', { token: 'token-w' });
+  assert.equal(beforeConfirm.body.totals.availableCents, 5000, 'a submitted transfer is not paid and does not lower the balance yet');
+  assert.equal(beforeConfirm.body.totals.payoutsCents, 0);
+
+  const refused = await request(economy, 'POST', `wallet/transfer/${intentId}/confirm`, { token: 'token-w', service: true, body: {} });
+  assert.ok([409, 502].includes(refused.status), 'a confirmation that the chain did not verify is not a payment');
+
+  const confirmed = await request(economy, 'POST', `wallet/transfer/${intentId}/confirm`, { token: 'token-w', service: true, body: { operator: true, reference: 'operator-check-1' } });
+  assert.equal(confirmed.status, 200);
+  assert.equal(confirmed.body.transfer.status, 'confirmed');
+  assert.equal(confirmed.body.transfer.txHash, txHash);
+  assert.equal(confirmed.body.transfer.verification.method, 'operator');
+  assert.equal(confirmed.body.entry.kind, 'payout');
+  assert.equal(confirmed.body.entry.status, 'confirmed');
+  const afterConfirm = await request(economy, 'GET', 'summary', { token: 'token-w' });
+  assert.equal(afterConfirm.body.totals.availableCents, 5000 - (1000 + 2), 'the final amount with its fee left the available balance');
+  assert.equal(afterConfirm.body.totals.payoutsCents, 1002);
+});
+
+test('the wallet reads a live watch-only balance from the wallet service and never marks it as the ledger', async () => {
+  const { economy, users } = await fresh({
+    walletUrl: 'http://wallet.test/api/v1/users/wallet',
+    wallet: async (url) => {
+      if (String(url).includes('token=token-live')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, wallet: { chain: 'btc', address: BTC_ADDRESS, label: 'Trail wallet', usd: 125.4 } }) };
+      }
+      return { ok: false, status: 401, json: async () => ({ error: 'no' }) };
+    },
+  });
+  users.set('token-live', 'live@example.com');
+  const wallet = await request(economy, 'GET', 'wallet', { token: 'token-live' });
+  assert.equal(wallet.body.source, 'live');
+  assert.equal(wallet.body.totalUsdCents, 12540);
+  assert.equal(wallet.body.portfolio.tokens[0].address, BTC_ADDRESS);
+  assert.equal(wallet.body.portfolio.tokens[0].live, true);
+  assert.equal(wallet.body.portfolio.tokens[0].watchOnly, true);
+  assert.equal(wallet.body.ledger.marketValueCents, 12540);
+  const summary = await request(economy, 'GET', 'summary', { token: 'token-live' });
+  assert.equal(summary.body.crypto.source, 'live');
+  assert.equal(summary.body.crypto.totalUsdCents, 12540);
+  assert.equal(summary.body.totals.totalEarnedCents, 0, 'the wallet market value is not ledger income');
+});
+
+test('sponsor marketplace: real profiles, offers, contracts and milestones across two accounts', async () => {
+  const { economy, users } = await fresh();
+  users.set('token-brand', 'brand@example.com');
+  users.set('token-creator', 'creator@example.com');
+  users.set('token-other', 'other@example.com');
+  const brandKey = 'acct-' + crypto.createHash('sha256').update('brand@example.com').digest('hex').slice(0, 32);
+  const creatorKey = 'acct-' + crypto.createHash('sha256').update('creator@example.com').digest('hex').slice(0, 32);
+  assert.equal((await request(economy, 'POST', 'sponsors/profile', { token: 'token-brand', body: { role: 'brand', name: 'Ridgeline Outfitters', category: 'Gaming gear', audience: 'Arena players' } })).status, 200);
+  assert.equal((await request(economy, 'POST', 'sponsors/profile', { token: 'token-creator', body: { role: 'creator', name: 'Trail Team', category: 'Arena commentary', audience: 'Arena players', platforms: 'Arena' } })).status, 200);
+  assert.equal((await request(economy, 'POST', 'sponsors/profile', { token: 'token-other', body: { role: 'brand', name: 'Other Brand', category: 'Audio', audience: 'Creators' } })).status, 200);
+
+  const directory = await request(economy, 'GET', 'sponsors', { token: 'token-creator' });
+  assert.equal(directory.body.demo, false);
+  assert.ok(directory.body.sponsorOpportunities.some((row) => row.name === 'Ridgeline Outfitters'), 'a real brand profile is listed');
+  assert.ok(directory.body.matches.length >= 2, 'matching reads the real directory');
+  assert.ok(directory.body.matches[0].matchScore >= 40);
+
+  // A brand sends a real offer to the creator.
+  const sent = await request(economy, 'POST', 'sponsors/offers', { token: 'token-brand', body: { targetKey: creatorKey, amountCents: 48000, months: 3, kpi: '100,000 views', obligations: ['Two streams a month'] } });
+  assert.equal(sent.status, 201);
+  const offerId = sent.body.offer.id;
+  const creatorView = await request(economy, 'GET', 'sponsors', { token: 'token-creator' });
+  assert.equal(creatorView.body.offers[0].id, offerId);
+  const brandView = await request(economy, 'GET', 'sponsors', { token: 'token-brand' });
+  assert.equal(brandView.body.sentOffers[0].status, 'offered');
+
+  const counter = await request(economy, 'POST', `sponsors/offers/${offerId}/respond`, { token: 'token-creator', body: { action: 'counter', amountCents: 54000, months: 3 } });
   assert.equal(counter.status, 200);
   assert.equal(counter.body.offer.status, 'countered');
-  assert.equal(counter.body.offer.counter.amountCents, 54000);
-
-  const accepted = await call(economy, 'POST', `sponsors/offers/${offer.id}/respond`, { action: 'accept' });
+  const accepted = await request(economy, 'POST', `sponsors/offers/${offerId}/respond`, { token: 'token-creator', body: { action: 'accept' } });
   assert.equal(accepted.status, 200);
-  assert.equal(accepted.body.offer.status, 'accepted');
-  assert.equal(accepted.body.contract.amountCents, 54000, 'the contract uses the countered terms');
-  assert.equal(accepted.body.contract.milestones.length, 3);
   const contract = accepted.body.contract;
-  assert.equal(contract.milestones.reduce((total, row) => total + row.amountCents, 0), 54000, 'the milestones add up to the contract');
-  const answered = await call(economy, 'POST', `sponsors/offers/${offer.id}/respond`, { action: 'reject' });
-  assert.equal(answered.status, 409);
+  assert.equal(contract.amountCents, 54000);
+  assert.equal(contract.milestones.length, 3);
+  assert.equal(contract.brandKey, brandKey);
+  assert.equal(contract.creatorKey, creatorKey);
+  const brandAfter = await request(economy, 'GET', 'sponsors', { token: 'token-brand' });
+  assert.equal(brandAfter.body.contracts.length, 1, 'the brand sees the contract it signed');
+  assert.equal(brandAfter.body.sentOffers[0].status, 'accepted');
+  const again = await request(economy, 'POST', `sponsors/offers/${offerId}/respond`, { token: 'token-creator', body: { action: 'reject' } });
+  assert.equal(again.status, 409, 'an accepted offer cannot be answered again');
 
   const milestone = contract.milestones[0];
-  const before = await call(economy, 'GET', 'summary');
-  const early = await call(economy, 'POST', `sponsors/contracts/${contract.id}/milestone`, { milestoneId: milestone.id, action: 'confirm' });
-  assert.equal(early.status, 409, 'a milestone is confirmed only after it is delivered');
-  const delivered = await call(economy, 'POST', `sponsors/contracts/${contract.id}/milestone`, { milestoneId: milestone.id, action: 'deliver' });
+  const brandTriesDeliver = await request(economy, 'POST', `sponsors/contracts/${contract.id}/milestone`, { token: 'token-brand', body: { milestoneId: milestone.id, action: 'deliver' } });
+  assert.equal(brandTriesDeliver.status, 403, 'only the creator delivers');
+  const creatorTriesConfirm = await request(economy, 'POST', `sponsors/contracts/${contract.id}/milestone`, { token: 'token-creator', body: { milestoneId: milestone.id, action: 'confirm' } });
+  assert.equal(creatorTriesConfirm.status, 409, 'a milestone is confirmed only after it is delivered');
+  const delivered = await request(economy, 'POST', `sponsors/contracts/${contract.id}/milestone`, { token: 'token-creator', body: { milestoneId: milestone.id, action: 'deliver' } });
   assert.equal(delivered.status, 200);
   assert.equal(delivered.body.milestone.status, 'delivered');
-  const confirmed = await call(economy, 'POST', `sponsors/contracts/${contract.id}/milestone`, { milestoneId: milestone.id, action: 'confirm' });
+  const otherConfirm = await request(economy, 'POST', `sponsors/contracts/${contract.id}/milestone`, { token: 'token-other', body: { milestoneId: milestone.id, action: 'confirm' } });
+  assert.equal(otherConfirm.status, 403, 'another account cannot confirm someone else’s milestone');
+  const confirmed = await request(economy, 'POST', `sponsors/contracts/${contract.id}/milestone`, { token: 'token-brand', body: { milestoneId: milestone.id, action: 'confirm' } });
   assert.equal(confirmed.status, 200);
   assert.equal(confirmed.body.milestone.status, 'paid');
-  assert.equal(confirmed.body.entry.source, 'sponsor');
+  assert.equal(confirmed.body.milestone.paymentStatus, 'paid');
+  assert.equal(confirmed.body.entry.kind, 'income');
   assert.equal(confirmed.body.entry.status, 'confirmed');
   assert.equal(confirmed.body.entry.amountCents, milestone.amountCents);
-  const after = await call(economy, 'GET', 'summary');
-  assert.equal(after.body.totals.totalEarnedCents, before.body.totals.totalEarnedCents + milestone.amountCents);
+  const creatorLedger = await request(economy, 'GET', 'summary', { token: 'token-creator' });
+  assert.equal(creatorLedger.body.totals.availableCents, milestone.amountCents, 'the creator was paid into the ledger');
+  const creatorAudit = await request(economy, 'GET', 'audit', { token: 'token-creator' });
+  assert.equal(creatorAudit.body.integrity.ok, true);
+  assert.ok(creatorAudit.body.events.some((event) => event.type === 'sponsor.milestone.confirmed'));
+  assert.ok(creatorAudit.body.events.filter((event) => event.type === 'earning.verified').length === 1, 'one verified earning for one confirmed milestone');
+  const brandAudit = await request(economy, 'GET', 'audit', { token: 'token-brand' });
+  assert.ok(brandAudit.body.events.some((event) => event.type === 'sponsor.milestone.confirmed'));
+  assert.equal(brandAudit.body.integrity.ok, true);
+
+  // A creator proposal to a brand becomes a contract when the brand accepts it.
+  const proposal = await request(economy, 'POST', 'sponsors/proposals', { token: 'token-creator', body: { targetKey: brandKey, amountCents: 30000, months: 2, note: 'Two months of commentary.' } });
+  assert.equal(proposal.status, 201);
+  const brandInbox = await request(economy, 'GET', 'sponsors', { token: 'token-brand' });
+  assert.equal(brandInbox.body.applications.length, 1);
+  const acceptedApplication = await request(economy, 'POST', `sponsors/applications/${proposal.body.proposal.id}/respond`, { token: 'token-brand', body: { action: 'accept' } });
+  assert.equal(acceptedApplication.status, 200);
+  const creatorContracts = await request(economy, 'GET', 'sponsors', { token: 'token-creator' });
+  assert.equal(creatorContracts.body.contracts.length, 2, 'the creator holds the new contract');
+  const brandContracts = await request(economy, 'GET', 'sponsors', { token: 'token-brand' });
+  assert.equal(brandContracts.body.contracts.length, 2, 'the brand sees the new contract too');
+});
+
+test('sponsors: the guest sample flow still works and a milestone is a verified earning event', async () => {
+  const { economy } = await fresh();
+  const sponsors = await guest(economy, 'GET', 'sponsors');
+  assert.equal(sponsors.body.demo, true);
+  const offer = sponsors.body.offers[0];
+  assert.equal(offer.status, 'offered');
+  const accepted = await guest(economy, 'POST', `sponsors/offers/${offer.id}/respond`, { body: { action: 'accept' } });
+  assert.equal(accepted.status, 200);
+  const contract = accepted.body.contract;
+  const milestone = contract.milestones[0];
+  const before = await guest(economy, 'GET', 'summary');
+  assert.equal((await guest(economy, 'POST', `sponsors/contracts/${contract.id}/milestone`, { body: { milestoneId: milestone.id, action: 'deliver' } })).status, 200);
+  const confirmed = await guest(economy, 'POST', `sponsors/contracts/${contract.id}/milestone`, { body: { milestoneId: milestone.id, action: 'confirm' } });
+  assert.equal(confirmed.status, 200);
+  assert.equal(confirmed.body.entry.status, 'confirmed');
+  assert.equal(confirmed.body.entry.source, 'sponsor');
+  const after = await guest(economy, 'GET', 'summary');
   assert.equal(after.body.totals.availableCents, before.body.totals.availableCents + milestone.amountCents);
-  const view = await call(economy, 'GET', 'sponsors');
-  assert.equal(view.body.performance.confirmedCents, milestone.amountCents);
-  assert.ok(view.body.performance.budgetCents >= 200000);
-  assert.ok(view.body.performance.roiPct != null);
-  assert.ok(view.body.matches.length === 3);
-  const requested = await call(economy, 'POST', 'sponsors/offers/request', { sponsorId: 'brand-2', months: 2 });
+  assert.equal(after.body.totals.totalEarnedCents, before.body.totals.totalEarnedCents + milestone.amountCents);
+  const audit = await guest(economy, 'GET', 'audit');
+  assert.equal(audit.body.integrity.ok, true);
+  const requested = await guest(economy, 'POST', 'sponsors/offers/request', { body: { sponsorId: 'brand-2', months: 2 } });
   assert.equal(requested.status, 201);
   assert.equal(requested.body.offer.demo, true);
-  assert.match(requested.body.note, /Sample offer/);
-});
-
-test('the guide answers from the ledger and every recommendation says what it is worth', async () => {
-  const { economy } = await fresh();
-  const advisor = await call(economy, 'GET', 'advisor');
-  assert.equal(advisor.status, 200);
-  assert.equal(advisor.body.demo, true);
-  assert.match(advisor.body.messages[0].text, /\$125\.40 is waiting for verification/);
-  assert.ok(advisor.body.suggestions.length >= 3);
-  const insight = advisor.body.insights[0];
-  for (const field of [
-    'why',
-    'expectedMinutes',
-    'potentialGrossCents',
-    'estimatedNetCents',
-    'requiredInvestmentCents',
-    'feesCents',
-    'risk',
-    'verification',
-    'source',
-  ]) {
-    assert.ok(insight[field] !== undefined, `a recommendation carries ${field}`);
-  }
-  assert.equal(insight.guaranteed, false, 'an estimate is never called guaranteed');
-  assert.equal(insight.estimate, true);
-
-  const empty = await call(economy, 'POST', 'advisor/ask', { question: '  ' });
-  assert.equal(empty.status, 422);
-  const pending = await call(economy, 'POST', 'advisor/ask', { question: 'What is pending right now?' });
-  assert.equal(pending.status, 200);
-  assert.match(pending.body.reply, /\$125\.40 is pending/);
-  assert.ok(pending.body.messages.length >= 3, 'the question and the answer stay in the conversation');
-  const sources = await call(economy, 'POST', 'advisor/ask', { question: 'Where did my income come from?' });
-  assert.match(sources.body.reply, /Gaming/);
-  const more = await call(economy, 'POST', 'advisor/ask', { question: 'How can I earn more this week?' });
-  assert.match(more.body.reply, /estimate, not a guarantee/);
-  assert.ok(more.body.recommendation, 'the answer carries the recommendation it names');
-  const referral = await call(economy, 'POST', 'advisor/ask', { question: 'How is my referral network doing?' });
-  assert.match(referral.body.reply, /15 members/);
-});
-
-test('the workspace is durable across a restart and says no to a workspace id it cannot keep', async () => {
-  const { economy, dataDir } = await fresh();
-  await call(economy, 'POST', 'quests/q-play-hour/accept', {});
-  await call(economy, 'POST', 'quests/q-play-hour/complete', {});
-  const reopened = createEconomy({ dataDir, now: () => NOW, fetch: async () => ({ ok: false }) });
-  const quests = await call(reopened, 'GET', 'quests');
-  assert.equal(quests.body.quests.find((row) => row.id === 'q-play-hour').status, 'completed');
-  assert.equal(quests.body.progress.xp, 240);
-  const wrong = await economy.handle('GET', '/api/economy/summary', new URLSearchParams(), {}, { 'x-economy-workspace': 'NO SPACES!' });
-  assert.equal(wrong.status, 400);
-  const missing = await call(economy, 'GET', 'nowhere');
-  assert.equal(missing.status, 404);
-  const reset = await call(economy, 'POST', 'workspace/reset', {});
+  const reset = await guest(economy, 'POST', 'workspace/reset', {});
   assert.equal(reset.status, 200);
-  const after = await call(economy, 'GET', 'quests');
-  assert.equal(after.body.progress.xp, 180, 'the reset brings the sample workspace back');
+  const resetSummary = await guest(economy, 'GET', 'summary');
+  assert.equal(resetSummary.body.totals.pendingCents, 12540, 'the sample workspace comes back');
+  const resetAudit = await guest(economy, 'GET', 'audit');
+  assert.equal(resetAudit.body.integrity.ok, true);
+});
+
+test('the Guide is grounded: deterministic answers cite events, and a model answer is kept only when its facts and ids hold', async () => {
+  const { economy, users } = await fresh();
+  users.set('token-g', 'guide@example.com');
+  const ingest = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'guide@example.com', source: 'gaming', externalId: 'g-1', type: 'win', amountCents: 2500, verification: { method: 'arena', reference: 'g:1' } },
+  });
+  const eventId = ingest.body.event.id;
+  const advisor = await request(economy, 'GET', 'advisor', { token: 'token-g' });
+  assert.equal(advisor.status, 200);
+  assert.equal(advisor.body.modelConfigured, false);
+  assert.ok(advisor.body.messages[0].text.includes('$25.00 is waiting for approval'));
+  const pending = await request(economy, 'POST', 'advisor/ask', { token: 'token-g', body: { question: 'What is pending approval right now?' } });
+  assert.equal(pending.status, 200);
+  assert.ok(pending.body.reply.includes('$25.00'));
+  assert.ok(pending.body.citations.includes(eventId), 'the deterministic answer cites the pending event');
+  assert.equal(pending.body.source, 'deterministic');
+  const insight = advisor.body.insights[0];
+  assert.ok(Array.isArray(insight.citations) && insight.citations.includes(eventId));
+  assert.equal(insight.guaranteed, false);
+
+  // A model that cites the event and only uses the ledger figure is kept.
+  const good = await fresh({
+    users: new Map([['token-g', 'guide@example.com']]),
+    provider: async () => ({ baseUrl: 'http://model.test/v1', model: 'frontier-model' }),
+    aiComplete: async ({ user }) => ({
+      text: user.includes(`[${eventId}]`) ? `You have $25.00 waiting for approval [${eventId}]. It is not available to withdraw yet.` : 'no facts',
+    }),
+  });
+  await signed(good.economy, 'POST', 'events/earnings', {
+    body: { account: 'guide@example.com', source: 'gaming', externalId: 'g-1', type: 'win', amountCents: 2500, verification: { method: 'arena', reference: 'g:1' } },
+  });
+  const goodAnswer = await request(good.economy, 'POST', 'advisor/ask', { token: 'token-g', body: { question: 'What is pending approval right now?' } });
+  assert.equal(goodAnswer.body.source, 'model');
+  assert.equal(goodAnswer.body.model, 'frontier-model');
+  assert.ok(goodAnswer.body.citations.includes(eventId));
+
+  // A model that invents a figure is not kept: the deterministic answer stands.
+  const invents = await fresh({
+    users: new Map([['token-g', 'guide@example.com']]),
+    provider: async () => ({ baseUrl: 'http://model.test/v1', model: 'frontier-model' }),
+    aiComplete: async () => ({ text: `You have $999.99 waiting [evt-00001].` }),
+  });
+  await signed(invents.economy, 'POST', 'events/earnings', {
+    body: { account: 'guide@example.com', source: 'gaming', externalId: 'g-1', type: 'win', amountCents: 2500, verification: { method: 'arena', reference: 'g:1' } },
+  });
+  const invented = await request(invents.economy, 'POST', 'advisor/ask', { token: 'token-g', body: { question: 'What is pending approval right now?' } });
+  assert.equal(invented.body.source, 'deterministic');
+  assert.ok(invented.body.reply.includes('$25.00'));
+  assert.match(invented.body.error, /not in the ledger facts/);
+
+  // A model that cites no real event id is not kept either.
+  const noCite = await fresh({
+    users: new Map([['token-g', 'guide@example.com']]),
+    provider: async () => ({ baseUrl: 'http://model.test/v1', model: 'frontier-model' }),
+    aiComplete: async () => ({ text: 'You have $25.00 waiting for approval.' }),
+  });
+  await signed(noCite.economy, 'POST', 'events/earnings', {
+    body: { account: 'guide@example.com', source: 'gaming', externalId: 'g-1', type: 'win', amountCents: 2500, verification: { method: 'arena', reference: 'g:1' } },
+  });
+  const uncited = await request(noCite.economy, 'POST', 'advisor/ask', { token: 'token-g', body: { question: 'What is pending approval right now?' } });
+  assert.equal(uncited.body.source, 'deterministic');
+  assert.match(uncited.body.error, /cited no ledger entry/);
+});
+
+test('the account workspace is durable across a restart and keeps its chain', async () => {
+  const { economy, dataDir, users } = await fresh();
+  users.set('token-p', 'persist@example.com');
+  const ingest = await signed(economy, 'POST', 'events/earnings', {
+    body: { account: 'persist@example.com', source: 'gaming', externalId: 'p-1', type: 'win', amountCents: 900, verification: { method: 'arena', reference: 'p:1' } },
+  });
+  assert.equal(ingest.status, 201);
+  const reopened = createEconomy({
+    dataDir,
+    now: () => NOW,
+    usersApi: 'http://users.test',
+    serviceKey: SERVICE_KEY,
+    fetch: async () => ({ ok: true, status: 200, json: async () => ({ data: { profile: { email: 'persist@example.com' } } }) }),
+  });
+  const summary = await request(reopened, 'GET', 'summary', { token: 'token-p' });
+  assert.equal(summary.body.totals.pendingCents, 900);
+  assert.equal(summary.body.audit.integrity, true);
+  const audit = await request(reopened, 'GET', 'audit', { token: 'token-p' });
+  assert.equal(audit.body.length, 1);
+  const guestReset = await request(reopened, 'POST', 'workspace/reset', { token: 'token-p' });
+  assert.equal(guestReset.status, 409, 'a real account is never reset to sample data');
 });

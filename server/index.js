@@ -45,9 +45,16 @@ const economyDir = path.join(appRoot, 'site', 'economy');
 const config = loadConfig();
 const store = new Store({ dataDir: config.dataDir });
 const factory = new Factory({ store, config });
-// AIGAMERIA Economy OS: its own ledger, quests, referral network and sponsor
-// record, one durable workspace per browser, every figure computed here.
-const economy = createEconomy({ dataDir: config.dataDir });
+// AIGAMERIA Economy OS: its own event-sourced ledger, quests, referral
+// network, wallet and sponsor record, one durable log per account or guest
+// workspace, every figure computed here from the events.
+const economy = createEconomy({
+  dataDir: config.dataDir,
+  usersApi: process.env.ECONOMY_USERS_API || process.env.USERS_API || 'http://127.0.0.1:8090',
+  serviceKey: process.env.ECONOMY_SERVICE_KEY || '',
+  walletUrl: process.env.ECONOMY_WALLET_URL || '',
+  provider: () => providerNow(),
+});
 // The server session is the stored one, with the environment filling what a
 // publish cannot keep; every remote endpoint uses this same session.
 async function remoteServer() {

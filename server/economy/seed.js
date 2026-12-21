@@ -212,8 +212,8 @@ export function sampleState(nowMs) {
     demo: true,
     createdAt: iso(nowMs),
     quests: {},
-    xp: 180,
-    points: 420,
+    xpBaseline: 180,
+    pointsBaseline: 420,
     referrals: { rates: { direct: 0.1, network: 0.03 }, demo: true, members: demoMembers(nowMs) },
     sponsor: {
       profile: null,

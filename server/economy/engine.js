@@ -835,7 +835,7 @@ export function createEconomy(options = {}) {
     if (method !== 'GET' && !rateCheck('mutate', ctx.rateLimit.mutationsPerMinute)) return fail(429, 'Too many changes at once. Try again in a moment.');
 
     // Service routes: authenticated with the service key, never with a user token.
-    const isServiceRoute = /^(events\/earnings|events\/earnings\/[^/]+\/(approve|reverse)|commissions\/[^/]+\/(pay|approve)|commission\/config|audit\/verify)$/.test(route);
+    const isServiceRoute = /^(events\/earnings|events\/earnings\/[^/]+\/(approve|reverse)|commissions\/[^/]+\/pay|commission\/config)$/.test(route);
     if (isServiceRoute) {
       const auth = serviceAuthorised(h);
       if (!auth.ok) return fail(auth.status, auth.error);
@@ -1644,8 +1644,6 @@ export function createEconomy(options = {}) {
           const holderState = holder.mode === 'guest' ? state : await stateFor(holder);
           const externalId = `sponsor:${contract.id}:${milestone.id}`;
           const source = 'sponsor';
-          const network = NETWORKS[contract.payoutChain || 'btc'];
-          void network;
           const verifiedData = {
             source,
             externalId,
