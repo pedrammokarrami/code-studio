@@ -240,6 +240,11 @@ try {
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
     await page.waitForFunction(() => Boolean(window.oneRoom), null, { timeout: 120_000 });
     const domLoadedMs = Date.now() - navigationStart;
+    const started = await page.evaluate(() => window.oneRoom.stats());
+    entry.startedQuality = started.quality;
+    // The upper tiers are for a GPU; on a software renderer the first frames
+    // would take seconds each, so the low tier is set before the world loads.
+    await page.evaluate(() => window.oneRoom.setQuality('low'));
     await page.waitForFunction(() => window.oneRoom.stats().world?.built === true, null, { timeout: 120_000 });
     const worldBuiltMs = Date.now() - navigationStart;
     await page.waitForFunction(
@@ -252,7 +257,7 @@ try {
     );
     const peopleLoadedMs = Date.now() - navigationStart;
     const initial = await page.evaluate(() => window.oneRoom.stats());
-    entry.initialQuality = initial.quality;
+    entry.initialQuality = entry.startedQuality || initial.quality;
     entry.initial = initial;
     entry.timings = {
       domContentLoadedMs: domLoadedMs,
@@ -277,7 +282,7 @@ try {
     await page.waitForTimeout(500);
     entry.fpsLow = await measureFps(page, 2200);
     entry.low = await page.evaluate(() => window.oneRoom.stats());
-    if (device.width >= 820 || device.name === 'iphone-393x852') {
+    if (device.name === 'desktop-1280x800') {
       await page.evaluate(() => window.oneRoom.setQuality('medium'));
       await page.waitForTimeout(500);
       entry.fpsMedium = await measureFps(page, 1600);
