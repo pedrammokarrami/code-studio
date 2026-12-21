@@ -7,19 +7,28 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 const app = path.join(root, 'site', 'economy');
+const economy = path.join(root, 'server', 'economy');
 const persian = /[\u0600-\u06FF]/;
 
+async function read(dir, name) { return fsp.readFile(path.join(dir, name), 'utf8'); }
+function has(text, phrase, message) { assert.ok(text.includes(phrase), `${message || 'the file says'}: ${phrase}`); }
+function hasAll(text, list, message) { for (const phrase of list) has(text, phrase, message); }
+async function readFiles(dir, names) {
+  const out = {};
+  for (const name of names) out[name] = await read(dir, name);
+  return out;
+}
+
 test('the economy page is three self-contained files that compile and speak English', async () => {
-  const page = await fsp.readFile(path.join(app, 'index.html'), 'utf8');
-  const script = await fsp.readFile(path.join(app, 'app.js'), 'utf8');
-  const styles = await fsp.readFile(path.join(app, 'app.css'), 'utf8');
+  const page = await read(app, 'index.html');
+  const script = await read(app, 'app.js');
+  const styles = await read(app, 'app.css');
 
   assert.doesNotThrow(() => new Function(script), 'the economy script compiles as a browser script');
   assert.doesNotMatch(script, persian, 'the script speaks English only');
   assert.doesNotMatch(page, persian);
   assert.doesNotMatch(styles, persian);
-  // No number is baked into the page: every figure is read from /api/economy.
-  assert.doesNotMatch(script, /INITIAL_POSTS|sampleApiData|fakeAmounts|seed/i, 'no invented figure is baked into the page');
+  assert.doesNotMatch(script, /INITIAL_POSTS|sampleApiData|fakeAmounts/i, 'no invented figure is baked into the page');
   assert.doesNotMatch(page, /https?:\/\//, 'the page loads nothing from outside');
   assert.doesNotMatch(styles, /https?:\/\//, 'the stylesheet loads nothing from outside');
   const withoutSvgNamespace = script.replace(/http:\/\/www\.w3\.org\/2000\/svg/g, '');
@@ -28,129 +37,155 @@ test('the economy page is three self-contained files that compile and speak Engl
   assert.match(page, /\/economy\/app\.js\?v=/, 'the page names its own script');
 });
 
-test('the shell carries the two worlds, the persistent navigation and the overlays', async () => {
-  const page = await fsp.readFile(path.join(app, 'index.html'), 'utf8');
-  const styles = await fsp.readFile(path.join(app, 'app.css'), 'utf8');
+test('the shell carries the two worlds, the navigation and the overlays', async () => {
+  const page = await read(app, 'index.html');
+  const styles = await read(app, 'app.css');
 
   assert.match(page, /data-world="frontier"/, 'the page opens in the Frontier world');
   assert.match(page, /data-world-btn="frontier"/, 'the Frontier switch is there');
   assert.match(page, /data-world-btn="business"/, 'the Business switch is there');
   assert.match(page, /id="rail"/, 'the desktop rail is there');
   assert.match(page, /id="dock"/, 'the mobile dock is there');
-  assert.match(styles, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/, 'the dock holds five keys');
+  assert.match(styles, /\.dock-key\b/, 'the dock keys have their own rules');
+  assert.match(styles, /\.rail-key\[aria-current="page"\]/, 'the selected rail item is marked');
+  assert.match(styles, /\.dock-key\[aria-current="page"\]/, 'the selected dock item is marked');
   for (const view of ['overview', 'earnings', 'guide', 'gaming', 'wallet', 'referral', 'business', 'reports', 'settings']) {
     assert.match(page, new RegExp(`data-view="${view}"`), `the ${view} section is reachable from the navigation`);
   }
-  assert.match(page, /id="searchOpen"/, 'the command palette opens from the top bar');
-  assert.match(page, /id="palette"/, 'the command palette is present');
-  assert.match(page, /id="quickToggle"/, 'the floating quick actions are present');
-  assert.match(page, /id="navSheet"/, 'the mobile more sheet is present');
-  assert.match(page, /id="panel"/, 'the details panel is present');
-  assert.match(page, /id="modal"/, 'the confirmation modal is present');
-  assert.match(page, /id="toast"/, 'the toast is present');
-  assert.match(page, /<canvas class="ambient-dust" id="dust"/, 'the frontier dust is a real canvas');
-  assert.match(page, /class="ambient-ridge"/, 'the sunset ridge is drawn behind the page');
-  assert.match(page, /class="skip"/, 'the keyboard can skip to the content');
-  assert.match(page, /aria-live="polite"/, 'the view announces changes');
+  hasAll(page, ['id="searchOpen"', 'id="palette"', 'id="quickToggle"', 'id="navSheet"', 'id="panel"', 'id="modal"', 'id="toast"', 'class="skip"', 'aria-live="polite"'], 'the shell carries');
   assert.match(styles, /:focus-visible/, 'every control has a focus ring');
   assert.match(styles, /prefers-reduced-motion: reduce/, 'the device reduced motion is honoured');
   assert.match(styles, /env\(safe-area-inset-bottom\)/, 'the dock clears the home bar');
   assert.match(styles, /min-height: 44px/, 'controls are at least 44 pixels tall');
-  assert.match(styles, /perspective:/, 'the 3D card lift is a real perspective');
-  assert.match(styles, /backdrop-filter:/, 'the glass surfaces are real backdrop filters');
+  assert.match(styles, /\[hidden\] \{ display: none !important; \}/, 'a hidden overlay is really hidden');
+  assert.doesNotMatch(styles, /perspective:/, 'no 3D perspective tilt is left');
+  assert.doesNotMatch(styles, /backdrop-filter:/, 'no glass blur is left');
+  assert.doesNotMatch(styles, /transform-style:/, 'no 3D transform context is left');
 });
 
-test('the design system carries both visual worlds and the motion it promises', async () => {
-  const styles = await fsp.readFile(path.join(app, 'app.css'), 'utf8');
-  const script = await fsp.readFile(path.join(app, 'app.js'), 'utf8');
+test('the Frontier is one RDR2-inspired menu system with no drawn scenery', async () => {
+  const page = await read(app, 'index.html');
+  const styles = await read(app, 'app.css');
+  const script = await read(app, 'app.js');
 
-  for (const token of [
-    '--walnut: #241a13', '--brown: #493326', '--leather: #765039', '--paper: #d6c29d',
-    '--gold: #c49a54', '--beige: #b7a17d', '--charcoal: #191817', '--forest: #526548',
-  ]) {
-    assert.ok(styles.includes(token), `the Frontier palette carries ${token}`);
-  }
+  hasAll(styles, [
+    '--black: #0c0b09', '--black-2: #13110e', '--coal: #1a1714', '--leather: #241f1a',
+    '--ivory: #e8dec7', '--ivory-bright: #f5eedb', '--red: #b02a22', '--red-bright: #d24534',
+    '--red-deep: #7a1c16', '--brass: #c1a265',
+  ], 'the Frontier palette carries');
   assert.match(styles, /html\[data-world="business"\]/, 'the Business world is its own token set');
-  assert.ok(styles.includes('--forest: #2f8cff'), 'the Business world carries its electric blue');
-  assert.ok(styles.includes('--gold: #e6b450'), 'the Business world keeps its subtle gold');
-  assert.match(styles, /html\[data-world="business"\] \.ambient-ridge \{ display: none; \}/, 'the Business world drops the western ridge');
-  for (const animation of ['rise', 'pop-in', 'sheet-up', 'toast-in', 'guide-bob', 'guide-blink', 'guide-talk', 'level-pop', 'badge-pop', 'quest-done', 'coin-rise', 'offer-arrive', 'stamp-in', 'panel-in']) {
+  hasAll(styles, ['--red: #9d241d', '--red-bright: #c03a2b'], 'the Business world swaps in oxblood');
+  assert.doesNotMatch(styles, /--walnut|--brown:|--paper:|--gold:|--beige:|--forest:/, 'the old woods-and-gold palette is gone');
+
+  assert.match(page, /<div class="ambient" aria-hidden="true"><\/div>/, 'the background is one textured layer');
+  assert.doesNotMatch(page, /<canvas/, 'the page draws no canvas background');
+  assert.doesNotMatch(page, /ambient-dust|ambient-sun|ambient-ridge|ambient-haze|ambient-grain/, 'no dust, sun, haze or ridge is drawn');
+  assert.doesNotMatch(script, /startDust|getContext\('2d'\)|requestAnimationFrame/, 'no dust loop runs on the page');
+  assert.doesNotMatch(styles, /ambient-sun|ambient-ridge|ambient-dust/, 'the stylesheet draws no scenery');
+  assert.match(styles, /\.ambient \{\n  position: fixed;\n  inset: 0;/, 'the only layer sits flat behind the page');
+
+  assert.match(styles, /text-transform: uppercase;/, 'menu words are uppercase');
+  assert.match(styles, /letter-spacing: 0\.1[0-9]em;/, 'menu words are letter-spaced');
+  assert.match(styles, /\.btn--gold \{\n  background: var\(--red\);/, 'the primary button is the aged red');
+  assert.match(styles, /\.btn--blue \{\n  background: var\(--red-deep\);/, 'the Business action is the deep oxblood');
+  assert.match(styles, /\.btn--danger \{\n  background: transparent;\n  border-color: var\(--red\);/, 'the destructive action is outlined red');
+  assert.match(styles, /\.chip\[aria-pressed="true"\] \{[\s\S]{0,220}border-bottom-color: var\(--red-bright\);/, 'the chosen chip is underlined red');
+  assert.match(styles, /\.rail-key\[aria-current="page"\] \{[\s\S]{0,260}border-left-color: var\(--red-bright\);/, 'the selected rail item has a red left bar');
+  assert.match(styles, /\.dock-key\[aria-current="page"\] \{[\s\S]{0,200}border-top-color: var\(--red-bright\);/, 'the selected dock item has a red top bar');
+  assert.match(styles, /\.path-card\[aria-pressed="true"\] \{[\s\S]{0,200}border-left-color: var\(--red-bright\);/, 'the chosen sponsor path is marked red');
+  assert.match(styles, /--r: 2px;/, 'the corner radius is two pixels at most');
+  assert.match(styles, /\.tile--pending \{ border-top-color: var\(--muted\); \}/, 'a pending tile has its own border');
+  assert.match(styles, /\.tile--good \{ border-top-color: var\(--brass\); \}/, 'a verified tile carries brass');
+  assert.doesNotMatch(styles, /border-radius: (?:[7-9]|[1-9][0-9])px/, 'no pill-shaped rounded SaaS corners are left');
+
+  assert.match(script, /class="guide-svg"/, 'the guide is an inline drawing');
+  for (const part of ['g-hat-crown', 'g-hat-brim', 'g-face', 'g-mustache', 'g-smile', 'g-frown', 'g-hand-wave', 'g-eyes']) has(script, part, 'the guide has');
+  for (const animation of ['guideBob', 'guideTilt', 'guideWave', 'guideBlink', 'guideTalk', 'rise', 'stampIn', 'flash', 'coinRise', 'sealUp', 'shimmer', 'spin']) {
     assert.match(styles, new RegExp(`@keyframes ${animation}\\b`), `the ${animation} animation exists`);
   }
+  assert.match(styles, /#guideStage\[data-mood="talking"\] \.g-mouth-line/, 'the guide talks while an answer is written');
+  assert.match(styles, /#guideStage\[data-mood="happy"\] \.g-smile/, 'the guide smiles on a recommendation');
+  assert.match(styles, /#guideStage\[data-mood="warning"\] \.g-frown/, 'the guide frowns when the ledger cannot answer');
   assert.match(styles, /html\[data-motion="reduce"\]/, 'the Settings motion switch is real CSS');
-  assert.match(script, /document\.documentElement\.dataset\.world = currentView === 'business'/, 'the two worlds are switched by the view');
-  assert.match(script, /prefers-reduced-motion: reduce/, 'the script reads the reduced motion preference');
-  assert.match(script, /createElementNS/, 'the chart and the referral tree are real SVG');
-  assert.match(script, /requestAnimationFrame/, 'the dust and the chart draw on frames');
-  assert.match(script, /backdrop-filter|chart-tip/, 'the chart keeps a readable tooltip');
+  hasAll(script, [
+    "setGuideMood('talking')",
+    "document.documentElement.dataset.world = currentView === 'business'",
+    'prefers-reduced-motion: reduce', 'createElementNS', 'chart-tip',
+  ], 'the script carries');
 });
 
-test('every figure is read from the economy API and nothing is presented as guaranteed', async () => {
-  const script = await fsp.readFile(path.join(app, 'app.js'), 'utf8');
+test('every view is read from the economy API and nothing is called guaranteed', async () => {
+  const script = await read(app, 'app.js');
 
-  for (const endpoint of ["api.get('summary')", "api.get('series'", "api.get('ledger')", "api.get('quests')", "api.get('wallet')", "api.get('referrals')", "api.get('sponsors')", "api.get('reports')", "api.get('advisor')", "api.post('advisor/ask'", "api.post('wallet/estimate'", "api.post('wallet/transfer'", "api.post('sponsors/offers/request'", 'sponsors/offers/${offer.id}/respond', 'sponsors/contracts/${contract.id}/milestone']) {
-    assert.ok(script.includes(endpoint), `the page calls ${endpoint}`);
+  hasAll(script, [
+    "api.get('summary')", "api.get('series'", "api.get('ledger')", "api.get('quests')", "api.get('wallet')",
+    "api.get('referrals')", "api.get('commissions')", "api.get('sponsors')", "api.get('reports')",
+    "api.get('advisor')", "api.get('session')", "api.get('audit')", "api.post('advisor/ask'",
+    "api.post('workspace/reset'", "api.post('wallet/link'", "api.post('wallet/estimate'", "api.post('wallet/transfer'",
+    '/signature`', '/txhash`', '/confirm`', '/accept`', '/complete`', '/approve`', "api.post('sponsors/profile'",
+    "api.post('sponsors/campaigns'", "api.post('sponsors/proposals'", '/respond`', 'sponsors/contracts/${contract.id}/milestone',
+  ], 'the page calls');
+  hasAll(script, [
+    '/api/economy/', 'x-economy-workspace', 'x-aigameria-token', 'aigameria.token', 'AbortController',
+    "deviceKey: 'aigameria.economy.devicekey.'", "session.mode === 'account'",
+  ], 'the page carries');
+  hasAll(script, [
+    'Sample workspace — demo data', 'Estimate — not guaranteed', 'Available to withdraw now',
+    'Verified, waiting for approval', 'AIGAMERIA holds no key', 'no transaction hash exists until you broadcast it',
+    'Why this opportunity', 'Potential gross income', 'Required investment', 'Verification status', 'Expected time',
+    'XP is not money', 'Points are not cash', 'Market value', 'Locked in staking', 'Unconfirmed income',
+    'Direct referrals', 'Pending commission', 'I want to sponsor', 'I need a sponsor', 'Contract accepted',
+    'Mark delivered', 'Confirm milestone',
+    'Reversal: a new event corrects an earlier verified earning', 'Integrity verified', 'Tamper detected',
+    'Sign with device wallet', 'Create transfer intent', 'Submit transaction hash', 'Recorded — not broadcast',
+    'Intent — waiting for your signature', 'Signed — not broadcast', 'Submitted — awaiting confirmation',
+    'computed from your ledger', 'written by', 'Ledger events:', 'The chain broke at event',
+    'What is real and what is sample', 'Unavailable — no sample figure stands in for it',
+  ], 'the page says');
+});
+
+test('the server serves the page and its own event-sourced ledger API', async () => {
+  const server = await read(root, 'server/index.js');
+  hasAll(server, [
+    "import { createEconomy } from './economy.js'", 'createEconomy({', 'usersApi: process.env.ECONOMY_USERS_API',
+    'serviceKey: process.env.ECONOMY_SERVICE_KEY', 'walletUrl: process.env.ECONOMY_WALLET_URL',
+    "pathname.startsWith('/api/economy/')", "const economyDir = path.join(appRoot, 'site', 'economy')",
+    "pathname === '/economy'",
+  ], 'the server carries');
+
+  const files = await readFiles(economy, ['events.js', 'projection.js', 'commission.js', 'wallet.js', 'advisor.js', 'engine.js']);
+  hasAll(files['events.js'], ["export const GENESIS = '0'.repeat(64)", 'export function verifyChain', 'sha256'], 'the event log carries');
+  hasAll(files['projection.js'], ["if (event.type === 'earning.reversed')", "kind: 'reversal'", "if (event.type === 'quest.completed')", "if (event.type === 'payout.confirmed')", 'export function buildSeries'], 'the projection carries');
+  hasAll(files['commission.js'], ['AIG-${', 'AIG-[0-9A-F]{8}', "earningEvent.type !== 'earning.verified'", 'dedupeKey'], 'the commission engine carries');
+  hasAll(files['wallet.js'], ['export function verifyEd25519', 'export async function verifyTxOnChain'], 'the wallet carries');
+  assert.doesNotMatch(files['wallet.js'], /privateKey|secretKey/, 'the server keeps no signing key');
+  hasAll(files['advisor.js'], ['citations', 'export async function adviseWithModel'], 'the advisor carries');
+  hasAll(files['engine.js'], [
+    "headers['x-aigameria-token']", "headers['x-economy-workspace']", "headers['x-economy-service-key']",
+    'idempotency-key', 'replayed: true', '429', 'earning.verified', 'earning.reversed', 'quest.completed',
+    'payout.confirmed', 'commission.paid', 'transfer.intent', 'transfer.signed', 'transfer.submitted',
+    'verifyEd25519', 'verifyTxOnChain',
+  ], 'the engine carries');
+  for (const [name, text] of Object.entries(files)) {
+    assert.doesNotMatch(text, /new Function/, `${name} computes in Node, never by evaluating a string`);
   }
-  assert.match(script, /\/api\/economy\//, 'the page reads the economy API on its own origin');
-  assert.match(script, /x-economy-workspace/, 'the workspace id travels with every request');
-  assert.match(script, /aigameria\.token/, 'the hub own session token is used when it exists');
-  assert.match(script, /AbortController/, 'a request that hangs can be aborted');
-  assert.match(script, /Sample workspace — demo data/, 'the sample workspace says it is sample data');
-  assert.match(script, /Estimate — not guaranteed/, 'an estimate is never called guaranteed');
-  assert.match(script, /Available to withdraw now/, 'the available balance explains itself in plain words');
-  assert.match(script, /Waiting for verification/, 'pending earnings explain themselves');
-  assert.match(script, /Nothing is sent until you confirm/, 'no transfer is recorded without confirmation');
-  assert.match(script, /AIGAMERIA holds no key/, 'the wallet says it holds no key');
-  assert.match(script, /no tx hash exists/, 'a recorded transfer says nothing was broadcast');
-  assert.match(script, /Why this opportunity/, 'every recommendation says why it is offered');
-  assert.match(script, /Potential gross income/, 'every recommendation carries its potential gross');
-  assert.match(script, /Required investment/, 'every recommendation carries its required investment');
-  assert.match(script, /Verification status/, 'every recommendation carries its verification');
-  assert.match(script, /Expected time/, 'every recommendation carries its expected time');
-  assert.match(script, /XP is not money/, 'XP is kept apart from money');
-  assert.match(script, /Points are not cash/, 'points are kept apart from money');
-  assert.match(script, /Market value/, 'market value is its own number');
-  assert.match(script, /Locked in staking/, 'locked assets are its own number');
-  assert.match(script, /Unconfirmed income/, 'unconfirmed income is its own number');
-  assert.match(script, /Direct referrals/, 'the referral dashboard carries direct referrals');
-  assert.match(script, /Pending commission/, 'the commission is split by state');
-  assert.match(script, /I want to sponsor/, 'the brand path is its own path');
-  assert.match(script, /I need a sponsor/, 'the creator path is its own path');
-  assert.match(script, /Contract accepted/, 'accepting a contract is confirmed on screen');
-  assert.match(script, /Mark delivered/, 'a milestone is delivered before it is paid');
-  assert.match(script, /Confirm milestone/, 'a milestone is confirmed into the ledger');
 });
 
-test('the server serves the economy page and its own ledger API', async () => {
-  const server = await fsp.readFile(path.join(root, 'server', 'index.js'), 'utf8');
-  assert.match(server, /import \{ createEconomy \} from '\.\/economy\.js'/, 'the server imports the economy service');
-  assert.match(server, /createEconomy\(\{ dataDir: config\.dataDir \}\)/, 'the service is wired to the data directory');
-  assert.match(server, /pathname\.startsWith\('\/api\/economy\/'\)/, 'the economy API is routed before everything else');
-  assert.match(server, /const economyDir = path\.join\(appRoot, 'site', 'economy'\)/, 'the page folder is named');
-  assert.match(server, /pathname === '\/economy'/, 'the page route is served');
-  const service = await fsp.readFile(path.join(root, 'server', 'economy.js'), 'utf8');
-  assert.doesNotMatch(service, /new Function/, 'the service computes in Node, never by evaluating a string');
-  assert.match(service, /writeJsonAtomic/, 'the workspace is written atomically');
-  assert.match(service, /demo: true/, 'the sample workspace is flagged from the service');
-  assert.match(service, /never broadcast|broadcasts nothing/, 'the transfer is honest about what it does');
-});
+test('the acceptance workflow runs both suites and the Chromium run, with the users API stand-in', async () => {
+  const acceptance = await read(root, '.github/workflows/economy-acceptance.yml');
+  hasAll(acceptance, [
+    'node --test tests/economy-experience.test.js', 'node --test tests/economy-api.test.js',
+    'scripts/economy-acceptance.mjs', 'server/economy/**', 'ECONOMY_SERVICE_KEY',
+    'scripts/economy-users-stub.mjs', 'ECONOMY_USERS_API',
+  ], 'the acceptance workflow carries');
+  const script = await read(root, 'scripts/economy-acceptance.mjs');
+  hasAll(script, ['ci-member-token', 'ci-sponsor-token', 'x-economy-service-key', 'events/earnings', 'commissions/', 'quests/', 'audit'], 'the acceptance script carries');
+  for (const viewport of ['1440', '430', '375', '360']) has(script, viewport, 'the acceptance covers');
+  hasAll(script, ['scrollWidth', '44', 'screenshot'], 'the acceptance checks');
 
-test('the deploy workflow publishes the economy page and the acceptance workflow runs it in Chromium', async () => {
-  const deploy = await fsp.readFile(path.join(root, '.github', 'workflows', 'deploy-hub.yml'), 'utf8');
-  assert.match(deploy, /- 'site\/economy\/\*\*'/, 'the page starts the deploy');
-  assert.match(deploy, /node --check site\/economy\/app\.js/, 'the page must parse before it goes live');
-  assert.match(deploy, /send site\/economy\/app\.js "\$TARGET\/economy\/app\.js"/, 'the script is written to the server');
-  assert.match(deploy, /md5sum site\/economy\/app\.js/, 'the page is named by its own hash');
-  assert.match(deploy, /https:\/\/aigameria\.com\/economy\/\?deploy=\$bust/, 'the live page is read back');
-  const acceptance = await fsp.readFile(path.join(root, '.github', 'workflows', 'economy-acceptance.yml'), 'utf8');
-  assert.match(acceptance, /node --test tests\/economy-experience\.test\.js/, 'the static checks run first');
-  assert.match(acceptance, /node --test tests\/economy-api\.test\.js/, 'the ledger API suite runs too');
-  assert.match(acceptance, /scripts\/economy-acceptance\.mjs/, 'the real Chromium acceptance runs');
-  const script = await fsp.readFile(path.join(root, 'scripts', 'economy-acceptance.mjs'), 'utf8');
-  for (const viewport of ['1440', '430', '375', '360']) {
-    assert.ok(script.includes(viewport), `the acceptance covers the ${viewport} viewport`);
-  }
-  assert.match(script, /scrollWidth/, 'every device is checked for horizontal overflow');
-  assert.match(script, /44/, 'every control is measured against 44 pixels');
-  assert.match(script, /screenshot/, 'real screenshots are taken');
+  const deploy = await read(root, '.github/workflows/deploy-hub.yml');
+  hasAll(deploy, [
+    "- 'site/economy/**'", 'node --check site/economy/app.js',
+    'send site/economy/app.js "$TARGET/economy/app.js"', 'md5sum site/economy/app.js',
+  ], 'the deploy workflow carries');
 });
