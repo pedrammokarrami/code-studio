@@ -324,10 +324,34 @@ async function runDevice(browser, device) {
     const completeButton = page.locator(`${card} .btn`).filter({ hasText: 'Mark complete' }).first();
     await completeButton.scrollIntoViewIfNeeded();
     await page.waitForTimeout(250);
-    const [completeResponse] = await Promise.all([
-      page.waitForResponse((response) => response.url().includes('/quests/q-arena-wins/complete') && response.request().method() === 'POST', { timeout: 12000 }).catch(() => null),
+    let completeResponse = await Promise.all([
+      page.waitForResponse((response) => response.url().includes('/quests/q-arena-wins/complete') && response.request().method() === 'POST', { timeout: 7000 }).catch(() => null),
       completeButton.click(),
-    ]);
+    ]).then((rows) => rows[0]);
+    let pointerProbe = null;
+    if (!completeResponse) {
+      // The pointer click did not reach the API: record what is at the button's
+      // own centre, then finish the flow with a direct click so the rest of
+      // the acceptance still runs and its evidence is complete.
+      pointerProbe = await completeButton.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        const name = (item) => item ? `${item.tagName.toLowerCase()}.${typeof item.className === 'string' ? item.className : (item.className && item.className.baseVal) || ''}` : null;
+        return {
+          box: [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)],
+          hit: name(hit),
+          hitText: String((hit && hit.textContent) || '').trim().slice(0, 40),
+          connected: Boolean(node.isConnected),
+          viewport: [window.innerWidth, window.innerHeight],
+          scroll: [Math.round(window.scrollX), Math.round(window.scrollY)],
+        };
+      });
+      completeResponse = await Promise.all([
+        page.waitForResponse((response) => response.url().includes('/quests/q-arena-wins/complete') && response.request().method() === 'POST', { timeout: 9000 }).catch(() => null),
+        completeButton.evaluate((node) => node.click()),
+      ]).then((rows) => rows[0]);
+    }
+    record(device.name, 'the pointer click on Mark complete reaches the API', Boolean(completeResponse) && pointerProbe == null, pointerProbe ? JSON.stringify(pointerProbe) : 'the click reached the complete call');
     const completeStatus = completeResponse ? completeResponse.status() : null;
     const completed = await waitFor(page, (selector) => Boolean(document.querySelector(`${selector}.quest--completed`)), card);
     await page.waitForTimeout(600);
