@@ -233,11 +233,11 @@ function drawCity(context, width, height) {
     for (let row = 0; row < rows; row += 1) {
       for (let column = 0; column < cols; column += 1) {
         const r = random();
-        if (r > 0.56) {
+        if (r > 0.44) {
           const warm = random() > 0.36;
           context.fillStyle = warm
-            ? `rgba(255,${180 + Math.floor(random() * 45)},${90 + Math.floor(random() * 60)},${0.55 + random() * 0.45})`
-            : `rgba(${150 + Math.floor(random() * 50)},${200 + Math.floor(random() * 35)},255,${0.45 + random() * 0.4})`;
+            ? `rgba(255,${185 + Math.floor(random() * 45)},${100 + Math.floor(random() * 60)},${0.72 + random() * 0.28})`
+            : `rgba(${160 + Math.floor(random() * 50)},${210 + Math.floor(random() * 35)},255,${0.6 + random() * 0.4})`;
           context.fillRect(x + 4 + column * 13, top + 8 + row * 18, 6, 10);
         }
       }
@@ -762,7 +762,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       plastic: standard({ color: 0x1a1f27, roughness: 0.65, metalness: 0.05, envMapIntensity: 0.4 }),
       cloth: standard({ map: clothMap, color: 0xa9b3c2, roughness: 1, metalness: 0, envMapIntensity: 0.2 }),
       chair: standard({ map: clothMap, color: 0x394354, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.3 }),
-      ceramic: standard({ color: 0xd7dde3, roughness: 0.32, metalness: 0.02, envMapIntensity: 0.8 }),
+      ceramic: standard({ color: 0xb9c0c8, roughness: 0.4, metalness: 0.02, envMapIntensity: 0.7 }),
       soil: standard({ color: 0x20170f, roughness: 1, metalness: 0, envMapIntensity: 0.1 }),
       leaf: standard({ color: 0x2f6f3e, roughness: 0.56, metalness: 0, envMapIntensity: 0.35, side: THREE.DoubleSide }),
       glass: new THREE.MeshPhysicalMaterial({
@@ -870,10 +870,11 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     batch.add('steel', new THREE.CylinderGeometry(0.024, 0.024, 45, 8), { x: 0, y: H - 0.46, z: -1.9, rz: Math.PI / 2 });
     batch.add('steel', new THREE.CylinderGeometry(0.024, 0.024, 45, 8), { x: 0, y: H - 0.46, z: 1.9, rz: Math.PI / 2 });
 
-    // The city beyond the glass: one continuous night skyline behind each side.
+    // The city beyond the glass: the lit skyline stands at the window line on
+    // each side, so the office looks out over the night city, not the sky.
     for (const side of [-1, 1]) {
-      const city = new THREE.Mesh(new THREE.PlaneGeometry(width + 4, 6.4), materials.city);
-      city.position.set(0, 1.9, side * (HALL.wall + 0.06));
+      const city = new THREE.Mesh(new THREE.PlaneGeometry(width + 4, 4.8), materials.city);
+      city.position.set(0, 2.45, side * (HALL.wall + 0.06));
       city.rotation.y = side > 0 ? Math.PI : 0;
       city.name = 'city';
       parent.add(city);
@@ -885,9 +886,9 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     glassEnd.rotation.y = Math.PI / 2;
     glassEnd.position.set(HALL.x0 - 0.2, H / 2, 0);
     parent.add(glassEnd);
-    const endCity = new THREE.Mesh(new THREE.PlaneGeometry(depth + 1, 6.4), materials.city);
+    const endCity = new THREE.Mesh(new THREE.PlaneGeometry(depth + 1, 4.8), materials.city);
     endCity.rotation.y = Math.PI / 2;
-    endCity.position.set(HALL.x0 - 0.3, 1.9, 0);
+    endCity.position.set(HALL.x0 - 0.3, 2.45, 0);
     parent.add(endCity);
     const endWall = new THREE.Mesh(scaleUv(new THREE.PlaneGeometry(depth, H), depth / 2.4, H / 2.4), materials.wall);
     endWall.rotation.y = -Math.PI / 2;
@@ -1637,7 +1638,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       const bright = room.state === 'locked' ? 0.18 : room.state === 'idle' ? 0.5 : 1;
       handle.strip.color.copy(colour).multiplyScalar(bright * 2.2);
       if (handle.light) {
-        const on = world.level === 'high' && room.state !== 'locked';
+        const on = world.level !== 'low' && room.state !== 'locked';
         handle.light.visible = on;
         handle.light.intensity = room.state === 'active' || room.state === 'waiting' ? 17 : 9;
         handle.light.color.setHex(room.state === 'blocked' ? 0xe5484d : 0xffdcb4);
