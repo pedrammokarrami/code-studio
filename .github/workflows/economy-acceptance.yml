@@ -47,7 +47,8 @@ jobs:
           for file in server/economy.js server/index.js site/economy/app.js scripts/economy-acceptance.mjs tests/economy-api.test.js tests/economy-experience.test.js; do
             node --check "$file"
           done
-          node --test tests/economy-api.test.js tests/economy-experience.test.js
+          node --test tests/economy-api.test.js
+          node --test tests/economy-experience.test.js
 
       - name: Install Playwright Chromium (not saved to package.json)
         run: |
