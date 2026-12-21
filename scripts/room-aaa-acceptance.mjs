@@ -293,15 +293,28 @@ try {
 
     // Real DOM interaction: the department rail opens a room, the room's
     // employee opens that person, and Follow turns on the third-person camera.
-    await page.click('#rail button[data-action="room"][data-room="engineering"]');
+    // The room and the people are the ones the mission's own state names.
+    const pickWorld = (await request(`/api/room/world?mission=${encodeURIComponent(mission?.id || '')}`)).json?.world || null;
+    const pickRooms = (pickWorld?.rooms || []).map((room) => room.id);
+    const pickActors = (pickWorld?.actors || []).map((actor) => actor.id);
+    const teamRoom =
+      (pickWorld?.rooms || []).find((room) =>
+        (pickWorld?.actors || []).some((actor) => actor.dept === room.id && actor.role !== 'chief'),
+      ) ||
+      (pickWorld?.rooms || []).find((room) => room.state !== 'locked') ||
+      pickWorld?.rooms?.[0] ||
+      null;
+    const teamRoomId = teamRoom?.id || 'engineering';
+    const teamRoomTitle = teamRoom?.nameEn || teamRoomId;
+    await page.click(`#rail button[data-action="room"][data-room="${teamRoomId}"]`);
     const roomSelected = await page.evaluate(() => ({
       selected: window.oneRoom.stats().selected,
       title: window.oneRoom.stats().inspector.title,
       text: window.oneRoom.stats().inspector.text,
     }));
     record(
-      `${device.name}: room click opens its own department`,
-      roomSelected.selected?.kind === 'room' && roomSelected.selected?.id === 'engineering' && /Engineering/i.test(roomSelected.title),
+      `${device.name}: room click opens ${teamRoomId} in its own department`,
+      roomSelected.selected?.kind === 'room' && roomSelected.selected?.id === teamRoomId && roomSelected.title === teamRoomTitle,
       `${roomSelected.title} · ${roomSelected.text.slice(0, 120)}`,
     );
     const clickedActor = await page.evaluate(() => {
@@ -354,11 +367,9 @@ try {
     // founder. Each one opens the sheet of exactly what was under the pointer.
     await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
     await page.waitForTimeout(500);
-    const roomPoints = await page.evaluate(() =>
-      (window.oneRoom.stats().world?.rooms || []).map((room) => ({
-        id: room.id,
-        point: window.oneRoom.screenOf('room', room.id),
-      })),
+    const roomPoints = await page.evaluate(
+      (ids) => ids.map((id) => ({ id, point: window.oneRoom.screenOf('room', id) })),
+      pickRooms,
     );
     let room3d = null;
     for (const candidate of roomPoints) {
@@ -395,11 +406,9 @@ try {
 
     await page.evaluate(() => window.oneRoom.setCamera('cinematic'));
     await page.waitForTimeout(500);
-    const actorPoints = await page.evaluate(() =>
-      (window.oneRoom.stats().world?.actors || []).map((actor) => ({
-        id: actor.id,
-        point: window.oneRoom.screenOf('actor', actor.id),
-      })),
+    const actorPoints = await page.evaluate(
+      (ids) => ids.map((id) => ({ id, point: window.oneRoom.screenOf('actor', id) })),
+      pickActors,
     );
     let pickedActor = null;
     for (const candidate of actorPoints) {
