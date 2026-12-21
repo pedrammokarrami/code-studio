@@ -1178,7 +1178,7 @@ const phase3Rows = pages.map((entry) => {
     l.observed === undefined ? '—' : `${l.observed} · ${l.count ?? 0} tasks · max ${l.maxMs ?? 0} ms`,
     `${m.textures ?? '—'} / ${m.textureBytes ? `${(m.textureBytes / 1048576).toFixed(1)} MB` : '—'} · ${m.geometries ?? '—'} / ${m.geometryBytes ? `${(m.geometryBytes / 1048576).toFixed(2)} MB` : '—'}`,
     `${rp.css ?? '—'} CSS px → ${rp.width ?? '—'}×${rp.height ?? '—'} px`,
-    `${p.renderScale ?? '—'} → ${entry.adaptiveScale?.after ?? '—'} (ratio ${entry.adaptiveScale?.beforePixelRatio ?? '—'} → ${entry.adaptiveScale?.afterPixelRatio ?? '—'})`,
+    `${entry.adaptiveScale?.before ?? '—'} → ${entry.adaptiveScale?.after ?? '—'} (ratio ${entry.adaptiveScale?.beforePixelRatio ?? '—'} → ${entry.adaptiveScale?.afterPixelRatio ?? '—'})`,
   ]);
 });
 const memoryTable = memorySamples.map((one) => row([`${one.atSeconds} s`, `${one.heapMB ?? '—'} MB`, one.geometries ?? '—', one.textures ?? '—', one.programs ?? '—']));

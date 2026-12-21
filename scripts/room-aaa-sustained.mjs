@@ -11,6 +11,7 @@
  * programs. The first/last third drift and the heap trend are computed by
  * public/room/performance.js. Writes sustained.json; nothing is invented.
  */
+import { execFileSync } from 'node:child_process';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +24,16 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 const evidenceDir = path.resolve(root, evidenceArg || 'evidence/room-aaa/phase3');
 await fsp.mkdir(evidenceDir, { recursive: true });
+// The commit whose code this session really ran on, so the report can say
+// whether the sustained evidence belongs to the same build as the after run.
+const commit = (() => {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  } catch {
+    return null;
+  }
+})();
+const branch = process.env.GITHUB_REF_NAME || null;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function request(pathname, options = {}) {
@@ -175,6 +186,8 @@ try {
   report = {
     at: new Date().toISOString(),
     baseUrl,
+    branch,
+    commit,
     mission,
     device: 'desktop-1280x800',
     renderer: benchmark?.renderer || null,
@@ -200,6 +213,8 @@ try {
   report = {
     at: new Date().toISOString(),
     baseUrl,
+    branch,
+    commit,
     mission,
     device: 'desktop-1280x800',
     error: String(error?.stack || error),

@@ -101,11 +101,11 @@ jobs:
         if: always()
         run: |
           mkdir -p evidence/room-aaa/phase3/after evidence/room-aaa/phase3/instrumented
-          # A run that already saved an after report (for example the
-          # measurement-only run before an optimisation commit) is kept as the
-          # instrumented checkpoint instead of being overwritten. The Phase 2
+          # The first Phase 3 (measurement-only) run is kept as the
+          # instrumented checkpoint instead of being overwritten; once it
+          # exists it is never replaced by a later optimised run. The Phase 2
           # baseline report is never taken for an instrumented run.
-          if [ -f evidence/room-aaa/phase3/after/report.json ] && [ -f evidence/room-aaa/report.json ]; then
+          if [ ! -f evidence/room-aaa/phase3/instrumented/report.json ] && [ -f evidence/room-aaa/phase3/after/report.json ] && [ -f evidence/room-aaa/report.json ]; then
             if ! cmp -s evidence/room-aaa/phase3/after/report.json evidence/room-aaa/report.json; then
               prev_commit=$(node -e "try{const r=require('./evidence/room-aaa/phase3/after/report.json');process.stdout.write(String(r.commit||''))}catch{process.stdout.write('')}")
               if [ -n "$prev_commit" ] && [ "$prev_commit" != "${PHASE2_BASELINE_COMMIT}" ] && git merge-base --is-ancestor "${PHASE2_BASELINE_COMMIT}" "$prev_commit"; then
@@ -141,7 +141,17 @@ jobs:
             for attempt in 1 2 3 4; do
               if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
               echo "push rejected, rebasing on the branch and retrying ($attempt)"
-              git pull --rebase -X ours origin "${GITHUB_REF_NAME}" || git rebase --abort || true
+              if ! git pull --rebase -X ours origin "${GITHUB_REF_NAME}"; then
+                git rebase --abort || true
+                continue
+              fi
+              # The branch moved (for example the sustained run committed): the
+              # report is rebuilt from the merged evidence and the commit is
+              # amended before the next push, so it can never be stale.
+              node scripts/room-aaa-phase3-report.mjs evidence/room-aaa/phase3 || true
+              git add evidence/room-aaa docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md docs/character-art/aaa/PHASE3_PERFORMANCE_REPORT.md || true
+              git add -f evidence/room-aaa/phase3/acceptance.log evidence/room-aaa/phase3/server.log 2>/dev/null || true
+              git commit --amend --no-edit || true
             done
           fi
 

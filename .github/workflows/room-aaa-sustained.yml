@@ -92,7 +92,17 @@ jobs:
             for attempt in 1 2 3 4; do
               if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
               echo "push rejected, rebasing on the branch and retrying ($attempt)"
-              git pull --rebase -X ours origin "${GITHUB_REF_NAME}" || git rebase --abort || true
+              if ! git pull --rebase -X ours origin "${GITHUB_REF_NAME}"; then
+                git rebase --abort || true
+                continue
+              fi
+              # The branch moved (for example the acceptance run committed):
+              # the report is rebuilt from the merged evidence and the commit
+              # is amended before the next push, so it can never be stale.
+              node scripts/room-aaa-phase3-report.mjs evidence/room-aaa/phase3 || true
+              git add evidence/room-aaa/phase3 docs/character-art/aaa/PHASE3_PERFORMANCE_REPORT.md || true
+              git add -f evidence/room-aaa/phase3/sustained.log evidence/room-aaa/phase3/sustained-server.log 2>/dev/null || true
+              git commit --amend --no-edit || true
             done
           fi
 
