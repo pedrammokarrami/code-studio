@@ -1182,6 +1182,13 @@ function frame(now) {
   if (document.hidden || state.flat) return;
   const cameras = view.cameras;
   const speed = view.reduced ? 1 : 0.14;
+  // A person the camera is focused on may still be walking (for example the
+  // chief returning to the room as the mission completes): the focus follows
+  // the person instead of staying on the spot where the tap happened.
+  if (cameras.focus && view.cameraFocus?.kind === 'actor') {
+    const followed = view.actors.get(view.cameraFocus.id);
+    if (followed) cameras.targetGoal.set(followed.group.position.x, 1.28, followed.group.position.z);
+  }
   const settling =
     Math.abs(cameras.goal.radius - cameras.now.radius) > 0.01 ||
     Math.abs(cameras.goal.theta - cameras.now.theta) > 0.0005 ||
