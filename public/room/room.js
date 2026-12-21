@@ -254,7 +254,7 @@ const state = {
   source: null,
   lang: '',
   quality: 'high',
-  labels: true,
+  labels: false,
   flat: false,
   connected: false,
   dismissed: new Set(),
@@ -408,7 +408,7 @@ function initStage() {
   view.renderer.outputColorSpace = THREE.SRGBColorSpace;
   view.renderer.toneMapping = THREE.ACESFilmicToneMapping;
   view.renderer.toneMappingExposure = 1.05;
-  view.renderer.shadowMap.enabled = state.quality === 'high';
+  view.renderer.shadowMap.enabled = state.quality !== 'low';
   view.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
@@ -604,6 +604,11 @@ function buildActor(data, place) {
   ring.position.y = 0.026;
   group.add(ring);
 
+  // The same soft contact shadow under a person as under the furniture: the
+  // feet never float over the floor, even when the shadow pass is off.
+  const contact = view.world?.contactPlane?.(0.66, 0.66);
+  if (contact) group.add(contact);
+
   const built = {
     group,
     ring,
@@ -732,9 +737,9 @@ function routeTo(fromX, fromZ, toX, toZ) {
 
 /** Where the camera stands on a new visit: inside the hall, looking down it. */
 function overviewFraming(aspect) {
-  if (aspect < 0.8) return { radius: 6.6, theta: 1.5, phi: 1.4 };
-  if (aspect < 1.2) return { radius: 7.6, theta: 1.5, phi: 1.4 };
-  return { radius: 9.4, theta: 1.53, phi: 1.41 };
+  if (aspect < 0.8) return { radius: 6.2, theta: 1.5, phi: 1.4 };
+  if (aspect < 1.2) return { radius: 7, theta: 1.5, phi: 1.4 };
+  return { radius: 8.4, theta: 1.53, phi: 1.41 };
 }
 
 /** The whole HQ from further away: every room at once for the labels and plan. */
@@ -792,20 +797,20 @@ function focusOn(kind, id) {
     if (!room) return;
     cameras.focus = true;
     cameras.targetGoal.set(room.x, 1.15, room.z);
-    cameras.goal.radius = 6.4;
-    cameras.goal.phi = 1.16;
+    cameras.goal.radius = 5.6;
+    cameras.goal.phi = 1.14;
   } else if (kind === 'actor') {
     const built = view.actors.get(id);
     if (!built) return;
     cameras.focus = true;
-    cameras.targetGoal.set(built.group.position.x, 1.15, built.group.position.z);
-    cameras.goal.radius = 4.4;
-    cameras.goal.phi = 1.18;
+    cameras.targetGoal.set(built.group.position.x, 1.12, built.group.position.z);
+    cameras.goal.radius = 3.5;
+    cameras.goal.phi = 1.2;
   } else if (kind === 'founder') {
     cameras.focus = true;
-    cameras.targetGoal.set(view.founder.x, 1.2, view.founder.z - 0.7);
-    cameras.goal.radius = 4.8;
-    cameras.goal.phi = 1.2;
+    cameras.targetGoal.set(view.founder.x, 1.18, view.founder.z - 0.7);
+    cameras.goal.radius = 4.0;
+    cameras.goal.phi = 1.22;
   } else if (kind === 'overview') {
     cameras.focus = false;
     setCameraMode(view.cameraMode === 'follow' ? 'cinematic' : view.cameraMode, true);
@@ -956,8 +961,8 @@ function setQuality(level) {
   el.qualityBtn.textContent = `${t('qualityButton')} · ${level === 'high' ? '1' : level === 'medium' ? '2' : '3'}`;
   el.qualityBtn.classList.toggle('on', level !== 'high');
   if (!view.renderer) return;
-  view.renderer.shadowMap.enabled = level === 'high';
-  if (view.sun) view.sun.castShadow = level === 'high';
+  view.renderer.shadowMap.enabled = level !== 'low';
+  if (view.sun) view.sun.castShadow = level !== 'low';
   const ratio =
     level === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : level === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
   view.renderer.setPixelRatio(ratio);
@@ -2075,7 +2080,6 @@ async function boot() {
   setLanguage('fa');
   bindInterface();
 
-  el.labelsToggle.classList.add('on');
   try {
     const list = await api('/api/missions');
     state.missions = list.missions || [];

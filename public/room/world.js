@@ -582,6 +582,14 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     placeFor,
     makeActorCharacter,
     founder: null,
+    contactPlane(width, depth) {
+      const material = detail.materials && detail.materials.contact;
+      if (!material) return null;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), material);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = 0.019;
+      return mesh;
+    },
     stats,
     update,
   };
@@ -706,6 +714,19 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     const signs = canvasTexture(2048, 512, (context, width, height) => drawSigns(context, width, height, signNames), { repeat: [1, 1] });
     const art = canvasTexture(1024, 1024, drawArt, { repeat: [1, 1] });
     const board = canvasTexture(1024, 512, drawBoard, { repeat: [1, 1] });
+    const contactMap = canvasTexture(
+      128,
+      128,
+      (context, width, height) => {
+        const gradient = context.createRadialGradient(width / 2, height / 2, 2, width / 2, height / 2, width / 2);
+        gradient.addColorStop(0, 'rgba(0,0,0,0.78)');
+        gradient.addColorStop(0.45, 'rgba(0,0,0,0.42)');
+        gradient.addColorStop(1, 'rgba(0,0,0,0)');
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, width, height);
+      },
+      { srgb: false },
+    );
 
     const standard = (options) => new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, ...options });
     const materials = {
@@ -731,7 +752,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       darkCeiling: standard({ color: 0x141920, roughness: 0.8, metalness: 0.15, envMapIntensity: 0.35 }),
       concrete: standard({ map: concreteMap, color: 0x9aa1a9, roughness: 0.85, metalness: 0.02, envMapIntensity: 0.4 }),
       carpet: standard({ map: carpetMap, color: 0x9aa3b0, roughness: 1, metalness: 0, envMapIntensity: 0.15 }),
-      runner: standard({ map: clothMap, color: 0x49566a, roughness: 1, metalness: 0, envMapIntensity: 0.15 }),
+      runner: standard({ map: clothMap, color: 0x9fb0c8, roughness: 1, metalness: 0, envMapIntensity: 0.25 }),
       walnut: standard({ map: walnutMap, color: 0xffffff, roughness: 0.5, metalness: 0, envMapIntensity: 0.75 }),
       darkWood: standard({ map: darkWoodMap, color: 0xffffff, roughness: 0.55, metalness: 0, envMapIntensity: 0.65 }),
       steel: standard({ color: 0x1b2028, roughness: 0.32, metalness: 0.92, envMapIntensity: 1.25 }),
@@ -774,12 +795,18 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       city: new THREE.MeshBasicMaterial({ map: city, toneMapped: true, fog: false }),
       warmPanel: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe6c4).multiplyScalar(2.4), toneMapped: true }),
       coolPanel: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xd6e8ff).multiplyScalar(1.3), toneMapped: true }),
-      pendant: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe0b8).multiplyScalar(3.0), toneMapped: true }),
+      pendant: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd7a6).multiplyScalar(2.1), toneMapped: true }),
       lampWarm: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb25e).multiplyScalar(2.2), toneMapped: true }),
       monitorGlow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7dd3fc).multiplyScalar(0.9), toneMapped: true }),
       white: standard({ color: 0xe6ebf1, roughness: 0.6, metalness: 0.02, envMapIntensity: 0.5 }),
+      contact: new THREE.MeshBasicMaterial({ map: contactMap, transparent: true, depthWrite: false, opacity: 0.9, toneMapped: true }),
     };
-    return { materials, maps: { carpetMap, concreteMap, clothMap, city, screens, signs, art, board, walnutMap, darkWoodMap } };
+    return { materials, maps: { carpetMap, concreteMap, clothMap, city, screens, signs, art, board, contactMap, walnutMap, darkWoodMap } };
+  }
+
+  /** A soft contact shadow that grounds a piece of furniture in every tier. */
+  function addContact(batch, width, depth, x, z, y = 0.017) {
+    batch.add('contact', new THREE.PlaneGeometry(width, depth), { x, y, z, rx: -Math.PI / 2 });
   }
 
   /* ---------- the building ---------- */
@@ -835,13 +862,13 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       batch.add('darkCeiling', new THREE.BoxGeometry(0.32, 0.035, depth - 0.2), { x, y: H - 0.27, z: 0 });
       batch.add('darkCeiling', new THREE.BoxGeometry(0.32, 0.035, depth - 0.2), { x, y: H - 0.05, z: 0 });
     }
-    for (const z of [-1.55, 1.55]) {
-      batch.add('darkCeiling', new THREE.CylinderGeometry(0.17, 0.17, 45, 16), { x: 0, y: H - 0.42, z, rz: Math.PI / 2 });
-      batch.add('steel', new THREE.CylinderGeometry(0.19, 0.19, 0.06, 16), { x: -4, y: H - 0.42, z, rz: Math.PI / 2 });
-      batch.add('steel', new THREE.CylinderGeometry(0.19, 0.19, 0.06, 16), { x: 4, y: H - 0.42, z, rz: Math.PI / 2 });
+    for (const z of [-1.42, 1.42]) {
+      batch.add('steel', new THREE.CylinderGeometry(0.1, 0.1, 45, 16), { x: 0, y: H - 0.29, z, rz: Math.PI / 2 });
+      batch.add('steel', new THREE.CylinderGeometry(0.115, 0.115, 0.05, 16), { x: -4, y: H - 0.29, z, rz: Math.PI / 2 });
+      batch.add('steel', new THREE.CylinderGeometry(0.115, 0.115, 0.05, 16), { x: 4, y: H - 0.29, z, rz: Math.PI / 2 });
     }
-    batch.add('steel', new THREE.CylinderGeometry(0.035, 0.035, 45, 8), { x: 0, y: H - 0.55, z: -2.1, rz: Math.PI / 2 });
-    batch.add('steel', new THREE.CylinderGeometry(0.035, 0.035, 45, 8), { x: 0, y: H - 0.55, z: 2.1, rz: Math.PI / 2 });
+    batch.add('steel', new THREE.CylinderGeometry(0.024, 0.024, 45, 8), { x: 0, y: H - 0.46, z: -1.9, rz: Math.PI / 2 });
+    batch.add('steel', new THREE.CylinderGeometry(0.024, 0.024, 45, 8), { x: 0, y: H - 0.46, z: 1.9, rz: Math.PI / 2 });
 
     // The city beyond the glass: one continuous night skyline behind each side.
     for (const side of [-1, 1]) {
@@ -1002,6 +1029,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
   }
 
   function buildDesk(batch, materials, { x, z, back, north, kind, room, deskIndex }) {
+    addContact(batch, 2.05, 0.98, x, z);
     const top = roundedBoxGeometry(1.92, 0.058, 0.82, 0.05);
     batch.add('walnut', top, { x, y: 0.75, z });
     for (const side of [-1, 1]) {
@@ -1050,6 +1078,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
 
   function buildChair(batch, x, z, north, ry = 0) {
     const yaw = north ? 0 : Math.PI;
+    addContact(batch, 0.78, 0.78, x, z, 0.019);
     batch.add('chair', roundedBoxGeometry(0.5, 0.075, 0.52, 0.06), { x, y: 0.47, z, ry: yaw });
     const backZ = z - (north ? -0.26 : 0.26);
     batch.add('chair', roundedBoxGeometry(0.5, 0.62, 0.07, 0.05), { x, y: 0.84, z: backZ, ry: yaw, rx: north ? -0.08 : 0.08 });
@@ -1078,6 +1107,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
   }
 
   function buildPlant(batch, x, z, height = 1.6) {
+    addContact(batch, 0.74, 0.74, x, z, 0.019);
     batch.add('ceramic', new THREE.CylinderGeometry(0.24, 0.2, 0.4, 18), { x, y: 0.2, z });
     batch.add('soil', new THREE.CylinderGeometry(0.21, 0.21, 0.03, 18), { x, y: 0.4, z });
     batch.add('darkWood', new THREE.CylinderGeometry(0.035, 0.045, height * 0.6, 8), { x, y: 0.42 + height * 0.3, z });
@@ -1121,6 +1151,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
   function buildFounder(parent, batch, materials) {
     const x = 0;
     const z = -0.1;
+    addContact(batch, 3.5, 1.85, x, z, 0.019);
     // A woven rug anchors the desk in the hall.
     const rug = new THREE.Mesh(scaleUv(new THREE.PlaneGeometry(4.4, 2.7), 2, 1), materials.runner);
     rug.rotation.x = -Math.PI / 2;
@@ -1195,6 +1226,8 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
   function buildLounge(parent, batch, materials, assets) {
     const x = -6.6;
     const z = 1.36;
+    addContact(batch, 2.9, 1.35, x, z + 0.62, 0.02);
+    addContact(batch, 1.7, 0.95, x, z - 0.34, 0.02);
     const rug = new THREE.Mesh(scaleUv(new THREE.PlaneGeometry(4.6, 2.6), 2, 1), materials.runner);
     rug.rotation.x = -Math.PI / 2;
     rug.position.set(x, 0.018, z + 0.1);
@@ -1257,9 +1290,9 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
   /* ---------- light ---------- */
 
   function buildLights(parent, batch, materials) {
-    const hemi = new THREE.HemisphereLight(0xc4d8ff, 0x15171b, 0.5);
+    const hemi = new THREE.HemisphereLight(0xc4d8ff, 0x15171b, 0.38);
     parent.add(hemi);
-    const sun = new THREE.DirectionalLight(0xa9c6ff, 2.1);
+    const sun = new THREE.DirectionalLight(0xa9c6ff, 1.8);
     sun.position.set(-16, 14, -18);
     sun.target.position.set(0, 0.8, 0);
     sun.castShadow = true;
@@ -1283,15 +1316,15 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     const coneTexture = coneTextureMap();
     const cones = [];
     for (const x of [-18.6, -12.4, -6.2, 0, 6.2, 12.4, 18.6]) {
-      batch.add('pendant', new THREE.BoxGeometry(1.55, 0.06, 0.12), { x, y: 2.94, z: 0 });
-      batch.add('steel', new THREE.CylinderGeometry(0.008, 0.008, HALL.height - 2.94, 6), { x: x - 0.62, y: 2.94 + (HALL.height - 2.94) / 2, z: 0 });
-      batch.add('steel', new THREE.CylinderGeometry(0.008, 0.008, HALL.height - 2.94, 6), { x: x + 0.62, y: 2.94 + (HALL.height - 2.94) / 2, z: 0 });
-      view_halo(parent, glow, new THREE.Vector3(x, 2.9, 0), 0xffdcae, 0.4);
-      const cone = new THREE.ConeGeometry(1.5, 2.8, 20, 1, true);
-      batch.add('cone', cone, { x, y: 2.94 - 1.4, z: 0 });
+      batch.add('pendant', new THREE.BoxGeometry(1.32, 0.045, 0.1), { x, y: 2.97, z: 0 });
+      batch.add('steel', new THREE.CylinderGeometry(0.007, 0.007, HALL.height - 2.97, 6), { x: x - 0.52, y: 2.97 + (HALL.height - 2.97) / 2, z: 0 });
+      batch.add('steel', new THREE.CylinderGeometry(0.007, 0.007, HALL.height - 2.97, 6), { x: x + 0.52, y: 2.97 + (HALL.height - 2.97) / 2, z: 0 });
+      view_halo(parent, glow, new THREE.Vector3(x, 2.93, 0), 0xffd4a0, 0.34);
+      const cone = new THREE.ConeGeometry(1.32, 2.66, 20, 1, true);
+      batch.add('cone', cone, { x, y: 2.97 - 1.33, z: 0 });
       if (x !== -12.4 && x !== 12.4) {
-        const light = new THREE.PointLight(0xffdcb0, 24, 9, 2);
-        light.position.set(x, 2.78, 0);
+        const light = new THREE.PointLight(0xffd9ad, 34, 9.5, 2);
+        light.position.set(x, 2.8, 0);
         parent.add(light);
       }
       cones.push(x);
@@ -1453,8 +1486,8 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     }
     root.traverse((child) => {
       if (!child.isMesh) return;
-      child.castShadow = world.level === 'high';
-      child.receiveShadow = world.level === 'high';
+      child.castShadow = world.level !== 'low';
+      child.receiveShadow = world.level !== 'low';
       child.frustumCulled = false;
     });
     const holder = new THREE.Group();
@@ -1568,7 +1601,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     if (!['high', 'medium', 'low'].includes(level)) return;
     world.level = level;
     if (!world.built) return;
-    const shadows = level === 'high';
+    const shadows = level !== 'low';
     renderer.shadowMap.enabled = shadows;
     if (world.sun) {
       world.sun.castShadow = shadows;
@@ -1638,12 +1671,12 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     if (disabled) return;
     if (env) {
       scene.environment = env;
-      scene.environmentIntensity = high ? 0.62 : 0.45;
+      scene.environmentIntensity = high ? 0.72 : 0.56;
     } else {
       const fallback = studioEnvironment();
       if (fallback) {
         scene.environment = fallback;
-        scene.environmentIntensity = 0.55;
+        scene.environmentIntensity = 0.6;
       }
     }
     scene.background = new THREE.Color(0x05070b);
