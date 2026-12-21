@@ -1,0 +1,1994 @@
+{
+  "startedAt": "2026-12-21T09:57:20.197Z",
+  "baseUrl": "http://127.0.0.1:8099",
+  "devices": [
+    {
+      "name": "desktop-1440",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "ipad-820",
+      "width": 820,
+      "height": 1180
+    },
+    {
+      "name": "iphone-15-pro-max",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "name": "iphone-se",
+      "width": 375,
+      "height": 667
+    },
+    {
+      "name": "android-360",
+      "width": 360,
+      "height": 800
+    }
+  ],
+  "passed": 188,
+  "failed": 37,
+  "results": [
+    {
+      "device": "desktop-1440",
+      "name": "the Command Center renders",
+      "status": "PASS",
+      "detail": "297 ms to the hero figures"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the hero carries the five figures it promises",
+      "status": "PASS",
+      "detail": "earned $1,247.52, available $995.27, pending $125.40, crypto $25,121.50"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the sample workspace says it is sample data",
+      "status": "PASS",
+      "detail": "the sample note and the badge are shown"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "overview: no horizontal overflow",
+      "status": "FAIL",
+      "detail": "1672px of content in 1440px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "overview: every control is at least 44px tall",
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the chart responds to a range change (7D)",
+      "status": "PASS",
+      "detail": "the 7D chip is pressed after the new series is read"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the chart responds to a series change (Net)",
+      "status": "PASS",
+      "detail": "the Net series is drawn"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the chart answers the pointer with its tooltip",
+      "status": "FAIL",
+      "detail": "no chart svg was rendered"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the command palette opens and finds the wallet",
+      "status": "PASS",
+      "detail": "Ctrl/⌘K and the search key open the palette; \"wallet\" matches"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the palette closes on Escape",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the Frontier Guide opens with its character",
+      "status": "PASS",
+      "detail": "the guide figure and its question field are on screen"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the Guide answers from the ledger",
+      "status": "PASS",
+      "detail": "$125.40 is pending across 2 entries: Gaming bounty — Ridgeline run ($74.00), Referral comm"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "guide: no horizontal overflow",
+      "status": "FAIL",
+      "detail": "1672px of content in 1440px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "guide: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 23px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the quest board renders its quests",
+      "status": "PASS",
+      "detail": "12 quest cards"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "a quest can be accepted",
+      "status": "PASS",
+      "detail": "the quest moves to Active"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "a quest completes and raises XP",
+      "status": "PASS",
+      "detail": "the level-up dialog opened"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the XP figure really grew",
+      "status": "PASS",
+      "detail": "180 → 300 XP"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "gaming: no horizontal overflow",
+      "status": "FAIL",
+      "detail": "1672px of content in 1440px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "gaming: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 24px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the wallet centre opens with its transfer form",
+      "status": "PASS",
+      "detail": "the sample portfolio and the transfer form are on screen"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the transfer opens a confirmation sheet with its fee",
+      "status": "PASS",
+      "detail": "the fee, the final amount and the warnings are shown before anything is recorded"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the confirmed transfer is recorded and says it was not broadcast",
+      "status": "PASS",
+      "detail": "the transfer history shows Recorded — not broadcast"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "wallet: no horizontal overflow",
+      "status": "FAIL",
+      "detail": "1672px of content in 1440px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "wallet: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 23px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the referral tree renders the whole network",
+      "status": "PASS",
+      "detail": "16 nodes (root included)"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the referral tree search finds a member and dims the rest",
+      "status": "PASS",
+      "detail": "Mara is matched and the others are dimmed"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "a member opens their own details",
+      "status": "PASS",
+      "detail": "the panel shows the member and the commission they bring"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "referral: no horizontal overflow",
+      "status": "FAIL",
+      "detail": "1672px of content in 1440px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "referral: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 24px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the sponsor desk opens in the Business world",
+      "status": "PASS",
+      "detail": "data-world is business"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "a sponsor offer opens in its own sheet",
+      "status": "PASS",
+      "detail": "the brand, the money, the obligations and the KPI are in the sheet"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the contract is signed with a confirmation",
+      "status": "PASS",
+      "detail": "the contract is stamped accepted"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "a milestone is delivered before it is paid",
+      "status": "PASS",
+      "detail": "the Confirm milestone action appears"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "a confirmed milestone reaches the ledger",
+      "status": "PASS",
+      "detail": "the milestone is paid and the sponsor income is confirmed"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "business: no horizontal overflow",
+      "status": "FAIL",
+      "detail": "1672px of content in 1440px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "business: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "2 small: button \"Review the offer\" 42.7px, button \"Dismiss\" 24px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the reports view renders weekly, monthly and lifetime",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "desktop-1440",
+      "name": "reports: no horizontal overflow",
+      "status": "FAIL",
+      "detail": "1672px of content in 1440px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the settings say what is real and what is sample",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "desktop-1440",
+      "name": "settings: no horizontal overflow",
+      "status": "FAIL",
+      "detail": "1672px of content in 1440px"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "nothing is loaded from another origin",
+      "status": "PASS",
+      "detail": "48 requests, all same-origin"
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the console shows no error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "desktop-1440",
+      "name": "the page throws no script error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "desktop-1440",
+      "name": "no request failed",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "ipad-820",
+      "name": "the Command Center renders",
+      "status": "PASS",
+      "detail": "92 ms to the hero figures"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the hero carries the five figures it promises",
+      "status": "PASS",
+      "detail": "earned $1,247.52, available $995.27, pending $125.40, crypto $25,121.50"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the sample workspace says it is sample data",
+      "status": "PASS",
+      "detail": "the sample note and the badge are shown"
+    },
+    {
+      "device": "ipad-820",
+      "name": "overview: no horizontal overflow",
+      "status": "PASS",
+      "detail": "820px of content in 820px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "overview: every control is at least 44px tall",
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the chart responds to a range change (7D)",
+      "status": "PASS",
+      "detail": "the 7D chip is pressed after the new series is read"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the chart responds to a series change (Net)",
+      "status": "PASS",
+      "detail": "the Net series is drawn"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the chart answers the pointer with its tooltip",
+      "status": "FAIL",
+      "detail": "no chart svg was rendered"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the command palette opens and finds the wallet",
+      "status": "PASS",
+      "detail": "Ctrl/⌘K and the search key open the palette; \"wallet\" matches"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the palette closes on Escape",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "ipad-820",
+      "name": "the Frontier Guide opens with its character",
+      "status": "PASS",
+      "detail": "the guide figure and its question field are on screen"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the Guide answers from the ledger",
+      "status": "PASS",
+      "detail": "$125.40 is pending across 2 entries: Gaming bounty — Ridgeline run ($74.00), Referral comm"
+    },
+    {
+      "device": "ipad-820",
+      "name": "guide: no horizontal overflow",
+      "status": "PASS",
+      "detail": "820px of content in 820px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "guide: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 23px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the quest board renders its quests",
+      "status": "PASS",
+      "detail": "12 quest cards"
+    },
+    {
+      "device": "ipad-820",
+      "name": "a quest can be accepted",
+      "status": "PASS",
+      "detail": "the quest moves to Active"
+    },
+    {
+      "device": "ipad-820",
+      "name": "a quest completes and raises XP",
+      "status": "PASS",
+      "detail": "the level-up dialog opened"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the XP figure really grew",
+      "status": "PASS",
+      "detail": "180 → 300 XP"
+    },
+    {
+      "device": "ipad-820",
+      "name": "gaming: no horizontal overflow",
+      "status": "PASS",
+      "detail": "820px of content in 820px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "gaming: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 24px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the wallet centre opens with its transfer form",
+      "status": "PASS",
+      "detail": "the sample portfolio and the transfer form are on screen"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the transfer opens a confirmation sheet with its fee",
+      "status": "PASS",
+      "detail": "the fee, the final amount and the warnings are shown before anything is recorded"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the confirmed transfer is recorded and says it was not broadcast",
+      "status": "PASS",
+      "detail": "the transfer history shows Recorded — not broadcast"
+    },
+    {
+      "device": "ipad-820",
+      "name": "wallet: no horizontal overflow",
+      "status": "PASS",
+      "detail": "820px of content in 820px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "wallet: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 23px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the referral tree renders the whole network",
+      "status": "PASS",
+      "detail": "16 nodes (root included)"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the referral tree search finds a member and dims the rest",
+      "status": "PASS",
+      "detail": "Mara is matched and the others are dimmed"
+    },
+    {
+      "device": "ipad-820",
+      "name": "a member opens their own details",
+      "status": "PASS",
+      "detail": "the panel shows the member and the commission they bring"
+    },
+    {
+      "device": "ipad-820",
+      "name": "referral: no horizontal overflow",
+      "status": "PASS",
+      "detail": "820px of content in 820px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "referral: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 24px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the sponsor desk opens in the Business world",
+      "status": "PASS",
+      "detail": "data-world is business"
+    },
+    {
+      "device": "ipad-820",
+      "name": "a sponsor offer opens in its own sheet",
+      "status": "PASS",
+      "detail": "the brand, the money, the obligations and the KPI are in the sheet"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the contract is signed with a confirmation",
+      "status": "PASS",
+      "detail": "the contract is stamped accepted"
+    },
+    {
+      "device": "ipad-820",
+      "name": "a milestone is delivered before it is paid",
+      "status": "PASS",
+      "detail": "the Confirm milestone action appears"
+    },
+    {
+      "device": "ipad-820",
+      "name": "a confirmed milestone reaches the ledger",
+      "status": "PASS",
+      "detail": "the milestone is paid and the sponsor income is confirmed"
+    },
+    {
+      "device": "ipad-820",
+      "name": "business: no horizontal overflow",
+      "status": "PASS",
+      "detail": "820px of content in 820px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "business: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "2 small: button \"Review the offer\" 42.7px, button \"Dismiss\" 24px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the reports view renders weekly, monthly and lifetime",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "ipad-820",
+      "name": "reports: no horizontal overflow",
+      "status": "PASS",
+      "detail": "820px of content in 820px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the settings say what is real and what is sample",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "ipad-820",
+      "name": "settings: no horizontal overflow",
+      "status": "PASS",
+      "detail": "820px of content in 820px"
+    },
+    {
+      "device": "ipad-820",
+      "name": "nothing is loaded from another origin",
+      "status": "PASS",
+      "detail": "48 requests, all same-origin"
+    },
+    {
+      "device": "ipad-820",
+      "name": "the console shows no error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "ipad-820",
+      "name": "the page throws no script error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "ipad-820",
+      "name": "no request failed",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the Command Center renders",
+      "status": "PASS",
+      "detail": "90 ms to the hero figures"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the hero carries the five figures it promises",
+      "status": "PASS",
+      "detail": "earned $1,247.52, available $995.27, pending $125.40, crypto $25,121.50"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the sample workspace says it is sample data",
+      "status": "PASS",
+      "detail": "the sample note and the badge are shown"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "overview: no horizontal overflow",
+      "status": "PASS",
+      "detail": "430px of content in 430px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "overview: every control is at least 44px tall",
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the chart responds to a range change (7D)",
+      "status": "PASS",
+      "detail": "the 7D chip is pressed after the new series is read"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the chart responds to a series change (Net)",
+      "status": "PASS",
+      "detail": "the Net series is drawn"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the chart answers the pointer with its tooltip",
+      "status": "FAIL",
+      "detail": "no chart svg was rendered"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the command palette opens and finds the wallet",
+      "status": "PASS",
+      "detail": "Ctrl/⌘K and the search key open the palette; \"wallet\" matches"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the palette closes on Escape",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the Frontier Guide opens with its character",
+      "status": "PASS",
+      "detail": "the guide figure and its question field are on screen"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the Guide answers from the ledger",
+      "status": "PASS",
+      "detail": "$125.40 is pending across 2 entries: Gaming bounty — Ridgeline run ($74.00), Referral comm"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "guide: no horizontal overflow",
+      "status": "PASS",
+      "detail": "430px of content in 430px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "guide: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 23px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the quest board renders its quests",
+      "status": "PASS",
+      "detail": "12 quest cards"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "a quest can be accepted",
+      "status": "PASS",
+      "detail": "the quest moves to Active"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "a quest completes and raises XP",
+      "status": "PASS",
+      "detail": "the level-up dialog opened"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the XP figure really grew",
+      "status": "PASS",
+      "detail": "180 → 300 XP"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "gaming: no horizontal overflow",
+      "status": "PASS",
+      "detail": "430px of content in 430px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "gaming: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 24px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the wallet centre opens with its transfer form",
+      "status": "PASS",
+      "detail": "the sample portfolio and the transfer form are on screen"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the transfer opens a confirmation sheet with its fee",
+      "status": "PASS",
+      "detail": "the fee, the final amount and the warnings are shown before anything is recorded"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the confirmed transfer is recorded and says it was not broadcast",
+      "status": "PASS",
+      "detail": "the transfer history shows Recorded — not broadcast"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "wallet: no horizontal overflow",
+      "status": "PASS",
+      "detail": "430px of content in 430px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "wallet: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 23px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the referral tree renders the whole network",
+      "status": "PASS",
+      "detail": "16 nodes (root included)"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the referral tree search finds a member and dims the rest",
+      "status": "PASS",
+      "detail": "Mara is matched and the others are dimmed"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "a member opens their own details",
+      "status": "PASS",
+      "detail": "the panel shows the member and the commission they bring"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "referral: no horizontal overflow",
+      "status": "PASS",
+      "detail": "430px of content in 430px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "referral: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 24px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the sponsor desk opens in the Business world",
+      "status": "PASS",
+      "detail": "data-world is business"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "a sponsor offer opens in its own sheet",
+      "status": "PASS",
+      "detail": "the brand, the money, the obligations and the KPI are in the sheet"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the contract is signed with a confirmation",
+      "status": "PASS",
+      "detail": "the contract is stamped accepted"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "a milestone is delivered before it is paid",
+      "status": "PASS",
+      "detail": "the Confirm milestone action appears"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "a confirmed milestone reaches the ledger",
+      "status": "PASS",
+      "detail": "the milestone is paid and the sponsor income is confirmed"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "business: no horizontal overflow",
+      "status": "PASS",
+      "detail": "430px of content in 430px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "business: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "2 small: button \"Review the offer\" 42.7px, button \"Dismiss\" 24px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the reports view renders weekly, monthly and lifetime",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "reports: no horizontal overflow",
+      "status": "PASS",
+      "detail": "430px of content in 430px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the settings say what is real and what is sample",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "settings: no horizontal overflow",
+      "status": "PASS",
+      "detail": "430px of content in 430px"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "nothing is loaded from another origin",
+      "status": "PASS",
+      "detail": "48 requests, all same-origin"
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the console shows no error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "the page throws no script error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-15-pro-max",
+      "name": "no request failed",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-se",
+      "name": "the Command Center renders",
+      "status": "PASS",
+      "detail": "93 ms to the hero figures"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the hero carries the five figures it promises",
+      "status": "PASS",
+      "detail": "earned $1,247.52, available $995.27, pending $125.40, crypto $25,121.50"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the sample workspace says it is sample data",
+      "status": "PASS",
+      "detail": "the sample note and the badge are shown"
+    },
+    {
+      "device": "iphone-se",
+      "name": "overview: no horizontal overflow",
+      "status": "PASS",
+      "detail": "375px of content in 375px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "overview: every control is at least 44px tall",
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the chart responds to a range change (7D)",
+      "status": "PASS",
+      "detail": "the 7D chip is pressed after the new series is read"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the chart responds to a series change (Net)",
+      "status": "PASS",
+      "detail": "the Net series is drawn"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the chart answers the pointer with its tooltip",
+      "status": "FAIL",
+      "detail": "no chart svg was rendered"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the command palette opens and finds the wallet",
+      "status": "PASS",
+      "detail": "Ctrl/⌘K and the search key open the palette; \"wallet\" matches"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the palette closes on Escape",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-se",
+      "name": "the Frontier Guide opens with its character",
+      "status": "PASS",
+      "detail": "the guide figure and its question field are on screen"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the Guide answers from the ledger",
+      "status": "PASS",
+      "detail": "$125.40 is pending across 2 entries: Gaming bounty — Ridgeline run ($74.00), Referral comm"
+    },
+    {
+      "device": "iphone-se",
+      "name": "guide: no horizontal overflow",
+      "status": "PASS",
+      "detail": "375px of content in 375px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "guide: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 23px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the quest board renders its quests",
+      "status": "PASS",
+      "detail": "12 quest cards"
+    },
+    {
+      "device": "iphone-se",
+      "name": "a quest can be accepted",
+      "status": "PASS",
+      "detail": "the quest moves to Active"
+    },
+    {
+      "device": "iphone-se",
+      "name": "a quest completes and raises XP",
+      "status": "PASS",
+      "detail": "the level-up dialog opened"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the XP figure really grew",
+      "status": "PASS",
+      "detail": "180 → 300 XP"
+    },
+    {
+      "device": "iphone-se",
+      "name": "gaming: no horizontal overflow",
+      "status": "PASS",
+      "detail": "375px of content in 375px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "gaming: every control is at least 44px tall",
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the wallet centre opens with its transfer form",
+      "status": "PASS",
+      "detail": "the sample portfolio and the transfer form are on screen"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the transfer opens a confirmation sheet with its fee",
+      "status": "PASS",
+      "detail": "the fee, the final amount and the warnings are shown before anything is recorded"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the confirmed transfer is recorded and says it was not broadcast",
+      "status": "PASS",
+      "detail": "the transfer history shows Recorded — not broadcast"
+    },
+    {
+      "device": "iphone-se",
+      "name": "wallet: no horizontal overflow",
+      "status": "PASS",
+      "detail": "375px of content in 375px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "wallet: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 23px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the referral tree renders the whole network",
+      "status": "PASS",
+      "detail": "16 nodes (root included)"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the referral tree search finds a member and dims the rest",
+      "status": "PASS",
+      "detail": "Mara is matched and the others are dimmed"
+    },
+    {
+      "device": "iphone-se",
+      "name": "a member opens their own details",
+      "status": "PASS",
+      "detail": "the panel shows the member and the commission they bring"
+    },
+    {
+      "device": "iphone-se",
+      "name": "referral: no horizontal overflow",
+      "status": "PASS",
+      "detail": "375px of content in 375px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "referral: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 24px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the sponsor desk opens in the Business world",
+      "status": "PASS",
+      "detail": "data-world is business"
+    },
+    {
+      "device": "iphone-se",
+      "name": "a sponsor offer opens in its own sheet",
+      "status": "PASS",
+      "detail": "the brand, the money, the obligations and the KPI are in the sheet"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the contract is signed with a confirmation",
+      "status": "PASS",
+      "detail": "the contract is stamped accepted"
+    },
+    {
+      "device": "iphone-se",
+      "name": "a milestone is delivered before it is paid",
+      "status": "PASS",
+      "detail": "the Confirm milestone action appears"
+    },
+    {
+      "device": "iphone-se",
+      "name": "a confirmed milestone reaches the ledger",
+      "status": "PASS",
+      "detail": "the milestone is paid and the sponsor income is confirmed"
+    },
+    {
+      "device": "iphone-se",
+      "name": "business: no horizontal overflow",
+      "status": "PASS",
+      "detail": "375px of content in 375px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "business: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "2 small: button \"Review the offer\" 42.7px, button \"Dismiss\" 24px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the reports view renders weekly, monthly and lifetime",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-se",
+      "name": "reports: no horizontal overflow",
+      "status": "PASS",
+      "detail": "375px of content in 375px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the settings say what is real and what is sample",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-se",
+      "name": "settings: no horizontal overflow",
+      "status": "PASS",
+      "detail": "375px of content in 375px"
+    },
+    {
+      "device": "iphone-se",
+      "name": "nothing is loaded from another origin",
+      "status": "PASS",
+      "detail": "48 requests, all same-origin"
+    },
+    {
+      "device": "iphone-se",
+      "name": "the console shows no error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-se",
+      "name": "the page throws no script error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "iphone-se",
+      "name": "no request failed",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "android-360",
+      "name": "the Command Center renders",
+      "status": "PASS",
+      "detail": "73 ms to the hero figures"
+    },
+    {
+      "device": "android-360",
+      "name": "the hero carries the five figures it promises",
+      "status": "PASS",
+      "detail": "earned $1,247.52, available $995.27, pending $125.40, crypto $25,121.50"
+    },
+    {
+      "device": "android-360",
+      "name": "the sample workspace says it is sample data",
+      "status": "PASS",
+      "detail": "the sample note and the badge are shown"
+    },
+    {
+      "device": "android-360",
+      "name": "overview: no horizontal overflow",
+      "status": "PASS",
+      "detail": "360px of content in 360px"
+    },
+    {
+      "device": "android-360",
+      "name": "overview: every control is at least 44px tall",
+      "status": "PASS",
+      "detail": "smallest 44px (a)"
+    },
+    {
+      "device": "android-360",
+      "name": "the chart responds to a range change (7D)",
+      "status": "PASS",
+      "detail": "the 7D chip is pressed after the new series is read"
+    },
+    {
+      "device": "android-360",
+      "name": "the chart responds to a series change (Net)",
+      "status": "PASS",
+      "detail": "the Net series is drawn"
+    },
+    {
+      "device": "android-360",
+      "name": "the chart answers the pointer with its tooltip",
+      "status": "FAIL",
+      "detail": "no chart svg was rendered"
+    },
+    {
+      "device": "android-360",
+      "name": "the command palette opens and finds the wallet",
+      "status": "PASS",
+      "detail": "Ctrl/⌘K and the search key open the palette; \"wallet\" matches"
+    },
+    {
+      "device": "android-360",
+      "name": "the palette closes on Escape",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "android-360",
+      "name": "the Frontier Guide opens with its character",
+      "status": "PASS",
+      "detail": "the guide figure and its question field are on screen"
+    },
+    {
+      "device": "android-360",
+      "name": "the Guide answers from the ledger",
+      "status": "PASS",
+      "detail": "$125.40 is pending across 2 entries: Gaming bounty — Ridgeline run ($74.00), Referral comm"
+    },
+    {
+      "device": "android-360",
+      "name": "guide: no horizontal overflow",
+      "status": "PASS",
+      "detail": "360px of content in 360px"
+    },
+    {
+      "device": "android-360",
+      "name": "guide: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 23px"
+    },
+    {
+      "device": "android-360",
+      "name": "the quest board renders its quests",
+      "status": "PASS",
+      "detail": "12 quest cards"
+    },
+    {
+      "device": "android-360",
+      "name": "a quest can be accepted",
+      "status": "PASS",
+      "detail": "the quest moves to Active"
+    },
+    {
+      "device": "android-360",
+      "name": "a quest completes and raises XP",
+      "status": "PASS",
+      "detail": "the level-up dialog opened"
+    },
+    {
+      "device": "android-360",
+      "name": "the XP figure really grew",
+      "status": "PASS",
+      "detail": "180 → 300 XP"
+    },
+    {
+      "device": "android-360",
+      "name": "gaming: no horizontal overflow",
+      "status": "PASS",
+      "detail": "360px of content in 360px"
+    },
+    {
+      "device": "android-360",
+      "name": "gaming: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 24px"
+    },
+    {
+      "device": "android-360",
+      "name": "the wallet centre opens with its transfer form",
+      "status": "PASS",
+      "detail": "the sample portfolio and the transfer form are on screen"
+    },
+    {
+      "device": "android-360",
+      "name": "the transfer opens a confirmation sheet with its fee",
+      "status": "PASS",
+      "detail": "the fee, the final amount and the warnings are shown before anything is recorded"
+    },
+    {
+      "device": "android-360",
+      "name": "the confirmed transfer is recorded and says it was not broadcast",
+      "status": "PASS",
+      "detail": "the transfer history shows Recorded — not broadcast"
+    },
+    {
+      "device": "android-360",
+      "name": "wallet: no horizontal overflow",
+      "status": "PASS",
+      "detail": "360px of content in 360px"
+    },
+    {
+      "device": "android-360",
+      "name": "wallet: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 24px"
+    },
+    {
+      "device": "android-360",
+      "name": "the referral tree renders the whole network",
+      "status": "PASS",
+      "detail": "16 nodes (root included)"
+    },
+    {
+      "device": "android-360",
+      "name": "the referral tree search finds a member and dims the rest",
+      "status": "PASS",
+      "detail": "Mara is matched and the others are dimmed"
+    },
+    {
+      "device": "android-360",
+      "name": "a member opens their own details",
+      "status": "PASS",
+      "detail": "the panel shows the member and the commission they bring"
+    },
+    {
+      "device": "android-360",
+      "name": "referral: no horizontal overflow",
+      "status": "PASS",
+      "detail": "360px of content in 360px"
+    },
+    {
+      "device": "android-360",
+      "name": "referral: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "1 small: button \"Dismiss\" 24px"
+    },
+    {
+      "device": "android-360",
+      "name": "the sponsor desk opens in the Business world",
+      "status": "PASS",
+      "detail": "data-world is business"
+    },
+    {
+      "device": "android-360",
+      "name": "a sponsor offer opens in its own sheet",
+      "status": "PASS",
+      "detail": "the brand, the money, the obligations and the KPI are in the sheet"
+    },
+    {
+      "device": "android-360",
+      "name": "the contract is signed with a confirmation",
+      "status": "PASS",
+      "detail": "the contract is stamped accepted"
+    },
+    {
+      "device": "android-360",
+      "name": "a milestone is delivered before it is paid",
+      "status": "PASS",
+      "detail": "the Confirm milestone action appears"
+    },
+    {
+      "device": "android-360",
+      "name": "a confirmed milestone reaches the ledger",
+      "status": "PASS",
+      "detail": "the milestone is paid and the sponsor income is confirmed"
+    },
+    {
+      "device": "android-360",
+      "name": "business: no horizontal overflow",
+      "status": "PASS",
+      "detail": "360px of content in 360px"
+    },
+    {
+      "device": "android-360",
+      "name": "business: every control is at least 44px tall",
+      "status": "FAIL",
+      "detail": "2 small: button \"Review the offer\" 42.7px, button \"Dismiss\" 24px"
+    },
+    {
+      "device": "android-360",
+      "name": "the reports view renders weekly, monthly and lifetime",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "android-360",
+      "name": "reports: no horizontal overflow",
+      "status": "PASS",
+      "detail": "360px of content in 360px"
+    },
+    {
+      "device": "android-360",
+      "name": "the settings say what is real and what is sample",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "android-360",
+      "name": "settings: no horizontal overflow",
+      "status": "PASS",
+      "detail": "360px of content in 360px"
+    },
+    {
+      "device": "android-360",
+      "name": "nothing is loaded from another origin",
+      "status": "PASS",
+      "detail": "48 requests, all same-origin"
+    },
+    {
+      "device": "android-360",
+      "name": "the console shows no error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "android-360",
+      "name": "the page throws no script error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "device": "android-360",
+      "name": "no request failed",
+      "status": "PASS",
+      "detail": ""
+    }
+  ],
+  "measurements": {
+    "desktop-1440": {
+      "overview": {
+        "controls": 46,
+        "smallest": {
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 154.8
+        },
+        "below44": []
+      },
+      "guide": {
+        "controls": 28,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 23,
+          "width": 29.8
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 23,
+            "width": 29.8
+          }
+        ]
+      },
+      "gaming": {
+        "controls": 51,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      },
+      "wallet": {
+        "controls": 29,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 23,
+          "width": 29.8
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 23,
+            "width": 29.8
+          }
+        ]
+      },
+      "referral": {
+        "controls": 43,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      },
+      "business": {
+        "controls": 35,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Review the offer",
+            "height": 42.7,
+            "width": 142.3
+          },
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      }
+    },
+    "ipad-820": {
+      "overview": {
+        "controls": 42,
+        "smallest": {
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 140.9
+        },
+        "below44": []
+      },
+      "guide": {
+        "controls": 24,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 23,
+          "width": 29.8
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 23,
+            "width": 29.8
+          }
+        ]
+      },
+      "gaming": {
+        "controls": 47,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      },
+      "wallet": {
+        "controls": 25,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 23,
+          "width": 29.8
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 23,
+            "width": 29.8
+          }
+        ]
+      },
+      "referral": {
+        "controls": 39,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      },
+      "business": {
+        "controls": 31,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Review the offer",
+            "height": 42.7,
+            "width": 142.3
+          },
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      }
+    },
+    "iphone-15-pro-max": {
+      "overview": {
+        "controls": 42,
+        "smallest": {
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 78.2
+        },
+        "below44": []
+      },
+      "guide": {
+        "controls": 24,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 23,
+          "width": 29.8
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 23,
+            "width": 29.8
+          }
+        ]
+      },
+      "gaming": {
+        "controls": 47,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      },
+      "wallet": {
+        "controls": 25,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 23,
+          "width": 29.8
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 23,
+            "width": 29.8
+          }
+        ]
+      },
+      "referral": {
+        "controls": 39,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      },
+      "business": {
+        "controls": 31,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Review the offer",
+            "height": 42.7,
+            "width": 142.3
+          },
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      }
+    },
+    "iphone-se": {
+      "overview": {
+        "controls": 42,
+        "smallest": {
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 113.9
+        },
+        "below44": []
+      },
+      "guide": {
+        "controls": 24,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 23,
+          "width": 29.8
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 23,
+            "width": 29.8
+          }
+        ]
+      },
+      "gaming": {
+        "controls": 46,
+        "smallest": {
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 113.9
+        },
+        "below44": []
+      },
+      "wallet": {
+        "controls": 25,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 23,
+          "width": 29.8
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 23,
+            "width": 29.8
+          }
+        ]
+      },
+      "referral": {
+        "controls": 39,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      },
+      "business": {
+        "controls": 31,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Review the offer",
+            "height": 42.7,
+            "width": 142.3
+          },
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      }
+    },
+    "android-360": {
+      "overview": {
+        "controls": 42,
+        "smallest": {
+          "tag": "a",
+          "text": "AIGAMERIA Economy OS — overview",
+          "height": 44,
+          "width": 98.9
+        },
+        "below44": []
+      },
+      "guide": {
+        "controls": 24,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 23,
+          "width": 29.8
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 23,
+            "width": 29.8
+          }
+        ]
+      },
+      "gaming": {
+        "controls": 47,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      },
+      "wallet": {
+        "controls": 25,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      },
+      "referral": {
+        "controls": 39,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      },
+      "business": {
+        "controls": 31,
+        "smallest": {
+          "tag": "button",
+          "text": "Dismiss",
+          "height": 24,
+          "width": 31
+        },
+        "below44": [
+          {
+            "tag": "button",
+            "text": "Review the offer",
+            "height": 42.7,
+            "width": 142.3
+          },
+          {
+            "tag": "button",
+            "text": "Dismiss",
+            "height": 24,
+            "width": 31
+          }
+        ]
+      }
+    }
+  },
+  "perDevice": {
+    "desktop-1440": {
+      "heroMs": 297,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "requests": 48
+    },
+    "ipad-820": {
+      "heroMs": 92,
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
+      "requests": 48
+    },
+    "iphone-15-pro-max": {
+      "heroMs": 90,
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "requests": 48
+    },
+    "iphone-se": {
+      "heroMs": 93,
+      "viewport": {
+        "width": 375,
+        "height": 667
+      },
+      "requests": 48
+    },
+    "android-360": {
+      "heroMs": 73,
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "requests": 48
+    }
+  },
+  "shots": [
+    "evidence/economy/screenshots/desktop-1440-overview.png",
+    "evidence/economy/screenshots/desktop-1440-guide.png",
+    "evidence/economy/screenshots/desktop-1440-gaming.png",
+    "evidence/economy/screenshots/desktop-1440-transfer-confirm.png",
+    "evidence/economy/screenshots/desktop-1440-wallet.png",
+    "evidence/economy/screenshots/desktop-1440-referral.png",
+    "evidence/economy/screenshots/desktop-1440-business.png",
+    "evidence/economy/screenshots/desktop-1440-offer-sheet.png",
+    "evidence/economy/screenshots/desktop-1440-contract-accepted.png",
+    "evidence/economy/screenshots/desktop-1440-reports.png",
+    "evidence/economy/screenshots/desktop-1440-settings.png",
+    "evidence/economy/screenshots/ipad-820-overview.png",
+    "evidence/economy/screenshots/ipad-820-guide.png",
+    "evidence/economy/screenshots/ipad-820-gaming.png",
+    "evidence/economy/screenshots/ipad-820-transfer-confirm.png",
+    "evidence/economy/screenshots/ipad-820-wallet.png",
+    "evidence/economy/screenshots/ipad-820-referral.png",
+    "evidence/economy/screenshots/ipad-820-business.png",
+    "evidence/economy/screenshots/ipad-820-offer-sheet.png",
+    "evidence/economy/screenshots/ipad-820-contract-accepted.png",
+    "evidence/economy/screenshots/ipad-820-reports.png",
+    "evidence/economy/screenshots/ipad-820-settings.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-overview.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-guide.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-gaming.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-transfer-confirm.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-wallet.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-referral.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-business.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-offer-sheet.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-contract-accepted.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-reports.png",
+    "evidence/economy/screenshots/iphone-15-pro-max-settings.png",
+    "evidence/economy/screenshots/iphone-se-overview.png",
+    "evidence/economy/screenshots/iphone-se-guide.png",
+    "evidence/economy/screenshots/iphone-se-gaming.png",
+    "evidence/economy/screenshots/iphone-se-transfer-confirm.png",
+    "evidence/economy/screenshots/iphone-se-wallet.png",
+    "evidence/economy/screenshots/iphone-se-referral.png",
+    "evidence/economy/screenshots/iphone-se-business.png",
+    "evidence/economy/screenshots/iphone-se-offer-sheet.png",
+    "evidence/economy/screenshots/iphone-se-contract-accepted.png",
+    "evidence/economy/screenshots/iphone-se-reports.png",
+    "evidence/economy/screenshots/iphone-se-settings.png",
+    "evidence/economy/screenshots/android-360-overview.png",
+    "evidence/economy/screenshots/android-360-guide.png",
+    "evidence/economy/screenshots/android-360-gaming.png",
+    "evidence/economy/screenshots/android-360-transfer-confirm.png",
+    "evidence/economy/screenshots/android-360-wallet.png",
+    "evidence/economy/screenshots/android-360-referral.png",
+    "evidence/economy/screenshots/android-360-business.png",
+    "evidence/economy/screenshots/android-360-offer-sheet.png",
+    "evidence/economy/screenshots/android-360-contract-accepted.png",
+    "evidence/economy/screenshots/android-360-reports.png",
+    "evidence/economy/screenshots/android-360-settings.png"
+  ]
+}
