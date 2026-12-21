@@ -1361,8 +1361,8 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       view_halo(parent, glow, new THREE.Vector3(x, 2.93, 0), 0xffd4a0, 0.22);
       const cone = new THREE.ConeGeometry(1.32, 2.66, 20, 1, true);
       batch.add('cone', cone, { x, y: 2.97 - 1.33, z: 0 });
-      if (x !== -12.4 && x !== 12.4) {
-        const light = new THREE.PointLight(0xffd9ad, 34, 9.5, 2);
+      if (x === -12.4 || x === 0 || x === 12.4) {
+        const light = new THREE.PointLight(0xffd9ad, 38, 10, 2);
         light.position.set(x, 2.8, 0);
         parent.add(light);
       }
@@ -1532,8 +1532,8 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     }
     root.traverse((child) => {
       if (!child.isMesh) return;
-      child.castShadow = world.level !== 'low';
-      child.receiveShadow = world.level !== 'low';
+      child.castShadow = world.level === 'high';
+      child.receiveShadow = world.level === 'high';
       child.frustumCulled = false;
     });
     const holder = new THREE.Group();
@@ -1637,7 +1637,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       const bright = room.state === 'locked' ? 0.18 : room.state === 'idle' ? 0.5 : 1;
       handle.strip.color.copy(colour).multiplyScalar(bright * 2.2);
       if (handle.light) {
-        const on = world.level !== 'low' && room.state !== 'locked';
+        const on = world.level === 'high' && room.state !== 'locked';
         handle.light.visible = on;
         handle.light.intensity = room.state === 'active' || room.state === 'waiting' ? 17 : 9;
         handle.light.color.setHex(room.state === 'blocked' ? 0xe5484d : 0xffdcb4);
