@@ -1,56 +1,417 @@
 {
   "generatedBy": "tools/character-art/aaa/publish-size.mjs",
-  "at": "2026-12-20T23:47:32.166Z",
+  "at": "2026-12-21T00:15:56.007Z",
   "films": [
     {
       "name": "story-bg.mp4",
-      "before": 11045991,
-      "after": 1911999
+      "before": 1911999,
+      "after": 1736183
     },
     {
       "name": "sport-bg.mp4",
-      "before": 6975948,
-      "after": 975892
+      "skipped": "already small",
+      "bytes": 975892
     }
   ],
   "images": [
     {
       "name": "Jungle Environment Background.png",
       "webp": "Jungle Environment Background.webp",
-      "before": 2975521,
+      "before": null,
       "after": 375374
     },
     {
       "name": "Wumpa Fruit UI Icon.png",
       "webp": "Wumpa Fruit UI Icon.webp",
-      "before": 980199,
+      "before": null,
       "after": 94032
     },
     {
       "name": "Aku Aku Tribal Mask.png",
       "webp": "Aku Aku Tribal Mask.webp",
-      "before": 1762261,
+      "before": null,
       "after": 303726
     },
     {
       "name": "Wooden Crate & TNT Box Texture.png",
       "webp": "Wooden Crate & TNT Box Texture.webp",
-      "before": 2008809,
+      "before": null,
       "after": 261580
     },
     {
       "name": "Title Logo.png",
       "webp": "Title Logo.webp",
-      "before": 1662575,
+      "before": null,
       "after": 276672
     },
     {
       "name": "Hero Character Art.png",
       "webp": "Hero Character Art.webp",
-      "before": 2604644,
+      "before": null,
       "after": 255690
     }
   ],
+  "models": [
+    {
+      "name": "GlamVelvetSofa.glb",
+      "before": 3149844,
+      "after": 421352
+    },
+    {
+      "name": "IridescenceLamp.glb",
+      "before": 5113260,
+      "after": 961792
+    },
+    {
+      "name": "Michelle.glb",
+      "before": 3276888,
+      "after": 2621112
+    },
+    {
+      "name": "SheenChair.glb",
+      "before": 4385048,
+      "after": 1525880
+    },
+    {
+      "name": "Soldier.glb",
+      "before": 2160468,
+      "after": 1527820
+    },
+    {
+      "name": "Xbot.glb",
+      "skipped": "already small"
+    }
+  ],
+  "hqTextures": [
+    {
+      "name": "plaster_arm_1k.jpg",
+      "before": 511105,
+      "after": 20330
+    },
+    {
+      "name": "plaster_arm_2k.jpg",
+      "before": 2159906,
+      "after": 146510
+    },
+    {
+      "name": "plaster_diff_1k.jpg",
+      "before": 686726,
+      "after": 87105
+    },
+    {
+      "name": "plaster_diff_2k.jpg",
+      "before": 3132937,
+      "after": 555772
+    },
+    {
+      "name": "plaster_nor_gl_1k.jpg",
+      "before": 900461,
+      "after": 103898
+    },
+    {
+      "name": "plaster_nor_gl_2k.jpg",
+      "before": 4048392,
+      "after": 665398
+    },
+    {
+      "name": "wood_floor_arm_1k.jpg",
+      "before": 447855,
+      "after": 31126
+    },
+    {
+      "name": "wood_floor_arm_2k.jpg",
+      "before": 1928292,
+      "after": 157551
+    },
+    {
+      "name": "wood_floor_diff_1k.jpg",
+      "before": 734493,
+      "after": 116598
+    },
+    {
+      "name": "wood_floor_diff_2k.jpg",
+      "before": 2983667,
+      "after": 535580
+    },
+    {
+      "name": "wood_floor_nor_gl_1k.jpg",
+      "before": 423303,
+      "after": 13661
+    },
+    {
+      "name": "wood_floor_nor_gl_2k.jpg",
+      "before": 1863576,
+      "after": 122040
+    }
+  ],
+  "aaaTextures": [
+    {
+      "name": "founder/body-albedo-1024.jpg",
+      "before": 74814,
+      "after": 52373
+    },
+    {
+      "name": "founder/body-albedo-2048.jpg",
+      "before": 315940,
+      "after": 159023
+    },
+    {
+      "name": "founder/body-albedo-512.jpg",
+      "before": 25767,
+      "after": 18608
+    },
+    {
+      "name": "founder/body-normal-1024.webp",
+      "before": 75662,
+      "after": 46580
+    },
+    {
+      "name": "founder/body-normal-2048.webp",
+      "before": 246514,
+      "after": 129096
+    },
+    {
+      "name": "founder/body-normal-512.webp",
+      "before": 27818,
+      "after": 16352
+    },
+    {
+      "name": "founder/body-roughness-1024.jpg",
+      "before": 25558,
+      "after": 19075
+    },
+    {
+      "name": "founder/body-roughness-512.jpg",
+      "before": 9272,
+      "after": 7093
+    },
+    {
+      "name": "founder/hair-opacity-1024.webp",
+      "before": 276992,
+      "after": 268848
+    },
+    {
+      "name": "founder/hair-opacity-512.webp",
+      "before": 95368,
+      "after": 94006
+    },
+    {
+      "name": "founder/head-albedo-1024.jpg",
+      "before": 104046,
+      "after": 75043
+    },
+    {
+      "name": "founder/head-albedo-2048.jpg",
+      "before": 447409,
+      "after": 275293
+    },
+    {
+      "name": "founder/head-albedo-512.jpg",
+      "before": 29920,
+      "after": 21925
+    },
+    {
+      "name": "founder/head-normal-1024.webp",
+      "before": 76942,
+      "after": 32366
+    },
+    {
+      "name": "founder/head-normal-2048.webp",
+      "before": 367166,
+      "after": 167374
+    },
+    {
+      "name": "founder/head-normal-512.webp",
+      "before": 15526,
+      "after": 8714
+    },
+    {
+      "name": "founder/head-roughness-1024.jpg",
+      "before": 64851,
+      "after": 52324
+    },
+    {
+      "name": "founder/head-roughness-512.jpg",
+      "before": 15178,
+      "after": 12071
+    },
+    {
+      "name": "staff-male/body-albedo-1024.jpg",
+      "before": 84708,
+      "after": 59869
+    },
+    {
+      "name": "staff-male/body-albedo-2048.jpg",
+      "before": 345357,
+      "after": 179571
+    },
+    {
+      "name": "staff-male/body-albedo-512.jpg",
+      "before": 29062,
+      "after": 21103
+    },
+    {
+      "name": "staff-male/body-normal-1024.webp",
+      "before": 96766,
+      "after": 62470
+    },
+    {
+      "name": "staff-male/body-normal-2048.webp",
+      "before": 279304,
+      "after": 168724
+    },
+    {
+      "name": "staff-male/body-normal-512.webp",
+      "before": 35958,
+      "after": 25116
+    },
+    {
+      "name": "staff-male/body-roughness-1024.jpg",
+      "before": 25758,
+      "after": 19219
+    },
+    {
+      "name": "staff-male/body-roughness-512.jpg",
+      "before": 9350,
+      "after": 7126
+    },
+    {
+      "name": "staff-male/hair-opacity-512.webp",
+      "before": 62040,
+      "after": 61638
+    },
+    {
+      "name": "staff-male/head-albedo-1024.jpg",
+      "before": 101575,
+      "after": 71491
+    },
+    {
+      "name": "staff-male/head-albedo-2048.jpg",
+      "before": 454520,
+      "after": 275839
+    },
+    {
+      "name": "staff-male/head-albedo-512.jpg",
+      "before": 28529,
+      "after": 20585
+    },
+    {
+      "name": "staff-male/head-normal-1024.webp",
+      "before": 106070,
+      "after": 49554
+    },
+    {
+      "name": "staff-male/head-normal-2048.webp",
+      "before": 606206,
+      "after": 335258
+    },
+    {
+      "name": "staff-male/head-normal-512.webp",
+      "before": 12284,
+      "after": 6080
+    },
+    {
+      "name": "staff-male/head-roughness-1024.jpg",
+      "before": 61908,
+      "after": 49177
+    },
+    {
+      "name": "staff-male/head-roughness-512.jpg",
+      "before": 15011,
+      "after": 11857
+    },
+    {
+      "name": "staff-female/body-albedo-1024.jpg",
+      "before": 90144,
+      "after": 61902
+    },
+    {
+      "name": "staff-female/body-albedo-2048.jpg",
+      "before": 399031,
+      "after": 206751
+    },
+    {
+      "name": "staff-female/body-albedo-512.jpg",
+      "before": 29476,
+      "after": 21263
+    },
+    {
+      "name": "staff-female/body-normal-1024.webp",
+      "before": 71650,
+      "after": 44532
+    },
+    {
+      "name": "staff-female/body-normal-2048.webp",
+      "before": 346984,
+      "after": 132754
+    },
+    {
+      "name": "staff-female/body-normal-512.webp",
+      "before": 27516,
+      "after": 17212
+    },
+    {
+      "name": "staff-female/body-roughness-1024.jpg",
+      "before": 34498,
+      "after": 26861
+    },
+    {
+      "name": "staff-female/body-roughness-512.jpg",
+      "before": 11944,
+      "after": 9420
+    },
+    {
+      "name": "staff-female/hair-opacity-1024.webp",
+      "before": 311490,
+      "after": 308776
+    },
+    {
+      "name": "staff-female/hair-opacity-512.webp",
+      "before": 86032,
+      "after": 84426
+    },
+    {
+      "name": "staff-female/head-albedo-1024.jpg",
+      "before": 131447,
+      "after": 90785
+    },
+    {
+      "name": "staff-female/head-albedo-2048.jpg",
+      "before": 587682,
+      "after": 348871
+    },
+    {
+      "name": "staff-female/head-albedo-512.jpg",
+      "before": 35034,
+      "after": 24494
+    },
+    {
+      "name": "staff-female/head-normal-1024.webp",
+      "before": 126694,
+      "after": 52202
+    },
+    {
+      "name": "staff-female/head-normal-2048.webp",
+      "before": 505982,
+      "after": 219686
+    },
+    {
+      "name": "staff-female/head-normal-512.webp",
+      "before": 19986,
+      "after": 10540
+    },
+    {
+      "name": "staff-female/head-roughness-1024.jpg",
+      "before": 66376,
+      "after": 51420
+    },
+    {
+      "name": "staff-female/head-roughness-512.jpg",
+      "before": 13025,
+      "after": 9976
+    }
+  ],
+  "warnings": [],
   "glbs": {
     "founder": 6566444,
     "staff-male": 6608696,

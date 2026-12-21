@@ -1,6 +1,6 @@
 {
   "generatedBy": "tools/character-art/aaa/browser-check.mjs",
-  "at": "2026-12-20T23:45:16.112Z",
+  "at": "2026-12-21T00:13:39.916Z",
   "node": "v22.24.0",
   "chromium": "160.0.8195.19",
   "clips": [
@@ -189,7 +189,7 @@
       },
       "pixelRatio": 1,
       "pageErrors": [],
-      "readyMs": 4871,
+      "readyMs": 5838,
       "boot": {
         "info": {
           "three": "187",
@@ -2023,7 +2023,7 @@
         },
         {
           "tier": "high",
-          "fps": 13,
+          "fps": 15,
           "calls": 20,
           "triangles": 47796,
           "textures": 90,
@@ -2054,7 +2054,7 @@
       },
       "pixelRatio": 2.625,
       "pageErrors": [],
-      "readyMs": 3285,
+      "readyMs": 3565,
       "boot": {
         "info": {
           "three": "187",
@@ -2294,7 +2294,7 @@
         },
         {
           "tier": "high",
-          "fps": 13,
+          "fps": 12,
           "calls": 20,
           "triangles": 47796,
           "textures": 65,
@@ -2314,7 +2314,7 @@
       },
       "pixelRatio": 3,
       "pageErrors": [],
-      "readyMs": 3704,
+      "readyMs": 3276,
       "boot": {
         "info": {
           "three": "187",
@@ -2543,7 +2543,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 22,
+          "fps": 23,
           "calls": 11,
           "triangles": 23947,
           "textures": 54,
