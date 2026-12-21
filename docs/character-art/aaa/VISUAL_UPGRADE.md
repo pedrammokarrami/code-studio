@@ -87,10 +87,15 @@ with the Workout mission created through the real API (`/api/missions`):
 - Before: `/scratchpad/screenshots/current-one-room-at-desktop-size.jpg`,
   `/scratchpad/screenshots/before-one-room-on-a-phone.jpg`
 - Cinematic hall: `/scratchpad/screenshots/cinematic-the-startup-hq-corridor-with-the-team-at-work.jpg`
-- Founder close-up: `/scratchpad/screenshots/close-up-founder-business-male-01-at-the-executive-desk-chai.jpg`
+- Founder close-up: `/scratchpad/screenshots/close-up-founder-business-male-01-at-the-executive-desk-chai.jpg`,
+  `/scratchpad/screenshots/close-up-founder-business-male-01-with-soft-shadows-and-depa.jpg`
 - Staff close-ups: `/scratchpad/screenshots/close-up-the-engineering-room-with-the-team-business-people-.jpg`,
   `/scratchpad/screenshots/close-up-a-staff-member-seated-at-their-desk-with-the-real-m.jpg`
-- Phone: `/scratchpad/screenshots/phone-393-852-one-room-with-the-workout-mission-compact-hud.jpg`
+- Final cinematic hall at the medium tier (2 048 → 1 024 shadows, department
+  lights, the night city, the team): `/scratchpad/screenshots/final-cinematic-hall-at-medium-tier-shadows-department-light.jpg`
+- Phone 393 × 852, medium tier with the mission: `/scratchpad/screenshots/phone-393-852-one-room-with-the-workout-mission-compact-hud.jpg`
+- Phone 393 × 852, low tier, final HUD (top bar in two rows, approval as a
+  caption bar): `/scratchpad/screenshots/final-phone-393-852-the-top-bar-wraps-in-two-rows-the-approv.jpg`
 
 ## 5. What the images still do not reach
 

@@ -168,6 +168,10 @@ for (const name of await fsp.readdir(modelsDir).catch(() => [])) {
     for (const texture of document.getRoot().listTextures()) {
       const image = texture.getImage();
       if (!image) continue;
+      // A map this script already re-encoded is left as it is: re-encoding a
+      // JPEG at the same quality on every run would lose a generation each time.
+      const extras = texture.getExtras() || {};
+      if (extras.publishReencoded === true) continue;
       const source = Buffer.from(image);
       let encoded;
       let targetMime;
@@ -187,6 +191,7 @@ for (const name of await fsp.readdir(modelsDir).catch(() => [])) {
       if (encoded.length < source.length) {
         texture.setImage(new Uint8Array(encoded));
         texture.setMimeType(targetMime);
+        texture.setExtras({ ...extras, publishReencoded: true });
         changed += 1;
       }
     }
