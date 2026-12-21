@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { buildAaaWorld } from './world.js';
-import { activityOf, founderActivityOf, roomActivity, clipFor, ringFor, waitingActors } from './activity.js';
+import { activityOf, founderActivityOf, roomActivity, activityWord, clipFor, ringFor, waitingActors } from './activity.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -390,6 +390,32 @@ function hasWebGL() {
   }
 }
 
+/**
+ * A software renderer has no GPU: the scene would crawl at full resolution, so
+ * it gets the light tier and half the pixels, and no MSAA. A real GPU keeps
+ * the full pixel ratio and antialiasing.
+ */
+function softwareRenderer() {
+  try {
+    const probe = document.createElement('canvas');
+    const context = probe.getContext('webgl2') || probe.getContext('webgl');
+    if (!context) return false;
+    const extension = context.getExtension('WEBGL_debug_renderer_info');
+    const name = String(
+      (extension ? context.getParameter(extension.UNMASKED_RENDERER_WEBGL) : context.getParameter(context.RENDERER)) || '',
+    );
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
+/** The renderer's own pixel ratio for one tier. */
+function pixelRatio(level) {
+  const ratio = level === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : level === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
+  return view.software ? Math.max(0.5, ratio * 0.5) : ratio;
+}
+
 const LINEAR_COLOURS = new Map();
 
 /** One palette colour in the space the renderer draws in. */
@@ -417,8 +443,10 @@ function initStage() {
     hideLoading();
     return;
   }
+  view.software = softwareRenderer();
+  if (view.software) state.quality = 'low';
   try {
-    view.renderer = new THREE.WebGLRenderer({ canvas: el.stage, antialias: true, powerPreference: 'high-performance' });
+    view.renderer = new THREE.WebGLRenderer({ canvas: el.stage, antialias: !view.software, powerPreference: 'high-performance' });
   } catch {
     state.flat = true;
     el.stage.hidden = true;
@@ -803,7 +831,7 @@ function wideFraming(aspect) {
 }
 
 /** The camera modes: the cinematic hall, the wide HQ and the third person. */
-function setCameraMode(mode, quiet = false) {
+function setCameraMode(mode, quiet = false, snap = false) {
   if (!view.camera) return;
   const next = ['cinematic', 'wide', 'follow'].includes(mode) ? mode : 'cinematic';
   view.cameraMode = next;
@@ -825,6 +853,23 @@ function setCameraMode(mode, quiet = false) {
     view.cameras.goal.phi = framing.phi;
     view.cameras.goal.radius = framing.radius;
     view.cameras.targetGoal.set(0, next === 'wide' ? 0.6 : 1.2, 0);
+    if (snap) {
+      // A chosen view lands at once, without waiting for the easing frames:
+      // the same position the render loop would have reached.
+      const goal = view.cameras.goal;
+      const target = view.cameras.targetGoal;
+      view.cameras.now = { ...goal };
+      view.cameras.targetNow.copy(target);
+      view.camera.position.set(
+        target.x + goal.radius * Math.sin(goal.phi) * Math.sin(goal.theta),
+        target.y + goal.radius * Math.cos(goal.phi),
+        target.z + goal.radius * Math.sin(goal.phi) * Math.cos(goal.theta),
+      );
+      clampCinematicCamera();
+      view.camera.lookAt(target);
+      view.camera.updateMatrixWorld();
+      view.camera.matrixWorldInverse.copy(view.camera.matrixWorld).invert();
+    }
   }
   if (el.cameraToggle) {
     el.cameraToggle.textContent = t('cameraButton');
@@ -981,8 +1026,7 @@ function bindResize() {
   const width = window.innerWidth;
   const height = window.innerHeight;
   if (view.renderer) {
-    const ratio = state.quality === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : state.quality === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
-    view.renderer.setPixelRatio(ratio);
+    view.renderer.setPixelRatio(pixelRatio(state.quality));
     view.renderer.setSize(width, height, false);
   }
   if (view.camera) {
@@ -1026,9 +1070,7 @@ function setQuality(level) {
   if (!view.renderer) return;
   view.renderer.shadowMap.enabled = level !== 'low';
   if (view.sun) view.sun.castShadow = level !== 'low';
-  const ratio =
-    level === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : level === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
-  view.renderer.setPixelRatio(ratio);
+  view.renderer.setPixelRatio(pixelRatio(level));
   view.renderer.setSize(window.innerWidth, window.innerHeight, false);
   if (view.scene?.fog && view.scene.fog.density !== undefined) {
     view.scene.fog.density = level === 'low' ? 0.0035 : 0.006;
@@ -2462,7 +2504,12 @@ function installDiagnostics() {
     return head;
   };
   const screenOf = (kind, id) => {
-    if (!view.camera) return null;
+    const camera = view.camera;
+    if (!camera) return null;
+    // The ray is for the frame on screen: the camera's matrices are brought
+    // up to date even before the next frame of a slow (software) renderer.
+    camera.updateMatrixWorld();
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     let x = 0;
     let y = 1;
     let z = 0;
@@ -2593,7 +2640,7 @@ function installDiagnostics() {
       return view.cameraMode;
     },
     setCamera(mode) {
-      setCameraMode(mode, true);
+      setCameraMode(mode, true, true);
       return view.cameraMode;
     },
     setQuality(level) {

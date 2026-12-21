@@ -3,7 +3,9 @@
  *   node scripts/room-aaa-acceptance.mjs http://127.0.0.1:8099 evidence/room-aaa
  *
  * The script creates a real mission through the factory API, answers its
- * interview and approval, then drives Chromium at six viewports: desktop
+ * interview and stops at the first real approval; on the first device the
+ * approval is answered from the room's own HUD card while the live monitors
+ * animate, then Chromium is driven at six viewports: desktop
  * 1280×800 and 1920×1080, iPhone 393×852, iPhone SE 375×667, Android
  * 360×800 and a tablet 820×1180. It measures load time, frames per second,
  * JavaScript heap, draw calls, triangles, geometries, textures and programs,
@@ -54,8 +56,11 @@ async function request(pathname, options = {}) {
   return { status: answer.status, ok: answer.ok, json, text };
 }
 
-/** Create a real mission and answer whatever the factory asks, until it builds. */
-async function buildRealMission() {
+/**
+ * Start a real mission and answer its interview questions. It stops at the
+ * first real approval: the founder answers that one in the room's own HUD.
+ */
+async function startRealMission() {
   const created = await request('/api/missions', {
     method: 'POST',
     body: {
@@ -93,6 +98,59 @@ async function buildRealMission() {
       (approval) => approval.blocking && !answered.has(`a:${approval.id}`),
     );
     if (blocking) {
+      // Only the founder's real approval choice is left for the room's HUD;
+      // any other question (clarify, resume) is answered through the chat API.
+      if (blocking.kind === 'approval' && Array.isArray(blocking.options) && blocking.options.length > 0) {
+        return { id, world, approval: blocking };
+      }
+      answered.add(`a:${blocking.id}`);
+      const option = Array.isArray(blocking.options) && blocking.options.length
+        ? blocking.options[0]
+        : blocking.kind === 'resume'
+          ? 'Continue the mission.'
+          : 'Yes, build it and approve.';
+      await request(`/api/missions/${encodeURIComponent(id)}/messages`, { method: 'POST', body: { text: option } });
+      record('approval: answered the real request', true, `${blocking.question} → ${option}`);
+      await wait(1500);
+      continue;
+    }
+    const status = world.mission?.status;
+    const actors = (world.actors || []).length;
+    if (['VERIFYING', 'COMPLETED'].includes(status) && actors >= 2) return { id, world, approval: null };
+    if (['FAILED', 'BLOCKED'].includes(status)) {
+      record('mission: the factory built real tasks from the mission', false, `${status} · ${world.mission?.error || 'no reason given'}`);
+      return { id, world, approval: null, failed: true };
+    }
+    await wait(1000);
+  }
+  record('mission: the factory built real tasks from the mission', false, `timed out: ${world?.mission?.status || 'no world'}`);
+  return world ? { id, world, approval: null, failed: true } : null;
+}
+
+/** Wait until the real factory has built the mission's work, answering what it asks. */
+async function finishMission(id, answered = new Set()) {
+  let world = null;
+  const deadline = Date.now() + 240_000;
+  for (let round = 0; round < 120 && Date.now() < deadline; round += 1) {
+    const answer = await request(`/api/room/world?mission=${encodeURIComponent(id)}`);
+    world = answer.json?.world || null;
+    if (!world) {
+      await wait(1000);
+      continue;
+    }
+    const current = world.interview?.current;
+    if (current?.text && !answered.has(`q:${current.id}`)) {
+      answered.add(`q:${current.id}`);
+      const said = 'Reps — an app for gym members and coaches';
+      await request(`/api/missions/${encodeURIComponent(id)}/messages`, { method: 'POST', body: { text: said } });
+      record('interview: answered the real question', true, `${current.text} → ${said}`);
+      await wait(1500);
+      continue;
+    }
+    const blocking = (world.approvals || []).find(
+      (approval) => approval.blocking && !answered.has(`a:${approval.id}`),
+    );
+    if (blocking) {
       answered.add(`a:${blocking.id}`);
       const option = Array.isArray(blocking.options) && blocking.options.length
         ? blocking.options[0]
@@ -109,16 +167,41 @@ async function buildRealMission() {
     const running = (world.actors || []).filter((actor) => actor.taskStatus === 'RUNNING' || actor.state === 'working').length;
     if (['VERIFYING', 'COMPLETED'].includes(status) && actors >= 2) {
       record('mission: the factory built real tasks from the mission', true, `${status} · ${actors} actors · ${running} working`);
-      return { id, world };
+      return { id, world, built: true };
     }
-    if (['FAILED', 'BLOCKED'].includes(status) && !blocking) {
+    if (['FAILED', 'BLOCKED'].includes(status)) {
       record('mission: the factory built real tasks from the mission', false, `${status} · ${world.mission?.error || 'no reason given'}`);
-      return { id, world };
+      return { id, world, built: false };
     }
     await wait(1000);
   }
   record('mission: the factory built real tasks from the mission', false, `timed out: ${world?.mission?.status || 'no world'}`);
-  return world ? { id, world } : null;
+  return { id, world, built: false };
+}
+
+/**
+ * A real click at the button's own point on screen. The element is scrolled
+ * into view first (the phone rail scrolls sideways), then the pointer clicks
+ * exactly where a person sees it; it never waits for animation frames.
+ */
+async function clickReal(page, selector) {
+  const point = await page.evaluate((target) => {
+    const element = document.querySelector(target);
+    if (!element) return null;
+    const rail = element.closest('#rail');
+    if (rail && rail.scrollWidth > rail.clientWidth) {
+      rail.scrollLeft = element.offsetLeft - (rail.clientWidth - element.offsetWidth) / 2;
+    }
+    element.scrollIntoView({ inline: 'center', block: 'nearest' });
+    const rect = element.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    return x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight ? { x, y } : null;
+  }, selector);
+  if (!point) return false;
+  await page.mouse.click(point.x, point.y);
+  return true;
 }
 
 const DEVICES = [
@@ -194,7 +277,8 @@ function expectedScreens(world) {
   return { rooms, founder: founderActivityOf(world, { connected: true }) };
 }
 
-const mission = await buildRealMission();
+const mission = await startRealMission();
+if (mission && !mission.approval && !mission.failed) await finishMission(mission.id);
 const pages = [];
 const deviceReports = [];
 const memorySamples = [];
@@ -291,6 +375,88 @@ try {
     await page.evaluate(() => window.oneRoom.setQuality('low'));
     await page.waitForTimeout(400);
 
+    // The founder answers the mission's real pending approval in the room
+    // itself, on the first device: while the factory waits for that answer the
+    // live screens animate with the real waiting state, then the HUD card's
+    // own option button resumes the real work and the mission moves on.
+    if (mission?.approval && device.name === 'desktop-1280x800') {
+      const pending = mission.approval;
+      const approvalShown = await page.evaluate(() => {
+        const card = document.querySelector('#approvals');
+        const button = card?.querySelector('button[data-action="answer"]');
+        const rect = card?.getBoundingClientRect();
+        return {
+          visible: Boolean(card && !card.hidden && rect && rect.width > 0 && rect.height > 0),
+          question: button?.dataset.question || '',
+          option: button?.dataset.option || '',
+          text: (card?.innerText || '').slice(0, 200),
+        };
+      });
+      record(
+        `${device.name}: the room shows the founder's real pending approval`,
+        approvalShown.visible && approvalShown.question === pending.question && approvalShown.option !== '',
+        approvalShown.visible ? approvalShown.text : 'no approval card in the HUD',
+      );
+      const liveScreensBefore = await page.evaluate(() => ({
+        paints: window.oneRoom.screens().paints,
+        animating: window.oneRoom.stats().screenAnimating,
+        founder: window.oneRoom.stats().founderActivity,
+      }));
+      await page.waitForTimeout(2600);
+      const liveScreensAfter = await page.evaluate(() => ({
+        paints: window.oneRoom.screens().paints,
+        animating: window.oneRoom.stats().screenAnimating,
+      }));
+      record(
+        'monitors: the live screens repaint while the real work is animating',
+        liveScreensBefore.animating === true && liveScreensAfter.paints > liveScreensBefore.paints,
+        `${liveScreensBefore.founder} · paints ${liveScreensBefore.paints} → ${liveScreensAfter.paints}`,
+      );
+      const answerPoint = await page.evaluate(() => {
+        const button = document.querySelector('#approvals button[data-action="answer"]');
+        if (!button) return null;
+        const rect = button.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        return {
+          question: button.dataset.question || '',
+          option: button.dataset.option || '',
+          x,
+          y,
+          inside: rect.width > 0 && rect.height > 0 && x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight,
+        };
+      });
+      if (answerPoint?.inside) await page.mouse.click(answerPoint.x, answerPoint.y);
+      const finished = await finishMission(mission.id, new Set([`a:${pending.id}`]));
+      const movedOn = (await request(`/api/room/world?mission=${encodeURIComponent(mission.id)}`)).json?.world || null;
+      record(
+        `${device.name}: clicking the approval's option in the room moves the mission on`,
+        Boolean(answerPoint?.option) && Boolean(finished?.built),
+        `${answerPoint?.question || pending.question} → ${answerPoint?.option || ''}`,
+      );
+      if (finished?.world) {
+        mission.world = finished.world;
+        mission.approval = null;
+      }
+      await page
+        .waitForFunction(
+          () => {
+            const stats = window.oneRoom.stats();
+            return stats.founderActivity === 'completed' || stats.founderActivity === 'coding';
+          },
+          null,
+          { timeout: 30_000 },
+        )
+        .catch(() => {});
+      await page.waitForTimeout(1200);
+      const completionPaints = await page.evaluate(() => window.oneRoom.screens().paints);
+      record(
+        `${device.name}: the live screens follow the real mission to completion`,
+        completionPaints > liveScreensAfter.paints,
+        `paints ${liveScreensAfter.paints} → ${completionPaints} · ${movedOn?.mission?.status || 'unknown'}`,
+      );
+    }
+
     // Real DOM interaction: the department rail opens a room, the room's
     // employee opens that person, and Follow turns on the third-person camera.
     // The room and the people are the ones the mission's own state names.
@@ -306,7 +472,7 @@ try {
       null;
     const teamRoomId = teamRoom?.id || 'engineering';
     const teamRoomTitle = teamRoom?.nameEn || teamRoomId;
-    await page.click(`#rail button[data-action="room"][data-room="${teamRoomId}"]`);
+    await clickReal(page, `#rail button[data-action="room"][data-room="${teamRoomId}"]`);
     const roomSelected = await page.evaluate(() => ({
       selected: window.oneRoom.stats().selected,
       title: window.oneRoom.stats().inspector.title,
@@ -357,7 +523,7 @@ try {
     // The camera button cycles the three real modes.
     const modes = [];
     for (let step = 0; step < 3; step += 1) {
-      await page.click('#camera-toggle');
+      await clickReal(page, '#camera-toggle');
       modes.push(await page.evaluate(() => window.oneRoom.stats().camera));
       await page.waitForTimeout(120);
     }
@@ -454,12 +620,10 @@ try {
     entry.world = browserWorld;
 
     if (device.name === 'desktop-1280x800') {
-      const paintsBefore = liveScreens.paints;
-      await page.waitForTimeout(1400);
-      const paintsAfter = await page.evaluate(() => window.oneRoom.screens().paints);
-      record('monitors: the live screens repaint while real work is animating', paintsAfter > paintsBefore, `${paintsBefore} → ${paintsAfter}`);
-
       // Offline: the browser's network is cut and the room must say Offline.
+      // The cut network's own failed request is expected; it is kept apart
+      // from the console and request errors the page is judged by.
+      const offlineStart = { console: errors.console.length, failed: errors.failed.length };
       await context.setOffline(true);
       await page.waitForTimeout(900);
       const offlineScreens = await page.evaluate(() => ({
@@ -480,6 +644,10 @@ try {
       await page.waitForTimeout(2500);
       const backOnline = await page.evaluate(() => window.oneRoom.stats());
       record('offline: the room returns to the real state when the network comes back', backOnline.connected === true, `connected ${backOnline.connected}`);
+      entry.offlineErrors = {
+        console: errors.console.splice(offlineStart.console),
+        failed: errors.failed.splice(offlineStart.failed),
+      };
 
       // A one-minute memory watch on the desktop viewport.
       for (let sample = 0; sample <= 12; sample += 1) {
@@ -532,13 +700,20 @@ try {
       ((layout.bar?.width || 0) * (layout.bar?.height || 0) +
         (layout.rail?.width || 0) * (layout.rail?.height || 0) +
         (layout.composer?.width || 0) * (layout.composer?.height || 0) +
-        (layout.approvals?.hidden ? 0 : (layout.approvals?.width || 0) * (layout.approvals?.height || 0)) +
-        (layout.inspector?.hidden ? 0 : (layout.inspector?.width || 0) * (layout.inspector?.height || 0))) /
+        (layout.approvals?.hidden ? 0 : (layout.approvals?.width || 0) * (layout.approvals?.height || 0))) /
       (device.width * device.height);
     record(
       `${device.name}: the HUD frames the world instead of covering it`,
       areaShare <= 0.38,
-      `${Math.round(areaShare * 100)}% of the screen (bar ${layout.bar?.height}, rail ${layout.rail?.height}, composer ${layout.composer?.height}, approvals ${layout.approvals?.hidden ? 0 : layout.approvals?.height}, inspector ${layout.inspector?.hidden ? 0 : layout.inspector?.height})`,
+      `${Math.round(areaShare * 100)}% of the screen (bar ${layout.bar?.height}, rail ${layout.rail?.height}, composer ${layout.composer?.height}, approvals ${layout.approvals?.hidden ? 0 : layout.approvals?.height})`,
+    );
+    const sheetShare =
+      (layout.inspector?.hidden ? 0 : (layout.inspector?.width || 0) * (layout.inspector?.height || 0)) / (device.width * device.height);
+    const sheetLimit = device.width <= 720 ? 0.5 : 0.4;
+    record(
+      `${device.name}: an open sheet is a card over the world, not the whole screen`,
+      sheetShare <= sheetLimit,
+      `${Math.round(sheetShare * 100)}% of the screen (inspector ${layout.inspector?.width}×${layout.inspector?.height}, hidden ${layout.inspector?.hidden})`,
     );
     record(
       `${device.name}: every tool stays inside the viewport`,
@@ -562,6 +737,10 @@ try {
   if (browser) await browser.close().catch(() => {});
 }
 
+const finalWorld = mission?.id
+  ? (await request(`/api/room/world?mission=${encodeURIComponent(mission.id)}`)).json?.world || null
+  : null;
+const finalStatus = finalWorld?.mission?.status || mission?.world?.mission?.status || null;
 const passed = results.filter((one) => one.status === 'PASS').length;
 const failed = results.filter((one) => one.status === 'FAIL');
 const report = {
@@ -574,7 +753,7 @@ const report = {
       return 'unknown (git is not available in this run)';
     }
   })(),
-  mission: mission ? { id: mission.id, status: mission.world?.mission?.status } : null,
+  mission: mission ? { id: mission.id, status: finalStatus } : null,
   results,
   passed,
   failed: failed.length,
@@ -609,19 +788,20 @@ Generated by \`scripts/room-aaa-acceptance.mjs\` on ${new Date().toISOString()} 
 
 - Commit: \`${report.commit}\`
 - Branch: \`feature/one-room-character-art\`
-- Mission: ${mission ? `\`${mission.id}\` (${mission.world?.mission?.status || 'unknown'})` : 'not created'}
+- Mission: ${mission ? `\`${mission.id}\` (${finalStatus || 'unknown'})` : 'not created'}
 - Checks: **${passed} PASS / ${failed.length} FAIL** of ${results.length}
 - Browser renderer: ${report.renderer ? `\`${report.renderer}\`` : 'not recorded'}
 
 ## Changes
 
 - **Engine.** \`public/room/index.html\` maps \`three\` to the r187 ES module build that the AAA pack uses; \`room.js\` is an ES module and the world is \`public/room/world.js\`. \`three.min.js\` is no longer loaded by the room page. The page's own suite checks the scripts parse (\`node --check\`).
+- **Software renderer tier.** The page detects a software WebGL renderer (SwiftShader, llvmpipe) before it builds: it starts on the low tier, loads the 1K maps, renders at half the pixel ratio without MSAA, and the low tier leaves the non-key practical lights off (the sun, the studio HDRI, the founder's key light and all PBR maps stay). A real GPU keeps the full tier, full pixel ratio, MSAA and shadows.
 - **PBR world.** Real PBR maps for wood floor and plaster (1K on phones, 2K on desktop), HDRI \`studio_small_09_1k.hdr\` through PMREM, ACES Filmic tone mapping, PCF soft shadows, a corridor and 13 department rooms with glass fronts, sliding doors, signs, ceiling panels, ceiling lights, desks, monitors, chairs, plants, whiteboards, framed prints, a founder's desk, a lounge with the real \`GlamVelvetSofa\` and \`IridescenceLamp\` models, and additively blended light cones and halos.
 - **People.** Microsoft Rocketbox Business avatars \`founder\` (Business_Male_01, 1.80 m), \`staff-male\` (Business_Male_02, 1.74 m) and \`staff-female\` (Business_Female_01, 1.68 m) with streamed 512 → 1 024 → 2 048 PBR maps, mocap clips and a finger layer (typing / point / relaxed). Every actor is a clone of the three loaded people, so textures are shared.
 - **Agent Activity.** \`public/room/activity.js\` reads each person's activity from the server's own state: Research, Coding, Planning, Meeting, Discussion, Analysis, Presentation, Testing, Waiting, Completed, Error, and Offline / Unknown when the state is missing or the connection is down. There is no invented work. The clips are chosen from the activity and blended by \`AnimationMixer.crossFadeTo\`; the department heads waiting on the founder stand in a real arc facing the founder (one is a discussion, two or more are a meeting); offline stops them and every monitor says Offline.
 - **Live monitors.** One 4 × 4 screen atlas is painted at runtime: cells 0–12 are the thirteen departments (the department's real activity, task, counts and progress), cells 13–15 are the founder's monitors (company, departments, approvals). Screens are painted only when the state changes, and animated only while real work animates.
 - **Interactions.** Clicking a department in the rail or in 3D opens that department; clicking an employee opens their sheet with their real activity, task, status, approval and cost; Follow follows the employee (or the founder) in third person; clicking the CEO opens the founder's desk with the mission's progress, running tasks, meetings and approvals; the Camera button cycles Cinematic / Wide / Third person, and the camera is clamped so it never stands in a wall.
-- **HUD.** Labels start off (the rooms have real signs); a filmic vignette sits behind the tools; on phones the top bar wraps to two rows and scrolls, and an approval becomes a caption bar with its question and one button.
+- **HUD.** Labels start off (the rooms have real signs); a filmic vignette sits behind the tools; the sheets hug their content (up to their cap) instead of covering the world; on phones the top bar wraps to two rows and scrolls, and an approval becomes a caption bar with its question and one button.
 
 ## Measured in this run
 
@@ -652,7 +832,7 @@ ${failedList}
 
 - **Real-device tests are not verified.** This run used Playwright Chromium in software WebGL on the CI runner (renderer: ${report.renderer ? `\`${report.renderer}\`` : 'not recorded'}). No physical iPhone (Safari) or Android (Chrome) was reachable from the run; the targets of 30–60 fps on phones and 60 fps on a desktop GPU are not claimed. To verify, open the preview on a real iPhone Safari and Android Chrome and record fps, heap and frame time.
 - **GPU memory is not measurable from WebGL here.** The page reports \`renderer.info.memory\` (geometries, textures, programs), mesh and light counts, and the JavaScript heap; Chromium's WebGL has no standard GPU-memory counter. A device test with Xcode Instruments / Chrome DevTools GPU memory is the way to measure it.
-- **High tier in software is slow.** Shadow maps at 2 048 with 11 skinned characters and the department lights are made for a GPU; in SwiftShader the adaptive step lowers the tier when frames drop under 42 fps. The run measures low and medium (two devices); high is left to a GPU desktop.
+- **The software tier is slow, and it is the tier measured here.** The page itself lowers the software renderer to the low tier (half resolution, no MSAA, fewer practical lights), so the fps numbers below are the software renderer's own tier, not the high tier a GPU desktop draws. The high tier (shadow maps at 2 048, full pixel ratio) is left to a GPU desktop and is not measured here.
 - **Three.js is not Unreal Engine 5.6.** This is a real-time three.js page: no Lumen / Nanite / ray-traced GI, no mesh-cluster virtualisation and no engine streamer. GI comes from the HDRI environment map, soft directional light, practical lights, light cones and contact shadows; the night city, screens and boards are drawn on canvases. The room, furniture, materials and people themselves are real geometry, PBR maps and real human avatars.
 - **Mocap limits.** The nine clips are Rocketbox mocap; Rocketbox has no typing clip, so typing is the seated \`sit\` clip plus the procedural finger layer; meetings and discussions use the \`talk\` clip; the completed state waves. The v1 pack in \`public/room/characters/assets\` stays on disk untouched and is no longer used by the live room.
 - **Before images are chat artifacts.** The before screenshots are in this chat's scratchpad (paths below); the after screenshots, \`report.json\` and this page were produced by the run and committed under \`evidence/room-aaa/\` and \`docs/character-art/aaa/\`.

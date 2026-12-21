@@ -1782,6 +1782,10 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     world.sun = sun;
 
     // Warm corridor practicals, each with a glow halo and a soft light cone.
+    // The three real point lights and the two extra spots are left off at the
+    // low tier: a phone or a software renderer keeps the sun, the studio HDRI
+    // and the key light, and drops the per-pixel cost of the rest.
+    const practical = [];
     const glow = glowTexture();
     const coneTexture = coneTextureMap();
     const cones = [];
@@ -1795,7 +1799,9 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       if (x === -12.4 || x === 0 || x === 12.4) {
         const light = new THREE.PointLight(0xffd9ad, 38, 10, 2);
         light.position.set(x, 2.8, 0);
+        light.visible = world.level !== 'low';
         parent.add(light);
+        practical.push(light);
       }
       cones.push(x);
     }
@@ -1822,13 +1828,17 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
     const fill = new THREE.SpotLight(0xffe4c8, 90, 12, 0.9, 0.9, 1.6);
     fill.position.set(-2.2, 2.9, 0.6);
     fill.target.position.set(0, 1.0, -0.8);
+    fill.visible = world.level !== 'low';
     parent.add(fill);
     parent.add(fill.target);
     const rim = new THREE.SpotLight(0x9fc4ff, 42, 12, 0.8, 0.85, 1.7);
     rim.position.set(-2.6, 3.0, -2.8);
     rim.target.position.set(0, 1.0, -0.4);
+    rim.visible = world.level !== 'low';
     parent.add(rim);
     parent.add(rim.target);
+    practical.push(fill, rim);
+    world.lowLights = practical;
   }
 
   let cachedGlow = null;
@@ -2140,6 +2150,7 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       mesh.castShadow = shadows;
       mesh.receiveShadow = shadows;
     }
+    for (const light of world.lowLights || []) light.visible = level !== 'low';
     if (world.rooms.length) setRooms(world.rooms, world.busy);
   }
 
