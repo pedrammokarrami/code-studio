@@ -2609,32 +2609,28 @@
         el('code', { class: 'address' }, workspaceId()),
         el('button', { type: 'button', class: 'btn btn--ghost btn--sm', on: { click: action(async () => { await navigator.clipboard.writeText(workspaceId()); toast('The workspace id was copied.'); }) } }, icon('copy', 'ic ic--sm'), 'Copy')));
 
+    const resetBody = el('div', { class: 'stack' },
+      el('p', { class: 'muted' }, 'This replaces your ledger, quests, wallets, transfers and sponsor records in this workspace with the sample data again.'),
+      el('div', { class: 'form-actions' },
+        el('button', {
+          type: 'button',
+          class: 'btn btn--danger',
+          on: {
+            click: action(async () => {
+              await api.post('workspace/reset', {});
+              closeOverlay(refs.modal);
+              state.rendered.clear();
+              await paint('settings', { force: true });
+              toast('The sample workspace was restored.');
+            }),
+          },
+        }, 'Reset workspace'),
+        el('button', { type: 'button', class: 'btn btn--ghost', on: { click: () => closeOverlay(refs.modal) } }, 'Cancel')));
     const resetRow = el('div', { class: 'setting-row' },
       el('div', { class: 'setting-main' },
         el('span', { class: 'setting-name' }, 'Reset the sample workspace'),
         el('span', { class: 'setting-note' }, 'Brings back the sample ledger, the sample network and the demo offer. Your own changes in this workspace are replaced.')),
-      el('button', {
-        type: 'button',
-        class: 'btn btn--danger btn--sm',
-        on: {
-          click: () => openModal('Reset this workspace?', el('div', { class: 'stack' },
-            el('p', { class: 'muted' }, 'This replaces your ledger, quests, wallets, transfers and sponsor records in this workspace with the sample data again.'),
-            el('div', { class: 'form-actions' },
-              el('button', {
-                type: 'button',
-                class: 'btn btn--danger',
-                on: {
-                  click: action(async () => {
-                    await api.post('workspace/reset', {});
-                    closeOverlay(refs.modal);
-                    state.rendered.clear();
-                    await paint('settings', { force: true });
-                    toast('The sample workspace was restored.');
-                  }),
-                },
-              }, 'Reset workspace'),
-              el('button', { type: 'button', class: 'btn btn--ghost', on: { click: () => closeOverlay(refs.modal) } }, 'Cancel'))))),
-      });
+      el('button', { type: 'button', class: 'btn btn--danger btn--sm', on: { click: () => openModal('Reset this workspace?', resetBody) } }, 'Reset…'));
 
     page.append(el('section', { class: 'card' },
       el('header', { class: 'card-head' }, el('h2', { class: 'card-title' }, icon('settings'), 'Preferences')),
