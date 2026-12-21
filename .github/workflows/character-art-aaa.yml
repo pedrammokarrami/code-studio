@@ -110,7 +110,7 @@ jobs:
         run: |
           git config user.name "character-art-ci"
           git config user.email "actions@users.noreply.github.com"
-          git add public/room/characters/aaa docs/character-art/aaa site/account/level site/hub/media
+          git add public/room/characters/aaa public/room/assets/models public/room/assets/textures docs/character-art/aaa site/account/level site/hub/media
           if git diff --cached --quiet; then
             echo "nothing new to commit"
           else
