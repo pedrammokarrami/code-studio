@@ -1,6 +1,6 @@
 {
   "generatedBy": "tools/character-art/aaa/browser-check.mjs",
-  "at": "2026-12-21T00:38:23.636Z",
+  "at": "2026-12-21T02:07:57.153Z",
   "node": "v22.24.0",
   "chromium": "160.0.8195.19",
   "clips": [
@@ -189,7 +189,7 @@
       },
       "pixelRatio": 1,
       "pageErrors": [],
-      "readyMs": 5142,
+      "readyMs": 5484,
       "boot": {
         "info": {
           "three": "187",
@@ -2012,7 +2012,7 @@
       "tiers": [
         {
           "tier": "ultra",
-          "fps": 14,
+          "fps": 9,
           "calls": 20,
           "triangles": 47796,
           "textures": 81,
@@ -2023,7 +2023,7 @@
         },
         {
           "tier": "high",
-          "fps": 18,
+          "fps": 16,
           "calls": 20,
           "triangles": 47796,
           "textures": 90,
@@ -2054,7 +2054,7 @@
       },
       "pixelRatio": 2.625,
       "pageErrors": [],
-      "readyMs": 3515,
+      "readyMs": 1371,
       "boot": {
         "info": {
           "three": "187",
@@ -2283,7 +2283,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 21,
+          "fps": 20,
           "calls": 11,
           "triangles": 23947,
           "textures": 54,
@@ -2294,7 +2294,7 @@
         },
         {
           "tier": "high",
-          "fps": 20,
+          "fps": 18,
           "calls": 20,
           "triangles": 47796,
           "textures": 65,
@@ -2314,7 +2314,7 @@
       },
       "pixelRatio": 3,
       "pageErrors": [],
-      "readyMs": 3504,
+      "readyMs": 1393,
       "boot": {
         "info": {
           "three": "187",
@@ -2543,7 +2543,7 @@
       "tiers": [
         {
           "tier": "phone",
-          "fps": 23,
+          "fps": 22,
           "calls": 11,
           "triangles": 23947,
           "textures": 54,
@@ -2554,7 +2554,7 @@
         },
         {
           "tier": "high",
-          "fps": 22,
+          "fps": 20,
           "calls": 20,
           "triangles": 47796,
           "textures": 65,
