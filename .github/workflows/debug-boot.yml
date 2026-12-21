@@ -1,9 +1,9 @@
 name: Boot check
 
-# The published container answers "The factory server did not start" at the
+# The published container answered "The factory server did not start" at the
 # root: the edge is up but the factory child on 8091 never listens. This run
 # builds the same Dockerfile as the preview, starts it under the same memory
-# and environment, and prints what the child says.
+# and environment, and reads what the child says.
 
 on:
   push:
@@ -27,37 +27,32 @@ jobs:
       - name: Build the container image
         run: docker build -t code-studio:boot .
 
-      - name: Start the factory server the way the preview does
+      - name: Run the factory server directly for 15 seconds
         run: |
           set +e
-          timeout 40 docker run --rm --memory=512m \
+          docker run --rm --memory=512m \
             -e NODE_ENV=production -e PORT=8091 -e DATA_DIR=/tmp/boot-data \
             --entrypoint sh code-studio:boot -c '
-              node -e "console.log(\"node\", process.version)"
-              PORT=$PORT DATA_DIR=$DATA_DIR node server/index.js
+              timeout -k 3 15 node server/index.js
               echo "factory exit: $?"
             ' > factory-direct.log 2>&1
           echo '--- the factory server run directly'
           cat factory-direct.log
 
-      - name: Start the edge and request its pages
+      - name: Start the edge and read its child's status
         run: |
           set +e
           docker run -d --name factory --memory=512m \
             -e NODE_ENV=production -e PORT=8080 -e DATA_DIR=/app/data \
             -p 8099:8080 code-studio:boot
-          for i in $(seq 1 45); do
-            if curl -fsS http://127.0.0.1:8099/api/health > health.json; then break; fi
-            sleep 1
-          done
-          echo '--- health'
-          cat health.json 2>/dev/null || echo 'no health answer'
+          sleep 25
+          echo '--- edge status'
+          curl -sS --max-time 10 http://127.0.0.1:8099/__edge/status || true
           echo
           echo '--- root'
-          curl -s -o /dev/null -w 'root %{http_code}\n' http://127.0.0.1:8099/
-          curl -s -o /dev/null -w 'social %{http_code}\n' http://127.0.0.1:8099/social/
+          curl -sS --max-time 45 -o root.json -w 'root %{http_code} in %{time_total}s\n' http://127.0.0.1:8099/ || true
+          head -c 300 root.json 2>/dev/null || true
+          echo
           echo '--- logs'
           docker logs factory 2>&1 | tail -80
-          echo '--- processes'
-          docker exec factory ps aux 2>&1 || true
           docker rm -f factory

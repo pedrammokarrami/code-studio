@@ -25,9 +25,30 @@ const upstreamPort = Number(process.env.UPSTREAM_PORT || 8091);
 
 const child = spawn(process.execPath, [path.join(root, 'server', 'index.js')], {
   env: { ...process.env, PORT: String(upstreamPort) },
-  stdio: 'inherit',
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+// The factory server's own last words are kept, so a boot that fails in the
+// published container can be read at /__edge/status on the same origin.
+const childLog = [];
+const childState = { exitCode: null, signal: null, at: null };
+const remember = (chunk) => {
+  for (const line of String(chunk).split('\n')) {
+    if (line.trim()) childLog.push(line.slice(0, 500));
+  }
+  if (childLog.length > 80) childLog.splice(0, childLog.length - 80);
+};
+child.stdout.on('data', (chunk) => {
+  process.stdout.write(chunk);
+  remember(chunk);
+});
+child.stderr.on('data', (chunk) => {
+  process.stderr.write(chunk);
+  remember(chunk);
 });
 child.on('exit', (code, signal) => {
+  childState.exitCode = code;
+  childState.signal = signal;
+  childState.at = new Date().toISOString();
   console.error(`[edge] the factory server exited (${code === null ? signal : code})`);
 });
 
@@ -86,6 +107,19 @@ const server = http.createServer(async (req, res) => {
     url = new URL('http://localhost/');
   }
   try {
+    if (req.method === 'GET' && url.pathname === '/__edge/status') {
+      const body = Buffer.from(
+        JSON.stringify({ upstreamUp, upstreamPort, child: childState, log: childLog }, null, 2),
+        'utf8',
+      );
+      res.writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'content-length': body.length,
+        'cache-control': 'no-store',
+      });
+      res.end(body);
+      return;
+    }
     if (await site(req, res, url)) return;
     if (await backend.handle(req, res, url)) return;
     if (!upstreamUp) await ready;

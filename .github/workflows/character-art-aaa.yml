@@ -106,7 +106,9 @@ jobs:
         run: node tools/character-art/aaa/write-report.mjs
 
       - name: Commit the GLBs, texture tiers, images, report and audit to the branch
-        if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[character-art-aaa-ci]') }}
+        # The v1 workflow's commit carries docs/character-art too; skipping on its
+        # tag keeps this workflow from committing the report back and forth.
+        if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[character-art-aaa-ci]') && !contains(github.event.head_commit.message || '', '[character-art-ci]') }}
         run: |
           git config user.name "character-art-ci"
           git config user.email "actions@users.noreply.github.com"

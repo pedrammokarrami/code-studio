@@ -66,7 +66,10 @@ jobs:
         run: node --test tests/character-art.test.js
 
       - name: Write the LODs, the comparison images and the report back to the branch
-        if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[character-art-ci]') }}
+        # A commit that carries the AAA report must not start this workflow again:
+        # its `git add docs/character-art` would commit the AAA report and the AAA
+        # workflow would commit it back, forever.
+        if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[character-art-ci]') && !contains(github.event.head_commit.message || '', '[character-art-aaa-ci]') }}
         run: |
           git config user.name "character-art-ci"
           git config user.email "actions@users.noreply.github.com"
