@@ -669,17 +669,37 @@ try {
       }
     }
     let pickedActor = null;
-    for (const candidate of actorPoints) {
-      if (!candidate.point?.inside || !candidate.point?.canvas) continue;
-      await pointClick(page, candidate.point.x, candidate.point.y, device.touch);
-      await page.waitForTimeout(200);
-      const selected = await page.evaluate(() => window.oneRoom.stats().selected);
-      if (selected?.kind === 'actor') {
-        pickedActor = selected.id;
-        break;
+    const actorTrace = [];
+    const tried = new Set();
+    for (let round = 0; round < 4 && !pickedActor; round += 1) {
+      const points = await actorPointsInView();
+      for (const candidate of points) {
+        if (!candidate.point?.inside || !candidate.point?.canvas) continue;
+        if (tried.size >= 6) break;
+        if (tried.has(candidate.id)) continue;
+        tried.add(candidate.id);
+        await pointClick(page, candidate.point.x, candidate.point.y, device.touch);
+        await page.waitForTimeout(200);
+        const selected = await page.evaluate(() => window.oneRoom.stats().selected);
+        actorTrace.push(`${candidate.id}@${Math.round(candidate.point.x)},${Math.round(candidate.point.y)}→${selected?.kind || 'none'}`);
+        if (selected?.kind === 'actor') {
+          pickedActor = selected.id;
+          break;
+        }
+        // A room (the floor under the person) keeps the camera in that room;
+        // closing its sheet frees the world for the next person.
+        if (selected) await closeSheet(page, device.touch);
       }
+      if (!pickedActor) await page.waitForTimeout(350);
     }
-    record(`${device.name}: clicking an employee in 3D opens a person`, Boolean(pickedActor), pickedActor || 'no visible actor was picked');
+    const actorInside = actorPoints.filter((candidate) => candidate.point?.inside).length;
+    const actorOnCanvas = actorPoints.filter((candidate) => candidate.point?.canvas).length;
+    record(
+      `${device.name}: clicking an employee in 3D opens a person`,
+      Boolean(pickedActor),
+      pickedActor ||
+        `no visible actor was picked · view ${actorOnCanvas}/${actorInside}/${actorPoints.length} on canvas/inside · room3d ${room3d || '—'} · ${actorTrace.join(' ') || 'nothing was tapped'}`,
+    );
 
     // The live monitors must match the mission's own state; offline must show
     // Offline everywhere instead of the last, stale work activity.
