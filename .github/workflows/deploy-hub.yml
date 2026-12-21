@@ -13,6 +13,7 @@ on:
       - 'site/ai/**'
       - 'site/coach/**'
       - 'site/social/**'
+      - 'site/economy/**'
       - 'server/arena-adapter.js'
       - 'server/wallets.js'
       - 'server/util.js'
@@ -624,6 +625,63 @@ jobs:
           grep -q 'INITIAL_POSTS\|Nova_Strike\|seed' live-social.js \
             && { echo 'the social page still holds data of its own' >&2; exit 1; }
           echo 'the social page is live, and every list of it is the API'
+
+      - name: Publish the economy page
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          send() {
+            base64 -w0 "$1" | ssh_run "base64 -d > $2"
+          }
+          # The economy page is a browser script beside its stylesheet: it must
+          # parse before it goes live, or the page is blank in a browser.
+          node --check site/economy/app.js
+          # The economy page is the site's own: three files, copied as they are,
+          # each named by its md5 in the page so a cached copy is never shown.
+          ssh_run "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
+                   mkdir -p /root/code-studio-backups &&
+                   cp -a $TARGET/economy /root/code-studio-backups/economy-\$stamp 2>/dev/null || true;
+                   mkdir -p $TARGET/economy"
+          send site/economy/index.html "$TARGET/economy/index.html"
+          send site/economy/app.css "$TARGET/economy/app.css"
+          send site/economy/app.js "$TARGET/economy/app.js"
+          style=$(md5sum site/economy/app.css | cut -c1-8)
+          script=$(md5sum site/economy/app.js | cut -c1-8)
+          ssh_run "sed -i -E 's|app\\.css(\\?v=[A-Za-z0-9]+)?\"|app.css?v=$style\"|g;
+                             s|app\\.js(\\?v=[A-Za-z0-9]+)?\"|app.js?v=$script\"|g' $TARGET/economy/index.html &&
+                   grep -n 'app\\.css\\|app\\.js' $TARGET/economy/index.html"
+
+      - name: Read the live economy page back
+        run: |
+          set -euo pipefail
+          # The page is asked for until the one served is the one just written.
+          for attempt in 1 2 3 4 5 6; do
+            bust=$(date +%s)
+            curl --http1.1 --retry 3 --retry-all-errors -fsS \
+              "https://aigameria.com/economy/?deploy=$bust" > live-economy.html || true
+            if grep -q 'id="palette"' live-economy.html; then break; fi
+            echo "the page served is not the one written yet: attempt $attempt"
+            sleep 10
+          done
+          echo '--- the economy page that is served now'
+          head -c 400 live-economy.html
+          grep -q 'id="palette"' live-economy.html || { echo 'the economy page is not served' >&2; exit 1; }
+          bust=$(date +%s)
+          style=$(grep -o '/economy/app\.css?v=[A-Za-z0-9]*' live-economy.html | head -1)
+          script=$(grep -o '/economy/app\.js?v=[A-Za-z0-9]*' live-economy.html | head -1)
+          test -n "$style" && test -n "$script" || { echo 'the economy page points at no file' >&2; exit 1; }
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com${style}&deploy=$bust" > live-economy.css
+          curl --http1.1 --retry 3 --retry-all-errors -fsS "https://aigameria.com${script}&deploy=$bust" > live-economy.js
+          # The two worlds, the ledger API the page reads, and its guide.
+          grep -q 'currentView === .business.' live-economy.js \
+            || { echo 'the economy page has no Business world' >&2; exit 1; }
+          grep -q '/api/economy/' live-economy.js \
+            || { echo 'the economy page holds no ledger API' >&2; exit 1; }
+          grep -q 'Frontier Guide' live-economy.js \
+            || { echo 'the economy page has no Frontier Guide' >&2; exit 1; }
+          echo 'the economy page is live, and every figure of it is read from the ledger'
 
       - name: Give the coach a context it can answer in
         run: |

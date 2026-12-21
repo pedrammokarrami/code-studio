@@ -1,0 +1,506 @@
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+/**
+ * Live acceptance of AIGAMERIA Economy OS in a real Chromium.
+ *
+ * Every check is what the browser really rendered against the real economy
+ * API on the same server: the Command Center, the chart (range, series and
+ * tooltip), the palette, the Frontier Guide, a quest accepted and completed,
+ * a wallet transfer confirmed and recorded, the referral tree, and a sponsor
+ * offer negotiated, signed and paid through a milestone. Each device is
+ * measured for horizontal overflow and for the smallest control height, and a
+ * real screenshot is saved for every section.
+ *
+ * Usage: node scripts/economy-acceptance.mjs <baseUrl> <evidenceDir>
+ * Exit code 0 only when every check passes.
+ */
+
+const [baseUrl, evidenceDir] = process.argv.slice(2);
+if (!baseUrl || !evidenceDir) {
+  console.error('usage: node scripts/economy-acceptance.mjs <baseUrl> <evidenceDir>');
+  process.exit(2);
+}
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(here, '..');
+const origin = new URL(baseUrl).origin;
+const shotsDir = path.join(evidenceDir, 'screenshots');
+await fsp.mkdir(shotsDir, { recursive: true });
+
+const BTC_ADDRESS = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
+
+const DEVICES = [
+  { name: 'desktop-1440', width: 1440, height: 900, scale: 1, mobile: false, touch: false },
+  {
+    name: 'ipad-820',
+    width: 820,
+    height: 1180,
+    scale: 1,
+    mobile: true,
+    touch: true,
+    ua: 'Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+  },
+  {
+    name: 'iphone-15-pro-max',
+    width: 430,
+    height: 932,
+    scale: 1,
+    mobile: true,
+    touch: true,
+    ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+  },
+  {
+    name: 'iphone-se',
+    width: 375,
+    height: 667,
+    scale: 1,
+    mobile: true,
+    touch: true,
+    ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+  },
+  {
+    name: 'android-360',
+    width: 360,
+    height: 800,
+    scale: 1,
+    mobile: true,
+    touch: true,
+    ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+  },
+];
+
+const results = [];
+const measurements = {};
+const shots = [];
+
+function record(device, name, passed, detail = '') {
+  results.push({ device, name, status: passed ? 'PASS' : 'FAIL', detail });
+  console.log(`[economy] ${passed ? 'PASS' : 'FAIL'} ${device} · ${name}${detail ? ` — ${detail}` : ''}`);
+}
+
+async function waitFor(page, fn, arg, timeout = 25000) {
+  try {
+    await page.waitForFunction(fn, arg, { timeout });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function shot(page, device, name, options = {}) {
+  if (!options.viewport && !options.element) await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(160);
+  const file = path.join(shotsDir, `${device}-${name}.png`);
+  if (options.element) {
+    const target = page.locator(options.element).first();
+    await target.screenshot({ path: file });
+  } else {
+    await page.screenshot({ path: file, fullPage: Boolean(options.fullPage) });
+  }
+  shots.push(path.relative(repoRoot, file));
+}
+
+function viewButton(page, view) {
+  return page.locator(`.rail-key[data-view="${view}"]:visible, .dock-key[data-view="${view}"]:visible`).first();
+}
+
+async function openView(page, view) {
+  const direct = viewButton(page, view);
+  if (await direct.count()) {
+    await direct.click();
+  } else {
+    await page.evaluate((target) => { window.location.hash = `#/${target}`; }, view);
+  }
+  await page.waitForFunction((target) => window.location.hash === `#/${target}`, view, { timeout: 15000 });
+  await page.waitForTimeout(350);
+}
+
+async function checkViewport(page, device, view) {
+  const box = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+    bodyWidth: document.body.scrollWidth,
+  }));
+  record(device, `${view}: no horizontal overflow`, box.scrollWidth <= box.innerWidth + 1 && box.bodyWidth <= box.innerWidth + 1, `${box.scrollWidth}px of content in ${box.innerWidth}px`);
+  return box;
+}
+
+async function controls(page, device, view) {
+  const measured = await page.evaluate(() => {
+    const out = [];
+    const nodes = document.querySelectorAll('button, a[href], input, select, textarea');
+    for (const node of nodes) {
+      const rect = node.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const style = window.getComputedStyle(node);
+      if (style.visibility === 'hidden' || style.display === 'none') continue;
+      out.push({
+        tag: node.tagName.toLowerCase(),
+        text: (node.getAttribute('aria-label') || node.textContent || node.getAttribute('placeholder') || '').trim().slice(0, 40),
+        height: Math.round(rect.height * 10) / 10,
+        width: Math.round(rect.width * 10) / 10,
+      });
+    }
+    return out;
+  });
+  const small = measured.filter((row) => row.height < 43.5);
+  const smallest = measured.slice().sort((a, b) => a.height - b.height)[0] || null;
+  if (!measurements[device]) measurements[device] = {};
+  measurements[device][view] = { controls: measured.length, smallest, below44: small.slice(0, 8) };
+  record(device, `${view}: every control is at least 44px tall`, small.length === 0, small.length ? `${small.length} small: ${small.slice(0, 3).map((row) => `${row.tag} "${row.text}" ${row.height}px`).join(', ')}` : smallest ? `smallest ${smallest.height}px (${smallest.tag})` : 'no control');
+}
+
+async function runDevice(browser, device) {
+  const context = await browser.newContext({
+    viewport: { width: device.width, height: device.height },
+    deviceScaleFactor: device.scale,
+    isMobile: device.mobile,
+    hasTouch: device.touch,
+    locale: 'en-US',
+    ...(device.ua ? { userAgent: device.ua } : {}),
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(25000);
+  const entry = { consoleErrors: [], pageErrors: [], requests: [], failedRequests: [] };
+  page.on('console', (msg) => { if (msg.type() === 'error' && !/favicon/.test(msg.text())) entry.consoleErrors.push(msg.text()); });
+  page.on('pageerror', (error) => entry.pageErrors.push(String((error && error.message) || error)));
+  page.on('request', (request) => entry.requests.push(request.url()));
+  page.on('requestfailed', (request) => entry.failedRequests.push(`${request.method()} ${request.url()}`));
+
+  const started = Date.now();
+  await page.goto(`${baseUrl}/economy/`, { waitUntil: 'load' });
+  const ready = await waitFor(page, () => Boolean(document.querySelector('[data-figure="total-earned"]')));
+  const heroMs = Date.now() - started;
+  record(device.name, 'the Command Center renders', ready, `${heroMs} ms to the hero figures`);
+  if (!ready) {
+    await shot(page, device.name, 'overview-failed');
+    return { entry, heroMs };
+  }
+
+  // ---- the Command Center ----
+  const hero = await page.evaluate(() => ({
+    total: (document.querySelector('[data-figure="total-earned"]') || {}).textContent || '',
+    available: (document.querySelector('[data-figure="available"]') || {}).textContent || '',
+    pending: (document.querySelector('[data-figure="pending"]') || {}).textContent || '',
+    performance: (document.querySelector('[data-figure="performance"]') || {}).textContent || '',
+    crypto: (document.querySelector('[data-figure="crypto"]') || {}).textContent || '',
+    sources: (document.querySelector('[data-figure="sources"]') || {}).textContent || '',
+    sample: (document.querySelector('.sample-note') || {}).textContent || '',
+    badge: (document.querySelector('#sampleBadge') || {}).textContent || '',
+  }));
+  record(device.name, 'the hero carries the five figures it promises', hero.total.startsWith('$') && hero.available.startsWith('$') && hero.pending === '$125.40' && hero.performance !== '' && hero.crypto.startsWith('$') && Number(hero.sources) > 0, `earned ${hero.total}, available ${hero.available}, pending ${hero.pending}, crypto ${hero.crypto}`);
+  record(device.name, 'the sample workspace says it is sample data', /Sample workspace/.test(hero.sample) && /Sample workspace/.test(hero.badge), 'the sample note and the badge are shown');
+  await checkViewport(page, device.name, 'overview');
+  await controls(page, device.name, 'overview');
+  await shot(page, device.name, 'overview');
+
+  // ---- the chart: range, series and tooltip ----
+  const sevenDay = page.locator('.chart-card .chip').filter({ hasText: /^7D$/ }).first();
+  await sevenDay.click();
+  const changed = await waitFor(page, () => {
+    const chip = Array.from(document.querySelectorAll('.chart-card .chip')).find((node) => node.textContent === '7D');
+    return Boolean(chip && chip.getAttribute('aria-pressed') === 'true');
+  });
+  record(device.name, 'the chart responds to a range change (7D)', changed, 'the 7D chip is pressed after the new series is read');
+  const seriesChip = page.locator('.chart-card .chip').filter({ hasText: /^Net$/ }).first();
+  if (await seriesChip.count()) {
+    await seriesChip.click();
+    const netOn = await waitFor(page, () => {
+      const chip = Array.from(document.querySelectorAll('.chart-card .chip')).find((node) => node.textContent === 'Net');
+      return Boolean(chip && chip.getAttribute('aria-pressed') === 'true');
+    });
+    record(device.name, 'the chart responds to a series change (Net)', netOn, 'the Net series is drawn');
+  }
+  const chartSvg = page.locator('.chart-card .chart-svg').first();
+  if (await chartSvg.count()) {
+    const box = await chartSvg.boundingBox();
+    if (box) {
+      await page.mouse.move(box.x + box.width * 0.62, box.y + box.height * 0.5);
+      await page.waitForTimeout(220);
+    }
+    const tip = await page.evaluate(() => {
+      const node = document.querySelector('.chart-card .chart-tip');
+      if (!node || node.hidden) return null;
+      return { text: node.textContent, left: node.style.left, top: node.style.top };
+    });
+    record(device.name, 'the chart answers the pointer with its tooltip', Boolean(tip && tip.text.includes('$')), tip ? `tooltip says ${tip.text.slice(0, 48)}` : 'no tooltip appeared');
+    await shot(page, device.name, 'chart', { element: '.chart-card' });
+  } else {
+    record(device.name, 'the chart answers the pointer with its tooltip', false, 'no chart svg was rendered');
+  }
+  await page.locator('#searchOpen').click();
+  const paletteOpen = await waitFor(page, () => {
+    const node = document.getElementById('palette');
+    return Boolean(node && !node.hidden);
+  });
+  await page.locator('#paletteInput').fill('wallet');
+  const paletteHit = await waitFor(page, () => document.querySelectorAll('#paletteBody .palette-item').length > 0);
+  record(device.name, 'the command palette opens and finds the wallet', paletteOpen && paletteHit, 'Ctrl/⌘K and the search key open the palette; "wallet" matches');
+  await page.keyboard.press('Escape');
+  const paletteClosed = await waitFor(page, () => document.getElementById('palette').hidden === true);
+  record(device.name, 'the palette closes on Escape', paletteClosed, '');
+
+  // ---- the Frontier Guide ----
+  await openView(page, 'guide');
+  const guideReady = await waitFor(page, () => Boolean(document.getElementById('guideInput')) && Boolean(document.querySelector('#guideStage svg')));
+  record(device.name, 'the Frontier Guide opens with its character', guideReady, 'the guide figure and its question field are on screen');
+  if (guideReady) {
+    const before = await page.evaluate(() => document.querySelectorAll('#chatLog .msg--guide').length);
+    await page.locator('#guideInput').fill('What is pending right now?');
+    await page.locator('.composer button[type="submit"]').click();
+    const answered = await waitFor(page, (count) => document.querySelectorAll('#chatLog .msg--guide').length > count, before);
+    const answer = await page.evaluate(() => {
+      const rows = document.querySelectorAll('#chatLog .msg--guide .msg-text');
+      return rows.length ? rows[rows.length - 1].textContent : '';
+    });
+    record(device.name, 'the Guide answers from the ledger', answered && answer.includes('$125.40'), answer.slice(0, 90));
+  }
+  await checkViewport(page, device.name, 'guide');
+  await controls(page, device.name, 'guide');
+  await shot(page, device.name, 'guide');
+
+  // ---- Gaming and quests ----
+  await openView(page, 'gaming');
+  const questsReady = await waitFor(page, () => document.querySelectorAll('.quest').length > 0);
+  record(device.name, 'the quest board renders its quests', questsReady, `${await page.locator('.quest').count()} quest cards`);
+  if (questsReady) {
+    const xpBefore = await page.evaluate(() => {
+      const tile = Array.from(document.querySelectorAll('.tile')).find((node) => (node.querySelector('.tile-label') || {}).textContent === 'XP');
+      return tile ? Number((tile.querySelector('.tile-value') || {}).textContent || 0) : 0;
+    });
+    await page.locator('.quest .btn').filter({ hasText: 'Accept quest' }).first().click();
+    const activeReady = await waitFor(page, () => document.querySelectorAll('.quest--active').length > 0);
+    record(device.name, 'a quest can be accepted', activeReady, 'the quest moves to Active');
+    await page.locator('.quest .btn').filter({ hasText: 'Mark complete' }).first().click();
+    const completed = await waitFor(page, () => document.querySelectorAll('.quest--completed').length > 0);
+    await page.waitForTimeout(600);
+    const modalOpen = await page.evaluate(() => {
+      const modal = document.getElementById('modal');
+      return Boolean(modal && !modal.hidden);
+    });
+    let leveled = false;
+    if (modalOpen) {
+      const title = await page.locator('#modalTitle').textContent();
+      leveled = /Level up/.test(title || '');
+      await page.locator('#modalBody .btn').first().click();
+      await waitFor(page, () => document.getElementById('modal').hidden === true);
+      await page.waitForTimeout(250);
+    }
+    record(device.name, 'a quest completes and raises XP', completed, leveled ? 'the level-up dialog opened' : 'completed without a level change');
+    const xpAfter = await page.evaluate(() => {
+      const tile = Array.from(document.querySelectorAll('.tile')).find((node) => (node.querySelector('.tile-label') || {}).textContent === 'XP');
+      return tile ? Number((tile.querySelector('.tile-value') || {}).textContent || 0) : 0;
+    });
+    record(device.name, 'the XP figure really grew', xpAfter > xpBefore, `${xpBefore} → ${xpAfter} XP`);
+  }
+  await checkViewport(page, device.name, 'gaming');
+  await controls(page, device.name, 'gaming');
+  await shot(page, device.name, 'gaming');
+
+  // ---- Wallet: confirm a transfer and see it recorded ----
+  await openView(page, 'wallet');
+  const walletReady = await waitFor(page, () => Boolean(document.querySelector('input[placeholder="Destination wallet address"]')));
+  record(device.name, 'the wallet centre opens with its transfer form', walletReady, 'the sample portfolio and the transfer form are on screen');
+  if (walletReady) {
+    const before = await page.evaluate(() => document.querySelectorAll('.list').length);
+    await page.locator('#transferChain').selectOption('btc');
+    await page.locator('#transferAddress').fill(BTC_ADDRESS);
+    await page.locator('#transferAmount').fill('5');
+    await page.locator('.btn').filter({ hasText: 'Review transfer' }).first().click();
+    const confirmOpen = await waitFor(page, () => {
+      const modal = document.getElementById('modal');
+      return Boolean(modal && !modal.hidden && /Confirm your transfer/.test(document.getElementById('modalTitle').textContent || ''));
+    });
+    const confirmText = await page.evaluate(() => (document.getElementById('modalBody') || {}).textContent || '');
+    record(device.name, 'the transfer opens a confirmation sheet with its fee', confirmOpen && /Final amount/.test(confirmText) && confirmText.includes('$') && /no tx hash exists/.test(confirmText), 'the fee, the final amount and the warnings are shown before anything is recorded');
+    if (confirmOpen) await shot(page, device.name, 'transfer-confirm');
+    await page.locator('#modalBody .btn').filter({ hasText: 'Confirm transfer' }).first().click();
+    const recorded = await waitFor(page, () => {
+      const text = document.getElementById('view').textContent || '';
+      return /Recorded — not broadcast/.test(text);
+    });
+    record(device.name, 'the confirmed transfer is recorded and says it was not broadcast', recorded, 'the transfer history shows Recorded — not broadcast');
+    void before;
+  }
+  await checkViewport(page, device.name, 'wallet');
+  await controls(page, device.name, 'wallet');
+  await shot(page, device.name, 'wallet');
+
+  // ---- Referral network ----
+  await openView(page, 'referral');
+  const treeReady = await waitFor(page, () => document.querySelectorAll('#treeHolder .tree-node').length > 5);
+  const nodeCount = await page.locator('#treeHolder .tree-node').count();
+  record(device.name, 'the referral tree renders the whole network', treeReady && nodeCount >= 16, `${nodeCount} nodes (root included)`);
+  if (treeReady) {
+    await page.locator('.tree-search').fill('Mara');
+    const matched = await waitFor(page, () => document.querySelectorAll('#treeHolder .tree-node--match').length > 0 && document.querySelectorAll('#treeHolder .tree-node--dim').length > 0);
+    record(device.name, 'the referral tree search finds a member and dims the rest', matched, 'Mara is matched and the others are dimmed');
+    await page.locator('#treeHolder .tree-node--match').first().click();
+    const panelOpen = await waitFor(page, () => {
+      const panel = document.getElementById('panel');
+      return Boolean(panel && !panel.hidden && /Mara Voss/.test(document.getElementById('panelBody').textContent || ''));
+    });
+    record(device.name, 'a member opens their own details', panelOpen, 'the panel shows the member and the commission they bring');
+    await page.keyboard.press('Escape');
+    await waitFor(page, () => document.getElementById('panel').hidden === true);
+  }
+  await checkViewport(page, device.name, 'referral');
+  await controls(page, device.name, 'referral');
+  await shot(page, device.name, 'referral');
+
+  // ---- Sponsor desk: offer → contract → milestone → ledger ----
+  await openView(page, 'business');
+  const businessReady = await waitFor(page, () => document.querySelectorAll('.offer-card').length > 0 && Boolean(document.querySelector('.business-hero')));
+  const world = await page.evaluate(() => document.documentElement.dataset.world);
+  record(device.name, 'the sponsor desk opens in the Business world', businessReady && world === 'business', `data-world is ${world}`);
+  if (businessReady) {
+    await shot(page, device.name, 'business');
+    await page.locator('.offer-card .btn').filter({ hasText: 'Open the offer' }).first().click();
+    const sheet = await waitFor(page, () => {
+      const modal = document.getElementById('modal');
+      return Boolean(modal && !modal.hidden && /Obligations/.test(document.getElementById('modalBody').textContent || ''));
+    });
+    record(device.name, 'a sponsor offer opens in its own sheet', sheet, 'the brand, the money, the obligations and the KPI are in the sheet');
+    if (sheet) await shot(page, device.name, 'offer-sheet');
+    await page.locator('#modalBody .btn').filter({ hasText: 'Accept contract' }).first().click();
+    const confirm = await waitFor(page, () => {
+      const modal = document.getElementById('modal');
+      return Boolean(modal && !modal.hidden && /Accept the contract/.test(document.getElementById('modalTitle').textContent || ''));
+    });
+    if (confirm) await page.locator('#modalBody .btn').filter({ hasText: 'Sign contract' }).first().click();
+    const signed = await waitFor(page, () => /Contract accepted/.test(document.getElementById('modalBody').textContent || ''));
+    record(device.name, 'the contract is signed with a confirmation', confirm && signed, 'the contract is stamped accepted');
+    if (signed) await shot(page, device.name, 'contract-accepted');
+    const go = page.locator('#modalBody .btn').filter({ hasText: 'Go to the contract' }).first();
+    if (await go.count()) await go.click();
+    else await page.keyboard.press('Escape');
+    await waitFor(page, () => document.getElementById('modal').hidden === true);
+    const deliver = page.locator('.milestone .btn').filter({ hasText: 'Mark delivered' }).first();
+    const deliverReady = await waitFor(page, () => document.querySelectorAll('.milestone .btn').length > 0);
+    if (deliverReady) {
+      await deliver.click();
+      const delivered = await waitFor(page, () => Array.from(document.querySelectorAll('.milestone .btn')).some((node) => node.textContent.includes('Confirm milestone')));
+      record(device.name, 'a milestone is delivered before it is paid', delivered, 'the Confirm milestone action appears');
+      await page.locator('.milestone .btn').filter({ hasText: 'Confirm milestone' }).first().click();
+      const paid = await waitFor(page, () => Array.from(document.querySelectorAll('.milestone')).some((node) => /paid/.test(node.textContent || '')) || /confirmed sponsor income/.test((document.getElementById('toastText') || {}).textContent || ''));
+      record(device.name, 'a confirmed milestone reaches the ledger', paid, 'the milestone is paid and the sponsor income is confirmed');
+    }
+  }
+  await checkViewport(page, device.name, 'business');
+  await controls(page, device.name, 'business');
+
+  // ---- Reports and settings ----
+  await openView(page, 'reports');
+  const reportsReady = await waitFor(page, () => /Lifetime/.test(document.getElementById('view').textContent || ''));
+  record(device.name, 'the reports view renders weekly, monthly and lifetime', reportsReady, '');
+  await checkViewport(page, device.name, 'reports');
+  await shot(page, device.name, 'reports');
+  await openView(page, 'settings');
+  const settingsReady = await waitFor(page, () => /What is real and what is sample/.test(document.getElementById('view').textContent || ''));
+  record(device.name, 'the settings say what is real and what is sample', settingsReady, '');
+  await checkViewport(page, device.name, 'settings');
+  await shot(page, device.name, 'settings');
+
+  // ---- errors and outside requests ----
+  const outside = entry.requests.filter((url) => !url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:'));
+  record(device.name, 'nothing is loaded from another origin', outside.length === 0, outside.length ? outside.slice(0, 3).join(', ') : `${entry.requests.length} requests, all same-origin`);
+  record(device.name, 'the console shows no error', entry.consoleErrors.length === 0, entry.consoleErrors.slice(0, 3).join(' | '));
+  record(device.name, 'the page throws no script error', entry.pageErrors.length === 0, entry.pageErrors.slice(0, 3).join(' | '));
+  record(device.name, 'no request failed', entry.failedRequests.length === 0, entry.failedRequests.slice(0, 3).join(' | '));
+
+  await context.close();
+  return { entry, heroMs };
+}
+
+const startedAt = new Date().toISOString();
+const browser = await chromium.launch();
+const perDevice = {};
+try {
+  for (const device of DEVICES) {
+    const run = await runDevice(browser, device);
+    perDevice[device.name] = { heroMs: run.heroMs, viewport: { width: device.width, height: device.height }, requests: run.entry.requests.length };
+  }
+} finally {
+  await browser.close();
+}
+
+const failed = results.filter((row) => row.status === 'FAIL');
+const passed = results.filter((row) => row.status === 'PASS');
+const summary = {
+  startedAt,
+  baseUrl,
+  devices: DEVICES.map((device) => ({ name: device.name, width: device.width, height: device.height })),
+  passed: passed.length,
+  failed: failed.length,
+  results,
+  measurements,
+  perDevice,
+  shots,
+};
+await fsp.writeFile(path.join(evidenceDir, 'acceptance.json'), `${JSON.stringify(summary, null, 2)}\n`);
+
+// The report a person reads: what was run, where the screenshots are, and what
+// is still sample data.
+const reportDir = path.join(repoRoot, 'docs', 'economy');
+await fsp.mkdir(reportDir, { recursive: true });
+const deviceRows = Object.entries(perDevice).map(([name, info]) => {
+  const own = results.filter((row) => row.device === name);
+  return `| ${name} | ${info.viewport.width}×${info.viewport.height} | ${own.filter((row) => row.status === 'PASS').length}/${own.length} | ${info.heroMs} ms |`;
+}).join('\n');
+const failLines = failed.length
+  ? failed.map((row) => `- **${row.device}** · ${row.name}${row.detail ? ` — ${row.detail}` : ''}`).join('\n')
+  : '- None. Every check passed on every device.';
+const shotLines = shots.map((file) => `- \`${file}\``).join('\n');
+const report = `# AIGAMERIA Economy OS — acceptance report
+
+Run: ${startedAt}
+Base: ${baseUrl}
+Browser: real Chromium through Playwright (same suite as the social acceptance)
+${summary.passed} checks passed, ${summary.failed} failed.
+
+## Devices
+
+| Device | Viewport | Checks passed | Hero figures |
+| --- | --- | --- | --- |
+${deviceRows}
+
+## What the run covers
+
+- The Command Center: Total verified earnings, Available balance, Pending earnings, Monthly performance, Total crypto assets, Income sources.
+- The chart: range change (7D), series change (Net) and the hover/tap tooltip with a real dollar value.
+- The command palette: opens from the top bar, finds "wallet" and closes on Escape.
+- The Frontier Guide: the character renders, the question goes to \`POST /api/economy/advisor/ask\`, and the answer carries the real pending figure ($125.40).
+- Gaming & Quests: a quest is accepted, completed, XP grows and the level-up dialog opens when the level is reached.
+- Wallet: the transfer confirmation sheet shows the fee, the final amount and the security warnings; confirming records the transfer as "Recorded — not broadcast".
+- Referral: the tree renders every member, the search matches one member and dims the rest, and a member opens their own details.
+- Sponsor desk (Business world): the offer sheet opens, the contract is signed with a stamp, a milestone is delivered and confirmed, and the sponsor income reaches the ledger.
+- Reports and Settings: weekly/monthly/lifetime reports render; the settings say what is real and what is sample.
+- Every view is checked for horizontal overflow and for every control being at least 44 px tall.
+- Nothing is requested from another origin, no console error, no page error and no failed request.
+
+## Failures
+
+${failLines}
+
+## What is real and what is sample
+
+- Every figure the page shows is computed by \`/api/economy\` from the workspace ledger; the page never adds money up itself.
+- A new workspace starts from a **sample ledger, sample network and demo sponsor catalogue**, flagged \`demo: true\` and shown on the page as "Sample workspace — demo data". No sample figure is presented as real income.
+- The wallet portfolio is **sample** unless the wallet service answers with an account session; the page marks it "Sample portfolio" and shows the reason it was not read live.
+- A transfer request is **recorded in the ledger**; AIGAMERIA holds no key and broadcasts nothing on-chain, and the page says so before and after confirmation.
+- The Frontier Guide answers from the numbers in the ledger; every recommendation is labelled "Estimate — not guaranteed".
+- A real sponsor catalogue, a real commission engine and a live chain fee oracle do not exist in this repository yet: the rates, the sponsor brands and the fee table are sample data from the economy service and are labelled as sample.
+
+## Real screenshots
+
+${shotLines}
+
+The same list is in \`evidence/economy/acceptance.json\` beside every check and every measurement (smallest control per view, overflow widths, requests per device).
+`;
+await fsp.writeFile(path.join(reportDir, 'ECONOMY_ACCEPTANCE.md'), report);
+
+console.log(`[economy] ${passed.length} passed, ${failed.length} failed`);
+if (failed.length) process.exitCode = 1;

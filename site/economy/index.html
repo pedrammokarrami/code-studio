@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-world="frontier">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>AIGAMERIA — Economy OS</title>
+<meta name="description" content="AIGAMERIA Economy OS: your earnings, quests, wallet, referral network and sponsor business in one screen. Every figure is computed from your ledger.">
+<meta name="application-name" content="AIGAMERIA Economy">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#241a13">
+<link rel="stylesheet" href="/economy/app.css?v=1">
+</head>
+<body>
+
+<svg class="defs" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-emblem" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2z"/></symbol>
+  <symbol id="i-overview" viewBox="0 0 24 24"><path d="M4 19.4h16"/><path d="M5.6 19.4V11l6.4-5.4L18.4 11v8.4"/><path d="M9.4 19.4v-4.6h5.2v4.6"/></symbol>
+  <symbol id="i-earnings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M14.6 9.2c-.6-1-1.6-1.4-2.8-1.4-1.7 0-2.9.8-2.9 2.1 0 1.2 1 1.7 2.9 2.1 1.9.4 2.9 1 2.9 2.2 0 1.3-1.2 2.1-3 2.1-1.3 0-2.4-.5-3-1.5"/><path d="M12 6.4v11.2"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24"><path d="M12 3.4 5.4 21l6.6-3 6.6 3z"/><path d="M12 3.4v14.6"/></symbol>
+  <symbol id="i-gaming" viewBox="0 0 24 24"><path d="M7.6 8.4h8.8a4.4 4.4 0 0 1 4.1 6l-.8 2a2.4 2.4 0 0 1-4.1.8l-1.6-1.6H10l-1.6 1.6a2.4 2.4 0 0 1-4.1-.8l-.8-2a4.4 4.4 0 0 1 4.1-6z"/><path d="M8 11.4v3"/><path d="M6.5 12.9h3"/><circle cx="15.4" cy="12" r="1"/><circle cx="17.6" cy="14" r="1"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4.6 7.6h12.8a2 2 0 0 1 2 2v8.2a2 2 0 0 1-2 2H6.6a2 2 0 0 1-2-2z"/><path d="M4.6 7.6 15 4.4a1.4 1.4 0 0 1 1.8 1.4v1.8"/><path d="M15.4 13.6h4"/><circle cx="16.4" cy="13.6" r=".8"/></symbol>
+  <symbol id="i-referral" viewBox="0 0 24 24"><circle cx="12" cy="5.4" r="2.4"/><circle cx="5.6" cy="17.4" r="2.4"/><circle cx="18.4" cy="17.4" r="2.4"/><path d="m10.6 7.5-3.8 7.6"/><path d="m13.4 7.5 3.8 7.6"/><path d="M8 17.4h8"/></symbol>
+  <symbol id="i-business" viewBox="0 0 24 24"><rect x="3.6" y="7.4" width="16.8" height="11.8" rx="2.2"/><path d="M9 7.4V5.8a1.4 1.4 0 0 1 1.4-1.4h3.2A1.4 1.4 0 0 1 15 5.8v1.6"/><path d="M3.6 12.4h16.8"/><path d="M10.6 12.4v1.8h2.8v-1.8"/></symbol>
+  <symbol id="i-reports" viewBox="0 0 24 24"><path d="M6.4 4.4h8l3.6 3.6v11.6H6.4z"/><path d="M14.4 4.4v3.6h3.6"/><path d="M9.4 12h5.4"/><path d="M9.4 15.4h5.4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.6v2.2"/><path d="M12 18.2v2.2"/><path d="m5.4 5.4 1.6 1.6"/><path d="m17 17 1.6 1.6"/><path d="M3.6 12h2.2"/><path d="M18.2 12h2.2"/><path d="m5.4 18.6 1.6-1.6"/><path d="m17 7 1.6-1.6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="6.4"/><path d="m15.6 15.6 4.4 4.4"/></symbol>
+  <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6.6a2.4 2.4 0 1 0-2.4 2.4H9z"/><path d="M15 6.6a2.4 2.4 0 1 1 2.4 2.4H15z"/><path d="M9 17.4a2.4 2.4 0 1 1-2.4-2.4H9z"/><path d="M15 17.4a2.4 2.4 0 1 0 2.4-2.4H15z"/><rect x="9" y="9" width="6" height="6" rx="1"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.2 6.2 17.8 17.8"/><path d="M17.8 6.2 6.2 17.8"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7.4h16"/><path d="M4 12h12"/><path d="M4 16.6h16"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.4v13.2"/><path d="M5.4 12h13.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.4 4.4L19 6.8"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9.4 5.4 6.6 6.6-6.6 6.6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.4 5 7.4 12l7 7"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4.4 12 20 4.6l-7.4 15.4-1.9-6.3z"/><path d="m10.7 13.7 9.3-9.1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.6" y="8.6" width="10.8" height="10.8" rx="2"/><path d="M15 8.6V6a1.6 1.6 0 0 0-1.6-1.6H6A1.6 1.6 0 0 0 4.4 6v7.4A1.6 1.6 0 0 0 6 15h2.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.4v5l3.2 2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.8 5.2 6.4v5.4c0 3.8 2.6 6.8 6.8 8.4 4.2-1.6 6.8-4.6 6.8-8.4V6.4z"/><path d="m8.8 12.2 2.2 2.2 4.2-4.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.4" y="10.4" width="13.2" height="9" rx="2"/><path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M3.6 12S6.8 6.6 12 6.6 20.4 12 20.4 12 17.2 17.4 12 17.4 3.6 12 3.6 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.4 12a7.4 7.4 0 0 1-12.8 5"/><path d="M4.6 12a7.4 7.4 0 0 1 12.8-5"/><path d="M17.4 3.6v3.6H13.8"/><path d="M6.6 20.4V16.8h3.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.4 3.8 19h16.4z"/><path d="M12 9.6v4.4"/><circle cx="12" cy="16.6" r=".8"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.6 13.8 9l5.4 1.8-5.4 1.8L12 18l-1.8-5.4L4.8 10.8 10.2 9z"/><path d="M18.8 16.4 19.6 19l2.4.8-2.4.8-.8 2.4"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7.6 4.4h8.8v4.2a4.4 4.4 0 0 1-8.8 0z"/><path d="M7.6 6H4.6v1.2a3 3 0 0 0 3 3"/><path d="M16.4 6h3v1.2a3 3 0 0 1-3 3"/><path d="M12 12.9v3.5"/><path d="M8.6 20.4h6.8"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5.4"/><path d="m6.4 10.6 5.6-5.6 5.6 5.6"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v13.6"/><path d="m6.4 13.4 5.6 5.6 5.6-5.6"/></symbol>
+  <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="6.4"/><path d="m15.6 15.6 4.4 4.4"/><path d="M10.7 8v5.4"/><path d="M8 10.7h5.4"/></symbol>
+  <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="6.4"/><path d="m15.6 15.6 4.4 4.4"/><path d="M8 10.7h5.4"/></symbol>
+  <symbol id="i-handshake" viewBox="0 0 24 24"><path d="m3.8 12.4 4.4-4.4 3.4 2.2 1.8-1 1.8 1 3.4-2.2 2.2 2.2"/><path d="M3.8 12.4 8 17.6l3-1.2 1-1 1 1 3 1.2 4.2-5.2"/><path d="M10.4 14.6 12 16l1.6-1.4"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1.4 1.4"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1.4-1.4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.4"/><circle cx="12" cy="7.8" r=".8"/></symbol>
+  <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M8.4 15.4h7.2l1.8 4H6.6z"/><path d="M9.4 15.4V9.6a2.6 2.6 0 0 1 2.6-2.6 2.6 2.6 0 0 1 2.6 2.6v5.8"/></symbol>
+</defs></svg>
+
+<!-- World A — the Frontier: a sunset over the ridge drawn in CSS and lit by
+     dust on a canvas. World B is all CSS, switched by data-world on <html>. -->
+<div class="ambient" aria-hidden="true">
+  <span class="ambient-sun"></span>
+  <span class="ambient-ridge"></span>
+  <span class="ambient-haze"></span>
+  <span class="ambient-grain"></span>
+  <canvas class="ambient-dust" id="dust" width="320" height="200"></canvas>
+</div>
+
+<a class="skip" href="#view">Skip to the economy</a>
+
+<header class="top">
+  <a class="brand" href="#/overview" aria-label="AIGAMERIA Economy OS — overview">
+    <span class="brand-mark" aria-hidden="true"><svg class="ic"><use href="#i-emblem"/></svg></span>
+    <span class="brand-text"><span class="brand-name">AIGAMERIA</span><span class="brand-sub">ECONOMY OS</span></span>
+  </a>
+  <div class="worlds" role="group" aria-label="Visual world">
+    <button type="button" class="world-key" data-world-btn="frontier" aria-pressed="true">
+      <svg class="ic ic--sm" aria-hidden="true"><use href="#i-target"/></svg><span>Frontier</span>
+    </button>
+    <button type="button" class="world-key" data-world-btn="business" aria-pressed="false">
+      <svg class="ic ic--sm" aria-hidden="true"><use href="#i-business"/></svg><span>Business</span>
+    </button>
+  </div>
+  <div class="top-actions">
+    <span class="sample-badge" id="sampleBadge" hidden>Sample workspace</span>
+    <button type="button" class="key key--search" id="searchOpen" aria-label="Search and commands">
+      <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+      <span class="key-label">Search</span>
+      <kbd class="key-kbd" aria-hidden="true">⌘K</kbd>
+    </button>
+    <button type="button" class="key key--guide" id="guideJump" aria-label="Ask the Frontier Guide">
+      <svg class="ic" aria-hidden="true"><use href="#i-guide"/></svg>
+      <span class="key-label">Guide</span>
+    </button>
+  </div>
+</header>
+
+<nav class="rail" id="rail" aria-label="Economy sections">
+  <button type="button" class="rail-key" data-view="overview"><svg class="ic" aria-hidden="true"><use href="#i-overview"/></svg><span>Overview</span></button>
+  <button type="button" class="rail-key" data-view="earnings"><svg class="ic" aria-hidden="true"><use href="#i-earnings"/></svg><span>Earnings</span></button>
+  <button type="button" class="rail-key" data-view="guide"><svg class="ic" aria-hidden="true"><use href="#i-guide"/></svg><span>AI Advisor</span></button>
+  <button type="button" class="rail-key" data-view="gaming"><svg class="ic" aria-hidden="true"><use href="#i-gaming"/></svg><span>Gaming &amp; Quests</span></button>
+  <button type="button" class="rail-key" data-view="wallet"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg><span>Wallet</span></button>
+  <button type="button" class="rail-key" data-view="referral"><svg class="ic" aria-hidden="true"><use href="#i-referral"/></svg><span>Referral</span></button>
+  <button type="button" class="rail-key" data-view="business"><svg class="ic" aria-hidden="true"><use href="#i-business"/></svg><span>Business &amp; Sponsors</span></button>
+  <button type="button" class="rail-key" data-view="reports"><svg class="ic" aria-hidden="true"><use href="#i-reports"/></svg><span>Reports</span></button>
+  <button type="button" class="rail-key rail-key--end" data-view="settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
+</nav>
+
+<div class="quick" id="quick">
+  <div class="quick-panel" id="quickPanel" role="menu" aria-label="Quick actions" hidden>
+    <button type="button" role="menuitem" data-quick="guide"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-guide"/></svg><span>Ask the Guide</span></button>
+    <button type="button" role="menuitem" data-quick="earnings"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-earnings"/></svg><span>Find income</span></button>
+    <button type="button" role="menuitem" data-quick="wallet"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-wallet"/></svg><span>Open wallet</span></button>
+    <button type="button" role="menuitem" data-quick="referral"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-referral"/></svg><span>Grow referral</span></button>
+    <button type="button" role="menuitem" data-quick="business"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-handshake"/></svg><span>Sponsor desk</span></button>
+  </div>
+  <button type="button" class="quick-toggle" id="quickToggle" aria-expanded="false" aria-controls="quickPanel" aria-label="Quick actions">
+    <svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>
+  </button>
+</div>
+
+<main class="view" id="view" tabindex="-1" aria-live="polite">
+  <div class="boot" id="boot" role="status" aria-live="polite">
+    <span class="boot-ring" aria-hidden="true"></span>
+    <p>Reading your economy…</p>
+  </div>
+</main>
+
+<nav class="dock" id="dock" aria-label="Economy sections">
+  <button type="button" class="dock-key" data-view="overview" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-overview"/></svg><span>Overview</span></button>
+  <button type="button" class="dock-key" data-view="earnings"><svg class="ic" aria-hidden="true"><use href="#i-earnings"/></svg><span>Earnings</span></button>
+  <button type="button" class="dock-key dock-key--guide" data-view="guide"><span class="dock-orb" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-guide"/></svg></span><span>Guide</span></button>
+  <button type="button" class="dock-key" data-view="wallet"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg><span>Wallet</span></button>
+  <button type="button" class="dock-key" data-more="1" aria-label="More sections"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></button>
+</nav>
+
+<div class="sheet" id="navSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="navSheetTitle">
+    <header class="sheet-head">
+      <h2 id="navSheetTitle">All sections</h2>
+      <button type="button" class="key" id="navSheetClose" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="sheet-body" id="navSheetBody"></div>
+  </div>
+</div>
+
+<aside class="panel" id="panel" hidden aria-label="Details">
+  <div class="panel-card" role="dialog" aria-modal="false" aria-labelledby="panelTitle">
+    <header class="panel-head">
+      <h2 id="panelTitle">Details</h2>
+      <button type="button" class="key" id="panelClose" aria-label="Close details"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="panel-body" id="panelBody"></div>
+  </div>
+</aside>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <header class="modal-head">
+      <h2 id="modalTitle">Confirm</h2>
+      <button type="button" class="key" id="modalClose" aria-label="Close dialog"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="palette" id="palette" hidden>
+  <div class="palette-card" role="dialog" aria-modal="true" aria-label="Search and commands">
+    <div class="palette-field">
+      <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="paletteInput" type="search" placeholder="Search sections, quests, sponsors and actions" autocomplete="off" spellcheck="false" aria-label="Search the economy">
+      <button type="button" class="key key--sm" id="paletteClose" aria-label="Close search"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="palette-body" id="paletteBody" role="listbox" aria-label="Results"></div>
+    <footer class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span id="toastText"></span>
+  <button type="button" id="toastClose" aria-label="Dismiss"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-close"/></svg></button>
+</div>
+
+<script src="/economy/app.js?v=1" defer></script>
+</body>
+</html>

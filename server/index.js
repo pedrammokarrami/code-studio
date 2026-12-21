@@ -32,16 +32,22 @@ import { publicSpec } from './spec.js';
 import { publicVenture, readApprovalDecision } from './venture.js';
 import { publicWorkforce } from './workforce.js';
 import { collectTestFiles, parseTestCounts, runCommand, safeJoin, truncate, which } from './util.js';
+import { createEconomy } from './economy.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.join(here, '..');
 const publicDir = path.join(appRoot, 'public');
 // The social page is served from its own folder too, so the preview shows it.
 const socialDir = path.join(appRoot, 'site', 'social');
+// AIGAMERIA Economy OS is served from its own folder, the same way.
+const economyDir = path.join(appRoot, 'site', 'economy');
 
 const config = loadConfig();
 const store = new Store({ dataDir: config.dataDir });
 const factory = new Factory({ store, config });
+// AIGAMERIA Economy OS: its own ledger, quests, referral network and sponsor
+// record, one durable workspace per browser, every figure computed here.
+const economy = createEconomy({ dataDir: config.dataDir });
 // The server session is the stored one, with the environment filling what a
 // publish cannot keep; every remote endpoint uses this same session.
 async function remoteServer() {
@@ -349,6 +355,14 @@ async function submitMessage(mission, rawText) {
 async function handleApi(req, res, url) {
   const method = req.method || 'GET';
   const pathname = url.pathname;
+
+  // ---- AIGAMERIA Economy OS: the ledger every Economy page figure comes from.
+  // Money is never computed in the page; this service is the one authority.
+  if (pathname.startsWith('/api/economy/')) {
+    const body = method === 'GET' || method === 'DELETE' ? {} : await readBody(req);
+    const answer = await economy.handle(method, pathname, url.searchParams, body, req.headers);
+    return send(res, answer.status, answer.body);
+  }
 
   // ---- ONE ROOM: the world, its journal and the founder's commands. ----
   // The world is read from the mission; a command here is one of the actions
@@ -1004,6 +1018,18 @@ async function sendStaticFile(res, target) {
 }
 
 async function serveStatic(res, pathname) {
+  // AIGAMERIA Economy OS: its own folder, its own scripts and styles.
+  if (pathname === '/economy' || pathname.startsWith('/economy/')) {
+    const relative = pathname.replace(/^\/+/, '').replace(/^economy\/?/, '') || 'index.html';
+    const target = safeJoin(economyDir, relative);
+    try {
+      if (!target) throw new Error('forbidden');
+      await sendStaticFile(res, target);
+    } catch {
+      await sendStaticFile(res, path.join(economyDir, 'index.html'));
+    }
+    return;
+  }
   // The social page: its own folder, its own scripts and styles, held in public
   // paths (/social/, /social/app.js, /social/app.css) so the preview opens it.
   if (pathname === '/social' || pathname.startsWith('/social/')) {

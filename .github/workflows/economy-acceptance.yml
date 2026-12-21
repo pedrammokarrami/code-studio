@@ -1,0 +1,116 @@
+name: Economy OS acceptance
+
+# Drives the real economy page in Chromium at the brief's viewports: desktop
+# 1440×900, iPad 820×1180, iPhone 15 Pro Max 430×932, iPhone SE 375×667 and
+# Android 360×800. Every section is checked against the real /api/economy on
+# the same server, every view is measured for horizontal overflow and for its
+# smallest control, and a real screenshot is saved for every section. The
+# evidence and ECONOMY_ACCEPTANCE.md are committed back from the real outputs.
+
+on:
+  push:
+    branches: ['feat/economy-os']
+    paths:
+      - '.github/workflows/economy-acceptance.yml'
+      - 'scripts/economy-acceptance.mjs'
+      - 'site/economy/**'
+      - 'server/economy.js'
+      - 'server/index.js'
+      - 'tests/economy-api.test.js'
+      - 'tests/economy-experience.test.js'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: economy-os-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check every economy script and run the static and API suites
+        run: |
+          for file in server/economy.js server/index.js site/economy/app.js scripts/economy-acceptance.mjs tests/economy-api.test.js tests/economy-experience.test.js; do
+            node --check "$file"
+          done
+          node --test tests/economy-api.test.js tests/economy-experience.test.js
+
+      - name: Install Playwright Chromium (not saved to package.json)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.0
+          npx playwright install --with-deps chromium
+
+      - name: Boot the preview container's server
+        run: |
+          rm -rf /tmp/economy-os-data
+          DATA_DIR=/tmp/economy-os-data PORT=8099 nohup node server/index.js > /tmp/economy-os-server.log 2>&1 &
+          ready=''
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then ready=yes; break; fi
+            sleep 1
+          done
+          if [ -z "$ready" ]; then
+            echo 'the server did not answer' >&2
+            cat /tmp/economy-os-server.log >&2
+            exit 1
+          fi
+
+      - name: Run the real Chromium acceptance
+        id: acceptance
+        continue-on-error: true
+        run: node scripts/economy-acceptance.mjs http://127.0.0.1:8099 evidence/economy
+
+      - name: Commit the evidence and the acceptance report
+        if: always() && github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[economy-os-ci]')
+        run: |
+          git config user.name "economy-os-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add evidence/economy docs/economy/ECONOMY_ACCEPTANCE.md 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+          else
+            git commit -m "chore(economy-os): the real Chromium acceptance run, evidence and final report [economy-os-ci]"
+            for attempt in 1 2 3 4; do
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+              echo "push rejected, rebasing on the branch and retrying ($attempt)"
+              git pull --rebase -X ours origin "${GITHUB_REF_NAME}" || git rebase --abort || true
+            done
+          fi
+
+      - name: Upload the acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: economy-os-acceptance-${{ github.run_id }}
+          path: |
+            evidence/economy
+            docs/economy/ECONOMY_ACCEPTANCE.md
+            /tmp/economy-os-server.log
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Show the server log when the run failed
+        if: failure() || steps.acceptance.outcome == 'failure'
+        run: tail -n 80 /tmp/economy-os-server.log || true
+
+      - name: Stop the server
+        if: always()
+        run: pkill -f 'server/index.js' || true
+
+      - name: Fail the job if an acceptance check failed
+        if: steps.acceptance.outcome == 'failure'
+        run: exit 1
