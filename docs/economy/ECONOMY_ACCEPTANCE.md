@@ -1,19 +1,19 @@
 # AIGAMERIA Economy OS — acceptance report
 
-Run: 2026-12-21T10:40:39.471Z
+Run: 2026-12-21T10:50:10.665Z
 Base: http://127.0.0.1:8099
 Browser: real Chromium through Playwright (same suite as the social acceptance)
-249 checks passed, 1 failed.
+250 checks passed, 0 failed.
 
 ## Devices
 
 | Device | Viewport | Checks passed | Hero figures |
 | --- | --- | --- | --- |
-| desktop-1440 | 1440×900 | 49/50 | 154 ms |
-| ipad-820 | 820×1180 | 50/50 | 80 ms |
-| iphone-15-pro-max | 430×932 | 50/50 | 79 ms |
-| iphone-se | 375×667 | 50/50 | 70 ms |
-| android-360 | 360×800 | 50/50 | 57 ms |
+| desktop-1440 | 1440×900 | 50/50 | 114 ms |
+| ipad-820 | 820×1180 | 50/50 | 79 ms |
+| iphone-15-pro-max | 430×932 | 50/50 | 84 ms |
+| iphone-se | 375×667 | 50/50 | 82 ms |
+| android-360 | 360×800 | 50/50 | 82 ms |
 
 ## What the run covers
 
@@ -31,7 +31,7 @@ Browser: real Chromium through Playwright (same suite as the social acceptance)
 
 ## Failures
 
-- **desktop-1440** · the pointer click on Mark complete reaches the API — {"box":[295,852,135,44],"hit":"div.quest-actions","hitText":"Mark completeDetails","connected":true,"viewport":[1440,900],"scroll":[0,448]}
+- None. Every check passed on every device.
 
 ## What is real and what is sample
 
