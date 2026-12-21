@@ -250,20 +250,30 @@ test('the world is read from the mission, never stored: the same mission gives t
 
 test('the room page loads its own files, and its script parses', async () => {
   const page = await fsp.readFile(path.join(root, 'public', 'room', 'index.html'), 'utf8');
-  for (const asset of ['/room/room.css', '/room/three.min.js', '/room/room.js']) {
+  for (const asset of ['/room/room.css', '/room/room.js']) {
     assert.ok(page.includes(asset), `${asset} is loaded by the page`);
-    const target = path.join(root, 'public', asset.replace(/^\/room\//, 'room/'));
-    const stat = await fsp.stat(target);
-    assert.ok(stat.size > 0, `${asset} exists`);
   }
+  for (const name of ['room.css', 'room.js', 'world.js']) {
+    const stat = await fsp.stat(path.join(root, 'public', 'room', name));
+    assert.ok(stat.size > 0, `${name} exists`);
+  }
+  // The engine is the ES module build of three that carries the AAA people.
+  assert.ok(page.includes('"three": "/room/characters/vendor/three/three.module.js"'), 'the page maps three to the module build');
+  const room = await fsp.readFile(path.join(root, 'public', 'room', 'room.js'), 'utf8');
+  assert.ok(room.includes("from './world.js'"), 'the room builds its world in world.js');
+  assert.ok(!page.includes('/room/three.min.js'), 'the old r128 bundle is not loaded by the room page');
   // The world is drawn by the page itself, never by a page that is not there.
   assert.match(page, /id="stage"/);
   assert.match(page, /id="plan"/);
   assert.match(page, /id="rail"/);
   assert.match(page, /id="inspector"/);
+  assert.match(page, /id="camera-toggle"/);
+  assert.match(page, /id="world-loading"/);
 
-  const checked = await runCommand(process.execPath, ['--check', path.join(root, 'public', 'room', 'room.js')], { cwd: root, timeoutMs: 30000 });
-  assert.equal(checked.exitCode, 0, checked.output);
+  for (const file of ['room.js', 'world.js']) {
+    const checked = await runCommand(process.execPath, ['--check', path.join(root, 'public', 'room', file)], { cwd: root, timeoutMs: 30000 });
+    assert.equal(checked.exitCode, 0, checked.output);
+  }
   const server = await runCommand(process.execPath, ['--check', path.join(root, 'server', 'hq.js')], { cwd: root, timeoutMs: 30000 });
   assert.equal(server.exitCode, 0, server.output);
 });

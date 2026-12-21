@@ -52,7 +52,10 @@ child.on('exit', (code, signal) => {
   console.error(`[edge] the factory server exited (${code === null ? signal : code})`);
 });
 
-const backend = createSocialBackend({ dataDir });
+const backend = createSocialBackend({
+  dataDir,
+  realBase: process.env.AIGAMERIA_BACKEND_URL || '',
+});
 const site = createSocialSite({ siteDir: path.join(root, 'site', 'social') });
 
 let upstreamUp = false;
