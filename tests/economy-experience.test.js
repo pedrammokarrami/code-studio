@@ -88,7 +88,7 @@ test('the Frontier is one RDR2-inspired menu system with no drawn scenery', asyn
   assert.match(styles, /letter-spacing: 0\.1[0-9]em;/, 'menu words are letter-spaced');
   assert.match(styles, /\.btn--gold \{\n  background: var\(--red\);/, 'the primary button is the aged red');
   assert.match(styles, /\.btn--blue \{\n  background: var\(--red-deep\);/, 'the Business action is the deep oxblood');
-  assert.match(styles, /\.btn--danger \{\n  background: transparent;\n  border-color: var\(--red\);/, 'the destructive action is outlined red');
+  assert.match(styles, /\.btn--danger \{ background: transparent; border-color: var\(--red\);/, 'the destructive action is outlined red');
   assert.match(styles, /\.chip\[aria-pressed="true"\] \{[\s\S]{0,220}border-bottom-color: var\(--red-bright\);/, 'the chosen chip is underlined red');
   assert.match(styles, /\.rail-key\[aria-current="page"\] \{[\s\S]{0,260}border-left-color: var\(--red-bright\);/, 'the selected rail item has a red left bar');
   assert.match(styles, /\.dock-key\[aria-current="page"\] \{[\s\S]{0,200}border-top-color: var\(--red-bright\);/, 'the selected dock item has a red top bar');
