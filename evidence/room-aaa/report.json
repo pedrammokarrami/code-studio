@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-21T08:21:37.228Z",
+  "at": "2026-12-21T08:49:26.317Z",
   "baseUrl": "http://127.0.0.1:8099",
-  "commit": "d9fd21305f2703d1318b8daed4963a3a7d08c74c",
+  "commit": "84bcb9a6ee8b1613010088259c91ec733481e969",
   "mission": {
-    "id": "msn_9159af50cdef",
+    "id": "msn_6fc079a6d7a1",
     "status": "VERIFYING"
   },
   "results": [
     {
       "name": "mission: created through the API",
       "status": "PASS",
-      "detail": "msn_9159af50cdef · Workout"
+      "detail": "msn_6fc079a6d7a1 · Workout"
     },
     {
       "name": "approval: answered the real request",
@@ -23,7 +23,7 @@
       "detail": "VERIFYING · 11 actors · 0 working"
     },
     {
-      "name": "desktop-1280x800: room click opens its own department",
+      "name": "desktop-1280x800: room click opens engineering in its own department",
       "status": "PASS",
       "detail": "Software Engineering · "
     },
@@ -38,14 +38,1193 @@
       "detail": "wide → follow → cinematic"
     },
     {
+      "name": "desktop-1280x800: clicking a room in 3D picks that room",
+      "status": "PASS",
+      "detail": "engineering"
+    },
+    {
+      "name": "desktop-1280x800: clicking the CEO in 3D opens the founder's desk",
+      "status": "PASS",
+      "detail": "{\"x\":715,\"y\":393,\"ndc\":[0.118,0.018,0.989],\"inside\":true}"
+    },
+    {
+      "name": "desktop-1280x800: the founder's sheet shows real missions and approvals",
+      "status": "FAIL",
+      "detail": ""
+    },
+    {
+      "name": "desktop-1280x800: clicking an employee in 3D opens a person",
+      "status": "PASS",
+      "detail": "chief_strategy"
+    },
+    {
+      "name": "desktop-1280x800: the department monitors show each room's real activity",
+      "status": "PASS",
+      "detail": "paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
+    },
+    {
+      "name": "desktop-1280x800: the founder's monitors show the founder's real activity",
+      "status": "PASS",
+      "detail": "completed vs completed"
+    },
+    {
+      "name": "monitors: the live screens repaint while real work is animating",
+      "status": "FAIL",
+      "detail": "1 → 1"
+    },
+    {
+      "name": "offline: cutting the network shows Offline on every screen, never stale work",
+      "status": "PASS",
+      "detail": "connected false · founder offline · offline, offline, offline"
+    },
+    {
+      "name": "offline: the room returns to the real state when the network comes back",
+      "status": "PASS",
+      "detail": "connected true"
+    },
+    {
+      "name": "memory: a one-minute watch does not grow the heap without control",
+      "status": "PASS",
+      "detail": "24.8 MB → 24.8 MB (peak 24.8 MB)"
+    },
+    {
+      "name": "desktop-1280x800: no horizontal overflow and the world fills the screen",
+      "status": "PASS",
+      "detail": "scroll 1280×800 · stage 1280×800"
+    },
+    {
+      "name": "desktop-1280x800: the HUD frames the world instead of covering it",
+      "status": "FAIL",
+      "detail": "43% of the screen (bar 44, rail 477, composer 48, approvals 104, inspector 660)"
+    },
+    {
+      "name": "desktop-1280x800: every tool stays inside the viewport",
+      "status": "PASS",
+      "detail": "bar 1264, rail 45, composer 1260 of 1280"
+    },
+    {
+      "name": "desktop-1280x800: no console errors, no page errors, no failed requests",
+      "status": "FAIL",
+      "detail": "{\"console\":[\"Failed to load resource: net::ERR_INTERNET_DISCONNECTED\"],\"page\":[\"activityWord is not defined\",\"activityWord is not defined\",\"activityWord is not defined\",\"activityWord is not defined\"],\"failed\":[\"http://127.0.0.1:8099/api/missions · net::ERR_INTERNET_DISCONNECTED\"]}"
+    },
+    {
+      "name": "desktop-1920x1080: room click opens engineering in its own department",
+      "status": "PASS",
+      "detail": "Software Engineering · "
+    },
+    {
+      "name": "desktop-1920x1080: clicking an employee opens their own sheet",
+      "status": "FAIL",
+      "detail": "Software Engineering · "
+    },
+    {
+      "name": "desktop-1920x1080: the Camera control cycles Cinematic / Wide / Third person",
+      "status": "PASS",
+      "detail": "wide → follow → cinematic"
+    },
+    {
+      "name": "desktop-1920x1080: clicking a room in 3D picks that room",
+      "status": "PASS",
+      "detail": "strategy"
+    },
+    {
+      "name": "desktop-1920x1080: clicking the CEO in 3D opens the founder's desk",
+      "status": "FAIL",
+      "detail": "{\"x\":2868,\"y\":1610,\"ndc\":[1.987,-1.982,0.919],\"inside\":false}"
+    },
+    {
+      "name": "desktop-1920x1080: clicking an employee in 3D opens a person",
+      "status": "PASS",
+      "detail": "chief_strategy"
+    },
+    {
+      "name": "desktop-1920x1080: the department monitors show each room's real activity",
+      "status": "PASS",
+      "detail": "paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
+    },
+    {
+      "name": "desktop-1920x1080: the founder's monitors show the founder's real activity",
+      "status": "PASS",
+      "detail": "completed vs completed"
+    },
+    {
+      "name": "desktop-1920x1080: no horizontal overflow and the world fills the screen",
+      "status": "PASS",
+      "detail": "scroll 1920×1080 · stage 1920×1080"
+    },
+    {
+      "name": "desktop-1920x1080: the HUD frames the world instead of covering it",
+      "status": "PASS",
+      "detail": "29% of the screen (bar 44, rail 477, composer 48, approvals 104, inspector 940)"
+    },
+    {
+      "name": "desktop-1920x1080: every tool stays inside the viewport",
+      "status": "PASS",
+      "detail": "bar 1904, rail 45, composer 1900 of 1920"
+    },
+    {
+      "name": "desktop-1920x1080: no console errors, no page errors, no failed requests",
+      "status": "FAIL",
+      "detail": "{\"console\":[],\"page\":[\"activityWord is not defined\",\"activityWord is not defined\",\"activityWord is not defined\"],\"failed\":[]}"
+    },
+    {
       "name": "browser: the acceptance run reached its end",
       "status": "FAIL",
-      "detail": "page.evaluate: TypeError: ((intermediate value) || []).map is not a function\n    at eval (eval at evaluate (:377:30), <anonymous>:2:51)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at /home/runner/work/code-studio/code-studio/scripts/room-aaa-acceptance.mjs:357:35"
+      "detail": "page.click: Timeout 120000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"engineering\"]')\n    - locator resolved to <button class=\"idle\" type=\"button\" data-action=\"room\" data-room=\"engineering\" aria-label=\"Software Engineering\" title=\"Software Engineering — Ready\">…</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - element is outside of the viewport\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - element is outside of the viewport\n    - retrying click action\n      - waiting 100ms\n    25 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - element is outside of the viewport\n     - retrying click action\n       - waiting 500ms\n\n    at /home/runner/work/code-studio/code-studio/scripts/room-aaa-acceptance.mjs:309:16"
     }
   ],
-  "passed": 5,
-  "failed": 2,
-  "devices": [],
-  "memory": [],
-  "renderer": null
+  "passed": 24,
+  "failed": 9,
+  "devices": [
+    {
+      "device": "desktop-1280x800",
+      "viewport": "1280×800",
+      "dpr": 1,
+      "errors": {
+        "console": [
+          "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+        ],
+        "page": [
+          "activityWord is not defined",
+          "activityWord is not defined",
+          "activityWord is not defined",
+          "activityWord is not defined"
+        ],
+        "failed": [
+          "http://127.0.0.1:8099/api/missions · net::ERR_INTERNET_DISCONNECTED"
+        ]
+      },
+      "startedQuality": "high",
+      "initialQuality": "high",
+      "initial": {
+        "quality": "low",
+        "flat": false,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "connected": true,
+        "measuredFps": null,
+        "frameMs": null,
+        "drawCalls": 203,
+        "triangles": 475876,
+        "points": 0,
+        "lines": 0,
+        "geometries": 78,
+        "textures": 69,
+        "programs": 44,
+        "heapMB": 24.8,
+        "heap": {
+          "usedMB": 24.8,
+          "totalMB": 29.8,
+          "limitMB": 3585.8
+        },
+        "loadMs": 4900,
+        "lights": 22,
+        "meshes": 116,
+        "actors": 11,
+        "parcels": 0,
+        "rooms": 13,
+        "camera": "cinematic",
+        "cameraState": {
+          "mode": "cinematic",
+          "position": [
+            8.285,
+            2.545,
+            0.338
+          ],
+          "target": [
+            0,
+            1.2,
+            0
+          ],
+          "focus": false,
+          "aspect": 1.6
+        },
+        "founderActivity": "completed",
+        "screenPaints": 1,
+        "screenAnimating": false,
+        "selected": null,
+        "inspector": {
+          "hidden": true,
+          "title": "",
+          "text": ""
+        },
+        "world": {
+          "built": true,
+          "level": "low",
+          "tier": "phone",
+          "roomStates": 13,
+          "rooms": 13,
+          "busy": 0,
+          "founder": true,
+          "founderActivity": "completed",
+          "people": [
+            "staff-male",
+            "staff-female",
+            "founder"
+          ],
+          "screenPaints": 1,
+          "drawCalls": 203,
+          "triangles": 475876,
+          "geometries": 78,
+          "textures": 69,
+          "characters": true
+        },
+        "idle": false
+      },
+      "timings": {
+        "domContentLoadedMs": 923,
+        "worldBuiltMs": 12665,
+        "peopleLoadedMs": 16948,
+        "worldLoadMs": 4900
+      },
+      "navigation": {
+        "responseStartMs": 16,
+        "domContentLoadedMs": 579,
+        "loadMs": 862,
+        "transferBytes": 5083
+      },
+      "fpsLow": {
+        "fps": 0.8,
+        "frames": 4,
+        "ms": 4931
+      },
+      "low": {
+        "quality": "low",
+        "flat": false,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "connected": true,
+        "measuredFps": null,
+        "frameMs": null,
+        "drawCalls": 203,
+        "triangles": 475876,
+        "points": 0,
+        "lines": 0,
+        "geometries": 78,
+        "textures": 75,
+        "programs": 89,
+        "heapMB": 24.8,
+        "heap": {
+          "usedMB": 24.8,
+          "totalMB": 29.8,
+          "limitMB": 3585.8
+        },
+        "loadMs": 4900,
+        "lights": 22,
+        "meshes": 116,
+        "actors": 11,
+        "parcels": 0,
+        "rooms": 13,
+        "camera": "cinematic",
+        "cameraState": {
+          "mode": "cinematic",
+          "position": [
+            8.285,
+            2.545,
+            0.338
+          ],
+          "target": [
+            0,
+            1.2,
+            0
+          ],
+          "focus": false,
+          "aspect": 1.6
+        },
+        "founderActivity": "completed",
+        "screenPaints": 1,
+        "screenAnimating": false,
+        "selected": null,
+        "inspector": {
+          "hidden": true,
+          "title": "",
+          "text": ""
+        },
+        "world": {
+          "built": true,
+          "level": "low",
+          "tier": "phone",
+          "roomStates": 13,
+          "rooms": 13,
+          "busy": 0,
+          "founder": true,
+          "founderActivity": "completed",
+          "people": [
+            "staff-male",
+            "staff-female",
+            "founder"
+          ],
+          "screenPaints": 1,
+          "drawCalls": 203,
+          "triangles": 475876,
+          "geometries": 78,
+          "textures": 75,
+          "characters": true
+        },
+        "idle": false
+      },
+      "fpsMedium": {
+        "fps": 0.2,
+        "frames": 1,
+        "ms": 6228
+      },
+      "medium": {
+        "quality": "medium",
+        "flat": false,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "connected": true,
+        "measuredFps": null,
+        "frameMs": null,
+        "drawCalls": 224,
+        "triangles": 607907,
+        "points": 0,
+        "lines": 0,
+        "geometries": 78,
+        "textures": 77,
+        "programs": 130,
+        "heapMB": 24.8,
+        "heap": {
+          "usedMB": 24.8,
+          "totalMB": 29.8,
+          "limitMB": 3585.8
+        },
+        "loadMs": 4900,
+        "lights": 22,
+        "meshes": 116,
+        "actors": 11,
+        "parcels": 0,
+        "rooms": 13,
+        "camera": "cinematic",
+        "cameraState": {
+          "mode": "cinematic",
+          "position": [
+            8.285,
+            2.545,
+            0.338
+          ],
+          "target": [
+            0,
+            1.2,
+            0
+          ],
+          "focus": false,
+          "aspect": 1.6
+        },
+        "founderActivity": "completed",
+        "screenPaints": 1,
+        "screenAnimating": false,
+        "selected": null,
+        "inspector": {
+          "hidden": true,
+          "title": "",
+          "text": ""
+        },
+        "world": {
+          "built": true,
+          "level": "medium",
+          "tier": "low",
+          "roomStates": 13,
+          "rooms": 13,
+          "busy": 0,
+          "founder": true,
+          "founderActivity": "completed",
+          "people": [
+            "staff-male",
+            "staff-female",
+            "founder"
+          ],
+          "screenPaints": 1,
+          "drawCalls": 224,
+          "triangles": 607907,
+          "geometries": 78,
+          "textures": 77,
+          "characters": true
+        },
+        "idle": false
+      },
+      "screens": {
+        "paints": 1,
+        "summary": {
+          "lang": "en",
+          "online": true,
+          "activity": "completed",
+          "title": "Reps — Build a workout app with a training plan, progress charts and monthly…",
+          "status": "COMPLETED",
+          "stage": "LAUNCH",
+          "running": false,
+          "progress": 0,
+          "runningTasks": 0,
+          "activeRooms": 0,
+          "people": 11,
+          "cost": {
+            "tokens": 2488,
+            "usd": null,
+            "runs": 5,
+            "models": []
+          },
+          "approvals": [
+            {
+              "id": "preview",
+              "dept": "operations",
+              "question": "The project is built. Open its preview?",
+              "blocking": false
+            }
+          ],
+          "rooms": [
+            {
+              "id": "strategy",
+              "name": "تالار استراتژی",
+              "nameEn": "CEO & Strategy",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "research",
+              "name": "تحقیق و بازار",
+              "nameEn": "Research & Market",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "product",
+              "name": "محصول",
+              "nameEn": "Product & R&D",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "engineering",
+              "name": "مهندسی",
+              "nameEn": "Software Engineering",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "design",
+              "name": "طراحی",
+              "nameEn": "UI/UX & Design",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "marketing",
+              "name": "بازاریابی و رشد",
+              "nameEn": "Marketing & Growth",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "sales",
+              "name": "فروش",
+              "nameEn": "Sales & BD",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "finance",
+              "name": "مالی",
+              "nameEn": "Finance & Accounting",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "legal",
+              "name": "حقوقی",
+              "nameEn": "Legal & Compliance",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "support",
+              "name": "پشتیبانی",
+              "nameEn": "Customer Support",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "operations",
+              "name": "عملیات",
+              "nameEn": "Operations & PM",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "creative",
+              "name": "استودیو",
+              "nameEn": "Creative Studio",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "data",
+              "name": "داده",
+              "nameEn": "Data & Analytics",
+              "state": "locked",
+              "activity": "waiting"
+            }
+          ]
+        },
+        "entries": [
+          {
+            "id": "strategy",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "research",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "product",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "engineering",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "design",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "marketing",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "sales",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "finance",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "legal",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "support",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "operations",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "creative",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "data",
+            "state": "locked",
+            "activity": "waiting"
+          }
+        ]
+      },
+      "world": {
+        "built": true,
+        "level": "low",
+        "tier": "phone",
+        "roomStates": 13,
+        "rooms": 13,
+        "busy": 0,
+        "founder": true,
+        "founderActivity": "completed",
+        "people": [
+          "staff-male",
+          "staff-female",
+          "founder"
+        ],
+        "screenPaints": 1,
+        "drawCalls": 214,
+        "triangles": 476126,
+        "geometries": 90,
+        "textures": 88,
+        "characters": true
+      },
+      "layout": {
+        "innerWidth": 1280,
+        "innerHeight": 800,
+        "scrollWidth": 1280,
+        "scrollHeight": 800,
+        "bar": {
+          "width": 1264,
+          "height": 44,
+          "hidden": false
+        },
+        "rail": {
+          "width": 45,
+          "height": 477,
+          "hidden": false
+        },
+        "composer": {
+          "width": 1260,
+          "height": 48,
+          "hidden": false
+        },
+        "approvals": {
+          "width": 460,
+          "height": 104,
+          "hidden": false
+        },
+        "inspector": {
+          "width": 380,
+          "height": 660,
+          "hidden": false
+        },
+        "labels": {
+          "width": 0,
+          "height": 0,
+          "hidden": true
+        },
+        "labelsHidden": true,
+        "stage": {
+          "width": 1280,
+          "height": 800,
+          "hidden": false
+        },
+        "fontReady": "loaded"
+      },
+      "screenshot": "evidence/room-aaa/desktop-1280x800.png"
+    },
+    {
+      "device": "desktop-1920x1080",
+      "viewport": "1920×1080",
+      "dpr": 1,
+      "errors": {
+        "console": [],
+        "page": [
+          "activityWord is not defined",
+          "activityWord is not defined",
+          "activityWord is not defined"
+        ],
+        "failed": []
+      },
+      "startedQuality": "high",
+      "initialQuality": "high",
+      "initial": {
+        "quality": "low",
+        "flat": false,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "connected": true,
+        "measuredFps": null,
+        "frameMs": null,
+        "drawCalls": 203,
+        "triangles": 475876,
+        "points": 0,
+        "lines": 0,
+        "geometries": 78,
+        "textures": 69,
+        "programs": 46,
+        "heapMB": 22,
+        "heap": {
+          "usedMB": 22,
+          "totalMB": 28,
+          "limitMB": 3585.8
+        },
+        "loadMs": 1123,
+        "lights": 22,
+        "meshes": 116,
+        "actors": 11,
+        "parcels": 0,
+        "rooms": 13,
+        "camera": "cinematic",
+        "cameraState": {
+          "mode": "cinematic",
+          "position": [
+            8.285,
+            2.545,
+            0.338
+          ],
+          "target": [
+            0,
+            1.2,
+            0
+          ],
+          "focus": false,
+          "aspect": 1.778
+        },
+        "founderActivity": "completed",
+        "screenPaints": 1,
+        "screenAnimating": false,
+        "selected": null,
+        "inspector": {
+          "hidden": true,
+          "title": "",
+          "text": ""
+        },
+        "world": {
+          "built": true,
+          "level": "low",
+          "tier": "phone",
+          "roomStates": 13,
+          "rooms": 13,
+          "busy": 0,
+          "founder": true,
+          "founderActivity": "completed",
+          "people": [
+            "staff-male",
+            "staff-female",
+            "founder"
+          ],
+          "screenPaints": 1,
+          "drawCalls": 203,
+          "triangles": 475876,
+          "geometries": 78,
+          "textures": 69,
+          "characters": true
+        },
+        "idle": false
+      },
+      "timings": {
+        "domContentLoadedMs": 566,
+        "worldBuiltMs": 6397,
+        "peopleLoadedMs": 17501,
+        "worldLoadMs": 1123
+      },
+      "navigation": {
+        "responseStartMs": 4,
+        "domContentLoadedMs": 148,
+        "loadMs": 235,
+        "transferBytes": 5083
+      },
+      "fpsLow": {
+        "fps": 0,
+        "frames": 1,
+        "ms": 20679
+      },
+      "low": {
+        "quality": "low",
+        "flat": false,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "connected": true,
+        "measuredFps": null,
+        "frameMs": null,
+        "drawCalls": 203,
+        "triangles": 475876,
+        "points": 0,
+        "lines": 0,
+        "geometries": 78,
+        "textures": 75,
+        "programs": 89,
+        "heapMB": 22,
+        "heap": {
+          "usedMB": 22,
+          "totalMB": 28,
+          "limitMB": 3585.8
+        },
+        "loadMs": 1123,
+        "lights": 22,
+        "meshes": 116,
+        "actors": 11,
+        "parcels": 0,
+        "rooms": 13,
+        "camera": "cinematic",
+        "cameraState": {
+          "mode": "cinematic",
+          "position": [
+            8.285,
+            2.545,
+            0.338
+          ],
+          "target": [
+            0,
+            1.2,
+            0
+          ],
+          "focus": false,
+          "aspect": 1.778
+        },
+        "founderActivity": "completed",
+        "screenPaints": 1,
+        "screenAnimating": false,
+        "selected": null,
+        "inspector": {
+          "hidden": true,
+          "title": "",
+          "text": ""
+        },
+        "world": {
+          "built": true,
+          "level": "low",
+          "tier": "phone",
+          "roomStates": 13,
+          "rooms": 13,
+          "busy": 0,
+          "founder": true,
+          "founderActivity": "completed",
+          "people": [
+            "staff-male",
+            "staff-female",
+            "founder"
+          ],
+          "screenPaints": 1,
+          "drawCalls": 203,
+          "triangles": 475876,
+          "geometries": 78,
+          "textures": 75,
+          "characters": true
+        },
+        "idle": false
+      },
+      "screens": {
+        "paints": 1,
+        "summary": {
+          "lang": "en",
+          "online": true,
+          "activity": "completed",
+          "title": "Reps — Build a workout app with a training plan, progress charts and monthly…",
+          "status": "COMPLETED",
+          "stage": "LAUNCH",
+          "running": false,
+          "progress": 0,
+          "runningTasks": 0,
+          "activeRooms": 0,
+          "people": 11,
+          "cost": {
+            "tokens": 2488,
+            "usd": null,
+            "runs": 5,
+            "models": []
+          },
+          "approvals": [
+            {
+              "id": "preview",
+              "dept": "operations",
+              "question": "The project is built. Open its preview?",
+              "blocking": false
+            }
+          ],
+          "rooms": [
+            {
+              "id": "strategy",
+              "name": "تالار استراتژی",
+              "nameEn": "CEO & Strategy",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "research",
+              "name": "تحقیق و بازار",
+              "nameEn": "Research & Market",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "product",
+              "name": "محصول",
+              "nameEn": "Product & R&D",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "engineering",
+              "name": "مهندسی",
+              "nameEn": "Software Engineering",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "design",
+              "name": "طراحی",
+              "nameEn": "UI/UX & Design",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "marketing",
+              "name": "بازاریابی و رشد",
+              "nameEn": "Marketing & Growth",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "sales",
+              "name": "فروش",
+              "nameEn": "Sales & BD",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "finance",
+              "name": "مالی",
+              "nameEn": "Finance & Accounting",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "legal",
+              "name": "حقوقی",
+              "nameEn": "Legal & Compliance",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "support",
+              "name": "پشتیبانی",
+              "nameEn": "Customer Support",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "operations",
+              "name": "عملیات",
+              "nameEn": "Operations & PM",
+              "state": "idle",
+              "activity": "completed"
+            },
+            {
+              "id": "creative",
+              "name": "استودیو",
+              "nameEn": "Creative Studio",
+              "state": "locked",
+              "activity": "waiting"
+            },
+            {
+              "id": "data",
+              "name": "داده",
+              "nameEn": "Data & Analytics",
+              "state": "locked",
+              "activity": "waiting"
+            }
+          ]
+        },
+        "entries": [
+          {
+            "id": "strategy",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "research",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "product",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "engineering",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "design",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "marketing",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "sales",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "finance",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "legal",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "support",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "operations",
+            "state": "idle",
+            "activity": "completed"
+          },
+          {
+            "id": "creative",
+            "state": "locked",
+            "activity": "waiting"
+          },
+          {
+            "id": "data",
+            "state": "locked",
+            "activity": "waiting"
+          }
+        ]
+      },
+      "world": {
+        "built": true,
+        "level": "low",
+        "tier": "phone",
+        "roomStates": 13,
+        "rooms": 13,
+        "busy": 0,
+        "founder": true,
+        "founderActivity": "completed",
+        "people": [
+          "staff-male",
+          "staff-female",
+          "founder"
+        ],
+        "screenPaints": 1,
+        "drawCalls": 214,
+        "triangles": 476126,
+        "geometries": 90,
+        "textures": 88,
+        "characters": true
+      },
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "scrollWidth": 1920,
+        "scrollHeight": 1080,
+        "bar": {
+          "width": 1904,
+          "height": 44,
+          "hidden": false
+        },
+        "rail": {
+          "width": 45,
+          "height": 477,
+          "hidden": false
+        },
+        "composer": {
+          "width": 1900,
+          "height": 48,
+          "hidden": false
+        },
+        "approvals": {
+          "width": 460,
+          "height": 104,
+          "hidden": false
+        },
+        "inspector": {
+          "width": 380,
+          "height": 940,
+          "hidden": false
+        },
+        "labels": {
+          "width": 0,
+          "height": 0,
+          "hidden": true
+        },
+        "labelsHidden": true,
+        "stage": {
+          "width": 1920,
+          "height": 1080,
+          "hidden": false
+        },
+        "fontReady": "loaded"
+      },
+      "screenshot": "evidence/room-aaa/desktop-1920x1080.png"
+    }
+  ],
+  "memory": [
+    {
+      "atSeconds": 0,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 5,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 10,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 15,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 20,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 25,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 30,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 35,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 40,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 45,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 50,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 55,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    },
+    {
+      "atSeconds": 60,
+      "heapMB": 24.8,
+      "geometries": 90,
+      "textures": 88,
+      "programs": 186
+    }
+  ],
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
 }
