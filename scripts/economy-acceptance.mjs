@@ -97,12 +97,12 @@ async function waitFor(page, fn, arg, timeout = 25000) {
 async function shot(page, device, name, options = {}) {
   if (!options.viewport && !options.element) await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(160);
-  const file = path.join(shotsDir, `${device}-${name}.png`);
+  const file = path.join(shotsDir, `${device}-${name}.jpg`);
   if (options.element) {
     const target = page.locator(options.element).first();
-    await target.screenshot({ path: file });
+    await target.screenshot({ path: file, type: 'jpeg', quality: 80 });
   } else {
-    await page.screenshot({ path: file, fullPage: Boolean(options.fullPage) });
+    await page.screenshot({ path: file, type: 'jpeg', quality: 80, fullPage: Boolean(options.fullPage) });
   }
   shots.push(path.relative(repoRoot, file));
 }
@@ -695,7 +695,7 @@ ${deviceRows}
 - Completing a quest adds XP and points only: \`entry: null\`, \`moneyCreated: false\`, available and total are unchanged.
 - The audit trail is hash-chained, recomputed from the first event, and holds the whole pipeline (referral, verified, approved, quest events).
 - The account wallet is marked live when a wallet service is configured, and "Wallet unavailable — no sample figure" when it is not; it never shows sample numbers.
-- Screenshots: \`account-1440-account-overview.png\` and \`account-1440-account-wallet.png\`.
+- Screenshots: \`account-1440-account-overview.jpg\` and \`account-1440-account-wallet.jpg\`.
 
 ## Failures
 
