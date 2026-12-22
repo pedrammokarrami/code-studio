@@ -2,103 +2,103 @@ TAP version 13
 # Subtest: the r160 prototype loads only local modules, and every one of them is there
 ok 1 - the r160 prototype loads only local modules, and every one of them is there
   ---
-  duration_ms: 48.566736
+  duration_ms: 44.785915
   type: 'test'
   ...
 # Subtest: the slice page loads only files this repository serves
 ok 2 - the slice page loads only files this repository serves
   ---
-  duration_ms: 2.302721
+  duration_ms: 4.030944
   type: 'test'
   ...
 # Subtest: every asset the slice names is in the repository, with its licence
 ok 3 - every asset the slice names is in the repository, with its licence
   ---
-  duration_ms: 1.987647
+  duration_ms: 2.869107
   type: 'test'
   ...
 # Subtest: the people are a humanoid with real clips, never only the armoured fallback
 ok 4 - the people are a humanoid with real clips, never only the armoured fallback
   ---
-  duration_ms: 1.046895
+  duration_ms: 1.799595
   type: 'test'
   ...
 # Subtest: three quality tiers: the low one draws without the post chain or shadows
 ok 5 - three quality tiers: the low one draws without the post chain or shadows
   ---
-  duration_ms: 1.922905
+  duration_ms: 1.033058
   type: 'test'
   ...
 # Subtest: the slice script parses
 ok 6 - the slice script parses
   ---
-  duration_ms: 24.905516
+  duration_ms: 23.518159
   type: 'test'
   ...
 # Subtest: the thirteen-room world still serves the slice from its own bar
 ok 7 - the thirteen-room world still serves the slice from its own bar
   ---
-  duration_ms: 0.886705
+  duration_ms: 1.058045
   type: 'test'
   ...
 # Subtest: what the request already says is never asked
 ok 8 - what the request already says is never asked
   ---
-  duration_ms: 4.072846
+  duration_ms: 4.050793
   type: 'test'
   ...
 # Subtest: a generic site request is asked its kind, then its name for that kind
 ok 9 - a generic site request is asked its kind, then its name for that kind
   ---
-  duration_ms: 1.958857
+  duration_ms: 2.10905
   type: 'test'
   ...
 # Subtest: when the founder does not know, the interview suggests a name for the site
 ok 10 - when the founder does not know, the interview suggests a name for the site
   ---
-  duration_ms: 0.735978
+  duration_ms: 0.804222
   type: 'test'
   ...
 # Subtest: an unknown kind of site is suggested from the check already done for the request
 ok 11 - an unknown kind of site is suggested from the check already done for the request
   ---
-  duration_ms: 0.578562
+  duration_ms: 0.798173
   type: 'test'
   ...
 # Subtest: a question is never asked twice, even when the answer was not one of its options
 ok 12 - a question is never asked twice, even when the answer was not one of its options
   ---
-  duration_ms: 0.365435
+  duration_ms: 0.504221
   type: 'test'
   ...
 # Subtest: an application is asked only its name, and nothing when the request already gives it
 ok 13 - an application is asked only its name, and nothing when the request already gives it
   ---
-  duration_ms: 1.02954
+  duration_ms: 1.546243
   type: 'test'
   ...
 # Subtest: a request to start a business is asked which business first (regression)
 ok 14 - a request to start a business is asked which business first (regression)
   ---
-  duration_ms: 0.802674
+  duration_ms: 1.245029
   type: 'test'
   ...
 # Subtest: a real-estate request knows its kind, so it is asked only its name (regression)
 ok 15 - a real-estate request knows its kind, so it is asked only its name (regression)
   ---
-  duration_ms: 0.258471
+  duration_ms: 0.433747
   type: 'test'
   ...
 # Subtest: the idea the founder gave at the approval gate is known, so its kind is never asked (regression)
 ok 16 - the idea the founder gave at the approval gate is known, so its kind is never asked (regression)
   ---
-  duration_ms: 1.152527
+  duration_ms: 1.574203
   type: 'test'
   ...
 # Subtest: a picked approval option is the factory’s wording, not the founder’s idea
 ok 17 - a picked approval option is the factory’s wording, not the founder’s idea
   ---
-  duration_ms: 2.422743
+  duration_ms: 0.751625
   type: 'test'
   ...
 1..17
@@ -109,4 +109,4 @@ ok 17 - a picked approval option is the factory’s wording, not the founder’s
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 145.881294
+# duration_ms 132.25917

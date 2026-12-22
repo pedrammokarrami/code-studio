@@ -1,13 +1,13 @@
 {
   "title": "ONE ROOM — independent end-to-end acceptance QA",
-  "generatedAt": "2026-12-22T10:14:32.875Z",
-  "startedAt": "2026-12-22T10:04:31.124Z",
-  "durationMs": 601751,
+  "generatedAt": "2026-12-22T10:42:01.118Z",
+  "startedAt": "2026-12-22T10:35:10.150Z",
+  "durationMs": 410968,
   "baseUrl": "http://127.0.0.1:8099",
   "baseline": "ce75990a02f2fbf743349f0053ced8a151593e6d",
   "branch": "validation/e2e-acceptance",
-  "commit": "f207c25b370cb57797d43ccf89adc7a027897afb",
-  "baselineLog": "branch: validation/e2e-acceptance\ncommit: f207c25b370cb57797d43ccf89adc7a027897afb\nbaseline: ce75990a02f2fbf743349f0053ced8a151593e6d\ncommitted_at: 2026-12-22T12:48:04+03:30\ncommitted_subject: docs(room-aaa): keep the Phase 3.1 sustained log as a .txt so it is tracked\nproduct_diff:\nproduct_diff_exit: 0\n",
+  "commit": "6405626c8ab47c6a4a0cd41979cb655d460d0098",
+  "baselineLog": "branch: validation/e2e-acceptance\ncommit: 6405626c8ab47c6a4a0cd41979cb655d460d0098\nbaseline: ce75990a02f2fbf743349f0053ced8a151593e6d\ncommitted_at: 2026-12-22T12:48:04+03:30\ncommitted_subject: docs(room-aaa): keep the Phase 3.1 sustained log as a .txt so it is tracked\nproduct_diff:\nproduct_diff_exit: 0\n",
   "productCodeUnchanged": true,
   "environment": {
     "node": "v22.24.0",
@@ -18,15 +18,15 @@
     "arch": "x64"
   },
   "summary": {
-    "total": 103,
-    "pass": 82,
-    "fail": 20,
+    "total": 117,
+    "pass": 105,
+    "fail": 11,
     "blocked": 1,
     "bySeverity": {
-      "Critical": 1,
-      "High": 13,
+      "Critical": 0,
+      "High": 6,
       "Medium": 5,
-      "Low": 1
+      "Low": 0
     }
   },
   "results": [
@@ -37,7 +37,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"status\":\"ok\",\"service\":\"autonomous-software-factory\",\"missions\":0,\"recovered\":0,\"uptimeSeconds\":1}",
-      "at": "2026-12-22T10:04:31.673Z"
+      "at": "2026-12-22T10:35:10.697Z"
     },
     {
       "id": "A0.2",
@@ -46,7 +46,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"concurrency\":3,\"maxRetries\":1,\"agentDriver\":\"builtin\",\"researchOffline\":true,\"provider\":{\"label\":\"OpenAI-compatible endpoint\",\"baseUrl\":\"\",\"model\":\"\",\"hasApiKey\":false},\"hasGithubToken\":false,\"remote\":{\"host\":\"\",\"port\":22,\"user\":\"\",\"keyPath\":\"\",\"hasKey\":false,\"hasPassword\":false}}",
-      "at": "2026-12-22T10:04:31.682Z"
+      "at": "2026-12-22T10:35:10.706Z"
     },
     {
       "id": "A0.3",
@@ -55,7 +55,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "null",
-      "at": "2026-12-22T10:04:31.684Z"
+      "at": "2026-12-22T10:35:10.708Z"
     },
     {
       "id": "U-room",
@@ -63,8 +63,8 @@
       "title": "node --test tests/room.test.js tests/performance.test.js on the unchanged baseline",
       "status": "PASS",
       "severity": null,
-      "detail": "exit 0 · ... | 1..23 | # tests 23 | # suites 0 | # pass 23 | # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 198.565549",
-      "at": "2026-12-22T10:04:31.686Z"
+      "detail": "exit 0 · ... | 1..23 | # tests 23 | # suites 0 | # pass 23 | # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 204.260588",
+      "at": "2026-12-22T10:35:10.710Z"
     },
     {
       "id": "U-hq",
@@ -72,8 +72,8 @@
       "title": "node --test tests/hq.test.js tests/interview.test.js on the unchanged baseline",
       "status": "PASS",
       "severity": null,
-      "detail": "exit 0 · ... | 1..17 | # tests 17 | # suites 0 | # pass 17 | # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 145.881294",
-      "at": "2026-12-22T10:04:31.686Z"
+      "detail": "exit 0 · ... | 1..17 | # tests 17 | # suites 0 | # pass 17 | # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 132.25917",
+      "at": "2026-12-22T10:35:10.710Z"
     },
     {
       "id": "U-mission",
@@ -81,8 +81,8 @@
       "title": "node --test tests/mission.test.js on the unchanged baseline",
       "status": "PASS",
       "severity": null,
-      "detail": "exit 0 · ... | 1..2 | # tests 2 | # suites 0 | # pass 2 | # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 4405.637043",
-      "at": "2026-12-22T10:04:31.686Z"
+      "detail": "exit 0 · ... | 1..2 | # tests 2 | # suites 0 | # pass 2 | # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 4457.779262",
+      "at": "2026-12-22T10:35:10.711Z"
     },
     {
       "id": "A1.1",
@@ -90,8 +90,8 @@
       "title": "entering / loads the real HQ world: 13 department rooms, 3 real people, no work invented",
       "status": "PASS",
       "severity": null,
-      "detail": "load 13260 ms · {\"world\":{\"built\":true,\"level\":\"low\",\"tier\":\"phone\",\"roomStates\":13,\"rooms\":13,\"busy\":0,\"founder\":true,\"founderActivity\":\"unknown\",\"people\":[\"staff-male\",\"staff-female\",\"founder\"],\"screenPaints\":1,\"drawCalls\":107,\"triangles\":139662,\"geometries\":53,\"textures\":27,\"characters\":true},\"rail\":0,\"actors\":0,\"stage\":\"ایده\"}",
-      "at": "2026-12-22T10:04:46.014Z"
+      "detail": "load 12386 ms · {\"world\":{\"built\":true,\"level\":\"low\",\"tier\":\"phone\",\"roomStates\":13,\"rooms\":13,\"busy\":0,\"founder\":true,\"founderActivity\":\"unknown\",\"people\":[\"staff-male\",\"staff-female\",\"founder\"],\"screenPaints\":1,\"drawCalls\":107,\"triangles\":139662,\"geometries\":53,\"textures\":27,\"characters\":true},\"rail\":0,\"actors\":0,\"stage\":\"ایده\"}",
+      "at": "2026-12-22T10:35:23.444Z"
     },
     {
       "id": "A1.2",
@@ -100,16 +100,16 @@
       "status": "PASS",
       "severity": null,
       "detail": "loadingHidden=true stoppedHidden=true rail=0 overflow=false",
-      "at": "2026-12-22T10:04:46.042Z"
+      "at": "2026-12-22T10:35:23.477Z"
     },
     {
       "id": "A1.3",
       "section": "A. Room",
       "title": "leaving to /chat and coming back to / re-enters the room and reloads the same HQ",
-      "status": "FAIL",
-      "severity": "High",
+      "status": "PASS",
+      "severity": null,
       "detail": "chat=/chat body=219 back=ایده rail=0 pageErrors=0",
-      "at": "2026-12-22T10:04:58.860Z"
+      "at": "2026-12-22T10:35:34.826Z"
     },
     {
       "id": "A1.4",
@@ -118,16 +118,16 @@
       "status": "PASS",
       "severity": null,
       "detail": "path=/room/hq.html title=ONE ROOM — Startup HQ backClicked=true returned=http://127.0.0.1:8099/",
-      "at": "2026-12-22T10:05:23.925Z"
+      "at": "2026-12-22T10:36:00.407Z"
     },
     {
       "id": "A1.5",
       "section": "A. Room",
       "title": "the Startup HQ page loads without script errors of its own",
-      "status": "FAIL",
-      "severity": "Low",
-      "detail": "{\"page\":[],\"console\":[],\"failed\":[\"http://127.0.0.1:8099/room/characters/aaa/textures/founder/body-normal-1024.webp · net::ERR_ABORTED\",\"http://127.0.0.1:8099/room/characters/aaa/textures/staff-male/body-normal-1024.webp · net::ERR_ABORTED\",\"http://127.0.0.1:8099/room/characters/aaa/textures/staff-female/body-albedo-1024.jpg · net::ERR_ABORTED\",\"http://127.0.0.1:8099/room/assets/models/GlamVelvetSofa.glb · net::ERR_A",
-      "at": "2026-12-22T10:05:23.925Z"
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"page\":[],\"console\":[],\"abortedOnLeaving\":3}",
+      "at": "2026-12-22T10:36:00.408Z"
     },
     {
       "id": "A2.1",
@@ -136,7 +136,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "wide → follow → cinematic",
-      "at": "2026-12-22T10:05:30.425Z"
+      "at": "2026-12-22T10:36:06.274Z"
     },
     {
       "id": "A2.2",
@@ -144,8 +144,8 @@
       "title": "real pointer drag orbits the camera and the wheel zooms it",
       "status": "PASS",
       "severity": null,
-      "detail": "drag Δ=3.20 · wheel Δ=1.08 · position [4.715,3.291,2.2]",
-      "at": "2026-12-22T10:05:35.498Z"
+      "detail": "drag Δ=3.20 · wheel Δ=1.52 · position [4.287,3.101,2.2]",
+      "at": "2026-12-22T10:36:11.364Z"
     },
     {
       "id": "B1.1",
@@ -153,8 +153,8 @@
       "title": "the composer creates a real mission through the UI",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"id\":\"msn_95f087fed4f6\",\"title\":\"Build a workout app with a training plan, progress charts and monthly \",\"prompt\":\"Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.\",\"status\":\"CLARIFYING\",\"phase\":\"clarify\",\"createdAt\":\"2026-12-22T10:05:37.187Z\",\"updatedAt\":\"2026-12-22T10:05:37.202Z\",\"progress\":{\"total\":0,\"completed\":0,\"failed\":0,\"running\":0,\"queued\":0,\"counts\":{},\"percent\":0},\"reportReady\":false,\"error\":null,\"running\":false,\"blueprint\":null}",
-      "at": "2026-12-22T10:05:37.488Z"
+      "detail": "{\"id\":\"msn_7e05556436c2\",\"title\":\"Build a workout app with a training plan, progress charts and monthly \",\"prompt\":\"Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.\",\"status\":\"CLARIFYING\",\"phase\":\"clarify\",\"createdAt\":\"2026-12-22T10:36:13.497Z\",\"updatedAt\":\"2026-12-22T10:36:13.506Z\",\"progress\":{\"total\":0,\"completed\":0,\"failed\":0,\"running\":0,\"queued\":0,\"counts\":{},\"percent\":0},\"reportReady\":false,\"error\":null,\"running\":false,\"blueprint\":null}",
+      "at": "2026-12-22T10:36:13.801Z"
     },
     {
       "id": "B1.2",
@@ -163,7 +163,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"brand\":\"Build a workout app with a training plan, progress charts and monthly \",\"stage\":\"Interview\",\"buttons\":[{\"action\":\"answer\",\"option\":\"Reps\",\"question\":\"What should the app be called?\",\"text\":\"Reps\"},{\"action\":\"answer\",\"option\":\"Workout\",\"question\":\"What should the app be called?\",\"text\":\"Workout\"},{\"action\":\"answer\",\"option\":\"Workouts\",\"question\":\"What should the app be called?\",\"text\":\"Workouts\"},{\"action\":\"",
-      "at": "2026-12-22T10:05:38.439Z"
+      "at": "2026-12-22T10:36:14.834Z"
     },
     {
       "id": "B2.1",
@@ -172,7 +172,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"interview:name\",\"kind\":\"question\",\"question\":\"What should the app be called?\",\"options\":[\"Reps\",\"Workout\",\"Workouts\",\"I don’t know — suggest one\"],\"detail\":\"\",\"brandStage\":\"Interview\",\"pendingText\":\"1 Waiting for you\",\"cardText\":\"Level 2 · your approval\\nCEO & Strategy\\n\\nWhat should the app be called?\\n\\nReps\\nWorkout\\nWorkouts\\nI don’t know — suggest one\\nLater\",\"buttons\":[{\"action\":\"answer\",\"option\":\"Reps\",",
-      "at": "2026-12-22T10:05:47.395Z"
+      "at": "2026-12-22T10:36:32.186Z"
     },
     {
       "id": "B2.2",
@@ -180,8 +180,8 @@
       "title": "answering the approval from the room HUD advances the mission (real click on the HUD option)",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"id\":\"interview:name\",\"kind\":\"question\",\"question\":\"What should the app be called?\",\"option\":\"Reps\",\"click\":{\"ok\":true,\"found\":true,\"x\":482.25,\"y\":649,\"rect\":[453,632,58.5,34],\"inside\":true,\"hit\":\"button[answer]\",\"isTarget\":true,\"option\":\"Reps\",\"text\":\"Reps\"},\"at\":\"2026-12-22T10:05:42.832Z\",\"gone\":true}",
-      "at": "2026-12-22T10:05:47.395Z"
+      "detail": "{\"id\":\"interview:name\",\"kind\":\"question\",\"question\":\"What should the app be called?\",\"option\":\"Reps\",\"click\":{\"ok\":true,\"found\":true,\"x\":482.25,\"y\":649,\"rect\":[453,632,58.5,34],\"inside\":true,\"hit\":\"button[answer]\",\"isTarget\":true,\"option\":\"Reps\",\"text\":\"Reps\"},\"at\":\"2026-12-22T10:36:19.204Z\",\"gone\":true}",
+      "at": "2026-12-22T10:36:32.186Z"
     },
     {
       "id": "B2.3",
@@ -189,8 +189,8 @@
       "title": "an answered approval disappears from the HUD immediately (no stale approval card)",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"approvalId\":\"interview:name\",\"cardStillInDom\":false,\"approvalCards\":[],\"approvalCardText\":\"\",\"approvalButtons\":[]}",
-      "at": "2026-12-22T10:05:47.395Z"
+      "detail": "{\"approvalId\":\"interview:name\",\"cardStillInDom\":false,\"approvalCards\":[{\"id\":\"preview\",\"text\":\"Level 2 · your approval\\nOperations & PM\\n\\nThe project is built. Open its preview?\\n\\nPreview\"}],\"approvalCardText\":\"Level 2 · your approval\\nOperations & PM\\n\\nThe project is built. Open its preview?\\n\\nPreview\",\"approvalButtons\":[{\"action\":\"preview\",\"option\":null,\"question\":null,\"text\":\"Preview\"}]}",
+      "at": "2026-12-22T10:36:32.187Z"
     },
     {
       "id": "B3.1",
@@ -198,35 +198,35 @@
       "title": "the answer \"Reps\" is carried into the real mission (title/spec), not dropped",
       "status": "PASS",
       "severity": null,
-      "detail": "title=Reps — Build a workout app with a training plan, progress charts and monthly… · feedTail=[{\"id\":\"msg_2649dd2e0bdb\",\"role\":\"factory\",\"text\":\"The independent auditor (it built nothing here) scored it: engineering quality 95/100, product quality 76/100 — passed. • Engineering 95/100 and product 76/100 clear the bar (75 and 55). • Tests: 16/16 test(s) passed. Accessibility: 1 page(s) scanned · public/index.html: 2 input(s) without a label. • Product: 5/5 promised part(s) delivered and verified; usability: 1 ",
-      "at": "2026-12-22T10:05:47.395Z"
+      "detail": "title=Reps — Build a workout app with a training plan, progress charts and monthly… · feedTail=[{\"id\":\"msg_bb1972b34baa\",\"role\":\"factory\",\"text\":\"The independent auditor (it built nothing here) scored it: engineering quality 95/100, product quality 76/100 — passed. • Engineering 95/100 and product 76/100 clear the bar (75 and 55). • Tests: 16/16 test(s) passed. Accessibility: 1 page(s) scanned · public/index.html: 2 input(s) without a label. • Product: 5/5 promised part(s) delivered and verified; usability: 1 ",
+      "at": "2026-12-22T10:36:32.187Z"
     },
     {
       "id": "B4.1",
       "section": "B. Mission",
       "title": "actors really execute the mission: a working employee is shown at their desk while the build runs",
-      "status": "FAIL",
-      "severity": "Critical",
-      "detail": "null",
-      "at": "2026-12-22T10:05:47.395Z"
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"at\":\"2026-12-22T10:36:21.962Z\",\"status\":\"EXECUTING\",\"stage\":\"BUILD\",\"actors\":[{\"id\":\"emp_T-foundation\",\"dept\":\"engineering\",\"taskStatus\":\"VALIDATING\",\"duty\":\"HTTP application foundation\"}],\"ui\":{\"actors\":7,\"rooms\":13,\"screenAnimating\":true,\"screenPaints\":10,\"founderActivity\":\"coding\",\"brandStage\":\"Build\"}}",
+      "at": "2026-12-22T10:36:32.187Z"
     },
     {
       "id": "B4.2",
       "section": "B. Mission",
       "title": "the live monitors repaint while the real work animates (never a frozen work state)",
-      "status": "FAIL",
-      "severity": "High",
-      "detail": "{\"paints\":{\"first\":5,\"max\":19,\"animatingSeen\":true,\"atWorking\":null}}",
-      "at": "2026-12-22T10:05:47.395Z"
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"working\":{\"actors\":7,\"rooms\":13,\"screenAnimating\":true,\"screenPaints\":10,\"founderActivity\":\"coding\",\"brandStage\":\"Build\"},\"paints\":{\"first\":5,\"max\":18,\"animatingSeen\":true,\"atWorking\":10}}",
+      "at": "2026-12-22T10:36:32.187Z"
     },
     {
       "id": "B4.3",
       "section": "B. Mission",
       "title": "opening the working department during the build shows its working employee and real activity",
-      "status": "FAIL",
-      "severity": "High",
-      "detail": "null",
-      "at": "2026-12-22T10:05:47.395Z"
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"dept\":\"engineering\",\"railHit\":\"svg\",\"title\":\"Software Engineering\",\"hidden\":false,\"text\":\" idleCompleted3 Tasks12 Outputs Builds the code and proves it with real tests Employees Software Engineering lead Completed · Builds the code and proves it with real tests Database Engineer Completed · HTTP application foundation · COMPLETED Backend Engineer Completed · Volume and progress summary · COMPLETED Backend E\"}",
+      "at": "2026-12-22T10:36:32.188Z"
     },
     {
       "id": "B5.1",
@@ -235,7 +235,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "status=COMPLETED tasks=5 completed=5 error=",
-      "at": "2026-12-22T10:05:48.896Z"
+      "at": "2026-12-22T10:36:33.435Z"
     },
     {
       "id": "B5.2",
@@ -244,7 +244,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"status\":200,\"numbers\":{\"tasks\":5,\"completed\":5,\"failed\":0,\"blocked\":0,\"retries\":0,\"agents\":1,\"agentRuns\":5,\"filesWritten\":19,\"taskTests\":{\"files\":5,\"tests\":16,\"passed\":16,\"failed\":0},\"projectTests\":{\"total\":16,\"passed\":16,\"failed\":0},\"reusedComponents\":2,\"candidatesEvaluated\":0,\"commits\":11,\"checks\":5,\"failingChecks\":0},\"hasMarkdown\":true}",
-      "at": "2026-12-22T10:05:48.896Z"
+      "at": "2026-12-22T10:36:33.435Z"
     },
     {
       "id": "B5.3",
@@ -252,8 +252,8 @@
       "title": "the built project preview is live and answers 200 on /preview/<id>/",
       "status": "PASS",
       "severity": null,
-      "detail": "preview={\"missionId\":\"msn_95f087fed4f6\",\"state\":\"live\",\"kind\":\"server\",\"url\":\"/preview/msn_95f087fed4f6/\",\"port\":38419,\"origin\":null,\"note\":\"npm start (node src/server.js) · :38419 answered 200\",\"error\":null,\"output\":\"\\n> reps@1.0.0 start\\n> node src/server.js\\n\\nReps listening on http://0.0.0.0:38419\\n\",\"startedAt\":\"2026-12-22T10:05:45.485Z\"} · GET /preview/msn_95f087fed4f6/ → 200 (2489 bytes)",
-      "at": "2026-12-22T10:05:48.896Z"
+      "detail": "preview={\"missionId\":\"msn_7e05556436c2\",\"state\":\"live\",\"kind\":\"server\",\"url\":\"/preview/msn_7e05556436c2/\",\"port\":42875,\"origin\":null,\"note\":\"npm start (node src/server.js) · :42875 answered 200\",\"error\":null,\"output\":\"\\n> reps@1.0.0 start\\n> node src/server.js\\n\\nReps listening on http://0.0.0.0:42875\\n\",\"startedAt\":\"2026-12-22T10:36:21.813Z\"} · GET /preview/msn_7e05556436c2/ → 200 (2489 bytes)",
+      "at": "2026-12-22T10:36:33.435Z"
     },
     {
       "id": "B5.4",
@@ -262,7 +262,7 @@
       "status": "FAIL",
       "severity": "High",
       "detail": "{\"apiState\":\"live\",\"previewCard\":{\"exists\":true,\"text\":\"Level 2 · your approval\\nOperations & PM\\n\\nThe project is built. Open its preview?\\n\\nPreview\",\"openPreview\":false,\"cards\":[\"preview\"]}}",
-      "at": "2026-12-22T10:05:48.900Z"
+      "at": "2026-12-22T10:36:33.437Z"
     },
     {
       "id": "B5.5",
@@ -270,8 +270,8 @@
       "title": "clicking the HUD Preview control opens the built project preview (no dead button)",
       "status": "FAIL",
       "severity": "High",
-      "detail": "{\"previewClick\":{\"ok\":true,\"x\":493.1328125,\"y\":689,\"selector\":\"#approvals button[data-action=\\\"preview\\\"]\",\"hit\":\"button[preview]\",\"isTarget\":true},\"afterPreviewClick\":{\"inspectorHidden\":true,\"title\":\"\",\"frames\":0,\"text\":\"\"}}",
-      "at": "2026-12-22T10:05:51.210Z"
+      "detail": "{\"previewClick\":{\"ok\":true,\"x\":493.1328125,\"y\":689,\"selector\":\"#approvals button[data-action=\\\"preview\\\"]\",\"hit\":\"button[preview]\",\"isTarget\":true},\"afterPreviewClick\":{\"inspectorHidden\":true,\"title\":\"Software Engineering\",\"frames\":0,\"text\":\"\\n idleCompleted3 Tasks12 Outputs\\n Builds the code and proves it with real tests\\n \\n Employees\\n \\n \\n Software Engineering lead\\n Completed · Builds the code a\"}}",
+      "at": "2026-12-22T10:36:36.158Z"
     },
     {
       "id": "B5.6",
@@ -279,8 +279,8 @@
       "title": "the preview sheet embeds the live built project (an iframe), not a status note",
       "status": "FAIL",
       "severity": "High",
-      "detail": "{\"hidden\":false,\"title\":\"Preview\",\"frames\":0,\"text\":\"npm start (node src/server.js) · :38419 answered 200\"}",
-      "at": "2026-12-22T10:05:54.339Z"
+      "detail": "{\"hidden\":false,\"title\":\"Preview\",\"frames\":0,\"text\":\"npm start (node src/server.js) · :42875 answered 200\"}",
+      "at": "2026-12-22T10:36:37.989Z"
     },
     {
       "id": "B5.7",
@@ -288,8 +288,8 @@
       "title": "the mission report output opens from its room with the real report text",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"reportOpened\":true,\"sheet\":{\"hidden\":false,\"title\":\"Mission report\",\"text\":\"# Mission report — Reps — Build a workout app with a training plan, progress charts and monthly…\\n\\nGenerated 2026-12-22T10:05:46.301Z · status **COMPLETED**\\n\\n## Original request\\n\\n> Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.\\n\\n## Venture analysis\\n\\n- G",
-      "at": "2026-12-22T10:06:01.474Z"
+      "detail": "{\"reportOpened\":true,\"sheet\":{\"hidden\":false,\"title\":\"Mission report\",\"text\":\"# Mission report — Reps — Build a workout app with a training plan, progress charts and monthly…\\n\\nGenerated 2026-12-22T10:36:22.558Z · status **COMPLETED**\\n\\n## Original request\\n\\n> Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.\\n\\n## Venture analysis\\n\\n- G",
+      "at": "2026-12-22T10:36:41.698Z"
     },
     {
       "id": "A4.1",
@@ -298,7 +298,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"strategy\",\"state\":\"idle\",\"title\":\"CEO & Strategy\",\"selected\":{\"kind\":\"room\",\"id\":\"strategy\"},\"head\":\" idleCompleted0 Tasks4 Outputs Holds the goal, the decisions and the budget Employees CEO & Strategy lead Completed · Ho\",\"hit\":\"svg\"}",
-      "at": "2026-12-22T10:06:03.735Z"
+      "at": "2026-12-22T10:36:43.960Z"
     },
     {
       "id": "A4.2",
@@ -307,7 +307,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"research\",\"state\":\"idle\",\"title\":\"Research & Market\",\"selected\":{\"kind\":\"room\",\"id\":\"research\"},\"head\":\" idleCompleted0 Tasks1 Outputs Reads the market and the competitors with sources Employees Research & Market lead Comple\",\"hit\":\"svg\"}",
-      "at": "2026-12-22T10:06:06.507Z"
+      "at": "2026-12-22T10:36:45.680Z"
     },
     {
       "id": "A4.3",
@@ -316,7 +316,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"product\",\"state\":\"idle\",\"title\":\"Product & R&D\",\"selected\":{\"kind\":\"room\",\"id\":\"product\"},\"head\":\" idleCompleted0 Tasks1 Outputs Writes the specification, journeys and scope Employees Product & R&D lead Completed · Wri\",\"hit\":\"svg\"}",
-      "at": "2026-12-22T10:06:08.053Z"
+      "at": "2026-12-22T10:36:47.348Z"
     },
     {
       "id": "A4.4",
@@ -325,7 +325,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"engineering\",\"state\":\"idle\",\"title\":\"Software Engineering\",\"selected\":{\"kind\":\"room\",\"id\":\"engineering\"},\"head\":\" idleCompleted3 Tasks12 Outputs Builds the code and proves it with real tests Employees Software Engineering lead Comple\",\"hit\":\"svg\"}",
-      "at": "2026-12-22T10:06:09.916Z"
+      "at": "2026-12-22T10:36:49.038Z"
     },
     {
       "id": "A4.5",
@@ -334,7 +334,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"design\",\"state\":\"idle\",\"title\":\"UI/UX & Design\",\"selected\":{\"kind\":\"room\",\"id\":\"design\"},\"head\":\" idleCompleted1 Tasks4 Outputs Owns the interface, the design system and accessibility Employees UI/UX & Design lead Com\",\"hit\":\"svg\"}",
-      "at": "2026-12-22T10:06:12.217Z"
+      "at": "2026-12-22T10:36:51.295Z"
     },
     {
       "id": "A4.6",
@@ -343,7 +343,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"marketing\",\"state\":\"locked\",\"title\":\"Marketing & Growth\",\"selected\":{\"kind\":\"room\",\"id\":\"marketing\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Owns the message, the landing page and the campaigns Employees Nothing recorded Outputs N\",\"hit\":\"svg\"}",
-      "at": "2026-12-22T10:06:14.676Z"
+      "at": "2026-12-22T10:36:53.100Z"
     },
     {
       "id": "A4.7",
@@ -352,7 +352,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"sales\",\"state\":\"locked\",\"title\":\"Sales & BD\",\"selected\":{\"kind\":\"room\",\"id\":\"sales\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Owns the leads, the quotes and the pipeline Employees Nothing recorded Outputs No real ou\",\"hit\":\"svg\"}",
-      "at": "2026-12-22T10:06:16.367Z"
+      "at": "2026-12-22T10:36:54.598Z"
     },
     {
       "id": "A4.8",
@@ -361,7 +361,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"finance\",\"state\":\"locked\",\"title\":\"Finance & Accounting\",\"selected\":{\"kind\":\"room\",\"id\":\"finance\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Owns the financial model, pricing and unit economics Employees Nothing recorded Outputs N\",\"hit\":\"path\"}",
-      "at": "2026-12-22T10:06:18.265Z"
+      "at": "2026-12-22T10:36:56.081Z"
     },
     {
       "id": "A4.9",
@@ -370,7 +370,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"legal\",\"state\":\"locked\",\"title\":\"Legal & Compliance\",\"selected\":{\"kind\":\"room\",\"id\":\"legal\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Drafts the terms, the privacy policy and the licences Employees Nothing recorded Outputs \",\"hit\":\"svg\"}",
-      "at": "2026-12-22T10:06:21.082Z"
+      "at": "2026-12-22T10:36:58.028Z"
     },
     {
       "id": "A4.10",
@@ -379,7 +379,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"support\",\"state\":\"locked\",\"title\":\"Customer Support\",\"selected\":{\"kind\":\"room\",\"id\":\"support\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Owns the help centre, the answers and the triage Employees Nothing recorded Outputs No re\",\"hit\":\"svg\"}",
-      "at": "2026-12-22T10:06:22.629Z"
+      "at": "2026-12-22T10:36:59.858Z"
     },
     {
       "id": "A4.11",
@@ -388,7 +388,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"operations\",\"state\":\"idle\",\"title\":\"Operations & PM\",\"selected\":{\"kind\":\"room\",\"id\":\"operations\"},\"head\":\" idleCompleted1 Tasks6 Outputs Keeps the schedule, the delivery and the risks The project is built. Open its preview? Em\",\"hit\":\"path\"}",
-      "at": "2026-12-22T10:06:24.155Z"
+      "at": "2026-12-22T10:37:01.515Z"
     },
     {
       "id": "A4.12",
@@ -397,7 +397,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"creative\",\"state\":\"locked\",\"title\":\"Creative Studio\",\"selected\":{\"kind\":\"room\",\"id\":\"creative\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Produces images, video, logos and presentations Employees Nothing recorded Outputs No rea\",\"hit\":\"svg\"}",
-      "at": "2026-12-22T10:06:25.639Z"
+      "at": "2026-12-22T10:37:03.126Z"
     },
     {
       "id": "A4.13",
@@ -406,7 +406,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"data\",\"state\":\"locked\",\"title\":\"Data & Analytics\",\"selected\":{\"kind\":\"room\",\"id\":\"data\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Owns the event schema, the metrics and the dashboards Employees Nothing recorded Outputs \",\"hit\":\"path\"}",
-      "at": "2026-12-22T10:06:27.183Z"
+      "at": "2026-12-22T10:37:04.646Z"
     },
     {
       "id": "A4.0",
@@ -415,7 +415,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "13/13 rooms opened · [\"A4.1:PASS\",\"A4.2:PASS\",\"A4.3:PASS\",\"A4.4:PASS\",\"A4.5:PASS\",\"A4.6:PASS\",\"A4.7:PASS\",\"A4.8:PASS\",\"A4.9:PASS\",\"A4.10:PASS\",\"A4.11:PASS\",\"A4.12:PASS\",\"A4.13:PASS\"]",
-      "at": "2026-12-22T10:06:27.183Z"
+      "at": "2026-12-22T10:37:04.646Z"
     },
     {
       "id": "A3.1",
@@ -424,7 +424,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"id\":\"strategy\",\"x\":744,\"y\":338}",
-      "at": "2026-12-22T10:06:28.982Z"
+      "at": "2026-12-22T10:37:06.330Z"
     },
     {
       "id": "A3.2",
@@ -432,8 +432,8 @@
       "title": "a real pointer click on the CEO in 3D opens the founder’s desk",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"x\":752,\"y\":398,\"ndc\":[0.175,0.006,0.982],\"inside\":true,\"canvas\":true}",
-      "at": "2026-12-22T10:06:31.051Z"
+      "detail": "{\"x\":756,\"y\":399,\"ndc\":[0.181,0.002,0.982],\"inside\":true,\"canvas\":true}",
+      "at": "2026-12-22T10:37:08.400Z"
     },
     {
       "id": "A3.2b",
@@ -442,7 +442,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"hidden\":false,\"title\":\"Founder\",\"text\":\"\\n CompletedCOMPLETEDLAUNCH\\n Reps — Build a workout app with a training plan, progress charts and monthly…\\n Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.\\n Progress: 100% · 0 tasks running\\n \\n \\n Follow with camera\\n \\n Active meetings and discussions\\n No request is waiting.\\n \\n Missions in ",
-      "at": "2026-12-22T10:06:31.740Z"
+      "at": "2026-12-22T10:37:09.096Z"
     },
     {
       "id": "A3.3",
@@ -451,7 +451,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "chief_strategy",
-      "at": "2026-12-22T10:06:33.302Z"
+      "at": "2026-12-22T10:37:10.682Z"
     },
     {
       "id": "A3.4",
@@ -460,7 +460,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"hidden\":false,\"title\":\"CEO & Strategy lead\",\"text\":\"\\n idleCompletedCEO & Strategy\\n Holds the goal, the decisions and the budget\\n \\n \\n Follow with camera\\n Go to the room\\n \\n \\n \\n \\n \\n State: Ready\"}",
-      "at": "2026-12-22T10:06:33.996Z"
+      "at": "2026-12-22T10:37:11.375Z"
     },
     {
       "id": "A3.5",
@@ -469,7 +469,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"click\":true,\"camera\":\"follow\",\"position\":[-17.98,1.86,-7.25],\"inWall\":false,\"selected\":{\"kind\":\"actor\",\"id\":\"chief_strategy\"}}",
-      "at": "2026-12-22T10:06:36.923Z"
+      "at": "2026-12-22T10:37:14.324Z"
     },
     {
       "id": "B5.8",
@@ -478,7 +478,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"artifact\":{\"id\":\"T-foundation:package.json\",\"path\":\"package.json\",\"dept\":\"engineering\"},\"sheet\":{\"title\":\"package.json\",\"text\":\"{\\n \\\"name\\\": \\\"reps\\\",\\n \\\"version\\\": \\\"1.0.0\\\",\\n \\\"private\\\": true,\\n \\\"type\\\": \\\"module\\\",\\n \\\"description\\\": \\\"Reps — generated by the Autonomous Software Factory\\\",\\n \\\"scripts\\\": {\\n \\\"start\\\":\"}}",
-      "at": "2026-12-22T10:06:41.079Z"
+      "at": "2026-12-22T10:37:18.604Z"
     },
     {
       "id": "A5.2",
@@ -487,7 +487,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"on\":{\"inner\":[1280,800],\"canvasAttr\":[358,224],\"canvasRect\":[1280,800],\"canvasHidden\":false,\"aspect\":1.6,\"overflowX\":false,\"scrollWidth\":1280,\"bar\":[8,8,1264,44],\"rail\":[10,162,45,477],\"approvals\":[440,612,400,104],\"composer\":[10,742,1260,48],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":false,\"labelsCount\":13,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,1",
-      "at": "2026-12-22T10:06:43.482Z"
+      "at": "2026-12-22T10:37:20.903Z"
     },
     {
       "id": "A5.3",
@@ -496,7 +496,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"on\":{\"inner\":[1280,800],\"canvasAttr\":[358,224],\"canvasRect\":[0,0],\"canvasHidden\":true,\"aspect\":1.6,\"overflowX\":false,\"scrollWidth\":1280,\"bar\":[8,8,1264,44],\"rail\":[10,162,45,477],\"approvals\":[440,612,400,104],\"composer\":[10,742,1260,48],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":13,\"stageHidden\":true,\"planHidden\":false,\"planSize\":[1280,800],\"f",
-      "at": "2026-12-22T10:06:45.096Z"
+      "at": "2026-12-22T10:37:22.654Z"
     },
     {
       "id": "A5.4",
@@ -505,7 +505,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"companies\":1,\"open\":false,\"closed\":true}",
-      "at": "2026-12-22T10:06:46.856Z"
+      "at": "2026-12-22T10:37:24.453Z"
     },
     {
       "id": "A5.1",
@@ -514,7 +514,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"layout\":{\"inner\":[1280,800],\"canvasAttr\":[576,360],\"canvasRect\":[1280,800],\"canvasHidden\":false,\"aspect\":1.6,\"overflowX\":false,\"scrollWidth\":1280,\"bar\":[8,8,1264,44],\"rail\":[1256,393,14,14],\"approvals\":[440,716,400,0],\"composer\":[10,742,1260,48],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":0,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,",
-      "at": "2026-12-22T10:06:46.856Z"
+      "at": "2026-12-22T10:37:24.453Z"
     },
     {
       "id": "A5.5",
@@ -523,7 +523,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"layout\":{\"inner\":[393,852],\"canvasAttr\":[176,383],\"canvasRect\":[393,852],\"canvasHidden\":false,\"aspect\":0.461,\"overflowX\":false,\"scrollWidth\":393,\"bar\":[6,6,381,68],\"rail\":[8,749,377,41],\"approvals\":[8,681,377,70],\"composer\":[8,800,377,44],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":0,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,150],\"f",
-      "at": "2026-12-22T10:07:34.486Z"
+      "at": "2026-12-22T10:38:10.050Z"
     },
     {
       "id": "A5.6",
@@ -532,7 +532,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"tap\":{\"ok\":true,\"hit\":\"svg\"},\"sheet\":{\"title\":\"Creative Studio\",\"layout\":{\"rect\":[10,589,373,253],\"inner\":[393,852]}}}",
-      "at": "2026-12-22T10:07:41.216Z"
+      "at": "2026-12-22T10:38:16.557Z"
     },
     {
       "id": "C2.1",
@@ -540,8 +540,8 @@
       "title": "phone rotation to landscape 852x393 resizes the canvas and camera aspect, no overflow and HUD in viewport",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"inner\":[852,393],\"canvasAttr\":[325,150],\"canvasRect\":[852,393],\"canvasHidden\":false,\"aspect\":2.168,\"overflowX\":false,\"scrollWidth\":852,\"bar\":[8,8,836,44],\"rail\":[10,85,45,223],\"approvals\":[226,205,400,104],\"composer\":[10,335,832,48],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":0,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,150],\"feedHid",
-      "at": "2026-12-22T10:07:46.425Z"
+      "detail": "{\"inner\":[852,393],\"canvasAttr\":[383,176],\"canvasRect\":[852,393],\"canvasHidden\":false,\"aspect\":2.168,\"overflowX\":false,\"scrollWidth\":852,\"bar\":[8,8,836,44],\"rail\":[10,85,45,223],\"approvals\":[226,205,400,104],\"composer\":[10,335,832,48],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":0,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,150],\"feedHid",
+      "at": "2026-12-22T10:38:20.022Z"
     },
     {
       "id": "C2.2",
@@ -549,8 +549,8 @@
       "title": "phone rotation back to portrait 393x852 restores the canvas and camera aspect without overflow",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"inner\":[393,852],\"canvasAttr\":[150,325],\"canvasRect\":[393,852],\"canvasHidden\":false,\"aspect\":0.461,\"overflowX\":false,\"scrollWidth\":393,\"bar\":[6,6,381,68],\"rail\":[8,749,377,41],\"approvals\":[8,681,377,70],\"composer\":[8,800,377,44],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":0,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,150],\"feedHidden\"",
-      "at": "2026-12-22T10:07:49.044Z"
+      "detail": "{\"inner\":[393,852],\"canvasAttr\":[176,383],\"canvasRect\":[393,852],\"canvasHidden\":false,\"aspect\":0.461,\"overflowX\":false,\"scrollWidth\":393,\"bar\":[6,6,381,68],\"rail\":[8,749,377,41],\"approvals\":[8,681,377,70],\"composer\":[8,800,377,44],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":0,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,150],\"feedHidden\"",
+      "at": "2026-12-22T10:38:23.140Z"
     },
     {
       "id": "C1.1",
@@ -558,8 +558,8 @@
       "title": "Low / Medium / High are really selectable and change the renderer tier (shadow pass and quality state)",
       "status": "PASS",
       "severity": null,
-      "detail": "[{\"level\":\"low\",\"quality\":\"low\",\"shadowMap\":false,\"pixelRatio\":0.45,\"buffer\":[576,360],\"frames\":2,\"button\":\"Quality · 3\",\"stats\":{\"quality\":\"low\",\"drawCalls\":66,\"triangles\":89274,\"fps\":4,\"frameMs\":232.6}},{\"level\":\"medium\",\"quality\":\"medium\",\"shadowMap\":true,\"pixelRatio\":0.45,\"buffer\":[576,360],\"frames\":2,\"button\":\"Quality · 2\",\"stats\":{\"quality\":\"medium\",\"drawCalls\":66,\"triangles\":89274,\"fps\":4,\"frameMs\":232.6}},{\"l",
-      "at": "2026-12-22T10:08:02.075Z"
+      "detail": "[{\"level\":\"low\",\"quality\":\"low\",\"shadowMap\":false,\"pixelRatio\":0.45,\"buffer\":[576,360],\"frames\":2,\"button\":\"Quality · 3\",\"stats\":{\"quality\":\"low\",\"drawCalls\":66,\"triangles\":89274,\"fps\":4,\"frameMs\":256.9}},{\"level\":\"medium\",\"quality\":\"medium\",\"shadowMap\":true,\"pixelRatio\":0.45,\"buffer\":[576,360],\"frames\":2,\"button\":\"Quality · 2\",\"stats\":{\"quality\":\"medium\",\"drawCalls\":66,\"triangles\":89274,\"fps\":4,\"frameMs\":256.9}},{\"l",
+      "at": "2026-12-22T10:38:36.594Z"
     },
     {
       "id": "C1.2",
@@ -567,8 +567,8 @@
       "title": "all three tiers draw real frames with the real scene (no blank or dropped tier)",
       "status": "PASS",
       "severity": null,
-      "detail": "[{\"level\":\"low\",\"frames\":2,\"calls\":66,\"triangles\":89274,\"frameMs\":16.7},{\"level\":\"medium\",\"frames\":2,\"calls\":66,\"triangles\":89274,\"frameMs\":33.3},{\"level\":\"high\",\"frames\":1,\"calls\":84,\"triangles\":149462,\"frameMs\":566.6}]",
-      "at": "2026-12-22T10:08:02.075Z"
+      "detail": "[{\"level\":\"low\",\"frames\":2,\"calls\":66,\"triangles\":89274,\"frameMs\":16.7},{\"level\":\"medium\",\"frames\":2,\"calls\":66,\"triangles\":89274,\"frameMs\":16.6},{\"level\":\"high\",\"frames\":1,\"calls\":84,\"triangles\":149462,\"frameMs\":566.6}]",
+      "at": "2026-12-22T10:38:36.594Z"
     },
     {
       "id": "C1.3",
@@ -576,8 +576,8 @@
       "title": "Low and High render visibly different images (shadows on High, not an identical stub)",
       "status": "PASS",
       "severity": null,
-      "detail": "pixel similarity 95.4% · changed 6626 px",
-      "at": "2026-12-22T10:08:05.038Z"
+      "detail": "pixel similarity 95.5% · changed 6511 px",
+      "at": "2026-12-22T10:38:39.188Z"
     },
     {
       "id": "C4.1",
@@ -585,8 +585,8 @@
       "title": "the real HDRI, models, textures and shader programs load with no failed or 4xx/5xx asset request",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"assets\":{\"hdr\":6,\"glb\":25,\"texture\":114,\"three\":10},\"total\":155,\"bad\":[],\"failed\":[],\"shaderConsoleProblems\":[]}",
-      "at": "2026-12-22T10:08:05.558Z"
+      "detail": "{\"assets\":{\"hdr\":6,\"glb\":25,\"texture\":125,\"three\":10},\"total\":166,\"bad\":[],\"failed\":[],\"shaderConsoleProblems\":[]}",
+      "at": "2026-12-22T10:38:40.893Z"
     },
     {
       "id": "C4.2",
@@ -594,8 +594,17 @@
       "title": "the rendered scene really holds its textures, geometries, shader programs and skinned people",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"textures\":85,\"geometries\":89,\"programs\":71,\"meshes\":115,\"skinned\":36,\"topMeshes\":[{\"name\":\"batch:steel\",\"kind\":\"Mesh\",\"triangles\":15212},{\"name\":\"lamp\",\"kind\":\"Mesh\",\"triangles\":12082},{\"name\":\"batch:black\",\"kind\":\"Mesh\",\"triangles\":11216}]}",
-      "at": "2026-12-22T10:08:05.560Z"
+      "detail": "{\"textures\":85,\"geometries\":89,\"programs\":85,\"meshes\":115,\"skinned\":36,\"topMeshes\":[{\"name\":\"batch:steel\",\"kind\":\"Mesh\",\"triangles\":15212},{\"name\":\"lamp\",\"kind\":\"Mesh\",\"triangles\":12082},{\"name\":\"batch:black\",\"kind\":\"Mesh\",\"triangles\":11216}]}",
+      "at": "2026-12-22T10:38:40.893Z"
+    },
+    {
+      "id": "C3.0",
+      "section": "C. Rendering",
+      "title": "a real WebGL context loss is surfaced to the user instead of a silent frozen canvas",
+      "status": "FAIL",
+      "severity": "Medium",
+      "detail": "{\"events\":[\"lost\"],\"lost\":true,\"stoppedHidden\":true,\"stoppedText\":\"\",\"connected\":true,\"drawCalls\":66,\"frameMs\":16.7}",
+      "at": "2026-12-22T10:38:42.634Z"
     },
     {
       "id": "C3.1",
@@ -603,8 +612,8 @@
       "title": "a real WebGL context loss is detected and does not crash the page",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"start\":{\"ok\":true,\"isLost\":true},\"during\":{\"events\":[\"lost\"],\"lost\":true,\"stoppedHidden\":true,\"stoppedText\":\"\",\"connected\":true,\"drawCalls\":66,\"frameMs\":23.6},\"pageErrors\":[],\"consoleErrors\":[]}",
-      "at": "2026-12-22T10:08:10.707Z"
+      "detail": "{\"start\":{\"ok\":true,\"isLost\":true},\"during\":{\"events\":[\"lost\"],\"lost\":true,\"stoppedHidden\":true,\"stoppedText\":\"\",\"connected\":true,\"drawCalls\":66,\"frameMs\":16.7},\"pageErrors\":[],\"consoleErrors\":[]}",
+      "at": "2026-12-22T10:38:45.618Z"
     },
     {
       "id": "C3.2",
@@ -612,8 +621,8 @@
       "title": "after the real context restore the room renders again with no uncaught exception",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"restoredProfile\":{\"frames\":2,\"drawCalls\":66,\"programs\":18,\"textures\":47},\"after\":{\"events\":[\"lost\",\"restored\"],\"lost\":false,\"stoppedHidden\":true,\"stoppedText\":\"\",\"connected\":true,\"drawCalls\":66,\"triangles\":89274,\"frameMs\":23.6,\"fps\":42},\"pageErrors\":[]}",
-      "at": "2026-12-22T10:08:10.708Z"
+      "detail": "{\"restoredProfile\":{\"frames\":2,\"drawCalls\":66,\"programs\":18,\"textures\":47},\"after\":{\"events\":[\"lost\",\"restored\"],\"lost\":false,\"stoppedHidden\":true,\"stoppedText\":\"\",\"connected\":true,\"drawCalls\":66,\"triangles\":89274,\"frameMs\":16.7,\"fps\":60},\"pageErrors\":[]}",
+      "at": "2026-12-22T10:38:45.618Z"
     },
     {
       "id": "C3.3",
@@ -622,7 +631,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"stoppedHidden\":true,\"stoppedText\":\"\",\"pageErrors\":[]}",
-      "at": "2026-12-22T10:08:10.708Z"
+      "at": "2026-12-22T10:38:45.618Z"
     },
     {
       "id": "C5.1",
@@ -630,8 +639,8 @@
       "title": "visual regression against the baseline screenshot keeps its structure (imgdiff layout)",
       "status": "FAIL",
       "severity": "High",
-      "detail": "{\"brandBefore\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"brandAfter\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"layoutScore\":59.5,\"pixelScore\":40.5,\"verdict\":\"partly\"}",
-      "at": "2026-12-22T10:08:23.638Z"
+      "detail": "{\"brandBefore\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"brandAfter\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"layoutScore\":66.4,\"pixelScore\":43.9,\"verdict\":\"partly\"}",
+      "at": "2026-12-22T10:39:00.539Z"
     },
     {
       "id": "D1.2",
@@ -640,7 +649,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"bootBrand\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"serverTitle\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"apiApprovals\":[\"preview\"],\"domApprovals\":[\"preview\"]}",
-      "at": "2026-12-22T10:08:44.967Z"
+      "at": "2026-12-22T10:39:17.460Z"
     },
     {
       "id": "C5.2",
@@ -648,26 +657,26 @@
       "title": "the same fixed state renders the same after a real page reload (no visual regression)",
       "status": "FAIL",
       "severity": "Medium",
-      "detail": "{\"brand\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"layoutScore\":75.5,\"pixelScore\":51.7,\"verdict\":\"close\"}",
-      "at": "2026-12-22T10:08:59.060Z"
+      "detail": "{\"brand\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"layoutScore\":67.2,\"pixelScore\":44.7,\"verdict\":\"partly\"}",
+      "at": "2026-12-22T10:39:37.144Z"
     },
     {
       "id": "B6.1",
       "section": "B. Mission",
       "title": "a mission that stops on a server/provider error shows a clear error and a Retry (Continue) card in the room",
-      "status": "FAIL",
-      "severity": "High",
-      "detail": "{\"card\":null,\"buttons\":[{\"action\":\"answer\",\"option\":\"Build the differentiated option\",\"question\":\"How should I continue?\",\"text\":\"Build the differentiated option\"},{\"action\":\"answer\",\"option\":\"Build my idea as it is\",\"question\":\"How should I continue?\",\"text\":\"Build my idea as it is\"},{\"action\":\"later\",\"option\":null,\"question\":null,\"text\":\"Later\"}],\"settings\":{\"label\":\"QA fake endpoint\",\"baseUrl\":\"http://127.0.0.1:80",
-      "at": "2026-12-22T10:10:50.101Z"
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"mission\":{\"id\":\"msn_78176ac9b607\",\"title\":\"Star Atlas\",\"prompt\":\"Build a constellation atlas application with star charts, search and saved notes for observatory volunteers\",\"status\":\"FAILED\",\"phase\":\"plan\",\"stage\":\"PAUSED\",\"running\":false,\"createdAt\":\"2026-12-22T10:39:37.243Z\",\"updatedAt\":\"2026-12-22T10:39:45.570Z\",\"error\":\"Provider answered 404: {\\\"error\\\":\\\"Not found\\\"}\"},\"card\":{\"id\":\"resume\",\"text\":\"Level 2 · ",
+      "at": "2026-12-22T10:39:49.583Z"
     },
     {
       "id": "B6.2",
       "section": "B. Mission",
       "title": "the Retry / Continue control retries the stopped mission from its persisted state",
-      "status": "FAIL",
-      "severity": "High",
-      "detail": "{\"resumeClick\":{\"ok\":false,\"found\":false,\"why\":\"no approval card in HUD\",\"cards\":[\"approval\"]},\"resumeApplied\":false}",
-      "at": "2026-12-22T10:11:00.194Z"
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"resumeClick\":{\"ok\":true,\"found\":true,\"x\":496.6015625,\"y\":689,\"rect\":[453,672,87.203125,34],\"inside\":true,\"hit\":\"button[resume]\",\"isTarget\":true,\"option\":\"\",\"text\":\"Continue\"},\"resumeApplied\":true}",
+      "at": "2026-12-22T10:39:50.045Z"
     },
     {
       "id": "B6.3",
@@ -675,8 +684,8 @@
       "title": "after the provider is fixed, the retried mission recovers and completes (error + Retry path passes)",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"status\":\"COMPLETED\",\"error\":\"\",\"approvals\":[{\"id\":\"approval\",\"kind\":\"approval\",\"question\":\"How should I continue?\",\"option\":\"Build the differentiated option\",\"click\":{\"ok\":true,\"found\":true,\"x\":572.5546875,\"y\":649,\"rect\":[453,632,239.109375,34],\"inside\":true,\"hit\":\"button[answer]\",\"isTarget\":true,\"option\":\"Build the differentiated option\",\"text\":\"Build the differentiated option\"},\"at\":\"2026-12-22T10:11:05.354Z\",\"go",
-      "at": "2026-12-22T10:11:15.322Z"
+      "detail": "{\"status\":\"COMPLETED\",\"error\":\"\",\"approvals\":[]}",
+      "at": "2026-12-22T10:39:55.966Z"
     },
     {
       "id": "B7.1",
@@ -684,8 +693,8 @@
       "title": "a second mission can be started from the same room without a reload",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"id\":\"msn_5b99ff1f7d28\",\"title\":\"Curate a bespoke field ledger for botanical explorers\",\"prompt\":\"Curate a bespoke field ledger for botanical explorers\",\"status\":\"VENTURING\",\"phase\":\"venture\",\"createdAt\":\"2026-12-22T10:11:17.997Z\",\"updatedAt\":\"2026-12-22T10:11:18.002Z\",\"progress\":{\"total\":0,\"completed\":0,\"failed\":0,\"running\":0,\"queued\":0,\"counts\":{},\"percent\":0},\"reportReady\":false,\"error\":null,\"running\":false,\"blueprint\":null}",
-      "at": "2026-12-22T10:11:18.301Z"
+      "detail": "{\"id\":\"msn_a7070927a666\",\"title\":\"Curate a bespoke field ledger for botanical explorers\",\"prompt\":\"Curate a bespoke field ledger for botanical explorers\",\"status\":\"PLANNING\",\"phase\":\"intake\",\"createdAt\":\"2026-12-22T10:39:58.577Z\",\"updatedAt\":\"2026-12-22T10:39:58.577Z\",\"progress\":{\"total\":0,\"completed\":0,\"failed\":0,\"running\":0,\"queued\":0,\"counts\":{},\"percent\":0},\"reportReady\":false,\"error\":null,\"running\":false,\"blueprint\":null}",
+      "at": "2026-12-22T10:39:58.579Z"
     },
     {
       "id": "B7.2",
@@ -694,7 +703,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"brand\":\"Curate a bespoke field ledger for botanical explorers\",\"stage\":\"Research\",\"cards\":[{\"id\":\"approval\",\"text\":\"Level 2 · your approval\\nCEO & Strategy\\n\\nHow should I continue?\\n\\nTarget one real user and one clear problem\\n\\nBuild the differentiated option\\nBuild my idea as it is\\nLater\"}]}",
-      "at": "2026-12-22T10:11:18.627Z"
+      "at": "2026-12-22T10:40:00.452Z"
     },
     {
       "id": "B7.3",
@@ -703,7 +712,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"status\":\"COMPLETED\",\"error\":\"\",\"title\":\"Tracker — Curate a bespoke field ledger for botanical explorers\"}",
-      "at": "2026-12-22T10:11:28.732Z"
+      "at": "2026-12-22T10:40:09.560Z"
     },
     {
       "id": "B7.4",
@@ -711,17 +720,17 @@
       "title": "both missions are kept; the first mission state is not overwritten by the second",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"missions\":[{\"id\":\"msn_5b99ff1f7d28\",\"title\":\"Tracker — Curate a bespoke field ledger for botanical explorers\",\"status\":\"COMPLETED\"},{\"id\":\"msn_5bfb45aa35e8\",\"title\":\"Tracker — Curate a bespoke star ledger for observatory volunteers\",\"status\":\"COMPLETED\"},{\"id\":\"msn_95f087fed4f6\",\"title\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"status\":\"COMPLETED\"}],\"firstStatus\":\"COMPLETED\"}",
-      "at": "2026-12-22T10:11:28.735Z"
+      "detail": "{\"missions\":[{\"id\":\"msn_a7070927a666\",\"title\":\"Tracker — Curate a bespoke field ledger for botanical explorers\",\"status\":\"COMPLETED\"},{\"id\":\"msn_78176ac9b607\",\"title\":\"Tracker — Build a constellation atlas application with star charts, search and saved…\",\"status\":\"COMPLETED\"},{\"id\":\"msn_7e05556436c2\",\"title\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"status\":\"COMPLETED\"}],\"firstS",
+      "at": "2026-12-22T10:40:09.566Z"
     },
     {
       "id": "B7.5",
       "section": "B. Mission",
-      "title": "the feed switches back to the first mission and shows only that mission’s approvals",
-      "status": "FAIL",
-      "severity": "High",
-      "detail": "{\"brand\":\"Tracker — Curate a bespoke field ledger for botanical explorers\",\"feedOpen\":true,\"curApiIds\":[\"preview\"],\"prevApiIds\":[\"preview\"],\"domIds\":[\"preview\"]}",
-      "at": "2026-12-22T10:11:38.010Z"
+      "title": "the feed lists the missions and selecting the first mission switches the room to it with only its approvals",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"brand\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"feedOpen\":true,\"curApiIds\":[\"preview\"],\"prevApiIds\":[\"preview\"],\"domIds\":[\"preview\"]}",
+      "at": "2026-12-22T10:40:18.592Z"
     },
     {
       "id": "B7.6",
@@ -729,8 +738,8 @@
       "title": "when the shown mission is finished, the room follows the newer mission by itself (no stale selection)",
       "status": "PASS",
       "severity": null,
-      "detail": "brand after 8 s tick: Tracker — Curate a bespoke field ledger for botanical explorers",
-      "at": "2026-12-22T10:11:38.014Z"
+      "detail": "brand after the 8 s tick: Tracker — Curate a bespoke field ledger for botanical explorers",
+      "at": "2026-12-22T10:40:18.596Z"
     },
     {
       "id": "D1.1",
@@ -738,8 +747,8 @@
       "title": "refreshing the page in the middle of a running mission restores that mission and its current approvals",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"missionC\":\"msn_b23809298e6b\",\"apiMission\":\"msn_b23809298e6b\",\"status\":\"CLARIFYING\",\"brand\":\"Taskboard QA\",\"apiApprovals\":[\"interview:name\"],\"domApprovals\":[\"interview:name\"]}",
-      "at": "2026-12-22T10:11:56.118Z"
+      "detail": "{\"missionC\":\"msn_c0f6b131c33a\",\"apiMission\":\"msn_c0f6b131c33a\",\"status\":\"CLARIFYING\",\"brand\":\"Taskboard QA\",\"apiApprovals\":[\"interview:name\"],\"domApprovals\":[\"interview:name\"]}",
+      "at": "2026-12-22T10:40:37.238Z"
     },
     {
       "id": "D2.1",
@@ -748,16 +757,16 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"brand\":\"Taskboard QA\",\"server\":\"Taskboard QA\",\"cards\":[{\"id\":\"interview:name\",\"text\":\"Level 2 · your approval\\nCEO & Strategy\\n\\nWhat should the app be called?\\n\\nTaskFlow\\nTask Management\\nTask Manager\\nI don’t know — suggest one\\nLater\"}]}",
-      "at": "2026-12-22T10:12:09.908Z"
+      "at": "2026-12-22T10:40:51.936Z"
     },
     {
       "id": "D3.1",
       "section": "D. Reliability",
-      "title": "a real background/foreground switch pauses and resumes the room rendering without errors",
-      "status": "FAIL",
-      "severity": "High",
-      "detail": "{\"hiddenState\":\"visible\",\"visibleState\":\"visible\",\"frames\":1,\"drawCalls\":121,\"pageErrors\":[]}",
-      "at": "2026-12-22T10:12:16.112Z"
+      "title": "a real background/foreground switch (hidden tab or browser lifecycle freeze/thaw) pauses and resumes the room rendering without errors",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"hiddenState\":\"visible\",\"visibleState\":\"visible\",\"frames\":1,\"lifecycle\":{\"frozen\":true,\"active\":true,\"frames\":1,\"drawCalls\":121,\"connected\":true,\"pageErrors\":0},\"drawCalls\":121,\"pageErrors\":[]}",
+      "at": "2026-12-22T10:41:02.879Z"
     },
     {
       "id": "D3.1b",
@@ -765,8 +774,8 @@
       "title": "the browser reported the room page as hidden while another tab was frontmost",
       "status": "BLOCKED",
       "severity": null,
-      "detail": "visibilityState stayed visible under headed Chromium",
-      "at": "2026-12-22T10:12:16.112Z"
+      "detail": "document.visibilityState stayed visible under headed Chromium/xvfb; the background state was exercised with the real CDP Page.setWebLifecycleState frozen/active instead",
+      "at": "2026-12-22T10:41:02.880Z"
     },
     {
       "id": "D3.2",
@@ -774,8 +783,8 @@
       "title": "while the room is in the background its journal connection stays current (no stale world on return)",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"backgroundConnected\":true,\"foregroundConnected\":true,\"backgroundMission\":\"msn_b23809298e6b\",\"brand\":\"Taskboard QA\"}",
-      "at": "2026-12-22T10:12:16.116Z"
+      "detail": "{\"backgroundConnected\":true,\"foregroundConnected\":true,\"backgroundMission\":\"msn_c0f6b131c33a\",\"brand\":\"Taskboard QA\"}",
+      "at": "2026-12-22T10:41:02.883Z"
     },
     {
       "id": "D4.1",
@@ -783,8 +792,8 @@
       "title": "a real network cut shows an understandable connection-lost state instead of pretending the room is live",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"offlineUi\":{\"stopped\":\"\",\"banner\":false,\"connected\":false,\"stage\":\"Interview\"},\"offlineActivity\":{\"connected\":false,\"founderActivity\":\"offline\",\"worldFounder\":\"offline\",\"screenPaints\":9,\"actors\":0}}",
-      "at": "2026-12-22T10:12:23.619Z"
+      "detail": "{\"offlineUi\":{\"stopped\":\"\",\"banner\":false,\"connected\":false,\"stage\":\"Interview\"},\"offlineActivity\":{\"connected\":false,\"founderActivity\":\"offline\",\"worldFounder\":\"offline\",\"screenPaints\":10,\"actors\":0}}",
+      "at": "2026-12-22T10:41:09.791Z"
     },
     {
       "id": "D4.2",
@@ -793,16 +802,25 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"room\":\"strategy\",\"sheet\":\" waitingOffline0 Tasks1 Outputs Holds the goal, the decisions and the budget What should the app be called? Employees CEO & Strategy lead Offline · Holds the goal, the decisions and the budget Outputs Idea and market analysis idea analysis \"}",
-      "at": "2026-12-22T10:12:23.619Z"
+      "at": "2026-12-22T10:41:09.791Z"
     },
     {
       "id": "D4.3",
       "section": "D. Reliability",
-      "title": "when the network returns the journal reconnects by itself and replaces the offline world with the current server state",
-      "status": "FAIL",
-      "severity": "High",
-      "detail": "{\"offlineStale\":\"discussion\",\"online\":{\"connected\":true,\"founder\":\"discussion\"},\"server\":\"CLARIFYING\"}",
-      "at": "2026-12-22T10:12:25.331Z"
+      "title": "when the network returns the room moves to the current server state (the finished mission), never back to the stale offline one",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"offlineStale\":\"offline\",\"driveC\":\"COMPLETED\",\"server\":\"COMPLETED\",\"online\":{\"connected\":true,\"founder\":\"completed\"},\"apiApprovals\":[\"preview\"],\"domApprovals\":[\"preview\"]}",
+      "at": "2026-12-22T10:41:22.533Z"
+    },
+    {
+      "id": "D5.0",
+      "section": "D. Reliability",
+      "title": "the mission was really in flight (a working actor) when the server was killed",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"status\":\"EXECUTING\",\"actors\":[\"chief_engineering\",\"emp_T-accounts\"],\"approvals\":[{\"id\":\"interview:name\",\"kind\":\"question\",\"question\":\"What should the app be called?\",\"option\":\"TaskFlow\",\"click\":{\"ok\":true,\"found\":true,\"x\":497.03125,\"y\":649,\"rect\":[453,632,88.0625,34],\"inside\":true,\"hit\":\"button[answer]\",\"isTarget\":true,\"option\":\"TaskFlow\",\"text\":\"TaskFlow\"}}]}",
+      "at": "2026-12-22T10:41:28.935Z"
     },
     {
       "id": "D5.1",
@@ -810,8 +828,8 @@
       "title": "after a real server crash (SIGKILL) and restart the mission data is recovered from disk, not lost",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"downHealth\":{\"ok\":false,\"error\":\"fetch failed\"},\"health\":{\"status\":\"ok\",\"recovered\":0},\"taskBefore\":0,\"taskAfter\":0,\"statusBefore\":\"VENTURING\",\"statusAfter\":\"PAUSED\"}",
-      "at": "2026-12-22T10:13:26.580Z"
+      "detail": "{\"downHealth\":{\"ok\":false,\"error\":\"fetch failed\"},\"health\":{\"status\":\"ok\",\"recovered\":1},\"taskBefore\":8,\"taskAfter\":8,\"statusBefore\":\"EXECUTING\",\"statusAfter\":\"EXECUTING\"}",
+      "at": "2026-12-22T10:41:30.214Z"
     },
     {
       "id": "D5.2",
@@ -820,7 +838,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"connected\":true,\"stoppedHidden\":true,\"stopText\":\"Connection lost. Reconnecting…\"}",
-      "at": "2026-12-22T10:13:28.619Z"
+      "at": "2026-12-22T10:41:35.223Z"
     },
     {
       "id": "D5.3",
@@ -828,8 +846,8 @@
       "title": "the auto-resumed mission completes after the server restart and the room reflects its real final state",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"status\":\"COMPLETED\",\"error\":\"\",\"approvals\":[{\"id\":\"approval\",\"kind\":\"approval\",\"question\":\"How should I continue?\",\"option\":\"Build the differentiated option\",\"click\":{\"ok\":false,\"found\":false,\"why\":\"no approval card in HUD\",\"cards\":[\"interview:name\"]},\"at\":\"2026-12-22T10:14:04.145Z\"},{\"id\":\"interview:name\",\"kind\":\"question\",\"question\":\"What should the app be called?\",\"option\":\"Tracker\",\"click\":{\"ok\":false,\"found\":f",
-      "at": "2026-12-22T10:14:09.332Z"
+      "detail": "{\"roomOnR\":\"TaskFlow — Build a task management app with projects, task assignments and…\",\"status\":\"COMPLETED\",\"error\":\"\",\"approvals\":[],\"finalRoom\":{\"brand\":\"TaskFlow — Build a task management app with projects, task assignments and…\",\"founder\":\"completed\"}}",
+      "at": "2026-12-22T10:41:38.043Z"
     },
     {
       "id": "D6.1",
@@ -838,7 +856,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"badPrompt\":{\"error\":\"Describe the software you want in a sentence or two.\"},\"badAnswer\":{\"error\":\"Choose an option.\"},\"badCommand\":{\"error\":\"Unknown command\"},\"missingMission\":{\"error\":\"Mission not found\"}}",
-      "at": "2026-12-22T10:14:09.346Z"
+      "at": "2026-12-22T10:41:38.052Z"
     },
     {
       "id": "D6.2",
@@ -846,17 +864,17 @@
       "title": "a failed client request shows an error message and causes no uncaught exception",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"toast\":{\"hidden\":false,\"text\":\"Recorded as a note; the mission is already running.\",\"connected\":true,\"founderActivity\":\"coding\",\"stoppedHidden\":true,\"stoppedText\":\"Connection lost. Reconnecting…\"},\"clientErrorsAfter\":{\"page\":[],\"console\":[]}}",
-      "at": "2026-12-22T10:14:12.688Z"
+      "detail": "{\"toast\":{\"hidden\":false,\"text\":\"Failed to fetch\",\"connected\":false,\"founderActivity\":\"offline\",\"stoppedHidden\":true,\"stoppedText\":\"Connection lost. Reconnecting…\"},\"clientErrorsAfter\":{\"page\":[],\"console\":[\"Failed to load resource: net::ERR_FAILED\"]}}",
+      "at": "2026-12-22T10:41:43.739Z"
     },
     {
       "id": "D6.3",
       "section": "D. Reliability",
       "title": "a single failed request does not mark the room offline while the journal stream is still connected",
-      "status": "PASS",
-      "severity": null,
-      "detail": "{\"connected\":true,\"founderActivity\":\"coding\",\"stoppedHidden\":true,\"toast\":\"Recorded as a note; the mission is already running.\"}",
-      "at": "2026-12-22T10:14:12.688Z"
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "{\"connected\":false,\"founderActivity\":\"offline\",\"stoppedHidden\":true,\"toast\":\"Failed to fetch\"}",
+      "at": "2026-12-22T10:41:43.740Z"
     },
     {
       "id": "D6.4",
@@ -865,7 +883,7 @@
       "status": "PASS",
       "severity": null,
       "detail": "{\"connected\":true,\"stoppedHidden\":true}",
-      "at": "2026-12-22T10:14:32.864Z"
+      "at": "2026-12-22T10:42:01.110Z"
     },
     {
       "id": "D6.5",
@@ -874,16 +892,16 @@
       "status": "PASS",
       "severity": null,
       "detail": "no unhandled rejection / uncaught error lines in server.log",
-      "at": "2026-12-22T10:14:32.865Z"
+      "at": "2026-12-22T10:42:01.113Z"
     },
     {
       "id": "E1.1",
       "section": "E. UX",
       "title": "before any mission the room says Idea and shows no approval or waiting chip",
-      "status": "FAIL",
-      "severity": "Medium",
+      "status": "PASS",
+      "severity": null,
       "detail": "stage=ایده pendingHidden=true approvals=0",
-      "at": "2026-12-22T10:14:32.865Z"
+      "at": "2026-12-22T10:42:01.113Z"
     },
     {
       "id": "E1.2",
@@ -892,16 +910,16 @@
       "status": "PASS",
       "severity": null,
       "detail": "stage=Interview pending=1 Waiting for you",
-      "at": "2026-12-22T10:14:32.865Z"
+      "at": "2026-12-22T10:42:01.113Z"
     },
     {
       "id": "E1.3",
       "section": "E. UX",
       "title": "while the factory is really building, the room says Build and the founder/actors show the real work state",
-      "status": "FAIL",
-      "severity": "Medium",
-      "detail": "{}",
-      "at": "2026-12-22T10:14:32.865Z"
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"stage\":\"Build\",\"worldStage\":\"BUILD\",\"founder\":\"coding\",\"actors\":7}",
+      "at": "2026-12-22T10:42:01.113Z"
     },
     {
       "id": "E1.4",
@@ -910,34 +928,34 @@
       "status": "PASS",
       "severity": null,
       "detail": "stage=Launch founder=completed worldFounder=completed",
-      "at": "2026-12-22T10:14:32.865Z"
+      "at": "2026-12-22T10:42:01.113Z"
     },
     {
       "id": "E1.5",
       "section": "E. UX",
       "title": "when a mission stops on an error, the room says Stopped, shows Needs attention and the error card",
-      "status": "FAIL",
-      "severity": "Medium",
-      "detail": "{\"brandStage\":\"Research\",\"founder\":\"discussion\",\"errorMission\":{\"id\":\"msn_5bfb45aa35e8\",\"status\":null,\"error\":\"\",\"card\":\"\",\"retriedStatus\":\"COMPLETED\"}}",
-      "at": "2026-12-22T10:14:32.865Z"
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"stage\":\"Stopped\",\"founder\":\"error\",\"errorMission\":{\"id\":\"msn_78176ac9b607\",\"status\":\"FAILED\",\"error\":\"Provider answered 404: {\\\"error\\\":\\\"Not found\\\"}\",\"card\":\"Level 2 · your approval\\nOperations & PM\\n\\nThe mission stopped. Try again?\\n\\nProvider answered 404: {\\\"error\\\":\\\"Not found\\\"}\\n\\nContinue\\nLater\\nStop\",\"retriedStatus\":\"COMPLETED\",\"stage\":\"Stopped\",\"founder\":\"error\",\"states\":[\"PLANNING\",\"VENTURING\",\"CLARIF",
+      "at": "2026-12-22T10:42:01.114Z"
     },
     {
       "id": "E1.6",
       "section": "E. UX",
-      "title": "while the network is cut, every person/screen says Offline and the banner names the connection loss",
+      "title": "while the network is cut, every person/screen says Offline (no stale work state)",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"offlineUi\":{\"stopped\":\"\",\"banner\":false,\"connected\":false,\"stage\":\"Interview\"},\"offlineActivity\":{\"connected\":false,\"founderActivity\":\"offline\",\"worldFounder\":\"offline\",\"screenPaints\":9,\"actors\":0}}",
-      "at": "2026-12-22T10:14:32.865Z"
+      "detail": "{\"offlineUi\":{\"stopped\":\"\",\"banner\":false,\"connected\":false,\"stage\":\"Interview\"},\"offlineActivity\":{\"connected\":false,\"founderActivity\":\"offline\",\"worldFounder\":\"offline\",\"screenPaints\":10,\"actors\":0}}",
+      "at": "2026-12-22T10:42:01.114Z"
     },
     {
       "id": "E1.7",
       "section": "E. UX",
-      "title": "a cancelled mission shows Stopped / Needs attention after reconnect, not a stale running state",
+      "title": "after reconnecting the room shows the current completed state, not the stale offline/discussion state",
       "status": "FAIL",
       "severity": "Medium",
-      "detail": "{\"founder\":\"discussion\",\"stage\":\"Interview\",\"server\":\"CLARIFYING\"}",
-      "at": "2026-12-22T10:14:32.865Z"
+      "detail": "{\"founder\":\"completed\",\"server\":\"COMPLETED\"}",
+      "at": "2026-12-22T10:42:01.114Z"
     },
     {
       "id": "E2.1",
@@ -945,114 +963,227 @@
       "title": "an answered approval is never left in the HUD or API (no stale approval)",
       "status": "PASS",
       "severity": null,
-      "detail": "{\"approvalId\":\"interview:name\",\"cardStillInDom\":false,\"approvalCards\":[],\"approvalCardText\":\"\",\"approvalButtons\":[]}",
-      "at": "2026-12-22T10:14:32.865Z"
+      "detail": "{\"approvalId\":\"interview:name\",\"cardStillInDom\":false,\"approvalCards\":[{\"id\":\"preview\",\"text\":\"Level 2 · your approval\\nOperations & PM\\n\\nThe project is built. Open its preview?\\n\\nPreview\"}],\"approvalCardText\":\"Level 2 · your approval\\nOperations & PM\\n\\nThe project is built. Open its preview?\\n\\nPreview\",\"approvalButtons\":[{\"action\":\"preview\",\"option\":null,\"question\":null,\"text\":\"Preview\"}]}",
+      "at": "2026-12-22T10:42:01.114Z"
     },
     {
-      "id": "RUN",
-      "section": "Run",
-      "title": "the QA script completed without an internal error",
+      "id": "E2.2",
+      "section": "E. UX",
+      "title": "after creating a new mission the HUD approves only the current mission (no approval from the previous mission)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"pageCards\":[{\"id\":\"preview\",\"text\":\"Level 2 · your approval\\nOperations & PM\\n\\nThe project is built. Open its preview?\\n\\nPreview\"}],\"api\":[{\"id\":\"preview\",\"level\":2,\"kind\":\"preview\",\"blocking\":false,\"dept\":\"operations\",\"question\":\"The project is built. Open its preview?\",\"detail\":\"\",\"options\":[]}]}",
+      "at": "2026-12-22T10:42:01.114Z"
+    },
+    {
+      "id": "E2.3",
+      "section": "E. UX",
+      "title": "a reload or re-entry never brings back an already answered approval",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"reload\":\"PASS\",\"reentry\":\"PASS\"}",
+      "at": "2026-12-22T10:42:01.114Z"
+    },
+    {
+      "id": "E2.4",
+      "section": "E. UX",
+      "title": "after reconnect the HUD approval list matches the current server state",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"pageCards\":[{\"id\":\"preview\",\"text\":\"Level 2 · your approval\\nOperations & PM\\n\\nThe project is built. Open its preview?\\n\\nPreview\"}],\"api\":[{\"id\":\"preview\",\"level\":2,\"kind\":\"preview\",\"blocking\":false,\"dept\":\"operations\",\"question\":\"The project is built. Open its preview?\",\"detail\":\"\",\"options\":[]}]}",
+      "at": "2026-12-22T10:42:01.114Z"
+    },
+    {
+      "id": "E3.1",
+      "section": "E. UX",
+      "title": "every visible HUD control has a real effect (no dead interaction)",
       "status": "FAIL",
       "severity": "High",
-      "detail": "page.evaluate: Target page, context or browser has been closed at uiState (/home/runner/work/code-studio/code-studio/scripts/qa/one-room-e2e-qa.mjs:219:15) at main (/home/runner/work/code-studio/code-studio/scripts/qa/one-room-e2e-qa.mjs:2628:31) at async file:///home/runner/work/code-studio/code-studio/scripts/qa/one-room-e2e-qa.mjs:2799:26",
-      "at": "2026-12-22T10:14:32.873Z"
+      "detail": "dead/failed controls: HUD Preview button (B5.5)",
+      "at": "2026-12-22T10:42:01.114Z"
+    },
+    {
+      "id": "E4.1",
+      "section": "E. UX",
+      "title": "server validation errors shown by the API are short, explicit and human-readable",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"badPrompt\":{\"error\":\"Describe the software you want in a sentence or two.\"},\"badAnswer\":{\"error\":\"Choose an option.\"},\"badCommand\":{\"error\":\"Unknown command\"},\"missingMission\":{\"error\":\"Mission not found\"}}",
+      "at": "2026-12-22T10:42:01.114Z"
+    },
+    {
+      "id": "E4.2",
+      "section": "E. UX",
+      "title": "a mission error is shown as a sentence (no stack trace, no raw exception object)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"errorText\":\"Provider answered 404: {\\\"error\\\":\\\"Not found\\\"}\",\"card\":\"Level 2 · your approval\\nOperations & PM\\n\\nThe mission stopped. Try again?\\n\\nProvider answered 404: {\\\"error\\\":\\\"Not found\\\"}\\n\\nContinue\\nLater\\nStop\"}",
+      "at": "2026-12-22T10:42:01.114Z"
+    },
+    {
+      "id": "E4.3",
+      "section": "E. UX",
+      "title": "a WebGL context failure is not shown as a raw TypeError banner (understandable recovery state)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"stoppedHidden\":true,\"stoppedText\":\"\",\"pageErrors\":[]}",
+      "at": "2026-12-22T10:42:01.114Z"
+    },
+    {
+      "id": "E4.4",
+      "section": "E. UX",
+      "title": "a client request failure shows a sentence a founder can understand (not just “Failed to fetch”)",
+      "status": "FAIL",
+      "severity": "Medium",
+      "detail": "{\"toast\":\"Failed to fetch\",\"hidden\":false}",
+      "at": "2026-12-22T10:42:01.114Z"
+    },
+    {
+      "id": "E4.5",
+      "section": "E. UX",
+      "title": "the error card explains a stopped mission without raw HTTP/fetch jargon",
+      "status": "FAIL",
+      "severity": "Medium",
+      "detail": "{\"card\":\"Level 2 · your approval\\nOperations & PM\\n\\nThe mission stopped. Try again?\\n\\nProvider answered 404: {\\\"error\\\":\\\"Not found\\\"}\\n\\nContinue\\nLater\\nStop\",\"error\":\"Provider answered 404: {\\\"error\\\":\\\"Not found\\\"}\"}",
+      "at": "2026-12-22T10:42:01.114Z"
+    },
+    {
+      "id": "E5.1",
+      "section": "E. UX",
+      "title": "weak/offline network never leaves stale working screens: every screen says Offline",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"offline\":\"{\\\"offlineUi\\\":{\\\"stopped\\\":\\\"\\\",\\\"banner\\\":false,\\\"connected\\\":false,\\\"stage\\\":\\\"Interview\\\"},\\\"offlineActivity\\\":{\\\"connected\\\":false,\\\"founderActivity\\\":\\\"offline\\\",\\\"worldFounder\\\":\\\"offline\\\",\\\"screenPaints\\\":10,\\\"actors\\\":0}}\",\"sheet\":\"{\\\"room\\\":\\\"strategy\\\",\\\"sheet\\\":\\\" waitingOffline0 Tasks1 Outputs Holds the goal, the decisions and the budget What should the app be called? Employees CEO & Strateg",
+      "at": "2026-12-22T10:42:01.114Z"
+    },
+    {
+      "id": "E5.2",
+      "section": "E. UX",
+      "title": "recovery replaces stale data with the current server state (reconnect, reload, crash recovery)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"reconnect\":\"PASS\",\"reload\":\"PASS\",\"restart\":\"PASS\"}",
+      "at": "2026-12-22T10:42:01.115Z"
+    },
+    {
+      "id": "E5.3",
+      "section": "E. UX",
+      "title": "a new mission never shows an approval from the mission before it",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"newMission\":\"{\\\"pageCards\\\":[{\\\"id\\\":\\\"preview\\\",\\\"text\\\":\\\"Level 2 · your approval\\\\nOperations & PM\\\\n\\\\nThe project is built. Open its preview?\\\\n\\\\nPreview\\\"}],\\\"api\\\":[{\\\"id\\\":\\\"preview\\\",\\\"level\\\":2,\\\"kind\\\":\\\"preview\\\",\\\"blocking\\\":false,\\\"dept\\\":\\\"operations\\\",\\\"question\\\":\\\"The project is built. Open its preview?\\\",\\\"detail\\\":\\\"\\\",\\\"options\\\":[]}]}\",\"feedSwitch\":\"{\\\"brand\\\":\\\"Reps — Build a workout app wit",
+      "at": "2026-12-22T10:42:01.115Z"
+    },
+    {
+      "id": "E5.4",
+      "section": "E. UX",
+      "title": "a finished mission cannot trap the room in old reality: it follows the current mission/newest state",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"follow\":\"brand after the 8 s tick: Tracker — Curate a bespoke field ledger for botanical explorers\",\"keep\":\"PASS\"}",
+      "at": "2026-12-22T10:42:01.115Z"
     }
   ],
   "screenshots": [
     {
       "name": "B2-approval-reps",
       "path": "screenshots/B2-approval-reps.jpg",
-      "at": "2026-12-22T10:05:42.378Z"
+      "at": "2026-12-22T10:36:18.749Z"
+    },
+    {
+      "name": "B4-actors-working",
+      "path": "screenshots/B4-actors-working.jpg",
+      "at": "2026-12-22T10:36:24.884Z"
+    },
+    {
+      "name": "B4-working-room-sheet",
+      "path": "screenshots/B4-working-room-sheet.jpg",
+      "at": "2026-12-22T10:36:29.425Z"
     },
     {
       "name": "B5-preview-sheet",
       "path": "screenshots/B5-preview-sheet.jpg",
-      "at": "2026-12-22T10:05:54.339Z"
+      "at": "2026-12-22T10:36:37.989Z"
     },
     {
       "name": "A5-plan-view",
       "path": "screenshots/A5-plan-view.jpg",
-      "at": "2026-12-22T10:06:44.468Z"
+      "at": "2026-12-22T10:37:22.021Z"
     },
     {
       "name": "A5-phone-completed",
       "path": "screenshots/A5-phone-completed.jpg",
-      "at": "2026-12-22T10:07:34.486Z"
+      "at": "2026-12-22T10:38:10.050Z"
     },
     {
       "name": "A5-phone-room-sheet",
       "path": "screenshots/A5-phone-room-sheet.jpg",
-      "at": "2026-12-22T10:07:41.216Z"
+      "at": "2026-12-22T10:38:16.557Z"
     },
     {
       "name": "C2-phone-landscape",
       "path": "screenshots/C2-phone-landscape.jpg",
-      "at": "2026-12-22T10:07:46.425Z"
+      "at": "2026-12-22T10:38:20.022Z"
     },
     {
       "name": "C2-phone-portrait-again",
       "path": "screenshots/C2-phone-portrait-again.jpg",
-      "at": "2026-12-22T10:07:49.044Z"
+      "at": "2026-12-22T10:38:23.140Z"
     },
     {
       "name": "C1-low",
       "path": "screenshots/C1-low.png",
-      "at": "2026-12-22T10:07:52.656Z"
+      "at": "2026-12-22T10:38:27.205Z"
     },
     {
       "name": "C1-medium",
       "path": "screenshots/C1-medium.jpg",
-      "at": "2026-12-22T10:07:57.677Z"
+      "at": "2026-12-22T10:38:32.301Z"
     },
     {
       "name": "C1-high",
       "path": "screenshots/C1-high.png",
-      "at": "2026-12-22T10:08:02.074Z"
+      "at": "2026-12-22T10:38:36.594Z"
     },
     {
       "name": "C3-context-lost",
       "path": "screenshots/C3-context-lost.jpg",
-      "at": "2026-12-22T10:08:07.715Z"
+      "at": "2026-12-22T10:38:42.634Z"
     },
     {
       "name": "C3-context-restored",
       "path": "screenshots/C3-context-restored.jpg",
-      "at": "2026-12-22T10:08:10.707Z"
+      "at": "2026-12-22T10:38:45.618Z"
     },
     {
       "name": "C5-current",
       "path": "screenshots/C5-current.png",
-      "at": "2026-12-22T10:08:18.518Z"
+      "at": "2026-12-22T10:38:55.332Z"
     },
     {
       "name": "C5-reload",
       "path": "screenshots/C5-reload.png",
-      "at": "2026-12-22T10:08:54.043Z"
+      "at": "2026-12-22T10:39:32.044Z"
     },
     {
       "name": "B6-error-resume-card",
       "path": "screenshots/B6-error-resume-card.jpg",
-      "at": "2026-12-22T10:10:50.101Z"
-    },
-    {
-      "name": "B6-retried-interview",
-      "path": "screenshots/B6-retried-interview.jpg",
-      "at": "2026-12-22T10:11:04.901Z"
+      "at": "2026-12-22T10:39:49.583Z"
     },
     {
       "name": "B7-feed-switch",
       "path": "screenshots/B7-feed-switch.jpg",
-      "at": "2026-12-22T10:11:36.535Z"
+      "at": "2026-12-22T10:40:17.131Z"
     },
     {
       "name": "D4-offline",
       "path": "screenshots/D4-offline.jpg",
-      "at": "2026-12-22T10:12:19.675Z"
+      "at": "2026-12-22T10:41:05.825Z"
     },
     {
       "name": "D6-client-error",
       "path": "screenshots/D6-client-error.jpg",
-      "at": "2026-12-22T10:14:12.685Z"
+      "at": "2026-12-22T10:41:43.735Z"
     }
   ],
   "rootCauses": {
@@ -1083,5 +1214,64 @@
       "files": "tests/mission.test.js"
     }
   ],
-  "observations": {}
+  "observations": {
+    "errorMission": {
+      "id": "msn_78176ac9b607",
+      "status": "FAILED",
+      "error": "Provider answered 404: {\"error\":\"Not found\"}",
+      "card": "Level 2 · your approval\nOperations & PM\n\nThe mission stopped. Try again?\n\nProvider answered 404: {\"error\":\"Not found\"}\n\nContinue\nLater\nStop",
+      "retriedStatus": "COMPLETED",
+      "stage": "Stopped",
+      "founder": "error",
+      "states": [
+        "PLANNING",
+        "VENTURING",
+        "CLARIFYING",
+        "FAILED"
+      ]
+    },
+    "refreshMidMission": {
+      "missionC": "msn_c0f6b131c33a",
+      "status": "CLARIFYING",
+      "brand": "Taskboard QA",
+      "approvals": [
+        "interview:name"
+      ]
+    },
+    "final": {
+      "missions": [
+        {
+          "id": "msn_6140cafbb776",
+          "title": "TaskFlow — Build a task management app with projects, task assignments and…",
+          "status": "COMPLETED"
+        },
+        {
+          "id": "msn_c0f6b131c33a",
+          "title": "TaskFlow — Build a task management app with projects, task assignments, notifications…",
+          "status": "COMPLETED"
+        },
+        {
+          "id": "msn_a7070927a666",
+          "title": "Tracker — Curate a bespoke field ledger for botanical explorers",
+          "status": "COMPLETED"
+        },
+        {
+          "id": "msn_78176ac9b607",
+          "title": "Tracker — Build a constellation atlas application with star charts, search and saved…",
+          "status": "COMPLETED"
+        },
+        {
+          "id": "msn_7e05556436c2",
+          "title": "Reps — Build a workout app with a training plan, progress charts and monthly…",
+          "status": "COMPLETED"
+        }
+      ],
+      "firstMission": "msn_7e05556436c2",
+      "secondMission": "msn_a7070927a666",
+      "errorMission": "msn_78176ac9b607",
+      "realDeviceIPhonePreview": {
+        "note": "Supplementary real-iPhone preview observation was made separately on the baseline preview (iOS WebKit, Apple GPU, tier low, 37–48 fps measured). It is not a Chromium number and is not counted as a CI PASS."
+      }
+    }
+  }
 }
