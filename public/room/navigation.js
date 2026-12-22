@@ -120,10 +120,10 @@ export function angleBetween(fromYaw, toYaw) {
  * (radians per second), never snapping: `turnRate` 4.5 rad/s turns around in
  * 0.7 s, the pace of a person turning on the spot.
  */
-export function turnToward(currentYaw, targetYaw, dt, turnRate = 5) {
+export function turnStep(currentYaw, targetYaw, dt, turnRate = 5) {
   const difference = wrapAngle((Number(targetYaw) || 0) - (Number(currentYaw) || 0));
   const rate = Number.isFinite(turnRate) && turnRate > 0 ? turnRate : 5;
-  const step = Math.min(1, Math.abs(difference), Math.max(0, Number(dt) || 0) * rate);
+  const step = Math.min(Math.abs(difference), Math.max(0, Number(dt) || 0) * rate);
   return (Number(currentYaw) || 0) + Math.sign(difference) * step;
 }
 
@@ -222,4 +222,18 @@ export function overlapOf(one, other, radius = 0.24) {
 export function debugEnabled(search = '') {
   const text = String(search || '');
   return /(?:^|[?&])debug=nav(?:&|$)/.test(text) || /(?:^|[?&])nav=debug(?:&|$)/.test(text);
+}
+
+/**
+ * Whether the page navigates on the recast-navigation mesh or falls back to the
+ * hall waypoints. `available` is whether the WASM module initialised and built
+ * a mesh from at least one real source; otherwise the mode is the fallback with
+ * the exact reason, so a silent fallback is never mistaken for Recast.
+ */
+export function navigationMode({ available = false, sources = 0, error = null } = {}) {
+  if (available && Number(sources) > 0) return { mode: 'recast', fallback: false, reason: 'ready', error: null };
+  if (available) {
+    return { mode: 'waypoints', fallback: true, reason: 'no-sources', error: error || 'no floor or wall geometry in the scene' };
+  }
+  return { mode: 'waypoints', fallback: true, reason: 'wasm-unavailable', error: error || 'the navigation mesh failed' };
 }

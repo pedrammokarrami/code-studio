@@ -21,6 +21,7 @@ on:
       - 'public/room/**'
       - 'tests/room.test.js'
       - 'tests/performance.test.js'
+      - 'tests/navigation.test.js'
   workflow_dispatch:
 
 permissions:
@@ -57,13 +58,13 @@ jobs:
 
       - name: Check the scripts parse and the room's own suites pass
         run: |
-          for file in public/room/room.js public/room/world.js public/room/activity.js public/room/performance.js; do
+          for file in public/room/room.js public/room/world.js public/room/activity.js public/room/performance.js public/room/navigation.js; do
             node --check "$file"
           done
           for file in scripts/room-aaa-acceptance.mjs scripts/room-aaa-phase3-report.mjs scripts/room-aaa-sustained.mjs; do
             node --check "$file"
           done
-          node --test tests/room.test.js tests/performance.test.js
+          node --test tests/room.test.js tests/performance.test.js tests/navigation.test.js
 
       - name: Save the Phase 2 baseline report and acceptance document (before)
         run: |

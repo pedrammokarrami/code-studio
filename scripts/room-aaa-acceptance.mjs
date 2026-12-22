@@ -983,6 +983,137 @@ try {
           shadowDelta <= shadowBound,
         `shadow redraws ${shadowDelta} in 3000 ms at most ${shadowBound} (interval ${highProfile?.shadowIntervalMs} ms) · shadow map ${highProfile?.shadowMap}`,
       );
+      // Mission 04: the NPCs on the real navigation mesh (recast-navigation)
+      // in this real browser. Every number is the page's live state.
+      const navStart = await page.evaluate(() => window.oneRoom.navigation.state());
+      entry.navigationStart = navStart;
+      const navRooms = navStart?.rooms || [];
+      const navCrowdParams = navStart?.params || {};
+      const navAgents = navStart?.agents || [];
+      const inHall = (one) => Number.isFinite(one?.x) && Number.isFinite(one?.z) && Math.abs(one.x) <= 22.4 && Math.abs(one.z) <= 7.8;
+      const insideRoom = (one, room) => Math.abs(one.x - room.x) <= room.w / 2 + 0.05 && Math.abs(one.z - room.z) <= room.d / 2 + 0.05;
+      record(
+        'npc: Recast WASM builds the navigation mesh from the real scene, never the waypoint fallback',
+        Boolean(navStart) &&
+          navStart.ready === true &&
+          navStart.status === 'ready' &&
+          navStart.mode?.mode === 'recast' &&
+          navStart.mode?.fallback === false &&
+          navStart.sources > 10 &&
+          Array.isArray(navStart.failures) &&
+          navStart.failures.length === 0 &&
+          navAgents.length >= 2,
+        `status ${navStart?.status} · mode ${navStart?.mode?.mode}/${navStart?.mode?.reason} · ${navStart?.sources} scene meshes · ${navAgents.length} crowd agents · ${navStart?.failures?.length} failures${navStart?.error ? ` · ${navStart.error}` : ''}`,
+      );
+      record(
+        'npc: every agent is on the real floor (y 0) and inside the HQ',
+        navAgents.length >= 2 &&
+          navAgents.every((one) => inHall(one) && Number.isFinite(one.y) && Math.abs(one.y) <= 0.05 && Number.isFinite(one.speed) && Number.isFinite(one.yaw)),
+        `${navAgents.length} agents · y ${navAgents.map((one) => one.y).join(', ')} · z ${navAgents.map((one) => one.z).join(', ')}`,
+      );
+      const seatedAgents = navAgents.filter((one) => one.behavior === 'seated');
+      record(
+        'npc: every NPC has a persistent home anchor inside the HQ, at its own workstation',
+        navAgents.length >= 2 &&
+          navAgents.every((one) => one.anchor && inHall(one.anchor)) &&
+          seatedAgents.every((one) => {
+            const room = navRooms.find((row) => row.id === one.dept);
+            return room ? insideRoom(one, room) : inHall(one.anchor);
+          }),
+        `${navAgents.filter((one) => one.anchor?.seated).length} seated anchors · ${navRooms.length} rooms · anchors ${navAgents.map((one) => `(${one.anchor?.x},${one.anchor?.z})`).slice(0, 3).join(' ')}…`,
+      );
+      record(
+        'npc: a seated NPC sits exactly at its workstation seat and plays a real seated clip',
+        seatedAgents.length > 0 &&
+          seatedAgents.every((one) => Math.hypot(one.groupX - one.anchor.x, one.groupZ - one.anchor.z) <= 0.05 && one.seated === true && one.clip !== '' && one.clip !== 'walk'),
+        `${seatedAgents.length} seated · clip ${[...new Set(seatedAgents.map((one) => one.clip))].join(',')} · seat offset ${Math.max(0, ...seatedAgents.map((one) => Math.hypot(one.groupX - one.anchor.x, one.groupZ - one.anchor.z)))} m`,
+      );
+      // Two live samples 300 ms apart: the anchors do not drift, the bodies
+      // turn at the tier's real turn rate (never snapping), nobody overlaps,
+      // and an agent with an active move request really moves on the mesh.
+      const navPair = await page.evaluate(() => new Promise((resolve) => {
+        const first = window.oneRoom.navigation.state();
+        setTimeout(() => {
+          const second = window.oneRoom.navigation.state();
+          window.oneRoom.navigation.debug(true);
+          const debugOn = window.oneRoom.navigation.state();
+          window.oneRoom.navigation.debug(false);
+          const debugOff = window.oneRoom.navigation.state();
+          resolve({ first, second, debugOn, debugOff, gapMs: 300 });
+        }, 300);
+      }));
+      entry.navigationPair = navPair;
+      const pairA = navPair?.first?.agents || [];
+      const pairB = navPair?.second?.agents || [];
+      const paired = pairA
+        .map((one) => ({ a: one, b: pairB.find((other) => other.id === one.id) }))
+        .filter((row) => row.b);
+      const wrap = (value) => {
+        let angle = Number(value) || 0;
+        while (angle > Math.PI) angle -= Math.PI * 2;
+        while (angle < -Math.PI) angle += Math.PI * 2;
+        return angle;
+      };
+      record(
+        'npc: anchors stay fixed between samples, never drifting away from a workstation',
+        paired.length >= 2 &&
+          paired.every(({ a, b }) => Math.abs(a.anchor.x - b.anchor.x) <= 1e-9 && Math.abs(a.anchor.z - b.anchor.z) <= 1e-9 && a.anchor.seated === b.anchor.seated),
+        `${paired.length} paired agents · anchors unchanged ${(navPair?.gapMs ?? 0)} ms apart`,
+      );
+      const turnBound = (navCrowdParams.turnRate ?? 5) * ((navPair?.gapMs ?? 0) / 1000) + 0.3;
+      const maxTurn = Math.max(0, ...paired.map(({ a, b }) => Math.abs(wrap(b.yaw - a.yaw))));
+      record(
+        'npc: every body turns at the tier’s real turn rate, never snapping',
+        paired.length >= 2 && maxTurn <= turnBound,
+        `max turn ${Math.round(maxTurn * 1000) / 1000} rad in ${navPair?.gapMs} ms ≤ ${Math.round(turnBound * 100) / 100} (${navCrowdParams.turnRate} rad/s)`,
+      );
+      const closest = (agents) => {
+        let least = Infinity;
+        for (let i = 0; i < agents.length; i += 1) {
+          for (let j = i + 1; j < agents.length; j += 1) {
+            least = Math.min(least, Math.hypot(agents[i].x - agents[j].x, agents[i].z - agents[j].z));
+          }
+        }
+        return least;
+      };
+      const clearanceA = closest(pairA);
+      const clearanceB = closest(pairB);
+      record(
+        'npc: no two NPCs stand inside one another (the crowd keeps them apart)',
+        pairA.length >= 2 && clearanceA >= 0.2 && clearanceB >= 0.2,
+        `closest two ${clearanceA} m then ${clearanceB} m · ${pairA.length} agents`,
+      );
+      const movingAgents = pairA.filter((one) => one.state === 1);
+      const movedOnMesh = movingAgents.every((one) => {
+        const b = pairB.find((other) => other.id === one.id);
+        if (!b) return false;
+        return Math.hypot(b.x - one.x, b.z - one.z) > 0.005 || Math.abs(wrap(b.yaw - one.yaw)) > 0.005;
+      });
+      record(
+        'npc: every agent with an active move request really walks the mesh (moves or turns)',
+        paired.length >= 2 && movedOnMesh,
+        `${movingAgents.length} moving · ${movedOnMesh ? 'all moved or turned' : 'one stood still with a live target'}`,
+      );
+      const walkBound = (navCrowdParams.walkSpeed ?? 1.3) * 1.15 + 0.05;
+      const maxSpeed = Math.max(0, ...pairA.map((one) => one.speed));
+      record(
+        'npc: no NPC walks faster than its tier’s real walking speed',
+        pairA.length >= 2 && maxSpeed <= walkBound,
+        `max speed ${maxSpeed} m/s ≤ ${Math.round(walkBound * 100) / 100} (walk speed ${navCrowdParams.walkSpeed} m/s)`,
+      );
+      record(
+        'npc: the debug view is off by default, drawn on request, and changes no anchor',
+        navPair?.first?.debug === false &&
+          navPair?.debugOn?.debug === true &&
+          navPair?.debugOff?.debug === false &&
+          (navPair?.debugOn?.agents || []).length === pairA.length &&
+          (navPair?.debugOn?.agents || []).every((one) => {
+            const before = (navPair?.second?.agents || []).find((other) => other.id === one.id);
+            const after = (navPair?.debugOff?.agents || []).find((other) => other.id === one.id);
+            return Boolean(before && after) && Math.abs(one.anchor.x - before.anchor.x) <= 1e-9 && Math.abs(after.anchor.x - one.anchor.x) <= 1e-9;
+          }),
+        `debug ${navPair?.first?.debug} → ${navPair?.debugOn?.debug} → ${navPair?.debugOff?.debug} · anchors unchanged`,
+      );
       // Back to the low tier the rest of the checks and the memory watch run in.
       await page.evaluate(() => window.oneRoom.setQuality('low'));
       await page.waitForTimeout(400);

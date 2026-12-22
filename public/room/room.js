@@ -24,8 +24,9 @@ import {
   headingFactor,
   isNavSource,
   navParams,
+  navigationMode,
   standPoint,
-  turnToward,
+  turnStep,
 } from './navigation.js';
 import {
   estimateGeometryBytes,
@@ -1936,7 +1937,7 @@ function animateActors(now) {
         // the speed factor is 0 while it has to turn more than 70°.
         if (moving && distance > 0.12 && !built.navResting) {
           const desiredYaw = Math.atan2(dx, dz);
-          built.yaw = turnToward(built.yaw, desiredYaw, delta, nav.params.turnRate);
+          built.yaw = turnStep(built.yaw, desiredYaw, delta, nav.params.turnRate);
           const facing = headingFactor(angleBetween(built.yaw, desiredYaw));
           const arriving = arriveFactor(distance, nav.params);
           const desiredSpeed = nav.params.walkSpeed * Math.min(facing, Math.max(0.2, arriving));
@@ -1960,7 +1961,7 @@ function animateActors(now) {
           group.position.y = 0;
           group.position.z = place.z;
           if (place.yaw !== undefined) {
-            built.yaw = turnToward(built.yaw, place.yaw, delta, nav.params.turnRate * 2);
+            built.yaw = turnStep(built.yaw, place.yaw, delta, nav.params.turnRate * 2);
             group.rotation.y = built.yaw;
           }
           built.seated = Boolean(place.seated);
@@ -3292,12 +3293,16 @@ function installDiagnostics() {
         return {
           ready: Boolean(nav.ready),
           status: nav.status || 'idle',
+          mode: navigationMode({ available: Boolean(nav.ready), sources: nav.sources || 0, error: nav.error || null }),
           error: nav.error || null,
           sources: nav.sources || 0,
           builtAt: nav.builtAt || null,
           debug: Boolean(view.navDebug),
           failures: (nav.failures || []).slice(-8),
           params: nav.params || null,
+          rooms: (view.roomList || []).map((room) => ({
+            id: room.id, x: round(room.x), z: round(room.z), w: round(room.w), d: round(room.d), side: room.side,
+          })),
           agents: [...view.actors.values()]
             .filter((built) => built.agent)
             .map((built) => {
@@ -3322,6 +3327,10 @@ function installDiagnostics() {
                 x: round(position.x),
                 y: round(position.y),
                 z: round(position.z),
+                groupX: round(built.group.position.x),
+                groupY: round(built.group.position.y),
+                groupZ: round(built.group.position.z),
+                yaw: round(built.yaw),
                 speed: round(Math.hypot(velocity.x, velocity.z)),
                 radius: round(agent.radius),
                 anchor: built.anchor
