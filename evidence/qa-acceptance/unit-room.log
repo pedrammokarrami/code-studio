@@ -2,139 +2,139 @@ TAP version 13
 # Subtest: the nearest-rank quantile reads the real samples, sorted
 ok 1 - the nearest-rank quantile reads the real samples, sorted
   ---
-  duration_ms: 1.683153
+  duration_ms: 1.309602
   type: 'test'
   ...
 # Subtest: the frame summary reports median, P95, P99, low fps and the share inside the budget
 ok 2 - the frame summary reports median, P95, P99, low fps and the share inside the budget
   ---
-  duration_ms: 1.552021
+  duration_ms: 1.03545
   type: 'test'
   ...
 # Subtest: long tasks are summarised from the browser’s own entries, never invented
 ok 3 - long tasks are summarised from the browser’s own entries, never invented
   ---
-  duration_ms: 0.3061
+  duration_ms: 0.211669
   type: 'test'
   ...
 # Subtest: the adaptive render scale holds inside the band, steps down 15 % to 0.6 and up 8 % to 1
 ok 4 - the adaptive render scale holds inside the band, steps down 15 % to 0.6 and up 8 % to 1
   ---
-  duration_ms: 0.174606
+  duration_ms: 0.159951
   type: 'test'
   ...
 # Subtest: the sustained trend flags a real drift over 10 %, and says when it is stable
 ok 5 - the sustained trend flags a real drift over 10 %, and says when it is stable
   ---
-  duration_ms: 0.350255
+  duration_ms: 0.271409
   type: 'test'
   ...
 # Subtest: the heap trend reads growth and peak from the real heap samples
 ok 6 - the heap trend reads growth and peak from the real heap samples
   ---
-  duration_ms: 0.2175
+  duration_ms: 0.122715
   type: 'test'
   ...
 # Subtest: overdraw is read from the additive probe’s real pixel values
 ok 7 - overdraw is read from the additive probe’s real pixel values
   ---
-  duration_ms: 0.282906
+  duration_ms: 0.201895
   type: 'test'
   ...
 # Subtest: texture and geometry estimates count each unique object once
 ok 8 - texture and geometry estimates count each unique object once
   ---
-  duration_ms: 0.277859
+  duration_ms: 0.200953
   type: 'test'
   ...
 # Subtest: the render pixels match the drawing buffer the renderer really sets
 ok 9 - the render pixels match the drawing buffer the renderer really sets
   ---
-  duration_ms: 0.351767
+  duration_ms: 0.253112
   type: 'test'
   ...
 # Subtest: the GPU timer is only claimed when the context really has the extension
 ok 10 - the GPU timer is only claimed when the context really has the extension
   ---
-  duration_ms: 1.132124
+  duration_ms: 0.376757
   type: 'test'
   ...
 # Subtest: the HQ has thirteen rooms: doors onto the hall and desks inside
 ok 11 - the HQ has thirteen rooms: doors onto the hall and desks inside
   ---
-  duration_ms: 3.050373
+  duration_ms: 2.480526
   type: 'test'
   ...
 # Subtest: a mission with no work has a dark HQ: every room locked, nobody walking
 ok 12 - a mission with no work has a dark HQ: every room locked, nobody walking
   ---
-  duration_ms: 1.248094
+  duration_ms: 0.98311
   type: 'test'
   ...
 # Subtest: a room opens only when its department really produced something
 ok 13 - a room opens only when its department really produced something
   ---
-  duration_ms: 1.457252
+  duration_ms: 1.020027
   type: 'test'
   ...
 # Subtest: an employee at work is standing at a desk of its own room, bound to its task
 ok 14 - an employee at work is standing at a desk of its own room, bound to its task
   ---
-  duration_ms: 1.161937
+  duration_ms: 0.874828
   type: 'test'
   ...
 # Subtest: a finished dependency is delivered by hand to the room that needs it
 ok 15 - a finished dependency is delivered by hand to the room that needs it
   ---
-  duration_ms: 0.580053
+  duration_ms: 0.425261
   type: 'test'
   ...
 # Subtest: the founder is asked only what the mission really waits on
 ok 16 - the founder is asked only what the mission really waits on
   ---
-  duration_ms: 0.784593
+  duration_ms: 0.523719
   type: 'test'
   ...
 # Subtest: a department is chosen from what the task writes, not from a guess
 ok 17 - a department is chosen from what the task writes, not from a guess
   ---
-  duration_ms: 0.338297
+  duration_ms: 0.326231
   type: 'test'
   ...
 # Subtest: the world is read from the mission, never stored: the same mission gives the same HQ
 ok 18 - the world is read from the mission, never stored: the same mission gives the same HQ
   ---
-  duration_ms: 0.429771
+  duration_ms: 0.465861
   type: 'test'
   ...
 # Subtest: the room page loads its own files, and its script parses
 ok 19 - the room page loads its own files, and its script parses
   ---
-  duration_ms: 129.894269
+  duration_ms: 112.989342
   type: 'test'
   ...
 # Subtest: an activity is read from the real state: offline and empty never pretend work
 ok 20 - an activity is read from the real state: offline and empty never pretend work
   ---
-  duration_ms: 7.603505
+  duration_ms: 9.407559
   type: 'test'
   ...
 # Subtest: the waiting heads make one discussion or a meeting, and the lead is one of the real heads
 ok 21 - the waiting heads make one discussion or a meeting, and the lead is one of the real heads
   ---
-  duration_ms: 0.446426
+  duration_ms: 0.485892
   type: 'test'
   ...
 # Subtest: the character material slots start with neutral placeholders that streamed maps replace
 ok 22 - the character material slots start with neutral placeholders that streamed maps replace
   ---
-  duration_ms: 0.540674
+  duration_ms: 0.523639
   type: 'test'
   ...
 # Subtest: the completed, failed and offline states each have their own clip and ring
 ok 23 - the completed, failed and offline states each have their own clip and ring
   ---
-  duration_ms: 0.255977
+  duration_ms: 0.258229
   type: 'test'
   ...
 1..23
@@ -145,4 +145,4 @@ ok 23 - the completed, failed and offline states each have their own clip and ri
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 204.260588
+# duration_ms 189.080585

@@ -1,5 +1,5 @@
 branch: validation/e2e-acceptance
-commit: 6405626c8ab47c6a4a0cd41979cb655d460d0098
+commit: af3136758753c00a121aa00a09c8908943127f17
 baseline: ce75990a02f2fbf743349f0053ced8a151593e6d
 committed_at: 2026-12-22T12:48:04+03:30
 committed_subject: docs(room-aaa): keep the Phase 3.1 sustained log as a .txt so it is tracked
