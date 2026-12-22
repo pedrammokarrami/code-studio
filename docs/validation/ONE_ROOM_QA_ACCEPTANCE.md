@@ -18,6 +18,42 @@ Summary: **118 checks — 108 PASS, 9 FAIL, 1 BLOCKED**
 
 Only a real assertion made in this run is marked PASS; anything that could not be exercised is BLOCKED, never PASS.
 
+## Verdict — NOT ACCEPTED as-is
+
+- **ACCEPTED:** A. Room (36/36) and the baseline unit suites (3/3). All 13 departments open and show real output, 3D picking, camera modes/drag/zoom, Follow, labels/plan/feed, the HUD at desktop/phone, and the phone rotation all pass.
+- **NOT ACCEPTED:** B. Mission, C. Rendering, D. Reliability and E. UX each have at least one real failure. No Critical defect was found; 5 checks are High and 4 are Medium (E3.1 is the aggregate of the dead Preview control already counted in B5.5).
+
+### Distinct defects by severity
+
+| Severity | Defect | Checks | Evidence (real output) | Root cause |
+| --- | --- | --- | --- | --- |
+| **High** | The built project cannot be opened from the room: the preview card never appears, the preview sheet shows only a note, and the HUD Preview button does nothing. The preview itself is live and `/preview/<id>/` answers 200. | B5.4, B5.5, B5.6, E3.1 | `preview.state:"live"`, no `open-preview` card; after clicking Preview `inspectorHidden:true, frames:0`; selecting Preview shows `"npm start … answered 200"` and 0 iframes. | `public/room/room.js` compares `world.preview.state === 'ready'` in `renderApprovals` and `renderPreviewSheet`, while `server/preview.js` only emits `closed` / `starting` / `live` / `failed`. `runAction('preview')` never selects the sheet, and `open-preview` is only on the card that never renders. |
+| **High** | A single failed request (for example a failed mission create) marks the whole room Offline, while the journal stream is still connected; no recovery until another world update. | D6.3 | toast `"Failed to fetch"`; `connected:false, founderActivity:"offline", stoppedHidden:true` while SSE is open. | `api()` in `public/room/room.js` sets `state.connected = false` on any fetch error, even when the EventSource is open, and calls `refreshScreens`. |
+| **Medium** | A real WebGL context loss is silent (no user message), and after restore the scene loses its full lighting/textures: the restored frame is visibly darker. Reloading restores it, so the normal baseline screenshot matches (`C5.1` 87.7/96.8; reload `100/100`). | C3.0, C3.4 | during loss `stoppedHidden:true, stoppedText:""`; before/after restore imgdiff layout **65.4%**, pixel **44%**; on the real iPhone preview an intermittent uncaught `gl.getShaderPrecisionFormat` TypeError was shown as a raw banner (see addendum). | No `webglcontextlost` / `webglcontextrestored` handler in `public/room/room.js`; three.js re-inits GL but the PMREM environment/materials are not re-created by the page, and the shared `#stopped` banner is used for raw exceptions too. |
+| **Medium** | Client error toast is the raw browser text `"Failed to fetch"`, with no context or next step. | E4.4 | toast `"Failed to fetch"`, visible. | `startVenture` / `reply` / `answer` pass `error.message` straight to `toast()`. |
+| **Medium** | The stopped-mission card exposes raw provider/HTTP JSON jargon. | E4.5 | card: `Provider answered 404: {"error":"Not found"}`. | The provider error from the planning call is stored in `mission.error` and shown verbatim in the resume approval `detail`. |
+
+### How to fix (recommended, not implemented here — no product code was changed)
+
+1. Treat `preview.state === 'live'` as the ready state in `renderApprovals()` and `renderPreviewSheet()` (or return `ready` from `server/preview.js`), and make `runAction('preview')` select the preview sheet once the preview is live. This fixes B5.4–B5.6 and the dead control E3.1.
+2. Handle `webglcontextlost` / `webglcontextrestored` in `room.js`: show a short status message, re-create the environment/PMREM and material maps on restore, and do not leave raw exception text in `#stopped`. This fixes C3.0/C3.4 and the real-device TypeError case.
+3. Only mark the room offline when the EventSource itself errors (or both fail), and recover on the next successful fetch/online event. This fixes D6.3.
+4. Replace the raw `"Failed to fetch"` toast and raw `Provider answered 404: …` detail with a short founder-facing sentence (optionally with the technical detail behind one disclosure). This fixes E4.4/E4.5.
+
+### Limits / BLOCKED
+
+- **D3.1b — BLOCKED:** headed Chromium under xvfb keeps `document.visibilityState === 'visible'` when another tab is brought to the front, so a real OS tab-hidden transition could not be observed. The background state was exercised with the real CDP `Page.setWebLifecycleState` `frozen` → `active` (rAF stops and resumes; frames render again, connection stays current, no page errors) and D3.1/D3.2 pass on that basis. A real device background test remains open.
+- Metrics are from Playwright Chromium on a Linux runner with software WebGL (SwiftShader): 4–5 fps at low/medium, 1.8–3 fps at high at 1280×800; this is not a phone GPU number. The supplementary real-iPhone preview observation below is separate and is not counted as a PASS in the 118 checks.
+
+### Addendum — real iPhone preview observation (supplementary, not counted above)
+
+On the baseline preview (`ce75990`, WebKit on a real iPhone, 393×852, Apple GPU, tier low) the QA made a separate manual run. It is recorded in `/scratchpad/qa-preview-real-iphone.md` with screenshots in `/scratchpad/screenshots/`:
+
+- The mission "Build a workout app …" was created through the API, the room followed it without reload, the HUD showed the `Reps` / `Workout` / `Workouts` card, tapping `Reps` removed the card at once, and the mission completed with title `Reps — Build a workout app with a training plan, progress charts and monthly…`, preview `live` (`:39503 answered 200`), 107–114 draw calls, 139–162k triangles and 44–53 fps.
+- The same **High** preview defect reproduced on the device: tapping the HUD `Preview` button left the inspector closed, no preview card appeared and the button stayed as before.
+- iOS lost/restored the WebGL context during the run and the page received an uncaught `TypeError: null is not an object (evaluating 'gl.getShaderPrecisionFormat( gl.VERTEX_SHADER, gl.MEDIUM_FLOAT ).precision')` at three.module.js:2400; `#stopped` showed that raw TypeError as a persistent banner over the HUD even after rendering recovered (113 calls / 162 980 tris / 48 fps). A second `loseContext()`/`restoreContext()` after reload recovered without the banner, so this restore exception is intermittent on WebKit.
+- The preview proxy cut the SSE journal once during the session: `#stopped` showed `Connection lost. Reconnecting…`, rooms/persons switched to `Offline`, then the stream reconnected by itself, hid the banner and repainted the screens (no stale work was shown) — the weak-network behaviour passed on the real device.
+
 | ID | Section | Check | Result | Severity | Real output |
 | --- | --- | --- | --- | --- | --- |
 | A0.1 | A. Room | the baseline server boots and answers /api/health | PASS | — | {"status":"ok","service":"autonomous-software-factory","missions":0,"recovered":0,"uptimeSeconds":1} |
