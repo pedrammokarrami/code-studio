@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-22T16:23:20.079Z",
+  "at": "2026-12-22T16:32:13.425Z",
   "classification": "FAIL",
   "classificationReason": "2 real checks failed in the Phase 3 run",
   "before": {
@@ -17,8 +17,8 @@
     "total": 148
   },
   "after": {
-    "commit": "67b6fbcd8fa61e0f09bb29c6d79aaf1e16115ea9",
-    "at": "2026-12-22T16:23:18.291Z",
+    "commit": "6d9b5e900617f8ac1ce209ac5ab825c2cd838e41",
+    "at": "2026-12-22T16:32:13.071Z",
     "branch": "mission/render-performance",
     "passed": 159,
     "failed": 2,
