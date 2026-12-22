@@ -1,9 +1,9 @@
 {
   "mission": "Parallel Mission 04 — Native Safari Validation",
-  "at": "2026-12-22T10:41:01.144Z",
+  "at": "2026-12-22T11:14:29.421Z",
   "baseline": "ce75990",
   "branch": "validation/safari-physical",
-  "testedCommit": "c6e7d04638367243755d92180a6fbc09212bab1a",
+  "testedCommit": "91b229298b625d76da8b5330b097094eb0d6d00b",
   "actions": "https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Avalidation%2Fsafari-physical",
   "physicalIPhoneSafari": {
     "status": "BLOCKED",
@@ -91,71 +91,71 @@
       "id": "ios-simulator-safari",
       "label": "ios-simulator-safari",
       "target": "ios",
-      "deviceClassification": null,
+      "deviceClassification": "Safari.app in an iPhone Simulator (real Safari app, not a physical iPhone)",
       "status": "FAIL",
-      "passed": 0,
-      "failed": 1,
-      "blocked": 0,
-      "renderer": null,
-      "webgl2": null,
-      "software": null,
+      "passed": 14,
+      "failed": 16,
+      "blocked": 3,
+      "renderer": "Apple GPU",
+      "webgl2": true,
+      "software": false,
       "missionStatus": null,
       "sustainedSeconds": null,
       "items": [
         {
           "n": 1,
           "title": "Direct Preview in Safari.app",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 2,
           "title": "WebGL2 and Apple GPU",
-          "status": "BLOCKED"
+          "status": "PASS"
         },
         {
           "n": 3,
           "title": "Shader and Texture",
-          "status": "BLOCKED"
+          "status": "PASS"
         },
         {
           "n": 4,
           "title": "Camera and Animation",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 5,
           "title": "HUD, Touch and Pointer Events",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 6,
           "title": "Mission Composer, Reps and Approval",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 7,
           "title": "Low, Medium and High",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 8,
           "title": "Benchmark with defined measurement windows",
-          "status": "BLOCKED"
+          "status": "PASS"
         },
         {
           "n": 9,
           "title": "10-minute Low tier run",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 10,
           "title": "Background/Foreground and Context Recovery",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 11,
           "title": "Screenshot comparison with WKWebView",
-          "status": "BLOCKED"
+          "status": "PASS"
         },
         {
           "n": 12,
@@ -247,14 +247,14 @@
       "target": "macos",
       "deviceClassification": "Safari.app on macOS (real Safari app, not WKWebView and not a physical iPhone)",
       "status": "FAIL",
-      "passed": 21,
-      "failed": 8,
+      "passed": 32,
+      "failed": 2,
       "blocked": 1,
       "renderer": "Apple GPU",
       "webgl2": true,
       "software": false,
       "missionStatus": "COMPLETED",
-      "sustainedSeconds": null,
+      "sustainedSeconds": 597,
       "items": [
         {
           "n": 1,
@@ -274,17 +274,17 @@
         {
           "n": 4,
           "title": "Camera and Animation",
-          "status": "FAIL"
+          "status": "PASS"
         },
         {
           "n": 5,
           "title": "HUD, Touch and Pointer Events",
-          "status": "FAIL"
+          "status": "BLOCKED"
         },
         {
           "n": 6,
           "title": "Mission Composer, Reps and Approval",
-          "status": "FAIL"
+          "status": "PASS"
         },
         {
           "n": 7,
@@ -294,12 +294,12 @@
         {
           "n": 8,
           "title": "Benchmark with defined measurement windows",
-          "status": "FAIL"
+          "status": "PASS"
         },
         {
           "n": 9,
           "title": "10-minute Low tier run",
-          "status": "FAIL"
+          "status": "PASS"
         },
         {
           "n": 10,
