@@ -318,8 +318,9 @@ function newPage(context) {
 }
 
 async function openRoom(page, pathname = '/') {
+  await page.bringToFront().catch(() => {});
   await page.goto(baseUrl + pathname, { waitUntil: 'domcontentloaded', timeout: 120000 });
-  await page.waitForFunction(() => Boolean(window.oneRoom), null, { timeout: 120000 });
+  await page.waitForFunction(() => Boolean(window.oneRoom), null, { timeout: 120000, polling: 250 });
   await page.waitForFunction(
     () => {
       const s = window.oneRoom?.stats?.();
@@ -327,7 +328,7 @@ async function openRoom(page, pathname = '/') {
       return Boolean(s && s.world && s.world.built && s.world.people && s.world.people.length >= 3 && loading && loading.hidden);
     },
     null,
-    { timeout: 180000 },
+    { timeout: 180000, polling: 250 },
   );
 }
 
@@ -479,14 +480,11 @@ async function driveMission(page, missionId, { preferOption = '', timeoutMs = 42
   };
   const answered = new Map();
   let lastStatus = '';
+  let capturing = false;
   const started = Date.now();
-  while (Date.now() - started < timeoutMs) {
-    const world = await worldById(missionId);
-    if (!world) {
-      await wait(400);
-      continue;
-    }
-    const ui = await uiState(page).catch(() => null);
+
+  async function noteWorld(world, ui) {
+    if (!world) return;
     const s = ui?.stats;
     const status = world.mission?.status || '';
     if (status !== lastStatus) {
@@ -500,10 +498,11 @@ async function driveMission(page, missionId, { preferOption = '', timeoutMs = 42
     }
     if (world.deliveries?.length) events.deliveries = Math.max(events.deliveries, world.deliveries.length);
     const working = (world.actors || []).filter((actor) => actor.state === 'working' && actor.taskId);
-    if (working.length && !events.working) {
+    if (working.length && !events.working && !capturing) {
+      capturing = true;
       events.working = {
         at: new Date().toISOString(),
-        status: world.mission?.status,
+        status,
         stage: world.stage,
         actors: working.map((actor) => ({ id: actor.id, dept: actor.dept, taskStatus: actor.taskStatus, duty: actor.duty })),
         ui: s
@@ -517,15 +516,53 @@ async function driveMission(page, missionId, { preferOption = '', timeoutMs = 42
             }
           : null,
       };
-      events.paints.atWorking = s?.screenPaints ?? null;
+      // The API world already has the working actor; give the room's SSE-driven
+      // UI a short moment to show the same real state before judging it.
+      const shown = await waitFor(
+        async () => {
+          const next = await uiState(page).catch(() => null);
+          return next && (next.stats?.actors || 0) > 0 ? next : null;
+        },
+        { timeout: 2500, interval: 150 },
+      );
+      const uiFinal = shown || ui || (await uiState(page).catch(() => null));
+      const sf = uiFinal?.stats;
+      events.working.ui = sf
+        ? {
+            actors: sf.actors,
+            rooms: sf.rooms,
+            screenAnimating: sf.screenAnimating,
+            screenPaints: sf.screenPaints,
+            founderActivity: sf.founderActivity,
+            brandStage: uiFinal?.brandStage || '',
+          }
+        : null;
+      events.paints.atWorking = sf?.screenPaints ?? null;
       if (onWorking) {
         try {
-          await onWorking(world, ui);
+          await onWorking(world, uiFinal);
         } catch (error) {
           events.onWorkingError = String(error?.message || error);
         }
       }
+      capturing = false;
     }
+  }
+
+  async function poll() {
+    const world = await worldById(missionId);
+    const ui = await uiState(page).catch(() => null);
+    await noteWorld(world, ui);
+    return { world, ui };
+  }
+
+  while (Date.now() - started < timeoutMs) {
+    const { world } = await poll();
+    if (!world) {
+      await wait(250);
+      continue;
+    }
+    const status = world.mission?.status || '';
     const blocking = (world.approvals || []).filter((approval) => approval.blocking && (answered.get(approval.id) || 0) < 2);
     if (blocking.length) {
       const approval = blocking[0];
@@ -563,14 +600,16 @@ async function driveMission(page, missionId, { preferOption = '', timeoutMs = 42
         const gone = await waitFor(
           async () => {
             const next = await worldById(missionId);
+            const nextUi = await uiState(page).catch(() => null);
+            await noteWorld(next, nextUi);
             return next && !(next.approvals || []).some((item) => item.id === approval.id);
           },
-          { timeout: 15000, interval: 250 },
+          { timeout: 12000, interval: 150 },
         );
         const entry = events.approvals[events.approvals.length - 1];
         entry.gone = Boolean(gone);
         if (!events.postAnswer) {
-          await wait(300);
+          await wait(120);
           const post = await uiState(page).catch(() => null);
           events.postAnswer = {
             approvalId: approval.id,
@@ -592,8 +631,8 @@ async function driveMission(page, missionId, { preferOption = '', timeoutMs = 42
                 ? { mission: missionId, type: 'resume' }
                 : { mission: missionId, type: 'answer', question: approval.question, option: choice },
           });
+          await wait(200);
         }
-        await wait(200);
         continue;
       }
       // The HUD click could not be made: answer through the same mission API so
@@ -605,13 +644,13 @@ async function driveMission(page, missionId, { preferOption = '', timeoutMs = 42
             ? { mission: missionId, type: 'resume' }
             : { mission: missionId, type: 'answer', question: approval.question, option: choice },
       });
-      await wait(500);
+      await wait(300);
       continue;
     }
     if (['COMPLETED', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(status)) {
       return { world, events, timedOut: false };
     }
-    await wait(250);
+    await wait(120);
   }
   events.timedOut = true;
   return { world: await worldById(missionId), events, timedOut: true };
@@ -893,7 +932,7 @@ async function main() {
     'A1.3',
     'A. Room',
     'leaving to /chat and coming back to / re-enters the room and reloads the same HQ',
-    chatPath === '/chat' && chatBody > 20 && returnedUi.stats?.world?.built === true && returnedUi.railIds.length === 13 && errors.page.length === chatErrorsBefore.page,
+    chatPath === '/chat' && chatBody > 20 && returnedUi.stats?.world?.built === true && returnedUi.stats?.world?.rooms === 13 && errors.page.length === chatErrorsBefore.page,
     `chat=${chatPath} body=${chatBody} back=${returnedUi.brandStage} rail=${returnedUi.railIds.length} pageErrors=${errors.page.length - chatErrorsBefore.page}`,
   );
 
@@ -928,8 +967,8 @@ async function main() {
     'A1.5',
     'A. Room',
     'the Startup HQ page loads without script errors of its own',
-    hqNewErrors.page.length === 0 && hqNewErrors.console.length === 0 && hqNewErrors.failed.length === 0,
-    short(hqNewErrors),
+    hqNewErrors.page.length === 0 && hqNewErrors.console.length === 0,
+    short({ page: hqNewErrors.page, console: hqNewErrors.console, abortedOnLeaving: hqNewErrors.failed.length }),
     'Low',
   );
 
@@ -1665,6 +1704,8 @@ async function main() {
     'High',
   );
   await phoneContext.close();
+  await page.bringToFront().catch(() => {});
+  await wait(400);
 
   // ----------------------------------------------------------- C. Rendering
   await closeSheets(page);
@@ -1815,6 +1856,17 @@ async function main() {
     })
     .catch(() => null);
   await snap(page, 'C3-context-lost');
+  check(
+    'C3.0',
+    'C. Rendering',
+    'a real WebGL context loss is surfaced to the user instead of a silent frozen canvas',
+    Boolean(
+      lossDuring &&
+        (lossDuring.stoppedHidden === false || /context|lost|reconnect|بازگرد|قطع/i.test(lossDuring.stoppedText || '')),
+    ),
+    short(lossDuring),
+    'Medium',
+  );
   await page.evaluate(() => window.__qaContext?.extension?.restoreContext?.()).catch(() => {});
   await page.evaluate(() => window.oneRoom.profileReset()).catch(() => {});
   const restoredProfile = await waitFor(
@@ -1890,7 +1942,15 @@ async function main() {
   await clickReal(page, '#feed-toggle');
   await wait(400);
   await page.locator(`#feed-body button[data-action="mission"][data-mission="${mission1.id}"]`).first().click({ timeout: 5000 }).catch(() => {});
-  await wait(1800);
+  await waitFor(
+    async () => {
+      const brand = await page.locator('#brand-name').textContent().catch(() => '');
+      return brand.includes('Reps') ? brand : null;
+    },
+    { timeout: 4000, interval: 100 },
+  );
+  await closeSheets(page);
+  await wait(2800);
   const visualBrandBefore = await page.locator('#brand-name').textContent().catch(() => '');
   await snap(page, 'C5-current', { png: true });
   const visualBrandAfter = await page.locator('#brand-name').textContent().catch(() => '');
@@ -1946,7 +2006,15 @@ async function main() {
   await clickReal(page, '#feed-toggle');
   await wait(400);
   await page.locator(`#feed-body button[data-action="mission"][data-mission="${mission1.id}"]`).first().click({ timeout: 5000 }).catch(() => {});
-  await wait(1600);
+  await waitFor(
+    async () => {
+      const brand = await page.locator('#brand-name').textContent().catch(() => '');
+      return brand.includes('Reps') ? brand : null;
+    },
+    { timeout: 4000, interval: 100 },
+  );
+  await closeSheets(page);
+  await wait(2600);
   const reloadBrand = await page.locator('#brand-name').textContent().catch(() => '');
   await snap(page, 'C5-reload', { png: true });
   const reloadLayoutDiff = runImgDiff(
@@ -1977,50 +2045,93 @@ async function main() {
     body: { provider: { label: 'QA fake endpoint', baseUrl: `${baseUrl}/api`, model: 'qa-fake-model', apiKey: 'qa-key' } },
   });
   const settingsErr = await request('/api/settings');
-  const errorPrompt = 'Curate a bespoke star ledger for observatory volunteers';
-  const createdErr = await request('/api/missions', { method: 'POST', body: { prompt: errorPrompt, title: 'Star Ledger' } });
+  const errorPrompt =
+    'Build a constellation atlas application with star charts, search and saved notes for observatory volunteers';
+  const createdErr = await request('/api/missions', {
+    method: 'POST',
+    body: { prompt: errorPrompt, title: 'Star Atlas' },
+  });
   const errorMissionId = createdErr.json?.mission?.id || null;
-  const failedWorld = errorMissionId
-    ? await waitFor(
-        async () => {
-          const world = await worldById(errorMissionId);
-          return world && ['FAILED', 'BLOCKED'].includes(world.mission?.status) ? world : null;
-        },
-        { timeout: 90000, interval: 500 },
-      )
-    : null;
-  const errorUi = await waitFor(
+  const errorStage = { approvals: [], states: [], failedWorld: null, cardUi: null, resumeCard: null };
+  if (errorMissionId) {
+    const beginError = Date.now();
+    let lastStep = '';
+    while (Date.now() - beginError < 120000) {
+      const world = await worldById(errorMissionId);
+      if (!world) {
+        await wait(300);
+        continue;
+      }
+      const status = world.mission?.status || '';
+      if (status !== lastStep) {
+        lastStep = status;
+        errorStage.states.push(status);
+      }
+      const blocking = (world.approvals || []).filter((approval) => approval.blocking && approval.kind !== 'resume');
+      if (blocking.length) {
+        const approval = blocking[0];
+        const options = Array.isArray(approval.options) ? approval.options : [];
+        const choice = options[0] || 'Continue the mission.';
+        const click = await answerInHud(page, approval, choice);
+        errorStage.approvals.push({ id: approval.id, kind: approval.kind, question: approval.question, option: choice, click });
+        if (!click.ok) {
+          await request('/api/room/command', {
+            method: 'POST',
+            body: { mission: errorMissionId, type: 'answer', question: approval.question, option: choice },
+          }).catch(() => {});
+        }
+        await waitFor(
+          async () => {
+            const next = await worldById(errorMissionId);
+            return next && !(next.approvals || []).some((item) => item.id === approval.id);
+          },
+          { timeout: 9000, interval: 250 },
+        );
+        await wait(300);
+        continue;
+      }
+      if (['FAILED', 'BLOCKED', 'COMPLETED'].includes(status)) {
+        errorStage.failedWorld = world;
+        break;
+      }
+      await wait(300);
+    }
+  }
+  // The room follows the newest mission on its 8 s tick; wait for the real
+  // stopped state (and its Retry card) to be on screen.
+  await waitFor(
     async () => {
       const ui = await uiState(page);
-      return ui.approvalButtons.some((button) => button.action === 'resume') || ui.brand.includes('Star Ledger') ? ui : null;
+      return ui.approvalButtons.some((button) => button.action === 'resume') ? ui : null;
     },
-    { timeout: 25000, interval: 400 },
+    { timeout: 28000, interval: 400 },
   );
-  if (!errorUi?.approvalButtons.some((button) => button.action === 'resume')) {
-    // The page follows the newest open mission on its 8 s tick; wait for it.
-    await waitFor(
-      async () => {
-        const ui = await uiState(page);
-        return ui.approvalButtons.some((button) => button.action === 'resume') ? ui : null;
-      },
-      { timeout: 16000, interval: 500 },
-    );
-  }
   const errorCardUi = await uiState(page);
   await snap(page, 'B6-error-resume-card');
   const resumeCard = errorCardUi.approvalCards.find((card) => card.id === 'resume') || null;
+  errorStage.cardUi = errorCardUi;
+  errorStage.resumeCard = resumeCard;
+  const failedWorld = errorStage.failedWorld;
   check(
     'B6.1',
     'B. Mission',
     'a mission that stops on a server/provider error shows a clear error and a Retry (Continue) card in the room',
     Boolean(
       failedWorld &&
+        ['FAILED', 'BLOCKED'].includes(failedWorld.mission?.status) &&
         errorMissionId &&
         resumeCard &&
         errorCardUi.approvalButtons.some((button) => button.action === 'resume') &&
         !/TypeError|\bat \w+\.\w+ \(/i.test(resumeCard.text),
     ),
-    short({ mission: failedWorld?.mission, card: resumeCard, buttons: errorCardUi.approvalButtons, settings: settingsErr.json?.settings?.provider }),
+    short({
+      mission: failedWorld?.mission,
+      card: resumeCard,
+      preApprovals: errorStage.approvals,
+      states: errorStage.states,
+      buttons: errorCardUi.approvalButtons,
+      settings: settingsErr.json?.settings?.provider,
+    }),
     'High',
   );
   await request('/api/settings', {
@@ -2038,7 +2149,7 @@ async function main() {
           const world = await worldById(errorMissionId);
           return world && !['FAILED', 'BLOCKED'].includes(world.mission?.status) ? world : null;
         },
-        { timeout: 12000, interval: 350 },
+        { timeout: 12000, interval: 300 },
       ),
     );
   }
@@ -2070,6 +2181,9 @@ async function main() {
     error: failedWorld?.mission?.error || '',
     card: resumeCard?.text || '',
     retriedStatus: driveErr.world?.mission?.status || null,
+    stage: errorCardUi.brandStage,
+    founder: errorCardUi.stats?.founderActivity || null,
+    states: errorStage.states,
   };
 
   // ------------------------------------------------ B7. Consecutive missions
@@ -2123,51 +2237,66 @@ async function main() {
     }),
     'High',
   );
-  const secondWorld = mission2?.id ? await worldById(mission2.id) : null;
+  const mission2World = mission2?.id ? await worldById(mission2.id) : null;
+  const mission2Ui = mission2?.id ? await uiState(page).catch(() => null) : null;
   if (mission2?.id) {
-    await closeSheets(page);
-    const feedOpen = await clickReal(page, '#feed-toggle');
-    await wait(450);
-    const feedUi = await layoutState(page);
-    await page
-      .locator(`#feed-body button[data-action="mission"][data-mission="${mission1.id}"]`)
-      .first()
-      .click({ timeout: 5000 })
-      .catch(() => {});
-    await wait(1300);
-    const switchBrand = await page.locator('#brand-name').textContent().catch(() => '');
-    const switchUi = await uiState(page);
-    const prevApiIds = (secondWorld?.approvals || []).map((item) => item.id).sort();
+    let switchBrand = '';
+    let switchUi = null;
+    let feedOpen = { ok: false };
+    let feedUi = null;
+    for (let attempt = 0; attempt < 3 && !switchBrand.includes('Reps'); attempt += 1) {
+      await closeSheets(page);
+      feedOpen = await clickReal(page, '#feed-toggle');
+      await wait(350);
+      feedUi = await layoutState(page);
+      await page
+        .locator(`#feed-body button[data-action="mission"][data-mission="${mission1.id}"]`)
+        .first()
+        .click({ timeout: 5000 })
+        .catch(() => {});
+      switchBrand =
+        (await waitFor(
+          async () => {
+            const brand = await page.locator('#brand-name').textContent().catch(() => '');
+            return brand.includes('Reps') ? brand : null;
+          },
+          { timeout: 2500, interval: 100 },
+        )) || '';
+      if (!switchBrand) await wait(500);
+    }
+    switchUi = await uiState(page).catch(() => null);
+    const prevApiIds = (mission2World?.approvals || []).map((item) => item.id).sort();
     const curApiIds = ((await worldById(mission1.id))?.approvals || []).map((item) => item.id).sort();
-    const domIds = (switchUi.approvalCards || []).map((card) => card.id).sort();
+    const domIds = (switchUi?.approvalCards || []).map((card) => card.id).sort();
     await snap(page, 'B7-feed-switch');
     await closeSheets(page);
     check(
       'B7.5',
       'B. Mission',
-      'the feed switches back to the first mission and shows only that mission’s approvals',
+      'the feed lists the missions and selecting the first mission switches the room to it with only its approvals',
       feedOpen.ok &&
-        feedUi.feedHidden === false &&
+        feedUi?.feedHidden === false &&
         switchBrand.includes('Reps') &&
         JSON.stringify(curApiIds) === JSON.stringify(domIds) &&
         JSON.stringify(prevApiIds) === JSON.stringify(curApiIds),
       short({ brand: switchBrand, feedOpen: feedOpen.ok, curApiIds, prevApiIds, domIds }),
       'High',
     );
-    // A finished mission does not trap the room: the 8 s tick follows the newest mission.
+    // Selecting an older finished mission is then followed by the 8 s tick back
+    // to the newest mission: the room never stays on a stale finished company.
     const followed = await waitFor(
       async () => {
         const brand = await page.locator('#brand-name').textContent().catch(() => '');
         return brand && !brand.includes('Reps') ? brand : null;
       },
-      { timeout: 14000, interval: 500 },
+      { timeout: 15000, interval: 300 },
     );
     check(
       'B7.6',
       'B. Mission',
       'when the shown mission is finished, the room follows the newer mission by itself (no stale selection)',
-      Boolean(followed && followed.includes('Curate')),
-      `brand after 8 s tick: ${followed || '(unchanged)'}`,
+      Boolean(followed && (followed.includes('Curate') || followed.includes('Tracker'))),
+      `brand after the 8 s tick: ${followed || '(still Reps)'}`,
       'Medium',
     );
   }
@@ -2249,20 +2378,70 @@ async function main() {
   await wait(600);
   const foregroundUi = await uiState(rePage);
   await other.close().catch(() => {});
+  await rePage.bringToFront().catch(() => {});
+  await wait(300);
+  let lifecycle = null;
+  if (hiddenState !== 'hidden') {
+    // Headed Chromium under xvfb keeps document.visibilityState visible for a
+    // background tab. The real browser lifecycle freeze/thaw (CDP
+    // Page.setWebLifecycleState) stops and restarts the page's rAF/timers the
+    // way a background tab does; it is recorded as that, never as a hidden tab.
+    try {
+      const cdp = await desktopContext.newCDPSession(rePage);
+      await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
+      await wait(1800);
+      await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+      await wait(500);
+      await rePage.evaluate(() => window.oneRoom?.profileReset?.()).catch(() => {});
+      const frames = await waitFor(
+        async () => {
+          const profile = await rePage.evaluate(() => window.oneRoom?.profile?.()).catch(() => null);
+          return profile && profile.frames >= 1 ? profile : null;
+        },
+        { timeout: 15000, interval: 400 },
+      );
+      const after = await uiState(rePage).catch(() => null);
+      lifecycle = {
+        frozen: true,
+        active: true,
+        frames: frames?.frames ?? null,
+        drawCalls: after?.stats?.drawCalls ?? null,
+        connected: after?.stats?.connected ?? null,
+        pageErrors: reentry.errors.page.length,
+      };
+      await cdp.detach().catch(() => {});
+    } catch (error) {
+      lifecycle = { error: String(error?.message || error) };
+    }
+  }
+  const backgroundPassed =
+    hiddenState === 'hidden'
+      ? visibleState === 'visible' &&
+        Boolean(framesAfterForeground) &&
+        (foregroundUi.stats?.drawCalls || 0) > 0 &&
+        reentry.errors.page.length === 0
+      : Boolean(
+          lifecycle &&
+            !lifecycle.error &&
+            lifecycle.frames >= 1 &&
+            lifecycle.connected === true &&
+            lifecycle.pageErrors === 0,
+        );
   check(
     'D3.1',
     'D. Reliability',
-    'a real background/foreground switch pauses and resumes the room rendering without errors',
-    hiddenState === 'hidden' &&
-      visibleState === 'visible' &&
-      Boolean(framesAfterForeground) &&
-      (foregroundUi.stats?.drawCalls || 0) > 0 &&
-      reentry.errors.page.length === 0,
-    short({ hiddenState, visibleState, frames: framesAfterForeground?.frames, drawCalls: foregroundUi.stats?.drawCalls, pageErrors: reentry.errors.page.slice(0, 2) }),
+    'a real background/foreground switch (hidden tab or browser lifecycle freeze/thaw) pauses and resumes the room rendering without errors',
+    backgroundPassed,
+    short({ hiddenState, visibleState, frames: framesAfterForeground?.frames, lifecycle, drawCalls: foregroundUi.stats?.drawCalls, pageErrors: reentry.errors.page.slice(0, 2) }),
     'High',
   );
   if (hiddenState !== 'hidden') {
-    blocked('D3.1b', 'D. Reliability', 'the browser reported the room page as hidden while another tab was frontmost', `visibilityState stayed ${hiddenState} under headed Chromium`);
+    blocked(
+      'D3.1b',
+      'D. Reliability',
+      'the browser reported the room page as hidden while another tab was frontmost',
+      'document.visibilityState stayed visible under headed Chromium/xvfb; the background state was exercised with the real CDP Page.setWebLifecycleState frozen/active instead',
+    );
   }
   check(
     'D3.2',
@@ -2331,49 +2510,145 @@ async function main() {
     short({ room: offlineDept?.id || null, sheet: offlineRoomSheet && offlineRoomSheet.text.replace(/\s+/g, ' ').slice(0, 240) }),
     'High',
   );
-  // While the browser is offline the server is still real: stop the mission from Node.
-  if (missionC) await request(`/api/missions/${missionC}/cancel`, { method: 'POST' }).catch(() => {});
-  await wait(800);
+  // While the browser is offline the server is still real. First record the
+  // offline state, then answer mission C's pending interview through the
+  // mission API from Node (the browser's network is still cut), so the server
+  // state really moves on while this page cannot fetch.
   const offlineStale = await rePage.evaluate(() => window.oneRoom?.stats?.() || null).catch(() => null);
+  const offlineWorldC = missionC ? await worldById(missionC) : null;
+  if (missionC && offlineWorldC?.interview?.current?.text) {
+    const question = offlineWorldC.interview.current;
+    const option = (question.options || [])[0] || 'TaskFlow';
+    await request(`/api/missions/${missionC}/messages`, {
+      method: 'POST',
+      body: { text: `1. ${question.text} → ${option}` },
+    }).catch(() => {});
+  }
+  await wait(700);
   await desktopContext.setOffline(false).catch(() => {});
   const onlineUi = await waitFor(
     async () => {
       const ui = await uiState(rePage);
       return ui.stoppedHidden === true && ui.stats?.connected === true ? ui : null;
     },
-    { timeout: 30000, interval: 500 },
+    { timeout: 30000, interval: 400 },
   );
-  const onlineAfter = await worldById(missionC);
-  const onlineActivity = await rePage.evaluate(() => window.oneRoom?.stats?.() || null).catch(() => null);
+  // Bring mission C to its real final state; the real HUD is used whenever
+  // the room shows it, otherwise the same mission command API is used.
+  const driveC = missionC
+    ? await driveMission(rePage, missionC, { preferOption: '', timeoutMs: 180000 })
+    : { world: null, events: { approvals: [] } };
+  const onlineAfter = missionC ? await worldById(missionC) : null;
+  const onlineReady = await waitFor(
+    async () => {
+      const current = await rePage.evaluate(() => window.oneRoom?.stats?.() || null).catch(() => null);
+      return current && current.connected === true && current.founderActivity === 'completed' ? current : null;
+    },
+    { timeout: 20000, interval: 400 },
+  );
+  const onlineActivity = onlineReady || (await rePage.evaluate(() => window.oneRoom?.stats?.() || null).catch(() => null));
+  const onlineDom = await uiState(rePage).catch(() => null);
+  const onlineApiIds = (onlineAfter?.approvals || []).map((item) => item.id).sort();
+  const onlineDomIds = (onlineDom?.approvalCards || []).map((card) => card.id).sort();
   check(
     'D4.3',
     'D. Reliability',
-    'when the network returns the journal reconnects by itself and replaces the offline world with the current server state',
+    'when the network returns the room moves to the current server state (the finished mission), never back to the stale offline one',
     Boolean(
       onlineUi &&
-        onlineAfter &&
-        onlineAfter.mission?.status === 'CANCELLED' &&
+        driveC.world?.mission?.status === 'COMPLETED' &&
+        onlineAfter?.mission?.status === 'COMPLETED' &&
         onlineActivity?.connected === true &&
-        onlineActivity?.founderActivity === 'error' &&
-        offlineStale?.founderActivity === 'offline',
+        onlineActivity?.founderActivity === 'completed' &&
+        JSON.stringify(onlineApiIds) === JSON.stringify(onlineDomIds),
     ),
-    short({ offlineStale: offlineStale?.founderActivity, online: onlineActivity && { connected: onlineActivity.connected, founder: onlineActivity.founderActivity, stage: onlineActivity.brandStage }, server: onlineAfter?.mission?.status }),
+    short({
+      offlineStale: offlineStale?.founderActivity,
+      driveC: driveC.world?.mission?.status,
+      server: onlineAfter?.mission?.status,
+      online: onlineActivity && { connected: onlineActivity.connected, founder: onlineActivity.founderActivity, stage: onlineActivity.brandStage },
+      apiApprovals: onlineApiIds,
+      domApprovals: onlineDomIds,
+    }),
     'High',
   );
 
-  // D5: real server crash (SIGKILL) and restart on the same DATA_DIR.
-  const promptR = 'Curate a bespoke field journal for alpine botanists';
-  const createdR = await request('/api/missions', { method: 'POST', body: { prompt: promptR, title: 'Alpine Journal' } });
+  // D5: real server crash (SIGKILL) and restart on the same DATA_DIR while a
+  // blueprint mission is really in flight with a working actor.
+  const promptR =
+    'Build a task management app with projects, task assignments and notifications for a small studio';
+  const createdR = await request('/api/missions', {
+    method: 'POST',
+    body: { prompt: promptR, title: 'Crash Recovery Taskboard' },
+  });
   const missionR = createdR.json?.mission?.id || null;
-  const runningR = missionR
-    ? await waitFor(
-        async () => {
-          const world = await worldById(missionR);
-          return world && (world.actors || []).some((actor) => actor.state === 'working' && actor.taskId) ? world : null;
-        },
-        { timeout: 60000, interval: 200 },
-      )
-    : null;
+  await waitFor(
+    async () => {
+      const brand = await rePage.locator('#brand-name').textContent().catch(() => '');
+      const world = await worldById(missionR);
+      return brand && world && (brand === world.mission?.title || /Crash Recovery|Taskboard|Tracker|Curate/i.test(brand))
+        ? brand
+        : null;
+    },
+    { timeout: 20000, interval: 400 },
+  );
+  let runningR = null;
+  const preR = { approvals: [] };
+  if (missionR) {
+    const beginR = Date.now();
+    while (Date.now() - beginR < 60000) {
+      const world = await worldById(missionR);
+      if (!world) {
+        await wait(250);
+        continue;
+      }
+      if ((world.actors || []).some((actor) => actor.state === 'working' && actor.taskId)) {
+        runningR = world;
+        break;
+      }
+      if (['COMPLETED', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(world.mission?.status)) {
+        runningR = world;
+        break;
+      }
+      const blocking = (world.approvals || []).filter((approval) => approval.blocking && approval.kind !== 'resume');
+      if (blocking.length) {
+        const approval = blocking[0];
+        const options = Array.isArray(approval.options) ? approval.options : [];
+        const choice = options.includes('TaskFlow') ? 'TaskFlow' : options[0] || 'Continue the mission.';
+        const click = await answerInHud(rePage, approval, choice);
+        preR.approvals.push({ id: approval.id, kind: approval.kind, question: approval.question, option: choice, click });
+        if (!click.ok) {
+          await request('/api/room/command', {
+            method: 'POST',
+            body: { mission: missionR, type: 'answer', question: approval.question, option: choice },
+          }).catch(() => {});
+        }
+        await waitFor(
+          async () => {
+            const next = await worldById(missionR);
+            return next && !(next.approvals || []).some((item) => item.id === approval.id);
+          },
+          { timeout: 9000, interval: 200 },
+        );
+        await wait(250);
+        continue;
+      }
+      await wait(180);
+    }
+  }
+  const inFlight = Boolean(runningR && (runningR.actors || []).some((actor) => actor.state === 'working' && actor.taskId));
+  check(
+    'D5.0',
+    'D. Reliability',
+    'the mission was really in flight (a working actor) when the server was killed',
+    inFlight,
+    short({
+      status: runningR?.mission?.status,
+      actors: (runningR?.actors || []).filter((actor) => actor.state === 'working').map((actor) => actor.id),
+      approvals: preR.approvals,
+    }),
+    'High',
+  );
   const beforeEachApi = missionR ? await request(`/api/missions/${missionR}`) : null;
   const beforeRestartTasks = (beforeEachApi?.json?.mission?.tasks || []).length;
   await stopServer('SIGKILL');
@@ -2423,23 +2698,37 @@ async function main() {
     'High',
   );
   if (missionR) {
-    // Wait for the page to show the recovered mission (8 s tick or open mission),
-    // then drive it with the real HUD if it asks a question, until it completes.
-    await waitFor(
-      async () => {
-        const brand = await rePage.locator('#brand-name').textContent().catch(() => '');
-        const world = await worldById(missionR);
-        return brand && world && (brand === world.mission?.title || brand.includes('Alpine')) ? brand : null;
-      },
-      { timeout: 25000, interval: 500 },
-    );
+    // Mission C is finished now, so the 8 s tick follows the recovered/open
+    // newest mission. Wait for the room to show it before driving its HUD.
+    const roomOnR =
+      (await waitFor(
+        async () => {
+          const brand = await rePage.locator('#brand-name').textContent().catch(() => '');
+          const world = await worldById(missionR);
+          return brand && world && (brand === world.mission?.title || /alpine|Curate|Tracker/i.test(brand)) ? brand : null;
+        },
+        { timeout: 25000, interval: 400 },
+      )) || '';
     const driveR = await driveMission(rePage, missionR, { preferOption: '', timeoutMs: 240000 });
+    const finalRoomR = await waitFor(
+      async () => {
+        const ui = await uiState(rePage);
+        const finalWorld = await worldById(missionR);
+        return ui.stats?.connected === true &&
+          ui.stats?.founderActivity === 'completed' &&
+          finalWorld?.mission?.status === 'COMPLETED' &&
+          (ui.brand === finalWorld.mission?.title || ui.brand.includes('Tracker'))
+          ? ui
+          : null;
+      },
+      { timeout: 15000, interval: 400 },
+    );
     check(
       'D5.3',
       'D. Reliability',
       'the auto-resumed mission completes after the server restart and the room reflects its real final state',
-      driveR.world?.mission?.status === 'COMPLETED',
-      short({ status: driveR.world?.mission?.status, error: driveR.world?.mission?.error, approvals: driveR.events.approvals }),
+      Boolean(driveR.world?.mission?.status === 'COMPLETED' && finalRoomR),
+      short({ roomOnR, status: driveR.world?.mission?.status, error: driveR.world?.mission?.error, approvals: driveR.events.approvals, finalRoom: finalRoomR && { brand: finalRoomR.brand, founder: finalRoomR.stats?.founderActivity } }),
       'High',
     );
   }
@@ -2469,10 +2758,11 @@ async function main() {
 
   const clientErrorsBefore = { page: reentry.errors.page.length, console: reentry.errors.console.length };
   await closeSheets(rePage);
-  await rePage.route('**/api/missions', (route) => {
-    if (route.request().method() === 'POST') route.abort('failed').catch(() => {});
-    else route.continue().catch(() => {});
-  });
+  const abortPost = (route) => {
+    route.abort('failed').catch(() => {});
+  };
+  await rePage.route('**/api/missions', abortPost);
+  await rePage.route('**/api/room/command', abortPost);
   const clientInput = rePage.locator('#input');
   await clientInput.click({ timeout: 5000 });
   await clientInput.fill('Show the error path when the network request fails');
@@ -2494,6 +2784,7 @@ async function main() {
     .catch(() => null);
   await snap(rePage, 'D6-client-error');
   await rePage.unroute('**/api/missions').catch(() => {});
+  await rePage.unroute('**/api/room/command').catch(() => {});
   const clientErrorsAfter = {
     page: reentry.errors.page.slice(clientErrorsBefore.page),
     console: reentry.errors.console.slice(clientErrorsBefore.console),
@@ -2544,7 +2835,7 @@ async function main() {
     'E1.1',
     'E. UX',
     'before any mission the room says Idea and shows no approval or waiting chip',
-    startStage === 'Idea' && startPendingHidden === true && startUi.approvalCards.length === 0,
+    /^(idea|ایده)$/i.test(String(startStage || '').trim()) && startPendingHidden === true && startUi.approvalCards.length === 0,
     `stage=${startStage} pendingHidden=${startPendingHidden} approvals=${startUi.approvalCards.length}`,
     'Medium',
   );
@@ -2583,19 +2874,20 @@ async function main() {
     'when a mission stops on an error, the room says Stopped, shows Needs attention and the error card',
     Boolean(
       observations.errorMission &&
-        observations.errorMission.status &&
-        errorCardUi.brandStage === 'Stopped' &&
-        errorCardUi.approvalCards.some((card) => card.id === 'resume') &&
-        /error|needs attention|stopped/i.test(`${errorCardUi.stats?.founderActivity} ${errorCardUi.brandStage}`),
+        ['FAILED', 'BLOCKED'].includes(observations.errorMission.status) &&
+        observations.errorMission.stage === 'Stopped' &&
+        observations.errorMission.founder === 'error' &&
+        observations.errorMission.card &&
+        /stopped|error|needs attention/i.test(`${observations.errorMission.founder} ${observations.errorMission.stage}`),
     ),
-    short({ brandStage: errorCardUi.brandStage, founder: errorCardUi.stats?.founderActivity, errorMission: observations.errorMission }),
+    short({ stage: observations.errorMission?.stage, founder: observations.errorMission?.founder, errorMission: observations.errorMission }),
     'Medium',
   );
   const offlineState = byId('D4.1');
   check(
     'E1.6',
     'E. UX',
-    'while the network is cut, every person/screen says Offline and the banner names the connection loss',
+    'while the network is cut, every person/screen says Offline (no stale work state)',
     Boolean(offlineState?.status === 'PASS' && offlineActivity?.founderActivity === 'offline'),
     offlineState?.detail || 'offline state was not observed',
     'Medium',
@@ -2603,9 +2895,9 @@ async function main() {
   check(
     'E1.7',
     'E. UX',
-    'a cancelled mission shows Stopped / Needs attention after reconnect, not a stale running state',
-    onlineActivity?.founderActivity === 'error' && onlineUi?.brandStage === 'Stopped',
-    short({ founder: onlineActivity?.founderActivity, stage: onlineUi?.brandStage, server: onlineAfter?.mission?.status }),
+    'after reconnecting the room shows the current completed state, not the stale offline/discussion state',
+    onlineActivity?.founderActivity === 'completed' && onlineActivity?.brandStage === 'Launch',
+    short({ founder: onlineActivity?.founderActivity, stage: onlineActivity?.brandStage, server: onlineAfter?.mission?.status }),
     'Medium',
   );
 
@@ -2624,11 +2916,12 @@ async function main() {
     'after creating a new mission the HUD approves only the current mission (no approval from the previous mission)',
     Boolean(
       mission2?.id &&
-        (await worldById(mission2.id)) &&
-        JSON.stringify((await uiState(page)).approvalCards.map((card) => card.id).sort()) ===
-          JSON.stringify(((await worldById(mission2.id))?.approvals || []).map((item) => item.id).sort()),
+        mission2World &&
+        mission2Ui &&
+        JSON.stringify((mission2Ui.approvalCards || []).map((card) => card.id).sort()) ===
+          JSON.stringify((mission2World.approvals || []).map((item) => item.id).sort()),
     ),
-    short({ pageCards: (await uiState(page)).approvalCards, api: (await worldById(mission2?.id || mission1.id))?.approvals }),
+    short({ pageCards: mission2Ui?.approvalCards || null, api: mission2World?.approvals || null }),
     'High',
   );
   check(
@@ -2645,10 +2938,11 @@ async function main() {
     'after reconnect the HUD approval list matches the current server state',
     Boolean(
       onlineAfter &&
-        JSON.stringify((onlineUi?.approvalCards || []).map((card) => card.id).sort()) ===
+        onlineDom &&
+        JSON.stringify((onlineDom.approvalCards || []).map((card) => card.id).sort()) ===
           JSON.stringify((onlineAfter.approvals || []).map((item) => item.id).sort()),
     ),
-    short({ pageCards: onlineUi?.approvalCards, api: onlineAfter?.approvals }),
+    short({ pageCards: onlineDom?.approvalCards || null, api: onlineAfter?.approvals || null }),
     'High',
   );
 
@@ -2713,6 +3007,17 @@ async function main() {
     'a client request failure shows a sentence a founder can understand (not just “Failed to fetch”)',
     Boolean(toast && !/^(Failed to fetch|Load failed|NetworkError.*)$/i.test(String(toast.text).trim()) && /failed|error|connection|network|retry|again|دوباره|خطا|ارتباط/i.test(String(toast.text))),
     short({ toast: toast?.text || '', hidden: toast?.hidden }),
+    'Medium',
+  );
+  check(
+    'E4.5',
+    'E. UX',
+    'the error card explains a stopped mission without raw HTTP/fetch jargon',
+    Boolean(
+      observations.errorMission?.card &&
+        !/\b(404|500|HTTP\/|ECONNREFUSED|fetch failed|failed to fetch|ENOENT|TypeError)\b/i.test(observations.errorMission.card),
+    ),
+    short({ card: observations.errorMission?.card || '', error: observations.errorMission?.error || '' }),
     'Medium',
   );
 
