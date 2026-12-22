@@ -2,11 +2,11 @@
   "mission": "Parallel Mission 04 — Native Safari Validation",
   "label": "ios-simulator-intel-safari",
   "target": "ios",
-  "at": "2026-12-22T10:25:08.112Z",
+  "at": "2026-12-22T10:59:48.235Z",
   "baseUrl": "http://127.0.0.1:8099",
   "previewUrl": "https://code-studio-p3-84oq--preview.freemilk.app/",
   "branch": "validation/safari-physical",
-  "testedCommit": "c6e7d04638367243755d92180a6fbc09212bab1a",
+  "testedCommit": "91b229298b625d76da8b5330b097094eb0d6d00b",
   "driver": "http://127.0.0.1:4445",
   "checks": [
     {
@@ -42,27 +42,27 @@
     {
       "name": "texture: the live room scene holds real textures and shader programs",
       "status": "PASS",
-      "detail": "textures 27 · programs 29 · geometries 52 · decoded estimate 106.9 MB RGBA"
+      "detail": "textures 27 · programs 29 · geometries 52 · decoded estimate 105.9 MB RGBA"
     },
     {
-      "name": "hud: a real pointer press on the Camera control reaches the HUD",
-      "status": true,
-      "detail": "button#camera-toggle at [345,40,43,27] · camera cinematic · title نمای سینمایی"
+      "name": "hud: a real press on the Camera control reaches the HUD",
+      "status": "FAIL",
+      "detail": "element · button#camera-toggle at [345,40,43,27] · camera cinematic → cinematic · title نمای سینمایی"
     },
     {
-      "name": "hud: a real pointer press on the Quality control reaches the HUD",
-      "status": false,
-      "detail": "button#quality at [220,40,43,27] · quality low → low"
+      "name": "hud: a real press on the Quality control reaches the HUD",
+      "status": "FAIL",
+      "detail": "element · button#quality at [220,40,43,27] · quality low → low"
     },
     {
       "name": "composer: the founder typed the request in the room Composer in Safari",
-      "status": true,
-      "detail": "sent 126 characters with real WebDriver keys · send hit path · composer [8,626,386,44]"
+      "status": "FAIL",
+      "detail": "typed 0 characters with real WebDriver keys · send element (path) at [19,632,32,32] · composer [8,626,386,44]"
     },
     {
       "name": "composer: submitting the Composer created a real mission with that request",
       "status": "FAIL",
-      "detail": "no mission was created through the Composer"
+      "detail": "no mission was created through the Composer (send element, Enter also sent)"
     },
     {
       "name": "approval: the Reps question was answered by a real press on the HUD approval card",
@@ -81,7 +81,7 @@
     },
     {
       "name": "camera: Cinematic / Wide / Third-person modes change the real camera",
-      "status": true,
+      "status": "PASS",
       "detail": "wide→wide@[28.265,26.086,12.311] · follow→follow@[28.265,26.086,12.311] · cinematic→cinematic@[6.307,2.288,-0.945]"
     },
     {
@@ -91,13 +91,23 @@
     },
     {
       "name": "hud: no overflow and the world fills the Safari viewport",
+      "status": "PASS",
+      "detail": "scroll 402×678 · viewport 402×678 · stage 402×678"
+    },
+    {
+      "name": "hud: the HUD frames the world instead of covering it",
+      "status": "PASS",
+      "detail": "16% of the screen (bar 68, rail 12, composer 44, approvals 0)"
+    },
+    {
+      "name": "hud: every HUD control stays inside the Safari viewport",
       "status": "FAIL",
-      "detail": "fetch failed"
+      "detail": "bar {\"left\":6,\"top\":6,\"width\":390,\"height\":68,\"hidden\":false} · rail {\"left\":195,\"top\":604,\"width\":12,\"height\":12,\"hidden\":false} · composer {\"left\":8,\"top\":626,\"width\":386,\"height\":44,\"hidden\":false} · approvals {\"left\":8,\"top\":577,\"width\":386,\"height\":0,\"hidden\":false}"
     },
     {
       "name": "hud: a real press on a department in the rail selects that department",
       "status": "FAIL",
-      "detail": "fetch failed"
+      "detail": "no method · hit no element · selected null"
     },
     {
       "name": "pointer: Safari delivered real Pointer Events to the page",
@@ -117,32 +127,32 @@
     {
       "name": "tier low: the overdraw probe measures the fixed low view",
       "status": "PASS",
-      "detail": "100% covered · 4.2 layers/screen · average 4.2 · max 20 · ≥2 77% · ≥3 58% · ≥5 38% · probe 2130 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 4.2 layers/screen · average 4.2 · max 20 · ≥2 77% · ≥3 58% · ≥5 38% · probe 5210 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "tier medium: the medium tier is measured in a fixed window at the completed state",
       "status": "FAIL",
-      "detail": "0 frames / 0 ms · median null ms (null fps) · P95 null ms · P99 null ms · inside target null% · work median null ms (JS null + draw null) · 129 calls / 214696 tris / 93 programs · shadowMap true · shadowCasters 18 · scale 1 · ratio 1.5 · buffer 603×1017"
+      "detail": "0 frames / 0 ms · median null ms (null fps) · P95 null ms · P99 null ms · inside target null% · work median null ms (JS null + draw null) · 0 calls / 0 tris / 0 programs · shadowMap true · shadowCasters 18 · scale 1 · ratio 1.5 · buffer 603×1017"
     },
     {
       "name": "tier medium: the overdraw probe measures the fixed medium view",
       "status": "PASS",
-      "detail": "100% covered · 4.2 layers/screen · average 4.2 · max 20 · ≥2 77% · ≥3 58% · ≥5 38% · probe 3653 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 4.2 layers/screen · average 4.2 · max 20 · ≥2 77% · ≥3 58% · ≥5 38% · probe 4317 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "tier high: the high tier is measured in a fixed window at the completed state",
       "status": "FAIL",
-      "detail": "0 frames / 0 ms · median null ms (null fps) · P95 null ms · P99 null ms · inside target null% · work median null ms (JS null + draw null) · 129 calls / 214696 tris / 96 programs · shadowMap true · shadowCasters 18 · scale 1 · ratio 2 · buffer 804×1356"
+      "detail": "0 frames / 0 ms · median null ms (null fps) · P95 null ms · P99 null ms · inside target null% · work median null ms (JS null + draw null) · 129 calls / 214696 tris / 39 programs · shadowMap true · shadowCasters 18 · scale 1 · ratio 2 · buffer 804×1356"
     },
     {
       "name": "tier high: the overdraw probe measures the fixed high view",
       "status": "PASS",
-      "detail": "100% covered · 4.2 layers/screen · average 4.2 · max 20 · ≥2 77% · ≥3 58% · ≥5 38% · probe 156 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 4.2 layers/screen · average 4.2 · max 20 · ≥2 77% · ≥3 58% · ≥5 38% · probe 191 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "benchmark: every frame number came from the page in a declared measurement window",
-      "status": "FAIL",
-      "detail": "tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows low:0f/—ms medium:0f/—ms high:0f/—ms"
+      "status": "PASS",
+      "detail": "tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows low:0f/15488ms medium:0f/15160ms high:0f/15995ms"
     },
     {
       "name": "screenshot: the completed low-tier Safari screenshot was compared with the real WKWebView screenshot",
@@ -157,22 +167,22 @@
     {
       "name": "context: a forced WebGL context loss is restored and the room draws again",
       "status": "FAIL",
-      "detail": "contextLost 1 · contextRestored 1 · drawCalls 0 · frames 0"
+      "detail": "contextLost 2 · contextRestored 2 · drawCalls 0 · frames 0"
     },
     {
       "name": "context: a forced WebGL context loss is restored and the room draws again",
       "status": "FAIL",
-      "detail": "POST /session/18B31F92-041A-4F54-A6B8-C695F0452BA9/execute/sync → HTTP 404 invalid session id {\"value\":{\"error\":\"invalid session id\",\"message\":\"\",\"stacktrace\":\"\"}}"
+      "detail": "POST /session/BD4A7582-7EB4-4786-9E48-6ABBCDB095FA/execute/sync → HTTP 404 invalid session id {\"value\":{\"error\":\"invalid session id\",\"message\":\"\",\"stacktrace\":\"\"}}"
     },
     {
       "name": "background: a real Background/Foreground transition fires visibilitychange and the room recovers",
       "status": "FAIL",
-      "detail": "POST /session/18B31F92-041A-4F54-A6B8-C695F0452BA9/execute/sync → HTTP 404 invalid session id {\"value\":{\"error\":\"invalid session id\",\"message\":\"\",\"stacktrace\":\"\"}}"
+      "detail": "POST /session/BD4A7582-7EB4-4786-9E48-6ABBCDB095FA/execute/sync → HTTP 404 invalid session id {\"value\":{\"error\":\"invalid session id\",\"message\":\"\",\"stacktrace\":\"\"}}"
     },
     {
       "name": "run: the Safari.app validation reached its end",
       "status": "FAIL",
-      "detail": "Error: POST /session/18B31F92-041A-4F54-A6B8-C695F0452BA9/execute/sync → HTTP 404 invalid session id {\"value\":{\"error\":\"invalid session id\",\"message\":\"\",\"stacktrace\":\"\"}}\n    at wd (file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:78:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:1276:18"
+      "detail": "Error: POST /session/BD4A7582-7EB4-4786-9E48-6ABBCDB095FA/execute/sync → HTTP 404 invalid session id {\"value\":{\"error\":\"invalid session id\",\"message\":\"\",\"stacktrace\":\"\"}}\n    at wd (file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:78:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:1366:18"
     }
   ],
   "artifacts": {
@@ -292,10 +302,10 @@
     "textures": 27,
     "geometries": 52,
     "memoryEstimate": {
-      "textures": 30,
-      "textureBytes": 112132116,
-      "geometryBytes": 7502074,
-      "geometries": 60
+      "textures": 24,
+      "textureBytes": 111083520,
+      "geometryBytes": 6232864,
+      "geometries": 57
     }
   },
   "camera": {
@@ -359,6 +369,54 @@
       }
     ],
     "distinctPositions": 2
+  },
+  "layout": {
+    "bar": {
+      "left": 6,
+      "top": 6,
+      "width": 390,
+      "height": 68,
+      "hidden": false
+    },
+    "inspector": {
+      "left": 0,
+      "top": 0,
+      "width": 0,
+      "height": 0,
+      "hidden": true
+    },
+    "innerHeight": 678,
+    "scrollHeight": 678,
+    "approvals": {
+      "left": 8,
+      "top": 577,
+      "width": 386,
+      "height": 0,
+      "hidden": false
+    },
+    "rail": {
+      "left": 195,
+      "top": 604,
+      "width": 12,
+      "height": 12,
+      "hidden": false
+    },
+    "innerWidth": 402,
+    "scrollWidth": 402,
+    "stage": {
+      "left": 0,
+      "top": 0,
+      "width": 402,
+      "height": 678,
+      "hidden": false
+    },
+    "composer": {
+      "left": 8,
+      "top": 626,
+      "width": 386,
+      "height": 44,
+      "hidden": false
+    }
   },
   "events": {
     "pointerdown": 3,
@@ -514,7 +572,7 @@
         "lightsVisible": 4,
         "gpuSamples": 0,
         "fpsMedian": null,
-        "measuredWindowMs": 15011,
+        "measuredWindowMs": 15488,
         "measurementWindow": {
           "minMs": 2000,
           "maxMs": 15000,
@@ -535,7 +593,7 @@
         "programs": 62,
         "heapMB": null,
         "heap": null,
-        "loadMs": 6902,
+        "loadMs": 9772,
         "lights": 22,
         "meshes": 60,
         "actors": 0,
@@ -583,7 +641,7 @@
         "idle": true
       },
       "overdraw": {
-        "probeMs": 2130,
+        "probeMs": 5210,
         "height": 90,
         "layersPerScreen": 4.2,
         "averageLayers": 4.2,
@@ -616,7 +674,7 @@
           "pixels": 613251
         },
         "frameMedianMs": null,
-        "triangles": 214696,
+        "triangles": 0,
         "sprites": 8,
         "topMeshes": [
           {
@@ -687,12 +745,12 @@
         "shadowMap": true,
         "jsP99Ms": null,
         "pixelRatio": 1.5,
-        "geometries": 60,
+        "geometries": 0,
         "frameP95Ms": null,
         "workMedianMs": null,
         "targetFps": 45,
         "renderScale": 1,
-        "programs": 93,
+        "programs": 0,
         "longTasks": {
           "observed": false,
           "recent": [],
@@ -701,7 +759,7 @@
           "medianMs": null,
           "totalMs": 0
         },
-        "textures": 41,
+        "textures": 0,
         "frameP99Ms": null,
         "targetMs": 22.2,
         "drawingBuffer": [
@@ -719,7 +777,7 @@
           "extension": null,
           "dropped": 0
         },
-        "calls": 129,
+        "calls": 0,
         "workP95Ms": null,
         "heapMB": null,
         "p95Ms": null,
@@ -733,7 +791,7 @@
         "lightsVisible": 9,
         "gpuSamples": 0,
         "fpsMedian": null,
-        "measuredWindowMs": 15003,
+        "measuredWindowMs": 15160,
         "measurementWindow": {
           "minMs": 2000,
           "maxMs": 15000,
@@ -747,14 +805,14 @@
         "connected": true,
         "measuredFps": null,
         "frameMs": null,
-        "drawCalls": 129,
-        "triangles": 214696,
-        "geometries": 60,
-        "textures": 41,
-        "programs": 93,
+        "drawCalls": 0,
+        "triangles": 0,
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0,
         "heapMB": null,
         "heap": null,
-        "loadMs": 6902,
+        "loadMs": 9772,
         "lights": 22,
         "meshes": 60,
         "actors": 0,
@@ -784,14 +842,14 @@
             "staff-female",
             "founder"
           ],
-          "drawCalls": 129,
+          "drawCalls": 0,
           "tier": "low",
           "busy": 0,
-          "geometries": 60,
+          "geometries": 0,
           "screenPaints": 1,
-          "textures": 41,
+          "textures": 0,
           "level": "medium",
-          "triangles": 214696,
+          "triangles": 0,
           "roomStates": 13,
           "founderActivity": "unknown",
           "founder": true,
@@ -802,7 +860,7 @@
         "idle": true
       },
       "overdraw": {
-        "probeMs": 3653,
+        "probeMs": 4317,
         "height": 90,
         "layersPerScreen": 4.2,
         "averageLayers": 4.2,
@@ -906,12 +964,12 @@
         "shadowMap": true,
         "jsP99Ms": null,
         "pixelRatio": 2,
-        "geometries": 60,
+        "geometries": 55,
         "frameP95Ms": null,
         "workMedianMs": null,
         "targetFps": 55,
         "renderScale": 1,
-        "programs": 96,
+        "programs": 39,
         "longTasks": {
           "observed": false,
           "recent": [],
@@ -920,7 +978,7 @@
           "medianMs": null,
           "totalMs": 0
         },
-        "textures": 41,
+        "textures": 40,
         "frameP99Ms": null,
         "targetMs": 18.2,
         "drawingBuffer": [
@@ -952,7 +1010,7 @@
         "lightsVisible": 9,
         "gpuSamples": 0,
         "fpsMedian": null,
-        "measuredWindowMs": 15215,
+        "measuredWindowMs": 15995,
         "measurementWindow": {
           "minMs": 2000,
           "maxMs": 15000,
@@ -968,12 +1026,12 @@
         "frameMs": null,
         "drawCalls": 129,
         "triangles": 214696,
-        "geometries": 60,
-        "textures": 41,
-        "programs": 96,
+        "geometries": 55,
+        "textures": 40,
+        "programs": 39,
         "heapMB": null,
         "heap": null,
-        "loadMs": 6902,
+        "loadMs": 9772,
         "lights": 22,
         "meshes": 60,
         "actors": 0,
@@ -1006,9 +1064,9 @@
           "drawCalls": 129,
           "tier": "high",
           "busy": 0,
-          "geometries": 60,
+          "geometries": 55,
           "screenPaints": 1,
-          "textures": 41,
+          "textures": 40,
           "level": "high",
           "triangles": 214696,
           "roomStates": 13,
@@ -1021,7 +1079,7 @@
         "idle": true
       },
       "overdraw": {
-        "probeMs": 156,
+        "probeMs": 191,
         "height": 90,
         "layersPerScreen": 4.2,
         "averageLayers": 4.2,
@@ -1065,11 +1123,11 @@
       "touchcancel": 0,
       "mouseup": 0,
       "visibility": [],
-      "contextLost": 0,
+      "contextLost": 1,
       "lastType": "touchstart",
       "lastPointerType": null,
       "pointerup": 2,
-      "contextRestored": 0
+      "contextRestored": 1
     },
     "lost": {
       "pointerdown": 3,
@@ -1081,11 +1139,11 @@
       "touchcancel": 0,
       "mouseup": 0,
       "visibility": [],
-      "contextLost": 1,
+      "contextLost": 2,
       "lastType": "touchstart",
       "lastPointerType": null,
       "pointerup": 2,
-      "contextRestored": 0
+      "contextRestored": 1
     },
     "after": {
       "pointerdown": 3,
@@ -1097,11 +1155,11 @@
       "touchcancel": 0,
       "mouseup": 0,
       "visibility": [],
-      "contextLost": 1,
+      "contextLost": 2,
       "lastType": "touchstart",
       "lastPointerType": null,
       "pointerup": 2,
-      "contextRestored": 1
+      "contextRestored": 2
     },
     "recovered": false,
     "stats": {
@@ -1247,13 +1305,13 @@
       "fpsMedian": null
     }
   },
-  "passed": 11,
-  "failed": 15,
+  "passed": 15,
+  "failed": 17,
   "blockedCount": 3,
-  "checksRun": 33,
-  "finishedAt": "2026-12-22T10:40:14.858Z",
+  "checksRun": 35,
+  "finishedAt": "2026-12-22T11:14:01.927Z",
   "session": {
-    "id": "18B31F92-041A-4F54-A6B8-C695F0452BA9",
+    "id": "BD4A7582-7EB4-4786-9E48-6ABBCDB095FA",
     "capabilities": {
       "safari:deviceName": "iPhone 16 Pro",
       "safari:platformVersion": "18.6",

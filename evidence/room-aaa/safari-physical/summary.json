@@ -1,6 +1,6 @@
 {
   "mission": "Parallel Mission 04 — Native Safari Validation",
-  "at": "2026-12-22T11:14:29.421Z",
+  "at": "2026-12-22T11:17:34.052Z",
   "baseline": "ce75990",
   "branch": "validation/safari-physical",
   "testedCommit": "91b229298b625d76da8b5330b097094eb0d6d00b",
@@ -16,8 +16,8 @@
       "target": "ios",
       "deviceClassification": "Safari.app in an iPhone Simulator (real Safari app, not a physical iPhone)",
       "status": "FAIL",
-      "passed": 11,
-      "failed": 15,
+      "passed": 15,
+      "failed": 17,
       "blocked": 3,
       "renderer": "Apple GPU",
       "webgl2": true,
@@ -63,7 +63,7 @@
         {
           "n": 8,
           "title": "Benchmark with defined measurement windows",
-          "status": "FAIL"
+          "status": "PASS"
         },
         {
           "n": 9,
@@ -170,14 +170,14 @@
       "target": "macos",
       "deviceClassification": "Safari.app on macOS (real Safari app, not WKWebView and not a physical iPhone)",
       "status": "FAIL",
-      "passed": 10,
-      "failed": 18,
+      "passed": 16,
+      "failed": 17,
       "blocked": 2,
       "renderer": null,
       "webgl2": false,
       "software": false,
       "missionStatus": "COMPLETED",
-      "sustainedSeconds": null,
+      "sustainedSeconds": 654.8,
       "items": [
         {
           "n": 1,
@@ -217,7 +217,7 @@
         {
           "n": 8,
           "title": "Benchmark with defined measurement windows",
-          "status": "FAIL"
+          "status": "PASS"
         },
         {
           "n": 9,
