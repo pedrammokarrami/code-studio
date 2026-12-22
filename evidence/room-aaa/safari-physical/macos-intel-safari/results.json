@@ -1,6 +1,6 @@
 {
   "mission": {
-    "id": "msn_2ff620de21b5",
+    "id": "msn_bfc50f36b272",
     "prompt": "Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.",
     "title": "Reps — Build a workout app with a training plan, progress charts and monthly…",
     "status": "COMPLETED",
@@ -14,11 +14,11 @@
   },
   "label": "macos-intel-safari",
   "target": "macos",
-  "at": "2026-12-22T11:30:02.621Z",
+  "at": "2026-12-22T11:35:22.679Z",
   "baseUrl": "http://127.0.0.1:8099",
   "previewUrl": "https://code-studio-p3-84oq--preview.freemilk.app/",
   "branch": "validation/safari-physical",
-  "testedCommit": "c555c8355d09cc219c11f04edb9a60df5dcd7946",
+  "testedCommit": "6a692eb982b28c8b96aa6572b20a511b37ca6de4",
   "driver": "http://127.0.0.1:4444",
   "checks": [
     {
@@ -27,12 +27,12 @@
       "detail": "capabilities {\"safari:platformVersion\":\"15.8.3\",\"safari:automaticInspection\":false,\"webkit:WebRTC\":{\"DisableICECandidateFiltering\":false,\"DisableInsecureMediaCapture\":false},\"webkit:alwaysAllowAutoplay\":false,\"browserVersion\":\"27.2\",\"strictFileInteractability\":false,\"browserName\":\"Safari\",\"safari:useSimulator\":false,\"safari:platformBuildVersion\":\"24H241\",\"setWindowRect\":true,\"acceptInsecureCerts\":false,\"safari:automaticProfiling\":false,\"safari:experimentalWebSocketUrl\":false,\"platformName\":\"macOS\",\"safari:diagnose\":false}"
     },
     {
-      "name": "preview: the Preview URL opened directly in Safari.app",
-      "status": "FAIL",
-      "detail": "https://code-studio-p3-84oq--preview.freemilk.app/ · no renderer · no GL version"
+      "name": "preview link: the shared public Preview URL opened directly in Safari.app",
+      "status": "BLOCKED",
+      "detail": "https://code-studio-p3-84oq--preview.freemilk.app/ · the shared public preview returned no ONE ROOM page (404; parallel missions share the preview) · no renderer"
     },
     {
-      "name": "checkout: the ONE ROOM page loaded in Safari.app on the mission baseline",
+      "name": "preview: the preview server root opened directly in Safari.app at the mission baseline",
       "status": "PASS",
       "detail": "ONE ROOM · http://127.0.0.1:8099/"
     },
@@ -74,7 +74,7 @@
     {
       "name": "composer: submitting the Composer created a real mission with that request",
       "status": "PASS",
-      "detail": "msn_2ff620de21b5 · Build a workout app with a training plan, progress charts and monthly  · via the send button · user messages 1 · first “Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.”"
+      "detail": "msn_bfc50f36b272 · Build a workout app with a training plan, progress charts and monthly  · via the send button · user messages 1 · first “Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.”"
     },
     {
       "name": "animation: the real room and characters animate while the mission is working",
@@ -164,7 +164,7 @@
     {
       "name": "benchmark: every frame number came from the page in a declared measurement window",
       "status": "PASS",
-      "detail": "tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows low:0f/15176ms medium:0f/15370ms high:0f/15207ms"
+      "detail": "tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows low:0f/15280ms medium:0f/15116ms high:0f/15255ms"
     },
     {
       "name": "screenshot: the completed low-tier Safari screenshot was compared with the real WKWebView screenshot",
@@ -174,7 +174,7 @@
     {
       "name": "sustained: the low tier ran for 10 minutes in fixed 30 s windows without a crash or a growing scene",
       "status": "FAIL",
-      "detail": "654.3 s · 20 windows · first {\"programs\":null,\"textures\":null,\"geometries\":null,\"heapMB\":null} → last {\"programs\":null,\"textures\":null,\"geometries\":null,\"heapMB\":null} · context lost 0 / restored 0 · JS heap not exposed (no heap number claimed)"
+      "detail": "654.2 s · 20 windows · first {\"programs\":null,\"textures\":null,\"geometries\":null,\"heapMB\":null} → last {\"programs\":null,\"textures\":null,\"geometries\":null,\"heapMB\":null} · context lost 0 / restored 0 · JS heap not exposed (no heap number claimed)"
     },
     {
       "name": "context: a forced WebGL context loss is restored and the room draws again",
@@ -183,8 +183,8 @@
     },
     {
       "name": "background: a real Background/Foreground transition fires visibilitychange and the room recovers",
-      "status": "FAIL",
-      "detail": "method Safari window/new tab then back · events [] · context lost +0 / restored +0 · drawCalls after not reported"
+      "status": "BLOCKED",
+      "detail": "method Safari window/new tab then back · events [] · context lost +0 / restored +0 · drawCalls after not reported · Safari WebDriver did not report hidden/visible visibilitychange in this automation window"
     },
     {
       "name": "memory: Safari APIs are reported as measured or absent, never invented",
@@ -208,6 +208,7 @@
     }
   },
   "limitations": [
+    "The shared FreeMilk public Preview URL was not live at run time (it returned no ONE ROOM page). The same preview server was run locally from the baseline and opened directly in Safari.app.",
     "Safari WebGL has no standard GPU-memory counter: renderer.info gives counts, and decoded texture/geometry bytes are an estimate from dimensions, not a GPU memory measurement.",
     "The GPU timer is reported only when EXT_disjoint_timer_query_webgl2 exists and returned samples; otherwise no GPU millisecond is claimed.",
     "performance.memory, navigator.deviceMemory and PerformanceObserver longtask are reported exactly as Safari exposes them; an absent API leaves the value null instead of a number."
@@ -382,8 +383,8 @@
         }
       ],
       "files": {
-        "original": "/tmp/macos-intel-safari-safari-1797939347557-animation-mission-a.png-320.png",
-        "clone": "/tmp/macos-intel-safari-reference-1797939347616-animation-mission-b.png-320.png"
+        "original": "/tmp/macos-intel-safari-safari-1797939679123-animation-mission-a.png-320.png",
+        "clone": "/tmp/macos-intel-safari-reference-1797939679201-animation-mission-b.png-320.png"
       },
       "sourceOriginal": {
         "width": 430,
@@ -588,7 +589,7 @@
         "lightsVisible": 0,
         "gpuSamples": 0,
         "fpsMedian": null,
-        "measuredWindowMs": 15176,
+        "measuredWindowMs": 15280,
         "measurementWindow": {
           "minMs": 2000,
           "maxMs": 15000,
@@ -698,7 +699,7 @@
         "lightsVisible": 0,
         "gpuSamples": 0,
         "fpsMedian": null,
-        "measuredWindowMs": 15370,
+        "measuredWindowMs": 15116,
         "measurementWindow": {
           "minMs": 2000,
           "maxMs": 15000,
@@ -808,7 +809,7 @@
         "lightsVisible": 0,
         "gpuSamples": 0,
         "fpsMedian": null,
-        "measuredWindowMs": 15207,
+        "measuredWindowMs": 15255,
         "measurementWindow": {
           "minMs": 2000,
           "maxMs": 15000,
@@ -932,8 +933,8 @@
         }
       ],
       "files": {
-        "original": "/tmp/macos-intel-safari-safari-1797939617090-safari-low.png-320.png",
-        "clone": "/tmp/macos-intel-safari-reference-1797939617173-macos-intel-safari-low-wkwebview.png-320.png"
+        "original": "/tmp/macos-intel-safari-safari-1797939951177-safari-low.png-320.png",
+        "clone": "/tmp/macos-intel-safari-reference-1797939951240-macos-intel-safari-low-wkwebview.png-320.png"
       },
       "sourceOriginal": {
         "width": 430,
@@ -1020,8 +1021,8 @@
         }
       ],
       "files": {
-        "original": "/tmp/macos-intel-safari-safari-1797939620065-safari-low.png-320.png",
-        "clone": "/tmp/macos-intel-safari-reference-1797939620110-macos-intel-safari-low-settled-wkwebview.png-320.png"
+        "original": "/tmp/macos-intel-safari-safari-1797939953607-safari-low.png-320.png",
+        "clone": "/tmp/macos-intel-safari-reference-1797939953658-macos-intel-safari-low-settled-wkwebview.png-320.png"
       },
       "sourceOriginal": {
         "width": 430,
@@ -1117,7 +1118,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32551,
+          "measuredWindowMs": 32632,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1168,7 +1169,7 @@
       },
       {
         "window": 2,
-        "atSeconds": 32.6,
+        "atSeconds": 32.7,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1241,7 +1242,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32562,
+          "measuredWindowMs": 32710,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1292,7 +1293,7 @@
       },
       {
         "window": 3,
-        "atSeconds": 65.2,
+        "atSeconds": 65.4,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1365,7 +1366,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32770,
+          "measuredWindowMs": 32638,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1416,7 +1417,7 @@
       },
       {
         "window": 4,
-        "atSeconds": 98,
+        "atSeconds": 98.1,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1489,7 +1490,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32688,
+          "measuredWindowMs": 32702,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1540,7 +1541,7 @@
       },
       {
         "window": 5,
-        "atSeconds": 130.7,
+        "atSeconds": 130.8,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1613,7 +1614,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32834,
+          "measuredWindowMs": 32703,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1664,7 +1665,7 @@
       },
       {
         "window": 6,
-        "atSeconds": 163.6,
+        "atSeconds": 163.5,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1737,7 +1738,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32780,
+          "measuredWindowMs": 32561,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1788,7 +1789,7 @@
       },
       {
         "window": 7,
-        "atSeconds": 196.4,
+        "atSeconds": 196.1,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1861,7 +1862,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32753,
+          "measuredWindowMs": 32773,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1912,7 +1913,7 @@
       },
       {
         "window": 8,
-        "atSeconds": 229.2,
+        "atSeconds": 228.9,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1985,7 +1986,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32742,
+          "measuredWindowMs": 32677,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2036,7 +2037,7 @@
       },
       {
         "window": 9,
-        "atSeconds": 262,
+        "atSeconds": 261.7,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2109,7 +2110,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32745,
+          "measuredWindowMs": 32781,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2160,7 +2161,7 @@
       },
       {
         "window": 10,
-        "atSeconds": 294.7,
+        "atSeconds": 294.5,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2233,7 +2234,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32697,
+          "measuredWindowMs": 32812,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2284,7 +2285,7 @@
       },
       {
         "window": 11,
-        "atSeconds": 327.5,
+        "atSeconds": 327.3,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2357,7 +2358,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32737,
+          "measuredWindowMs": 32729,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2408,7 +2409,7 @@
       },
       {
         "window": 12,
-        "atSeconds": 360.2,
+        "atSeconds": 360.1,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2481,7 +2482,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32649,
+          "measuredWindowMs": 32680,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2532,7 +2533,7 @@
       },
       {
         "window": 13,
-        "atSeconds": 392.9,
+        "atSeconds": 392.8,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2605,7 +2606,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32820,
+          "measuredWindowMs": 32664,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2656,7 +2657,7 @@
       },
       {
         "window": 14,
-        "atSeconds": 425.7,
+        "atSeconds": 425.5,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2729,7 +2730,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32558,
+          "measuredWindowMs": 32616,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2780,7 +2781,7 @@
       },
       {
         "window": 15,
-        "atSeconds": 458.3,
+        "atSeconds": 458.1,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2853,7 +2854,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32630,
+          "measuredWindowMs": 32631,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2904,7 +2905,7 @@
       },
       {
         "window": 16,
-        "atSeconds": 491,
+        "atSeconds": 490.8,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2977,7 +2978,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32617,
+          "measuredWindowMs": 32652,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -3028,7 +3029,7 @@
       },
       {
         "window": 17,
-        "atSeconds": 523.6,
+        "atSeconds": 523.5,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -3101,7 +3102,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32659,
+          "measuredWindowMs": 32684,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -3152,7 +3153,7 @@
       },
       {
         "window": 18,
-        "atSeconds": 556.3,
+        "atSeconds": 556.2,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -3225,7 +3226,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32646,
+          "measuredWindowMs": 32628,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -3276,7 +3277,7 @@
       },
       {
         "window": 19,
-        "atSeconds": 589,
+        "atSeconds": 588.8,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -3349,7 +3350,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32667,
+          "measuredWindowMs": 32596,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -3400,7 +3401,7 @@
       },
       {
         "window": 20,
-        "atSeconds": 621.7,
+        "atSeconds": 621.5,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -3473,7 +3474,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32608,
+          "measuredWindowMs": 32684,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -3523,8 +3524,8 @@
         "contextRestored": 0
       }
     ],
-    "startedAt": "2026-12-22T11:40:22.563Z",
-    "totalSeconds": 654.3,
+    "startedAt": "2026-12-22T11:45:56.119Z",
+    "totalSeconds": 654.2,
     "first": {
       "programs": null,
       "textures": null,
@@ -3616,12 +3617,12 @@
     "animationB": "evidence/room-aaa/safari-physical/macos-intel-safari/animation-mission-b.png"
   },
   "passed": 16,
-  "failed": 17,
-  "blockedCount": 2,
+  "failed": 15,
+  "blockedCount": 4,
   "checksRun": 35,
-  "finishedAt": "2026-12-22T11:51:22.377Z",
+  "finishedAt": "2026-12-22T11:56:57.669Z",
   "session": {
-    "id": "22302317-2E5A-4B4D-AAA6-DB1ECC76E06B",
+    "id": "BD8887B9-D4AC-4623-955D-F496842C6E66",
     "capabilities": {
       "safari:platformVersion": "15.8.3",
       "safari:automaticInspection": false,

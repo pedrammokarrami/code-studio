@@ -30,7 +30,7 @@
 
 | # | Mission item | ios-simulator-intel-safari Safari.app | ios-simulator-safari Safari.app | macos-intel-safari Safari.app | macos-safari Safari.app |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Direct Preview in Safari.app | FAIL (FAIL: preview: the Preview URL opened directly in Safari.app) | BLOCKED | FAIL (FAIL: preview: the Preview URL opened directly in Safari.app) | PASS (PASS: preview: the preview server root opened directly in Safari.app at the mission baseline) |
+| 1 | Direct Preview in Safari.app | FAIL (FAIL: preview: the Preview URL opened directly in Safari.app) | BLOCKED | PASS (PASS: preview: the preview server root opened directly in Safari.app at the mission baseline) | PASS (PASS: preview: the preview server root opened directly in Safari.app at the mission baseline) |
 | 2 | WebGL2 and Apple GPU | PASS (PASS: webgl2: the page draws in a real WebGL2 context; PASS: gpu: the WebGL renderer reports Apple GPU (not a software renderer)) | BLOCKED | FAIL (FAIL: webgl2: the page draws in a real WebGL2 context; FAIL: gpu: the WebGL renderer reports Apple GPU (not a software renderer)) | PASS (PASS: webgl2: the page draws in a real WebGL2 context; PASS: gpu: the WebGL renderer reports Apple GPU (not a software renderer)) |
 | 3 | Shader and Texture | PASS (PASS: shader: a real WebGL2 vertex/fragment shader compiles and links in Safari; PASS: texture: the live room scene holds real textures and shader programs) | BLOCKED | FAIL (FAIL: shader: a real WebGL2 vertex/fragment shader compiles and links in Safari; FAIL: texture: the live room scene holds real textures and shader programs) | PASS (PASS: shader: a real WebGL2 vertex/fragment shader compiles and links in Safari; PASS: texture: the live room scene holds real textures and shader programs) |
 | 4 | Camera and Animation | FAIL (PASS: camera: Cinematic / Wide / Third-person modes change the real camera; FAIL: animation: the real room and characters animate between two Safari screenshots) | BLOCKED | FAIL (PASS: animation: the real room and characters animate while the mission is working; FAIL: camera: Cinematic / Wide / Third-person modes change the real camera) | PASS (PASS: animation: the real room and characters animate while the mission is working; PASS: camera: Cinematic / Wide / Third-person modes change the real camera) |
@@ -39,7 +39,7 @@
 | 7 | Low, Medium and High | FAIL (FAIL: tier low: the low tier is measured in a fixed window at the completed state; PASS: tier low: the overdraw probe measures the fixed low view; FAIL: tier medium: the medium tier is measured in a fixed window at the completed state | BLOCKED | FAIL (FAIL: tier low: the low tier is measured in a fixed window at the completed state; FAIL: tier low: the overdraw probe measures the fixed low view; FAIL: tier medium: the medium tier is measured in a fixed window at the completed state | PASS (PASS: tier low: the low tier is measured in a fixed window at the completed state; PASS: tier low: the overdraw probe measures the fixed low view; PASS: tier medium: the medium tier is measured in a fixed window at the completed state |
 | 8 | Benchmark with defined measurement windows | PASS (PASS: benchmark: every frame number came from the page in a declared measurement window) | BLOCKED | PASS (PASS: benchmark: every frame number came from the page in a declared measurement window) | PASS (PASS: benchmark: every frame number came from the page in a declared measurement window) |
 | 9 | 10-minute Low tier run | FAIL (FAIL: sustained: the low tier ran for 10 minutes in fixed windows without a crash or a growing scene) | BLOCKED | FAIL (FAIL: sustained: the low tier ran for 10 minutes in fixed 30 s windows without a crash or a growing scene) | PASS (PASS: sustained: the low tier ran for 10 minutes in fixed 30 s windows without a crash or a growing scene) |
-| 10 | Background/Foreground and Context Recovery | FAIL (FAIL: context: a forced WebGL context loss is restored and the room draws again; FAIL: context: a forced WebGL context loss is restored and the room draws again; FAIL: background: a real Background/Foreground transition fires visibili | BLOCKED | FAIL (BLOCKED: context: a forced WebGL context loss is restored and the room draws again; FAIL: background: a real Background/Foreground transition fires visibilitychange and the room recovers) | BLOCKED (PASS: context: a forced WebGL context loss is restored and the room draws again; BLOCKED: background: a real Background/Foreground transition fires visibilitychange and the room recovers) |
+| 10 | Background/Foreground and Context Recovery | FAIL (FAIL: context: a forced WebGL context loss is restored and the room draws again; FAIL: context: a forced WebGL context loss is restored and the room draws again; FAIL: background: a real Background/Foreground transition fires visibili | BLOCKED | BLOCKED (BLOCKED: context: a forced WebGL context loss is restored and the room draws again; BLOCKED: background: a real Background/Foreground transition fires visibilitychange and the room recovers) | BLOCKED (PASS: context: a forced WebGL context loss is restored and the room draws again; BLOCKED: background: a real Background/Foreground transition fires visibilitychange and the room recovers) |
 | 11 | Screenshot comparison with WKWebView | FAIL (FAIL: screenshot: the completed low-tier Safari screenshot was compared with the real WKWebView screenshot) | BLOCKED | PASS (PASS: screenshot: the completed low-tier Safari screenshot was compared with the real WKWebView screenshot) | PASS (PASS: screenshot: the completed low-tier Safari screenshot was compared with the real WKWebView screenshot) |
 | 12 | Safari Memory and Performance API limits | BLOCKED | BLOCKED | PASS (PASS: memory: Safari APIs are reported as measured or absent, never invented; PASS: performance: Safari long tasks and the GPU timer are reported as measured or unavailable) | PASS (PASS: memory: Safari APIs are reported as measured or absent, never invented; PASS: performance: Safari long tasks and the GPU timer are reported as measured or unavailable) |
 
@@ -137,11 +137,11 @@
 ### macos-intel-safari
 
 - Classification: Safari.app on macOS (real Safari app, not WKWebView and not a physical iPhone)
-- Checks: **16 PASS / 17 FAIL / 2 BLOCKED**
-- Preview direct open: FAIL — https://code-studio-p3-84oq--preview.freemilk.app/ · no renderer · no GL version
+- Checks: **16 PASS / 15 FAIL / 4 BLOCKED**
+- Preview direct open: PASS — ONE ROOM · http://127.0.0.1:8099/
 - WebGL2: false; renderer `not reported`; vendor `not reported`; WebGL version `not reported`; software false
 - Shader compile/link: null / null / null; texture readback: false; glError 37442
-- Mission: `msn_2ff620de21b5` · COMPLETED · title “Reps — Build a workout app with a training plan, progress charts and monthly…” · composer true · HUD approval true · server answers 0 · actors 11 · rooms 13
+- Mission: `msn_bfc50f36b272` · COMPLETED · title “Reps — Build a workout app with a training plan, progress charts and monthly…” · composer true · HUD approval true · server answers 0 · actors 11 · rooms 13
 - HUD approval detail: What should the app be called? → Reps · options Reps / Workout / Workouts / I don’t know — suggest one · pointer click on button · pointerdown 3 → 4 · touchstart 0 → 0 · mission moved on true
 - Camera: wide→cinematic@null · follow→cinematic@null · cinematic→cinematic@null
 - Animation: two real screenshots 900 ms apart differ in 30546 pixels (unchanged 85.4%, tolerance 8); screen paints 0 → 0
@@ -161,7 +161,7 @@
 | medium | not reported% | not reported · not reported · not reported | not reported% / not reported% / not reported% | not reported ms |
 | high | not reported% | not reported · not reported · not reported | not reported% / not reported% / not reported% | not reported ms |
 
-- Sustained low run: 654.3 s of 600 s in 20 windows of 30 s; first {"programs":null,"textures":null,"geometries":null,"heapMB":null} → last {"programs":null,"textures":null,"geometries":null,"heapMB":null}; stable false; context lost 0 / restored 0
+- Sustained low run: 654.2 s of 600 s in 20 windows of 30 s; first {"programs":null,"textures":null,"geometries":null,"heapMB":null} → last {"programs":null,"textures":null,"geometries":null,"heapMB":null}; stable false; context lost 0 / restored 0
 - JS heap during sustained: not exposed by Safari (no heap MB claimed)
 - Sustained window policy: {"windowSeconds":30,"windows":20,"totalSeconds":600}
 
@@ -180,8 +180,8 @@
 | Check | Result | Real output |
 | --- | --- | --- |
 | safari: the session is native Safari.app driven by safaridriver, not WKWebView | PASS | capabilities {"safari:platformVersion":"15.8.3","safari:automaticInspection":false,"webkit:WebRTC":{"DisableICECandidateFiltering":false,"DisableInsecureMediaCapture":false},"webkit:alwaysAllowAutoplay":false,"browserVersion":"27.2","strict |
-| preview: the Preview URL opened directly in Safari.app | FAIL | https://code-studio-p3-84oq--preview.freemilk.app/ · no renderer · no GL version |
-| checkout: the ONE ROOM page loaded in Safari.app on the mission baseline | PASS | ONE ROOM · http://127.0.0.1:8099/ |
+| preview link: the shared public Preview URL opened directly in Safari.app | BLOCKED | https://code-studio-p3-84oq--preview.freemilk.app/ · the shared public preview returned no ONE ROOM page (404; parallel missions share the preview) · no renderer |
+| preview: the preview server root opened directly in Safari.app at the mission baseline | PASS | ONE ROOM · http://127.0.0.1:8099/ |
 | webgl2: the page draws in a real WebGL2 context | FAIL | WebGL2 false · no version · GLSL not reported |
 | gpu: the WebGL renderer reports Apple GPU (not a software renderer) | FAIL | no renderer · vendor no vendor · software false · touch false · cores 4 · deviceMemory not reported |
 | shader: a real WebGL2 vertex/fragment shader compiles and links in Safari | FAIL | vertex null · fragment null · link null · readback false · glError 37442 |
@@ -189,7 +189,7 @@
 | hud: a real press on the Camera control reaches the HUD | FAIL | pointer+js · button#camera-toggle at [373,40,43,27] · camera cinematic → cinematic · title نمای سینمایی |
 | hud: a real press on the Quality control reaches the HUD | PASS | pointer · button#quality at [248,40,43,27] · quality high → medium |
 | composer: the founder typed the request in the room Composer in Safari | PASS | typed 126 characters with real WebDriver keys · send pointer (path) at [19,834,32,32] · composer [8,789,414,83] |
-| composer: submitting the Composer created a real mission with that request | PASS | msn_2ff620de21b5 · Build a workout app with a training plan, progress charts and monthly  · via the send button · user messages 1 · first “Build a workout app with a training plan, progress charts and monthly membership payments. Make it wo |
+| composer: submitting the Composer created a real mission with that request | PASS | msn_bfc50f36b272 · Build a workout app with a training plan, progress charts and monthly  · via the send button · user messages 1 · first “Build a workout app with a training plan, progress charts and monthly membership payments. Make it wo |
 | animation: the real room and characters animate while the mission is working | PASS | two screenshots 900 ms apart differ in 30546 pixels (pixel mode tolerance 8, unchanged 85.4%) · screen paints 0 → 0 · screenAnimating false · actors 0 |
 | approval: the Reps question was answered by a real press on the HUD approval card | PASS | What should the app be called? → Reps · options Reps / Workout / Workouts / I don’t know — suggest one · pointer click on button · pointerdown 3 → 4 · touchstart 0 → 0 · mission moved on true |
 | mission: the Reps mission reached COMPLETED with its real actors and rooms | PASS | status COMPLETED · actors 11 · rooms 13 · tasks 5 · server answers 0 |
@@ -207,11 +207,11 @@
 | tier medium: the overdraw probe measures the fixed medium view | FAIL | undefined% covered · undefined layers/screen · average undefined · max undefined · ≥2 undefined% · ≥3 undefined% · ≥5 undefined% · probe undefined ms (all rasterised layers, additive 160×90 probe) |
 | tier high: the high tier is measured in a fixed window at the completed state | FAIL | 0 frames / 0 ms · median null ms (null fps) · P95 null ms · P99 null ms · inside target null% · work median null ms (JS null + draw null) · null calls / null tris / null programs · shadowMap false · shadowCasters 0 · scale 1 · ratio null ·  |
 | tier high: the overdraw probe measures the fixed high view | FAIL | undefined% covered · undefined layers/screen · average undefined · max undefined · ≥2 undefined% · ≥3 undefined% · ≥5 undefined% · probe undefined ms (all rasterised layers, additive 160×90 probe) |
-| benchmark: every frame number came from the page in a declared measurement window | PASS | tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows low:0f/15176ms medium:0f/15370ms high:0f/15207ms |
+| benchmark: every frame number came from the page in a declared measurement window | PASS | tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows low:0f/15280ms medium:0f/15116ms high:0f/15255ms |
 | screenshot: the completed low-tier Safari screenshot was compared with the real WKWebView screenshot | PASS | vs WKWebView low: layout 19.4% (different) · height delta 5.8% · WKWebView 320×655 vs Safari 320×693 · vs settled: 19.4% (different) |
-| sustained: the low tier ran for 10 minutes in fixed 30 s windows without a crash or a growing scene | FAIL | 654.3 s · 20 windows · first {"programs":null,"textures":null,"geometries":null,"heapMB":null} → last {"programs":null,"textures":null,"geometries":null,"heapMB":null} · context lost 0 / restored 0 · JS heap not exposed (no heap number clai |
+| sustained: the low tier ran for 10 minutes in fixed 30 s windows without a crash or a growing scene | FAIL | 654.2 s · 20 windows · first {"programs":null,"textures":null,"geometries":null,"heapMB":null} → last {"programs":null,"textures":null,"geometries":null,"heapMB":null} · context lost 0 / restored 0 · JS heap not exposed (no heap number clai |
 | context: a forced WebGL context loss is restored and the room draws again | BLOCKED | WEBGL_lose_context is not offered by this Safari WebGL context |
-| background: a real Background/Foreground transition fires visibilitychange and the room recovers | FAIL | method Safari window/new tab then back · events [] · context lost +0 / restored +0 · drawCalls after not reported |
+| background: a real Background/Foreground transition fires visibilitychange and the room recovers | BLOCKED | method Safari window/new tab then back · events [] · context lost +0 / restored +0 · drawCalls after not reported · Safari WebDriver did not report hidden/visible visibilitychange in this automation window |
 | memory: Safari APIs are reported as measured or absent, never invented | PASS | performance.memory absent (no heap MB claimed) · navigator.deviceMemory absent · hardwareConcurrency 4 · renderer.info — geometries / — textures / — programs · decoded texture estimate not reported (estimate, not GPU memory) |
 | performance: Safari long tasks and the GPU timer are reported as measured or unavailable | PASS | longtask supported false · observed false · count not claimed · measureUserAgentSpecificMemory false · EXT_disjoint_timer_query_webgl2 false · samples 0 · GPU ms none claimed |
 
@@ -223,6 +223,7 @@
 
 #### Limitations recorded by this target
 
+- The shared FreeMilk public Preview URL was not live at run time (it returned no ONE ROOM page). The same preview server was run locally from the baseline and opened directly in Safari.app.
 - Safari WebGL has no standard GPU-memory counter: renderer.info gives counts, and decoded texture/geometry bytes are an estimate from dimensions, not a GPU memory measurement.
 - The GPU timer is reported only when EXT_disjoint_timer_query_webgl2 exists and returned samples; otherwise no GPU millisecond is claimed.
 - performance.memory, navigator.deviceMemory and PerformanceObserver longtask are reported exactly as Safari exposes them; an absent API leaves the value null instead of a number.

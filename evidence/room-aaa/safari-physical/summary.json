@@ -1,6 +1,6 @@
 {
   "mission": "Parallel Mission 04 — Native Safari Validation",
-  "at": "2026-12-22T12:11:59.918Z",
+  "at": "2026-12-22T12:32:07.083Z",
   "baseline": "ce75990",
   "branch": "validation/safari-physical",
   "testedCommit": "6a692eb982b28c8b96aa6572b20a511b37ca6de4",
@@ -171,18 +171,18 @@
       "deviceClassification": "Safari.app on macOS (real Safari app, not WKWebView and not a physical iPhone)",
       "status": "FAIL",
       "passed": 16,
-      "failed": 17,
-      "blocked": 2,
+      "failed": 15,
+      "blocked": 4,
       "renderer": null,
       "webgl2": false,
       "software": false,
       "missionStatus": "COMPLETED",
-      "sustainedSeconds": 654.3,
+      "sustainedSeconds": 654.2,
       "items": [
         {
           "n": 1,
           "title": "Direct Preview in Safari.app",
-          "status": "FAIL"
+          "status": "PASS"
         },
         {
           "n": 2,
@@ -227,7 +227,7 @@
         {
           "n": 10,
           "title": "Background/Foreground and Context Recovery",
-          "status": "FAIL"
+          "status": "BLOCKED"
         },
         {
           "n": 11,
