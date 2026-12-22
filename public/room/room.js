@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { buildAaaWorld } from './world.js';
+import { hotspotsFor, resolveStation, stationLines as stationLinesFor, stationNote } from './interactions.js';
 import { activityOf, founderActivityOf, roomActivity, activityWord, clipFor, ringFor, waitingActors } from './activity.js';
 import {
   estimateGeometryBytes,
@@ -395,6 +396,9 @@ const view = {
   lastScreenPaint: 0,
   loadStartedAt: 0,
   loadMs: null,
+  hotspotMesh: null,
+  hotspotList: [],
+  hotspotSignature: '',
 };
 
 function hasWebGL() {
@@ -514,10 +518,12 @@ function initStage() {
         return;
       }
       view.world.requestFounder();
+      if (view.world?.rooms?.length) syncHotspots(view.world.rooms);
       if (state.world) {
         syncRooms(state.world.rooms);
         syncActors(state.world.actors || []);
         syncDeliveries(state.world.deliveries || []);
+        syncHotspots(state.world.rooms);
       }
       refreshScreens(true);
       view.dirty = true;
@@ -809,6 +815,51 @@ function syncDeliveries(deliveries) {
   }
 }
 
+/**
+ * The real pick targets of the room equipment: one per desk, one at the
+ * department head, one at the room's own equipment corner and one at its sign.
+ * They are one merged, invisible InstancedMesh (no draw call, material.visible
+ * false), never a second visible object. The list is rebuilt only when the
+ * rooms or the target positions change.
+ */
+function syncHotspots(rooms) {
+  if (!view.scene || !THREE) return;
+  const list = hotspotsFor(rooms || view.roomList || []);
+  const signature = list
+    .map((item) => `${item.id}:${item.at.join(',')}:${item.size.join(',')}`)
+    .join('|');
+  if (view.hotspotMesh && view.hotspotSignature === signature) {
+    view.hotspotList = list;
+    return;
+  }
+  if (view.hotspotMesh) {
+    view.scene.remove(view.hotspotMesh);
+    view.hotspotMesh.geometry?.dispose?.();
+    view.hotspotMesh.material?.dispose?.();
+    view.hotspotMesh = null;
+  }
+  view.hotspotList = list;
+  view.hotspotSignature = signature;
+  if (!list.length) return;
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const material = new THREE.MeshBasicMaterial({ visible: false });
+  const mesh = new THREE.InstancedMesh(geometry, material, list.length);
+  const dummy = new THREE.Object3D();
+  list.forEach((hotspot, index) => {
+    dummy.position.set(hotspot.at[0], hotspot.at[1], hotspot.at[2]);
+    dummy.scale.set(hotspot.size[0], hotspot.size[1], hotspot.size[2]);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(index, dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.frustumCulled = false;
+  mesh.name = 'campus-hotspots';
+  mesh.userData = { kind: 'hotspot', ids: list.map((item) => item.id) };
+  view.scene.add(mesh);
+  view.hotspotMesh = mesh;
+}
+
 function pathLength(points) {
   let total = 0;
   for (let index = 1; index < points.length; index += 1) total += points[index - 1].distanceTo(points[index]);
@@ -950,6 +1001,15 @@ function focusOn(kind, id) {
     cameras.goal.radius = 2.4;
     cameras.goal.phi = 1.28;
     cameras.goal.theta = 1.25;
+  } else if (kind === 'station') {
+    const station = (view.hotspotList || []).find((item) => item.id === id);
+    if (!station) return;
+    const room = view.roomList.find((item) => item.id === station.roomId);
+    cameras.focus = true;
+    cameras.targetGoal.set(station.at[0], Math.min(station.at[1], 1.45), station.at[2]);
+    cameras.goal.radius = 2.8;
+    cameras.goal.phi = 1.22;
+    cameras.goal.theta = room && room.side === 'north' ? 0.35 : Math.PI - 0.35;
   } else if (kind === 'overview') {
     cameras.focus = false;
     setCameraMode(view.cameraMode === 'follow' ? 'cinematic' : view.cameraMode, true);
@@ -1044,22 +1104,37 @@ function pick(event) {
   view.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
   view.raycaster.setFromCamera(view.pointer, view.camera);
   const hits = view.raycaster.intersectObjects(view.scene.children, true);
+  let hotspotHit = null;
+  let roomHit = null;
   for (const hit of hits) {
     const data = hit.object.userData;
     if (data?.kind === 'actor') {
       select({ kind: 'actor', id: data.id });
       return;
     }
-    if (data?.kind === 'room') {
-      // The thirteen room floors are one merged mesh: face i/2 is room ids[i].
-      const roomId = Array.isArray(data.ids) ? data.ids[Math.floor((hit.faceIndex || 0) / 2)] : data.id;
-      if (roomId) select({ kind: 'room', id: roomId });
-      return;
-    }
     if (data?.kind === 'founder') {
       select({ kind: 'founder', id: 'founder' });
       return;
     }
+    if (data?.kind === 'hotspot' && !hotspotHit) {
+      hotspotHit = hit;
+      continue;
+    }
+    if (data?.kind === 'room' && !roomHit) roomHit = hit;
+  }
+  if (hotspotHit) {
+    const data = hotspotHit.object.userData;
+    const id = Array.isArray(data.ids) ? data.ids[hotspotHit.instanceId] : data.id;
+    if (id && (view.hotspotList || []).some((item) => item.id === id)) {
+      select({ kind: 'station', id });
+      return;
+    }
+  }
+  if (roomHit) {
+    // The thirteen room floors are one merged mesh: face i/2 is room ids[i].
+    const data = roomHit.object.userData;
+    const roomId = Array.isArray(data.ids) ? data.ids[Math.floor((roomHit.faceIndex || 0) / 2)] : data.id;
+    if (roomId) select({ kind: 'room', id: roomId });
   }
 }
 
@@ -1208,6 +1283,16 @@ function clampCinematicCamera() {
   const camera = view.camera;
   if (!camera || view.cameraMode === 'wide' || view.cameraMode === 'follow') return;
   const focus = view.cameraFocus || { kind: 'overview' };
+  if (focus.kind === 'station') {
+    const station = (view.hotspotList || []).find((item) => item.id === focus.id);
+    const room = station && view.roomList.find((item) => item.id === station.roomId);
+    if (station && room) {
+      camera.position.x = Math.min(room.x + room.w / 2 - 0.28, Math.max(room.x - room.w / 2 + 0.28, camera.position.x));
+      camera.position.z = Math.min(room.z + room.d / 2 - 0.28, Math.max(room.z - room.d / 2 + 0.28, camera.position.z));
+      camera.position.y = Math.min(3.25, Math.max(0.55, camera.position.y));
+      return;
+    }
+  }
   if (focus.kind === 'actor') {
     const built = view.actors.get(focus.id);
     const room = built && view.roomList.find((item) => item.id === built.data?.dept);
@@ -2076,6 +2161,7 @@ function renderInspector() {
     world.approvals,
     world.rooms.map((room) => [room.id, room.state, room.artifacts, room.counts, room.approvalId]),
     world.actors.map((actor) => [actor.id, actor.state, actor.role, actor.duty, actor.taskStatus, actor.cost, actor.approvalId]),
+    (world.artifacts || []).map((artifact) => [artifact.id, artifact.dept, artifact.taskId, artifact.label]),
     view.founderActivity,
     view.cameraMode,
     state.connected,
@@ -2091,6 +2177,7 @@ function renderInspector() {
   else if (selected.kind === 'founder') renderFounderSheet(world);
   else if (selected.kind === 'preview') renderPreviewSheet(world);
   else if (selected.kind === 'artifact') renderFileSheet();
+  else if (selected.kind === 'station') renderStationSheet(world, selected.id);
 }
 
 /** The built project, opened inside the room: the world never leaves the page. */
@@ -2144,6 +2231,7 @@ function renderRoomSheet(world, id) {
   const counts = room.counts || {};
   const online = state.connected !== false;
   const activity = roomActivity(world, room, { connected: online });
+  const stations = hotspotsFor([room]);
 
   el.inspectorBody.innerHTML = `
     <div class="row">${stateTag(room.state)}${activityTag(activity)}<span class="tag">${escapeHtml(counts.tasks || 0)} ${escapeHtml(t('tasks'))}</span><span class="tag">${escapeHtml(counts.outputs || 0)} ${escapeHtml(t('outputs'))}</span></div>
@@ -2177,7 +2265,102 @@ function renderRoomSheet(world, id) {
             )
             .join('')
         : `<p class="muted">${escapeHtml(t('noOutputs'))}</p>`
-    }`;
+    }
+    <h3>${escapeHtml(state.lang === 'fa' ? 'ایستگاه‌های تعاملی' : 'Interactive stations')}</h3>
+    ${stations
+      .map(
+        (station) => `
+        <button class="item" type="button" data-action="station" data-station="${escapeHtml(station.id)}">
+          <strong>${escapeHtml(state.lang === 'fa' ? station.labelFa : station.label)}</strong>
+          <span>${escapeHtml(stationNote(station.kind, state.lang))}</span>
+        </button>`,
+      )
+      .join('')}`;
+}
+
+/**
+ * One contextual station panel: the real desk, employee, meeting, equipment or
+ * information display selected in the room. Every value comes from the mission
+ * the server sent; every button is an action that already exists (open the
+ * actor, follow the camera, open the room, open a real artifact, answer the
+ * founder's real approval, or go to the founder's desk).
+ */
+function renderStationSheet(world, id) {
+  const station = resolveStation(world, id);
+  if (!station) {
+    el.inspector.hidden = true;
+    return;
+  }
+  const fa = state.lang === 'fa';
+  const online = state.connected !== false;
+  const room = station.room;
+  const approval = station.approval;
+  const actor = station.actor;
+  const waiting = station.waiting || [];
+  const artifacts = station.artifacts || [];
+  const counts = station.counts || {};
+  const activity = online ? station.activity : 'offline';
+  const lines = stationLinesFor(station, state.lang);
+  if (!online) lines.unshift(fa ? 'ارتباط قطع است؛ آخرین وضعیت واقعی نمایش داده می‌شود.' : 'Connection is down; the last real state is shown.');
+  const options = approval && Array.isArray(approval.options) ? approval.options : [];
+  el.inspectorTitle.textContent = fa ? station.labelFa : station.label;
+
+  const actorItem = actor
+    ? `<button class="item" type="button" data-action="actor" data-actor="${escapeHtml(actor.id)}">
+         <strong>${escapeHtml(actor.name)}</strong>
+         <span>${escapeHtml(activityWord(online ? station.activity : 'offline', state.lang))} · ${escapeHtml(actor.duty || '')}${actor.taskStatus ? ` · ${escapeHtml(actor.taskStatus)}` : ''}</span>
+       </button>`
+    : '';
+  const waitingItems =
+    station.kind === 'meeting' && waiting.length
+      ? waiting
+          .map(
+            (person) => `<button class="item" type="button" data-action="actor" data-actor="${escapeHtml(person.id)}">
+              <strong>${escapeHtml(person.name)}</strong>
+              <span>${escapeHtml(activityWord(activityOf(person, world, { connected: online }), state.lang))} · ${escapeHtml(person.duty || '')}</span>
+            </button>`,
+          )
+          .join('')
+      : '';
+  const answerOptions = approval
+    ? options.length
+      ? `<h3>${escapeHtml(fa ? 'پاسخ بنیان‌گذار' : 'The founder’s answer')}</h3>
+         <p>${escapeHtml(approval.question || '')}</p>
+         <div class="options">${options
+           .map(
+             (option) =>
+               `<button class="option${option === options[0] ? ' primary' : ''}" type="button" data-action="answer" data-question="${escapeHtml(approval.question || '')}" data-option="${escapeHtml(option)}">${escapeHtml(option)}</button>`,
+           )
+           .join('')}</div>`
+      : approval.question
+        ? `<p class="muted">${escapeHtml(approval.question)}</p>`
+        : ''
+    : '';
+  const artifactItems = artifacts.length
+    ? `<h3>${escapeHtml(t('outputs'))}</h3>${artifacts
+        .map(
+          (artifact) => `<button class="item" type="button" data-action="artifact" data-artifact="${escapeHtml(artifact.id)}">
+            <strong>${escapeHtml(artifact.label)}</strong>
+            <span>${escapeHtml(artifactNote(artifact))}</span>
+          </button>`,
+        )
+        .join('')}`
+    : '';
+
+  el.inspectorBody.innerHTML = `
+    <div class="row">${stateTag(room.state)}${activityTag(activity)}<span class="tag">${escapeHtml(counts.tasks || 0)} ${escapeHtml(t('tasks'))}</span><span class="tag">${escapeHtml(counts.outputs || 0)} ${escapeHtml(t('outputs'))}</span></div>
+    <p>${escapeHtml(fa ? room.duty : room.dutyEn || '')}</p>
+    <p class="station-note">${escapeHtml(stationNote(station.kind, state.lang))}</p>
+    ${lines.map((line) => `<p class="muted">${escapeHtml(line)}</p>`).join('')}
+    ${actorItem ? `<h3>${escapeHtml(fa ? 'کارمند این ایستگاه' : 'The person here')}</h3>${actorItem}` : ''}
+    ${waitingItems ? `<h3>${escapeHtml(fa ? 'منتظران بنیان‌گذار' : 'Waiting for the founder')}</h3>${waitingItems}` : ''}
+    ${answerOptions}
+    ${artifactItems}
+    <div class="options">
+      ${actor ? `<button class="option primary" type="button" data-action="follow" data-actor="${escapeHtml(actor.id)}">${escapeHtml(fa ? 'دنبال کردن با دوربین' : 'Follow with camera')}</button>` : ''}
+      <button class="option" type="button" data-action="room" data-room="${escapeHtml(room.id)}">${escapeHtml(t('openRoom'))}</button>
+      ${approval ? `<button class="option" type="button" data-action="founder">${escapeHtml(fa ? 'رفتن به میز بنیان‌گذار' : 'Go to the founder desk')}</button>` : ''}
+    </div>`;
 }
 
 function renderActorSheet(world, id) {
@@ -2324,7 +2507,10 @@ function renderAll() {
 /* ---------- the founder's actions ---------- */
 
 function select(selection) {
-  if ((selection?.kind === 'room' || selection?.kind === 'founder') && view.cameraMode === 'follow') {
+  if (
+    (selection?.kind === 'room' || selection?.kind === 'founder' || selection?.kind === 'station') &&
+    view.cameraMode === 'follow'
+  ) {
     setCameraMode('cinematic', true);
   }
   state.selected = selection;
@@ -2335,6 +2521,7 @@ function select(selection) {
   if (selection?.kind === 'room') focusOn('room', selection.id);
   if (selection?.kind === 'actor') focusOn('actor', selection.id);
   if (selection?.kind === 'founder') focusOn('founder', 'founder');
+  if (selection?.kind === 'station') focusOn('station', selection.id);
   renderRail();
   renderInspector();
 }
@@ -2528,6 +2715,11 @@ async function runAction(action, target) {
     if (world?.rooms.some((room) => room.id === target.dataset.room)) select({ kind: 'room', id: target.dataset.room });
     return;
   }
+  if (action === 'station') {
+    const id = target.dataset.station || '';
+    if (id && (view.hotspotList || []).some((item) => item.id === id)) select({ kind: 'station', id });
+    return;
+  }
   if (action === 'actor') {
     if (world?.actors.some((actor) => actor.id === target.dataset.actor)) select({ kind: 'actor', id: target.dataset.actor });
     return;
@@ -2598,6 +2790,7 @@ function applyWorld(world) {
       view.world.update(0, performance.now());
     }
     refreshScreens(true);
+    if (view.roomList.length) syncHotspots(view.roomList);
     renderAll();
     drawFlat();
     return;
@@ -2610,6 +2803,7 @@ function applyWorld(world) {
     state.selected.kind !== 'founder' &&
     state.selected.kind !== 'preview' &&
     state.selected.kind !== 'artifact' &&
+    !(state.selected.kind === 'station' && (view.hotspotList || []).some((item) => item.id === state.selected.id)) &&
     !(world.actors || []).some((actor) => actor.id === state.selected.id) &&
     !(world.rooms || []).some((room) => room.id === state.selected.id)
   ) {
@@ -2625,6 +2819,7 @@ function applyWorld(world) {
   syncRooms(world.rooms);
   syncActors(world.actors);
   syncDeliveries(world.deliveries);
+  syncHotspots(world.rooms);
   const founderActivity = founderActivityOf(world, { connected: state.connected !== false });
   view.founderActivity = founderActivity;
   if (view.world) {
@@ -2839,6 +3034,9 @@ function installDiagnostics() {
         screenPaints: view.screenPaints || 0,
         screenAnimating: Boolean(view.screenAnimating),
         selected: state.selected,
+        hotspots: view.hotspotList.length,
+        hotspotMesh: Boolean(view.hotspotMesh),
+        stationSelected: state.selected?.kind === 'station' ? state.selected.id : null,
         inspector: {
           hidden: el.inspector.hidden,
           title: el.inspectorTitle.textContent,
@@ -3171,6 +3369,43 @@ function installDiagnostics() {
       select({ kind, id });
       setCameraMode('follow', true);
       return state.selected;
+    },
+    /** The real station pick targets of the thirteen rooms (3 desk + 3 per room). */
+    stations() {
+      return {
+        count: view.hotspotList.length,
+        hotspots: Boolean(view.hotspotMesh),
+        selected: state.selected?.kind === 'station' ? state.selected.id : null,
+        panel: state.selected?.kind === 'station' ? el.inspectorBody.textContent.slice(0, 800) : null,
+        title: state.selected?.kind === 'station' ? el.inspectorTitle.textContent : null,
+        items: view.hotspotList.map((item) => ({
+          id: item.id,
+          roomId: item.roomId,
+          kind: item.kind,
+          index: item.index,
+          label: item.label,
+          labelFa: item.labelFa,
+          at: item.at,
+          size: item.size,
+        })),
+      };
+    },
+    station(id) {
+      return resolveStation(state.world, id);
+    },
+    stationLines(id) {
+      const station = resolveStation(state.world, id);
+      return station ? stationLinesFor(station, state.lang) : [];
+    },
+    selectStation(id) {
+      if (!(view.hotspotList || []).some((item) => item.id === id)) return null;
+      select({ kind: 'station', id });
+      return {
+        selected: state.selected,
+        hidden: el.inspector.hidden,
+        title: el.inspectorTitle.textContent,
+        text: el.inspectorBody.textContent.slice(0, 800),
+      };
     },
     screens() {
       return { entries: view.screenEntries, summary: view.screenSummary, paints: view.screenPaints || 0 };
