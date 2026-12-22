@@ -1,9 +1,9 @@
 {
   "mission": "Parallel Mission 04 — Native Safari Validation",
-  "at": "2026-12-22T11:17:34.052Z",
+  "at": "2026-12-22T11:51:54.603Z",
   "baseline": "ce75990",
   "branch": "validation/safari-physical",
-  "testedCommit": "91b229298b625d76da8b5330b097094eb0d6d00b",
+  "testedCommit": "c555c8355d09cc219c11f04edb9a60df5dcd7946",
   "actions": "https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Avalidation%2Fsafari-physical",
   "physicalIPhoneSafari": {
     "status": "BLOCKED",
@@ -16,8 +16,8 @@
       "target": "ios",
       "deviceClassification": "Safari.app in an iPhone Simulator (real Safari app, not a physical iPhone)",
       "status": "FAIL",
-      "passed": 15,
-      "failed": 17,
+      "passed": 17,
+      "failed": 15,
       "blocked": 3,
       "renderer": "Apple GPU",
       "webgl2": true,
@@ -177,7 +177,7 @@
       "webgl2": false,
       "software": false,
       "missionStatus": "COMPLETED",
-      "sustainedSeconds": 654.8,
+      "sustainedSeconds": 654.3,
       "items": [
         {
           "n": 1,
@@ -322,6 +322,26 @@
   "overall": {
     "nativeSafariPassTargets": 0,
     "nativeSafariTargets": 4,
+    "primary": [
+      {
+        "id": "ios-simulator-safari",
+        "status": "FAIL"
+      },
+      {
+        "id": "ios-simulator-intel-safari",
+        "status": "FAIL"
+      },
+      {
+        "id": "macos-safari",
+        "status": "FAIL"
+      }
+    ],
+    "secondary": [
+      {
+        "id": "macos-intel-safari",
+        "status": "FAIL"
+      }
+    ],
     "passedTargets": [],
     "failedTargets": [
       "ios-simulator-intel-safari",
@@ -333,6 +353,6 @@
       "physical-iphone-safari"
     ],
     "physicalIPhoneSafari": "BLOCKED",
-    "verdict": "FAIL on ios-simulator-intel-safari, ios-simulator-safari, macos-intel-safari, macos-safari; PASS on none; BLOCKED on physical iPhone Safari.app"
+    "verdict": "FAIL on primary ios-simulator-safari, ios-simulator-intel-safari, macos-safari; PASS on none; BLOCKED on physical iPhone Safari.app; secondary macOS Intel fallback FAIL (macos-intel-safari)"
   }
 }

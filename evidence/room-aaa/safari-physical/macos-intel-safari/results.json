@@ -1,12 +1,12 @@
 {
   "mission": {
-    "id": "msn_d3750aa87537",
+    "id": "msn_2ff620de21b5",
     "prompt": "Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.",
     "title": "Reps — Build a workout app with a training plan, progress charts and monthly…",
     "status": "COMPLETED",
     "composer": true,
     "approvalClick": true,
-    "approvalDetail": "What should the app be called? → Reps · options Reps / Workout / Workouts / I don’t know — suggest one · element click on button · pointerdown 3 → 4 · touchstart 0 → 0 · mission moved on true",
+    "approvalDetail": "What should the app be called? → Reps · options Reps / Workout / Workouts / I don’t know — suggest one · pointer click on button · pointerdown 3 → 4 · touchstart 0 → 0 · mission moved on true",
     "serverAnswers": 0,
     "actors": 11,
     "rooms": 13,
@@ -14,11 +14,11 @@
   },
   "label": "macos-intel-safari",
   "target": "macos",
-  "at": "2026-12-22T10:55:18.647Z",
+  "at": "2026-12-22T11:30:02.621Z",
   "baseUrl": "http://127.0.0.1:8099",
   "previewUrl": "https://code-studio-p3-84oq--preview.freemilk.app/",
   "branch": "validation/safari-physical",
-  "testedCommit": "91b229298b625d76da8b5330b097094eb0d6d00b",
+  "testedCommit": "c555c8355d09cc219c11f04edb9a60df5dcd7946",
   "driver": "http://127.0.0.1:4444",
   "checks": [
     {
@@ -59,32 +59,32 @@
     {
       "name": "hud: a real press on the Camera control reaches the HUD",
       "status": "FAIL",
-      "detail": "element · button#camera-toggle at [373,40,43,27] · camera cinematic → cinematic · title نمای سینمایی"
+      "detail": "pointer+js · button#camera-toggle at [373,40,43,27] · camera cinematic → cinematic · title نمای سینمایی"
     },
     {
       "name": "hud: a real press on the Quality control reaches the HUD",
       "status": "PASS",
-      "detail": "element · button#quality at [248,40,43,27] · quality high → medium"
+      "detail": "pointer · button#quality at [248,40,43,27] · quality high → medium"
     },
     {
       "name": "composer: the founder typed the request in the room Composer in Safari",
       "status": "PASS",
-      "detail": "typed 126 characters with real WebDriver keys · send element (path) at [19,834,32,32] · composer [8,789,414,83]"
+      "detail": "typed 126 characters with real WebDriver keys · send pointer (path) at [19,834,32,32] · composer [8,789,414,83]"
     },
     {
       "name": "composer: submitting the Composer created a real mission with that request",
       "status": "PASS",
-      "detail": "msn_d3750aa87537 · Build a workout app with a training plan, progress charts and monthly  · via the send button · user messages 1 · first “Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.”"
+      "detail": "msn_2ff620de21b5 · Build a workout app with a training plan, progress charts and monthly  · via the send button · user messages 1 · first “Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.”"
     },
     {
       "name": "animation: the real room and characters animate while the mission is working",
       "status": "PASS",
-      "detail": "two screenshots 900 ms apart differ in 87207 pixels (pixel mode tolerance 8, unchanged 81.5%) · screen paints 0 → 0 · screenAnimating false · actors 0"
+      "detail": "two screenshots 900 ms apart differ in 30546 pixels (pixel mode tolerance 8, unchanged 85.4%) · screen paints 0 → 0 · screenAnimating false · actors 0"
     },
     {
       "name": "approval: the Reps question was answered by a real press on the HUD approval card",
       "status": "PASS",
-      "detail": "What should the app be called? → Reps · options Reps / Workout / Workouts / I don’t know — suggest one · element click on button · pointerdown 3 → 4 · touchstart 0 → 0 · mission moved on true"
+      "detail": "What should the app be called? → Reps · options Reps / Workout / Workouts / I don’t know — suggest one · pointer click on button · pointerdown 3 → 4 · touchstart 0 → 0 · mission moved on true"
     },
     {
       "name": "mission: the Reps mission reached COMPLETED with its real actors and rooms",
@@ -119,7 +119,7 @@
     {
       "name": "hud: a real press on a department in the rail selects that department",
       "status": "PASS",
-      "detail": "element · hit svg · selected {\"kind\":\"room\",\"id\":\"strategy\"}"
+      "detail": "pointer · hit svg · selected {\"kind\":\"room\",\"id\":\"strategy\"}"
     },
     {
       "name": "pointer: Safari delivered real Pointer Events to the page",
@@ -164,17 +164,17 @@
     {
       "name": "benchmark: every frame number came from the page in a declared measurement window",
       "status": "PASS",
-      "detail": "tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows low:0f/15112ms medium:0f/15150ms high:0f/15126ms"
+      "detail": "tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows low:0f/15176ms medium:0f/15370ms high:0f/15207ms"
     },
     {
       "name": "screenshot: the completed low-tier Safari screenshot was compared with the real WKWebView screenshot",
       "status": "PASS",
-      "detail": "vs WKWebView low: layout 21.8% (different) · height delta 5.9% · WKWebView 480×982 vs Safari 480×1040 · vs settled: 21.8% (different)"
+      "detail": "vs WKWebView low: layout 19.4% (different) · height delta 5.8% · WKWebView 320×655 vs Safari 320×693 · vs settled: 19.4% (different)"
     },
     {
       "name": "sustained: the low tier ran for 10 minutes in fixed 30 s windows without a crash or a growing scene",
       "status": "FAIL",
-      "detail": "654.8 s · 20 windows · first {\"programs\":null,\"textures\":null,\"geometries\":null,\"heapMB\":null} → last {\"programs\":null,\"textures\":null,\"geometries\":null,\"heapMB\":null} · context lost 0 / restored 0 · JS heap not exposed (no heap number claimed)"
+      "detail": "654.3 s · 20 windows · first {\"programs\":null,\"textures\":null,\"geometries\":null,\"heapMB\":null} → last {\"programs\":null,\"textures\":null,\"geometries\":null,\"heapMB\":null} · context lost 0 / restored 0 · JS heap not exposed (no heap number claimed)"
     },
     {
       "name": "context: a forced WebGL context loss is restored and the room draws again",
@@ -332,50 +332,58 @@
     "pixelDiff": {
       "mode": "pixel",
       "original": {
-        "width": 480,
-        "height": 982
+        "width": 320,
+        "height": 655
       },
       "clone": {
-        "width": 480,
-        "height": 982
+        "width": 320,
+        "height": 655
       },
       "compared_at": {
-        "width": 480,
-        "height": 982
+        "width": 320,
+        "height": 655
       },
       "height_delta_pct": 0,
-      "changed_pixels": 87207,
-      "score": 81.5,
+      "changed_pixels": 30546,
+      "score": 85.4,
       "verdict": "close",
       "regions": [
         {
           "x": 0,
-          "y": 280,
-          "w": 480,
-          "h": 320,
-          "cells": 82,
-          "where": "middle centre"
-        },
-        {
-          "x": 0,
-          "y": 840,
-          "w": 480,
-          "h": 142,
-          "cells": 38,
+          "y": 442,
+          "w": 312,
+          "h": 182,
+          "cells": 64,
           "where": "bottom centre"
         },
         {
           "x": 0,
-          "y": 0,
-          "w": 480,
-          "h": 80,
-          "cells": 24,
+          "y": 26,
+          "w": 312,
+          "h": 26,
+          "cells": 12,
           "where": "top centre"
+        },
+        {
+          "x": 0,
+          "y": 260,
+          "w": 78,
+          "h": 78,
+          "cells": 7,
+          "where": "middle left"
+        },
+        {
+          "x": 156,
+          "y": 312,
+          "w": 26,
+          "h": 52,
+          "cells": 2,
+          "where": "middle centre"
         }
       ],
       "files": {
-        "original": "/tmp/macos-intel-safari-safari-1797937277606-animation-mission-a.png-480.png",
-        "clone": "/tmp/macos-intel-safari-reference-1797937277684-animation-mission-b.png-480.png"
+        "original": "/tmp/macos-intel-safari-safari-1797939347557-animation-mission-a.png-320.png",
+        "clone": "/tmp/macos-intel-safari-reference-1797939347616-animation-mission-b.png-320.png"
       },
       "sourceOriginal": {
         "width": 430,
@@ -385,7 +393,7 @@
         "width": 430,
         "height": 880
       },
-      "comparedAtWidth": 480,
+      "comparedAtWidth": 320,
       "comparedFiles": {
         "original": "/Users/runner/work/code-studio/code-studio/evidence/room-aaa/safari-physical/macos-intel-safari/animation-mission-a.png",
         "clone": "/Users/runner/work/code-studio/code-studio/evidence/room-aaa/safari-physical/macos-intel-safari/animation-mission-b.png"
@@ -580,7 +588,7 @@
         "lightsVisible": 0,
         "gpuSamples": 0,
         "fpsMedian": null,
-        "measuredWindowMs": 15112,
+        "measuredWindowMs": 15176,
         "measurementWindow": {
           "minMs": 2000,
           "maxMs": 15000,
@@ -690,7 +698,7 @@
         "lightsVisible": 0,
         "gpuSamples": 0,
         "fpsMedian": null,
-        "measuredWindowMs": 15150,
+        "measuredWindowMs": 15370,
         "measurementWindow": {
           "minMs": 2000,
           "maxMs": 15000,
@@ -800,7 +808,7 @@
         "lightsVisible": 0,
         "gpuSamples": 0,
         "fpsMedian": null,
-        "measuredWindowMs": 15126,
+        "measuredWindowMs": 15207,
         "measurementWindow": {
           "minMs": 2000,
           "maxMs": 15000,
@@ -859,113 +867,73 @@
       "safariPng": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-low.png",
       "mode": "layout",
       "original": {
-        "width": 480,
-        "height": 982
+        "width": 320,
+        "height": 655
       },
       "clone": {
-        "width": 480,
-        "height": 1040
+        "width": 320,
+        "height": 693
       },
       "compared_at": {
-        "width": 480,
-        "height": 982
+        "width": 320,
+        "height": 655
       },
-      "height_delta_pct": 5.9,
-      "score": 21.8,
+      "height_delta_pct": 5.8,
+      "score": 19.4,
       "verdict": "different",
       "regions": [
         {
           "x": 0,
-          "y": 40,
-          "w": 480,
-          "h": 720,
-          "cells": 104,
+          "y": 26,
+          "w": 312,
+          "h": 520,
+          "cells": 147,
           "where": "middle centre"
         },
         {
-          "x": 200,
-          "y": 800,
-          "w": 280,
-          "h": 182,
-          "cells": 19,
-          "where": "bottom right"
-        },
-        {
           "x": 0,
-          "y": 720,
-          "w": 280,
-          "h": 120,
-          "cells": 12,
-          "where": "bottom left"
+          "y": 546,
+          "w": 312,
+          "h": 104,
+          "cells": 29,
+          "where": "bottom centre"
         },
         {
-          "x": 0,
-          "y": 160,
-          "w": 120,
-          "h": 160,
-          "cells": 8,
-          "where": "top left"
-        },
-        {
-          "x": 0,
-          "y": 880,
-          "w": 40,
-          "h": 102,
-          "cells": 3,
-          "where": "bottom left"
-        },
-        {
-          "x": 120,
-          "y": 40,
-          "w": 40,
-          "h": 40,
+          "x": 78,
+          "y": 26,
+          "w": 26,
+          "h": 26,
           "cells": 1,
           "where": "top left"
         },
         {
-          "x": 400,
-          "y": 40,
-          "w": 40,
-          "h": 40,
-          "cells": 1,
-          "where": "top right"
-        },
-        {
-          "x": 400,
-          "y": 440,
-          "w": 40,
-          "h": 40,
-          "cells": 1,
-          "where": "middle right"
-        },
-        {
-          "x": 400,
-          "y": 560,
-          "w": 40,
-          "h": 40,
-          "cells": 1,
-          "where": "middle right"
-        },
-        {
-          "x": 320,
-          "y": 720,
-          "w": 40,
-          "h": 40,
-          "cells": 1,
-          "where": "bottom right"
-        },
-        {
-          "x": 280,
-          "y": 840,
-          "w": 40,
-          "h": 40,
+          "x": 182,
+          "y": 546,
+          "w": 26,
+          "h": 26,
           "cells": 1,
           "where": "bottom centre"
+        },
+        {
+          "x": 286,
+          "y": 624,
+          "w": 26,
+          "h": 26,
+          "cells": 1,
+          "where": "bottom right"
+        },
+        {
+          "x": 0,
+          "y": 650,
+          "w": 26,
+          "h": 5,
+          "cells": 1,
+          "where": "bottom left"
         }
       ],
       "files": {
-        "original": "/tmp/macos-intel-safari-safari-1797937551761-safari-low.png-480.png",
-        "clone": "/tmp/macos-intel-safari-reference-1797937551833-macos-intel-safari-low-wkwebview.png-480.png"
+        "original": "/tmp/macos-intel-safari-safari-1797939617090-safari-low.png-320.png",
+        "clone": "/tmp/macos-intel-safari-reference-1797939617173-macos-intel-safari-low-wkwebview.png-320.png"
       },
       "sourceOriginal": {
         "width": 430,
@@ -975,7 +943,7 @@
         "width": 786,
         "height": 1704
       },
-      "comparedAtWidth": 480,
+      "comparedAtWidth": 320,
       "comparedFiles": {
         "original": "/Users/runner/work/code-studio/code-studio/evidence/room-aaa/safari-physical/macos-intel-safari/safari-low.png",
         "clone": "/tmp/macos-intel-safari-low-wkwebview.png"
@@ -987,105 +955,73 @@
       "safariPng": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-low.png",
       "mode": "layout",
       "original": {
-        "width": 480,
-        "height": 982
+        "width": 320,
+        "height": 655
       },
       "clone": {
-        "width": 480,
-        "height": 1040
+        "width": 320,
+        "height": 693
       },
       "compared_at": {
-        "width": 480,
-        "height": 982
+        "width": 320,
+        "height": 655
       },
-      "height_delta_pct": 5.9,
-      "score": 21.8,
+      "height_delta_pct": 5.8,
+      "score": 19.4,
       "verdict": "different",
       "regions": [
         {
           "x": 0,
-          "y": 40,
-          "w": 480,
-          "h": 800,
-          "cells": 117,
+          "y": 26,
+          "w": 312,
+          "h": 520,
+          "cells": 146,
           "where": "middle centre"
         },
         {
-          "x": 200,
-          "y": 800,
-          "w": 280,
-          "h": 182,
-          "cells": 19,
-          "where": "bottom right"
-        },
-        {
           "x": 0,
-          "y": 160,
-          "w": 120,
-          "h": 160,
-          "cells": 8,
-          "where": "top left"
+          "y": 546,
+          "w": 312,
+          "h": 104,
+          "cells": 29,
+          "where": "bottom centre"
         },
         {
-          "x": 0,
-          "y": 880,
-          "w": 40,
-          "h": 102,
-          "cells": 3,
-          "where": "bottom left"
-        },
-        {
-          "x": 120,
-          "y": 40,
-          "w": 40,
-          "h": 40,
+          "x": 78,
+          "y": 26,
+          "w": 26,
+          "h": 26,
           "cells": 1,
           "where": "top left"
         },
         {
-          "x": 400,
-          "y": 40,
-          "w": 40,
-          "h": 40,
-          "cells": 1,
-          "where": "top right"
-        },
-        {
-          "x": 400,
-          "y": 440,
-          "w": 40,
-          "h": 40,
-          "cells": 1,
-          "where": "middle right"
-        },
-        {
-          "x": 400,
-          "y": 560,
-          "w": 40,
-          "h": 40,
-          "cells": 1,
-          "where": "middle right"
-        },
-        {
-          "x": 320,
-          "y": 720,
-          "w": 40,
-          "h": 40,
-          "cells": 1,
-          "where": "bottom right"
-        },
-        {
-          "x": 280,
-          "y": 840,
-          "w": 40,
-          "h": 40,
+          "x": 182,
+          "y": 546,
+          "w": 26,
+          "h": 26,
           "cells": 1,
           "where": "bottom centre"
+        },
+        {
+          "x": 286,
+          "y": 624,
+          "w": 26,
+          "h": 26,
+          "cells": 1,
+          "where": "bottom right"
+        },
+        {
+          "x": 0,
+          "y": 650,
+          "w": 26,
+          "h": 5,
+          "cells": 1,
+          "where": "bottom left"
         }
       ],
       "files": {
-        "original": "/tmp/macos-intel-safari-safari-1797937560129-safari-low.png-480.png",
-        "clone": "/tmp/macos-intel-safari-reference-1797937560232-macos-intel-safari-low-settled-wkwebview.png-480.png"
+        "original": "/tmp/macos-intel-safari-safari-1797939620065-safari-low.png-320.png",
+        "clone": "/tmp/macos-intel-safari-reference-1797939620110-macos-intel-safari-low-settled-wkwebview.png-320.png"
       },
       "sourceOriginal": {
         "width": 430,
@@ -1095,7 +1031,7 @@
         "width": 786,
         "height": 1704
       },
-      "comparedAtWidth": 480,
+      "comparedAtWidth": 320,
       "comparedFiles": {
         "original": "/Users/runner/work/code-studio/code-studio/evidence/room-aaa/safari-physical/macos-intel-safari/safari-low.png",
         "clone": "/tmp/macos-intel-safari-low-settled-wkwebview.png"
@@ -1181,7 +1117,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32894,
+          "measuredWindowMs": 32551,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1232,7 +1168,7 @@
       },
       {
         "window": 2,
-        "atSeconds": 32.9,
+        "atSeconds": 32.6,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1305,7 +1241,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32661,
+          "measuredWindowMs": 32562,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1356,7 +1292,7 @@
       },
       {
         "window": 3,
-        "atSeconds": 65.6,
+        "atSeconds": 65.2,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1429,7 +1365,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32687,
+          "measuredWindowMs": 32770,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1480,7 +1416,7 @@
       },
       {
         "window": 4,
-        "atSeconds": 98.3,
+        "atSeconds": 98,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1553,7 +1489,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32701,
+          "measuredWindowMs": 32688,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1604,7 +1540,7 @@
       },
       {
         "window": 5,
-        "atSeconds": 131.1,
+        "atSeconds": 130.7,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1677,7 +1613,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32670,
+          "measuredWindowMs": 32834,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1728,7 +1664,7 @@
       },
       {
         "window": 6,
-        "atSeconds": 163.8,
+        "atSeconds": 163.6,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1801,7 +1737,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32697,
+          "measuredWindowMs": 32780,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -1852,7 +1788,7 @@
       },
       {
         "window": 7,
-        "atSeconds": 196.5,
+        "atSeconds": 196.4,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -1925,7 +1861,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32718,
+          "measuredWindowMs": 32753,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2049,7 +1985,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32689,
+          "measuredWindowMs": 32742,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2100,7 +2036,7 @@
       },
       {
         "window": 9,
-        "atSeconds": 261.9,
+        "atSeconds": 262,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2173,7 +2109,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32743,
+          "measuredWindowMs": 32745,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2297,7 +2233,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32691,
+          "measuredWindowMs": 32697,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2348,7 +2284,7 @@
       },
       {
         "window": 11,
-        "atSeconds": 327.4,
+        "atSeconds": 327.5,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2421,7 +2357,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32741,
+          "measuredWindowMs": 32737,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2545,7 +2481,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32763,
+          "measuredWindowMs": 32649,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2596,7 +2532,7 @@
       },
       {
         "window": 13,
-        "atSeconds": 393,
+        "atSeconds": 392.9,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2669,7 +2605,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32812,
+          "measuredWindowMs": 32820,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -2720,7 +2656,627 @@
       },
       {
         "window": 14,
-        "atSeconds": 425.8,
+        "atSeconds": 425.7,
+        "profile": {
+          "gpuMedianMs": null,
+          "workP99Ms": null,
+          "gpuP95Ms": null,
+          "frameMaxMs": null,
+          "drawMedianMs": null,
+          "quality": "low",
+          "gpuP99Ms": null,
+          "skinned": 0,
+          "meshes": 0,
+          "fpsLow": null,
+          "renderPixels": {
+            "pixelRatio": 1,
+            "css": 378400,
+            "width": 430,
+            "height": 880,
+            "pixels": 378400
+          },
+          "frameMedianMs": null,
+          "triangles": null,
+          "sprites": 0,
+          "topMeshes": [],
+          "shadowCasters": 0,
+          "frames": 0,
+          "windowMs": 0,
+          "jsP95Ms": null,
+          "shadowMap": false,
+          "jsP99Ms": null,
+          "pixelRatio": null,
+          "geometries": null,
+          "frameP95Ms": null,
+          "workMedianMs": null,
+          "targetFps": 30,
+          "renderScale": 1,
+          "programs": null,
+          "longTasks": {
+            "observed": false,
+            "recent": [],
+            "maxMs": 0,
+            "count": 0,
+            "medianMs": null,
+            "totalMs": 0
+          },
+          "textures": null,
+          "frameP99Ms": null,
+          "targetMs": 33.3,
+          "drawingBuffer": null,
+          "drawP95Ms": null,
+          "withinTargetPct": null,
+          "jsMedianMs": null,
+          "workWithinTargetPct": null,
+          "gpuTimer": {
+            "pending": 0,
+            "samples": 0,
+            "supported": false,
+            "extension": null,
+            "dropped": 0
+          },
+          "calls": null,
+          "workP95Ms": null,
+          "heapMB": null,
+          "p95Ms": null,
+          "drawP99Ms": null,
+          "memoryEstimate": {
+            "textures": 0,
+            "textureBytes": 0,
+            "geometryBytes": 0,
+            "geometries": 0
+          },
+          "lightsVisible": 0,
+          "gpuSamples": 0,
+          "fpsMedian": null,
+          "measuredWindowMs": 32558,
+          "measurementWindow": {
+            "minMs": 29700,
+            "maxMs": 32500,
+            "minFrames": 1,
+            "reset": true
+          }
+        },
+        "stats": {
+          "quality": "low",
+          "renderer": null,
+          "connected": true,
+          "measuredFps": null,
+          "frameMs": null,
+          "drawCalls": null,
+          "triangles": null,
+          "geometries": null,
+          "textures": null,
+          "programs": null,
+          "heapMB": null,
+          "heap": null,
+          "loadMs": null,
+          "lights": 0,
+          "meshes": 0,
+          "actors": 0,
+          "rooms": 13,
+          "camera": "cinematic",
+          "cameraState": null,
+          "founderActivity": "completed",
+          "screenPaints": 0,
+          "screenAnimating": false,
+          "world": null,
+          "idle": false
+        },
+        "memory": {
+          "screens": {
+            "entries": [],
+            "summary": null,
+            "paints": 0
+          },
+          "performanceMemory": null,
+          "events": {
+            "contextLost": 0,
+            "contextRestored": 0
+          }
+        },
+        "contextLost": 0,
+        "contextRestored": 0
+      },
+      {
+        "window": 15,
+        "atSeconds": 458.3,
+        "profile": {
+          "gpuMedianMs": null,
+          "workP99Ms": null,
+          "gpuP95Ms": null,
+          "frameMaxMs": null,
+          "drawMedianMs": null,
+          "quality": "low",
+          "gpuP99Ms": null,
+          "skinned": 0,
+          "meshes": 0,
+          "fpsLow": null,
+          "renderPixels": {
+            "pixelRatio": 1,
+            "css": 378400,
+            "width": 430,
+            "height": 880,
+            "pixels": 378400
+          },
+          "frameMedianMs": null,
+          "triangles": null,
+          "sprites": 0,
+          "topMeshes": [],
+          "shadowCasters": 0,
+          "frames": 0,
+          "windowMs": 0,
+          "jsP95Ms": null,
+          "shadowMap": false,
+          "jsP99Ms": null,
+          "pixelRatio": null,
+          "geometries": null,
+          "frameP95Ms": null,
+          "workMedianMs": null,
+          "targetFps": 30,
+          "renderScale": 1,
+          "programs": null,
+          "longTasks": {
+            "observed": false,
+            "recent": [],
+            "maxMs": 0,
+            "count": 0,
+            "medianMs": null,
+            "totalMs": 0
+          },
+          "textures": null,
+          "frameP99Ms": null,
+          "targetMs": 33.3,
+          "drawingBuffer": null,
+          "drawP95Ms": null,
+          "withinTargetPct": null,
+          "jsMedianMs": null,
+          "workWithinTargetPct": null,
+          "gpuTimer": {
+            "pending": 0,
+            "samples": 0,
+            "supported": false,
+            "extension": null,
+            "dropped": 0
+          },
+          "calls": null,
+          "workP95Ms": null,
+          "heapMB": null,
+          "p95Ms": null,
+          "drawP99Ms": null,
+          "memoryEstimate": {
+            "textures": 0,
+            "textureBytes": 0,
+            "geometryBytes": 0,
+            "geometries": 0
+          },
+          "lightsVisible": 0,
+          "gpuSamples": 0,
+          "fpsMedian": null,
+          "measuredWindowMs": 32630,
+          "measurementWindow": {
+            "minMs": 29700,
+            "maxMs": 32500,
+            "minFrames": 1,
+            "reset": true
+          }
+        },
+        "stats": {
+          "quality": "low",
+          "renderer": null,
+          "connected": true,
+          "measuredFps": null,
+          "frameMs": null,
+          "drawCalls": null,
+          "triangles": null,
+          "geometries": null,
+          "textures": null,
+          "programs": null,
+          "heapMB": null,
+          "heap": null,
+          "loadMs": null,
+          "lights": 0,
+          "meshes": 0,
+          "actors": 0,
+          "rooms": 13,
+          "camera": "cinematic",
+          "cameraState": null,
+          "founderActivity": "completed",
+          "screenPaints": 0,
+          "screenAnimating": false,
+          "world": null,
+          "idle": false
+        },
+        "memory": {
+          "screens": {
+            "entries": [],
+            "summary": null,
+            "paints": 0
+          },
+          "performanceMemory": null,
+          "events": {
+            "contextLost": 0,
+            "contextRestored": 0
+          }
+        },
+        "contextLost": 0,
+        "contextRestored": 0
+      },
+      {
+        "window": 16,
+        "atSeconds": 491,
+        "profile": {
+          "gpuMedianMs": null,
+          "workP99Ms": null,
+          "gpuP95Ms": null,
+          "frameMaxMs": null,
+          "drawMedianMs": null,
+          "quality": "low",
+          "gpuP99Ms": null,
+          "skinned": 0,
+          "meshes": 0,
+          "fpsLow": null,
+          "renderPixels": {
+            "pixelRatio": 1,
+            "css": 378400,
+            "width": 430,
+            "height": 880,
+            "pixels": 378400
+          },
+          "frameMedianMs": null,
+          "triangles": null,
+          "sprites": 0,
+          "topMeshes": [],
+          "shadowCasters": 0,
+          "frames": 0,
+          "windowMs": 0,
+          "jsP95Ms": null,
+          "shadowMap": false,
+          "jsP99Ms": null,
+          "pixelRatio": null,
+          "geometries": null,
+          "frameP95Ms": null,
+          "workMedianMs": null,
+          "targetFps": 30,
+          "renderScale": 1,
+          "programs": null,
+          "longTasks": {
+            "observed": false,
+            "recent": [],
+            "maxMs": 0,
+            "count": 0,
+            "medianMs": null,
+            "totalMs": 0
+          },
+          "textures": null,
+          "frameP99Ms": null,
+          "targetMs": 33.3,
+          "drawingBuffer": null,
+          "drawP95Ms": null,
+          "withinTargetPct": null,
+          "jsMedianMs": null,
+          "workWithinTargetPct": null,
+          "gpuTimer": {
+            "pending": 0,
+            "samples": 0,
+            "supported": false,
+            "extension": null,
+            "dropped": 0
+          },
+          "calls": null,
+          "workP95Ms": null,
+          "heapMB": null,
+          "p95Ms": null,
+          "drawP99Ms": null,
+          "memoryEstimate": {
+            "textures": 0,
+            "textureBytes": 0,
+            "geometryBytes": 0,
+            "geometries": 0
+          },
+          "lightsVisible": 0,
+          "gpuSamples": 0,
+          "fpsMedian": null,
+          "measuredWindowMs": 32617,
+          "measurementWindow": {
+            "minMs": 29700,
+            "maxMs": 32500,
+            "minFrames": 1,
+            "reset": true
+          }
+        },
+        "stats": {
+          "quality": "low",
+          "renderer": null,
+          "connected": true,
+          "measuredFps": null,
+          "frameMs": null,
+          "drawCalls": null,
+          "triangles": null,
+          "geometries": null,
+          "textures": null,
+          "programs": null,
+          "heapMB": null,
+          "heap": null,
+          "loadMs": null,
+          "lights": 0,
+          "meshes": 0,
+          "actors": 0,
+          "rooms": 13,
+          "camera": "cinematic",
+          "cameraState": null,
+          "founderActivity": "completed",
+          "screenPaints": 0,
+          "screenAnimating": false,
+          "world": null,
+          "idle": false
+        },
+        "memory": {
+          "screens": {
+            "entries": [],
+            "summary": null,
+            "paints": 0
+          },
+          "performanceMemory": null,
+          "events": {
+            "contextLost": 0,
+            "contextRestored": 0
+          }
+        },
+        "contextLost": 0,
+        "contextRestored": 0
+      },
+      {
+        "window": 17,
+        "atSeconds": 523.6,
+        "profile": {
+          "gpuMedianMs": null,
+          "workP99Ms": null,
+          "gpuP95Ms": null,
+          "frameMaxMs": null,
+          "drawMedianMs": null,
+          "quality": "low",
+          "gpuP99Ms": null,
+          "skinned": 0,
+          "meshes": 0,
+          "fpsLow": null,
+          "renderPixels": {
+            "pixelRatio": 1,
+            "css": 378400,
+            "width": 430,
+            "height": 880,
+            "pixels": 378400
+          },
+          "frameMedianMs": null,
+          "triangles": null,
+          "sprites": 0,
+          "topMeshes": [],
+          "shadowCasters": 0,
+          "frames": 0,
+          "windowMs": 0,
+          "jsP95Ms": null,
+          "shadowMap": false,
+          "jsP99Ms": null,
+          "pixelRatio": null,
+          "geometries": null,
+          "frameP95Ms": null,
+          "workMedianMs": null,
+          "targetFps": 30,
+          "renderScale": 1,
+          "programs": null,
+          "longTasks": {
+            "observed": false,
+            "recent": [],
+            "maxMs": 0,
+            "count": 0,
+            "medianMs": null,
+            "totalMs": 0
+          },
+          "textures": null,
+          "frameP99Ms": null,
+          "targetMs": 33.3,
+          "drawingBuffer": null,
+          "drawP95Ms": null,
+          "withinTargetPct": null,
+          "jsMedianMs": null,
+          "workWithinTargetPct": null,
+          "gpuTimer": {
+            "pending": 0,
+            "samples": 0,
+            "supported": false,
+            "extension": null,
+            "dropped": 0
+          },
+          "calls": null,
+          "workP95Ms": null,
+          "heapMB": null,
+          "p95Ms": null,
+          "drawP99Ms": null,
+          "memoryEstimate": {
+            "textures": 0,
+            "textureBytes": 0,
+            "geometryBytes": 0,
+            "geometries": 0
+          },
+          "lightsVisible": 0,
+          "gpuSamples": 0,
+          "fpsMedian": null,
+          "measuredWindowMs": 32659,
+          "measurementWindow": {
+            "minMs": 29700,
+            "maxMs": 32500,
+            "minFrames": 1,
+            "reset": true
+          }
+        },
+        "stats": {
+          "quality": "low",
+          "renderer": null,
+          "connected": true,
+          "measuredFps": null,
+          "frameMs": null,
+          "drawCalls": null,
+          "triangles": null,
+          "geometries": null,
+          "textures": null,
+          "programs": null,
+          "heapMB": null,
+          "heap": null,
+          "loadMs": null,
+          "lights": 0,
+          "meshes": 0,
+          "actors": 0,
+          "rooms": 13,
+          "camera": "cinematic",
+          "cameraState": null,
+          "founderActivity": "completed",
+          "screenPaints": 0,
+          "screenAnimating": false,
+          "world": null,
+          "idle": false
+        },
+        "memory": {
+          "screens": {
+            "entries": [],
+            "summary": null,
+            "paints": 0
+          },
+          "performanceMemory": null,
+          "events": {
+            "contextLost": 0,
+            "contextRestored": 0
+          }
+        },
+        "contextLost": 0,
+        "contextRestored": 0
+      },
+      {
+        "window": 18,
+        "atSeconds": 556.3,
+        "profile": {
+          "gpuMedianMs": null,
+          "workP99Ms": null,
+          "gpuP95Ms": null,
+          "frameMaxMs": null,
+          "drawMedianMs": null,
+          "quality": "low",
+          "gpuP99Ms": null,
+          "skinned": 0,
+          "meshes": 0,
+          "fpsLow": null,
+          "renderPixels": {
+            "pixelRatio": 1,
+            "css": 378400,
+            "width": 430,
+            "height": 880,
+            "pixels": 378400
+          },
+          "frameMedianMs": null,
+          "triangles": null,
+          "sprites": 0,
+          "topMeshes": [],
+          "shadowCasters": 0,
+          "frames": 0,
+          "windowMs": 0,
+          "jsP95Ms": null,
+          "shadowMap": false,
+          "jsP99Ms": null,
+          "pixelRatio": null,
+          "geometries": null,
+          "frameP95Ms": null,
+          "workMedianMs": null,
+          "targetFps": 30,
+          "renderScale": 1,
+          "programs": null,
+          "longTasks": {
+            "observed": false,
+            "recent": [],
+            "maxMs": 0,
+            "count": 0,
+            "medianMs": null,
+            "totalMs": 0
+          },
+          "textures": null,
+          "frameP99Ms": null,
+          "targetMs": 33.3,
+          "drawingBuffer": null,
+          "drawP95Ms": null,
+          "withinTargetPct": null,
+          "jsMedianMs": null,
+          "workWithinTargetPct": null,
+          "gpuTimer": {
+            "pending": 0,
+            "samples": 0,
+            "supported": false,
+            "extension": null,
+            "dropped": 0
+          },
+          "calls": null,
+          "workP95Ms": null,
+          "heapMB": null,
+          "p95Ms": null,
+          "drawP99Ms": null,
+          "memoryEstimate": {
+            "textures": 0,
+            "textureBytes": 0,
+            "geometryBytes": 0,
+            "geometries": 0
+          },
+          "lightsVisible": 0,
+          "gpuSamples": 0,
+          "fpsMedian": null,
+          "measuredWindowMs": 32646,
+          "measurementWindow": {
+            "minMs": 29700,
+            "maxMs": 32500,
+            "minFrames": 1,
+            "reset": true
+          }
+        },
+        "stats": {
+          "quality": "low",
+          "renderer": null,
+          "connected": true,
+          "measuredFps": null,
+          "frameMs": null,
+          "drawCalls": null,
+          "triangles": null,
+          "geometries": null,
+          "textures": null,
+          "programs": null,
+          "heapMB": null,
+          "heap": null,
+          "loadMs": null,
+          "lights": 0,
+          "meshes": 0,
+          "actors": 0,
+          "rooms": 13,
+          "camera": "cinematic",
+          "cameraState": null,
+          "founderActivity": "completed",
+          "screenPaints": 0,
+          "screenAnimating": false,
+          "world": null,
+          "idle": false
+        },
+        "memory": {
+          "screens": {
+            "entries": [],
+            "summary": null,
+            "paints": 0
+          },
+          "performanceMemory": null,
+          "events": {
+            "contextLost": 0,
+            "contextRestored": 0
+          }
+        },
+        "contextLost": 0,
+        "contextRestored": 0
+      },
+      {
+        "window": 19,
+        "atSeconds": 589,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -2843,628 +3399,8 @@
         "contextRestored": 0
       },
       {
-        "window": 15,
-        "atSeconds": 458.5,
-        "profile": {
-          "gpuMedianMs": null,
-          "workP99Ms": null,
-          "gpuP95Ms": null,
-          "frameMaxMs": null,
-          "drawMedianMs": null,
-          "quality": "low",
-          "gpuP99Ms": null,
-          "skinned": 0,
-          "meshes": 0,
-          "fpsLow": null,
-          "renderPixels": {
-            "pixelRatio": 1,
-            "css": 378400,
-            "width": 430,
-            "height": 880,
-            "pixels": 378400
-          },
-          "frameMedianMs": null,
-          "triangles": null,
-          "sprites": 0,
-          "topMeshes": [],
-          "shadowCasters": 0,
-          "frames": 0,
-          "windowMs": 0,
-          "jsP95Ms": null,
-          "shadowMap": false,
-          "jsP99Ms": null,
-          "pixelRatio": null,
-          "geometries": null,
-          "frameP95Ms": null,
-          "workMedianMs": null,
-          "targetFps": 30,
-          "renderScale": 1,
-          "programs": null,
-          "longTasks": {
-            "observed": false,
-            "recent": [],
-            "maxMs": 0,
-            "count": 0,
-            "medianMs": null,
-            "totalMs": 0
-          },
-          "textures": null,
-          "frameP99Ms": null,
-          "targetMs": 33.3,
-          "drawingBuffer": null,
-          "drawP95Ms": null,
-          "withinTargetPct": null,
-          "jsMedianMs": null,
-          "workWithinTargetPct": null,
-          "gpuTimer": {
-            "pending": 0,
-            "samples": 0,
-            "supported": false,
-            "extension": null,
-            "dropped": 0
-          },
-          "calls": null,
-          "workP95Ms": null,
-          "heapMB": null,
-          "p95Ms": null,
-          "drawP99Ms": null,
-          "memoryEstimate": {
-            "textures": 0,
-            "textureBytes": 0,
-            "geometryBytes": 0,
-            "geometries": 0
-          },
-          "lightsVisible": 0,
-          "gpuSamples": 0,
-          "fpsMedian": null,
-          "measuredWindowMs": 32656,
-          "measurementWindow": {
-            "minMs": 29700,
-            "maxMs": 32500,
-            "minFrames": 1,
-            "reset": true
-          }
-        },
-        "stats": {
-          "quality": "low",
-          "renderer": null,
-          "connected": true,
-          "measuredFps": null,
-          "frameMs": null,
-          "drawCalls": null,
-          "triangles": null,
-          "geometries": null,
-          "textures": null,
-          "programs": null,
-          "heapMB": null,
-          "heap": null,
-          "loadMs": null,
-          "lights": 0,
-          "meshes": 0,
-          "actors": 0,
-          "rooms": 13,
-          "camera": "cinematic",
-          "cameraState": null,
-          "founderActivity": "completed",
-          "screenPaints": 0,
-          "screenAnimating": false,
-          "world": null,
-          "idle": false
-        },
-        "memory": {
-          "screens": {
-            "entries": [],
-            "summary": null,
-            "paints": 0
-          },
-          "performanceMemory": null,
-          "events": {
-            "contextLost": 0,
-            "contextRestored": 0
-          }
-        },
-        "contextLost": 0,
-        "contextRestored": 0
-      },
-      {
-        "window": 16,
-        "atSeconds": 491.2,
-        "profile": {
-          "gpuMedianMs": null,
-          "workP99Ms": null,
-          "gpuP95Ms": null,
-          "frameMaxMs": null,
-          "drawMedianMs": null,
-          "quality": "low",
-          "gpuP99Ms": null,
-          "skinned": 0,
-          "meshes": 0,
-          "fpsLow": null,
-          "renderPixels": {
-            "pixelRatio": 1,
-            "css": 378400,
-            "width": 430,
-            "height": 880,
-            "pixels": 378400
-          },
-          "frameMedianMs": null,
-          "triangles": null,
-          "sprites": 0,
-          "topMeshes": [],
-          "shadowCasters": 0,
-          "frames": 0,
-          "windowMs": 0,
-          "jsP95Ms": null,
-          "shadowMap": false,
-          "jsP99Ms": null,
-          "pixelRatio": null,
-          "geometries": null,
-          "frameP95Ms": null,
-          "workMedianMs": null,
-          "targetFps": 30,
-          "renderScale": 1,
-          "programs": null,
-          "longTasks": {
-            "observed": false,
-            "recent": [],
-            "maxMs": 0,
-            "count": 0,
-            "medianMs": null,
-            "totalMs": 0
-          },
-          "textures": null,
-          "frameP99Ms": null,
-          "targetMs": 33.3,
-          "drawingBuffer": null,
-          "drawP95Ms": null,
-          "withinTargetPct": null,
-          "jsMedianMs": null,
-          "workWithinTargetPct": null,
-          "gpuTimer": {
-            "pending": 0,
-            "samples": 0,
-            "supported": false,
-            "extension": null,
-            "dropped": 0
-          },
-          "calls": null,
-          "workP95Ms": null,
-          "heapMB": null,
-          "p95Ms": null,
-          "drawP99Ms": null,
-          "memoryEstimate": {
-            "textures": 0,
-            "textureBytes": 0,
-            "geometryBytes": 0,
-            "geometries": 0
-          },
-          "lightsVisible": 0,
-          "gpuSamples": 0,
-          "fpsMedian": null,
-          "measuredWindowMs": 32722,
-          "measurementWindow": {
-            "minMs": 29700,
-            "maxMs": 32500,
-            "minFrames": 1,
-            "reset": true
-          }
-        },
-        "stats": {
-          "quality": "low",
-          "renderer": null,
-          "connected": true,
-          "measuredFps": null,
-          "frameMs": null,
-          "drawCalls": null,
-          "triangles": null,
-          "geometries": null,
-          "textures": null,
-          "programs": null,
-          "heapMB": null,
-          "heap": null,
-          "loadMs": null,
-          "lights": 0,
-          "meshes": 0,
-          "actors": 0,
-          "rooms": 13,
-          "camera": "cinematic",
-          "cameraState": null,
-          "founderActivity": "completed",
-          "screenPaints": 0,
-          "screenAnimating": false,
-          "world": null,
-          "idle": false
-        },
-        "memory": {
-          "screens": {
-            "entries": [],
-            "summary": null,
-            "paints": 0
-          },
-          "performanceMemory": null,
-          "events": {
-            "contextLost": 0,
-            "contextRestored": 0
-          }
-        },
-        "contextLost": 0,
-        "contextRestored": 0
-      },
-      {
-        "window": 17,
-        "atSeconds": 524,
-        "profile": {
-          "gpuMedianMs": null,
-          "workP99Ms": null,
-          "gpuP95Ms": null,
-          "frameMaxMs": null,
-          "drawMedianMs": null,
-          "quality": "low",
-          "gpuP99Ms": null,
-          "skinned": 0,
-          "meshes": 0,
-          "fpsLow": null,
-          "renderPixels": {
-            "pixelRatio": 1,
-            "css": 378400,
-            "width": 430,
-            "height": 880,
-            "pixels": 378400
-          },
-          "frameMedianMs": null,
-          "triangles": null,
-          "sprites": 0,
-          "topMeshes": [],
-          "shadowCasters": 0,
-          "frames": 0,
-          "windowMs": 0,
-          "jsP95Ms": null,
-          "shadowMap": false,
-          "jsP99Ms": null,
-          "pixelRatio": null,
-          "geometries": null,
-          "frameP95Ms": null,
-          "workMedianMs": null,
-          "targetFps": 30,
-          "renderScale": 1,
-          "programs": null,
-          "longTasks": {
-            "observed": false,
-            "recent": [],
-            "maxMs": 0,
-            "count": 0,
-            "medianMs": null,
-            "totalMs": 0
-          },
-          "textures": null,
-          "frameP99Ms": null,
-          "targetMs": 33.3,
-          "drawingBuffer": null,
-          "drawP95Ms": null,
-          "withinTargetPct": null,
-          "jsMedianMs": null,
-          "workWithinTargetPct": null,
-          "gpuTimer": {
-            "pending": 0,
-            "samples": 0,
-            "supported": false,
-            "extension": null,
-            "dropped": 0
-          },
-          "calls": null,
-          "workP95Ms": null,
-          "heapMB": null,
-          "p95Ms": null,
-          "drawP99Ms": null,
-          "memoryEstimate": {
-            "textures": 0,
-            "textureBytes": 0,
-            "geometryBytes": 0,
-            "geometries": 0
-          },
-          "lightsVisible": 0,
-          "gpuSamples": 0,
-          "fpsMedian": null,
-          "measuredWindowMs": 32711,
-          "measurementWindow": {
-            "minMs": 29700,
-            "maxMs": 32500,
-            "minFrames": 1,
-            "reset": true
-          }
-        },
-        "stats": {
-          "quality": "low",
-          "renderer": null,
-          "connected": true,
-          "measuredFps": null,
-          "frameMs": null,
-          "drawCalls": null,
-          "triangles": null,
-          "geometries": null,
-          "textures": null,
-          "programs": null,
-          "heapMB": null,
-          "heap": null,
-          "loadMs": null,
-          "lights": 0,
-          "meshes": 0,
-          "actors": 0,
-          "rooms": 13,
-          "camera": "cinematic",
-          "cameraState": null,
-          "founderActivity": "completed",
-          "screenPaints": 0,
-          "screenAnimating": false,
-          "world": null,
-          "idle": false
-        },
-        "memory": {
-          "screens": {
-            "entries": [],
-            "summary": null,
-            "paints": 0
-          },
-          "performanceMemory": null,
-          "events": {
-            "contextLost": 0,
-            "contextRestored": 0
-          }
-        },
-        "contextLost": 0,
-        "contextRestored": 0
-      },
-      {
-        "window": 18,
-        "atSeconds": 556.7,
-        "profile": {
-          "gpuMedianMs": null,
-          "workP99Ms": null,
-          "gpuP95Ms": null,
-          "frameMaxMs": null,
-          "drawMedianMs": null,
-          "quality": "low",
-          "gpuP99Ms": null,
-          "skinned": 0,
-          "meshes": 0,
-          "fpsLow": null,
-          "renderPixels": {
-            "pixelRatio": 1,
-            "css": 378400,
-            "width": 430,
-            "height": 880,
-            "pixels": 378400
-          },
-          "frameMedianMs": null,
-          "triangles": null,
-          "sprites": 0,
-          "topMeshes": [],
-          "shadowCasters": 0,
-          "frames": 0,
-          "windowMs": 0,
-          "jsP95Ms": null,
-          "shadowMap": false,
-          "jsP99Ms": null,
-          "pixelRatio": null,
-          "geometries": null,
-          "frameP95Ms": null,
-          "workMedianMs": null,
-          "targetFps": 30,
-          "renderScale": 1,
-          "programs": null,
-          "longTasks": {
-            "observed": false,
-            "recent": [],
-            "maxMs": 0,
-            "count": 0,
-            "medianMs": null,
-            "totalMs": 0
-          },
-          "textures": null,
-          "frameP99Ms": null,
-          "targetMs": 33.3,
-          "drawingBuffer": null,
-          "drawP95Ms": null,
-          "withinTargetPct": null,
-          "jsMedianMs": null,
-          "workWithinTargetPct": null,
-          "gpuTimer": {
-            "pending": 0,
-            "samples": 0,
-            "supported": false,
-            "extension": null,
-            "dropped": 0
-          },
-          "calls": null,
-          "workP95Ms": null,
-          "heapMB": null,
-          "p95Ms": null,
-          "drawP99Ms": null,
-          "memoryEstimate": {
-            "textures": 0,
-            "textureBytes": 0,
-            "geometryBytes": 0,
-            "geometries": 0
-          },
-          "lightsVisible": 0,
-          "gpuSamples": 0,
-          "fpsMedian": null,
-          "measuredWindowMs": 32648,
-          "measurementWindow": {
-            "minMs": 29700,
-            "maxMs": 32500,
-            "minFrames": 1,
-            "reset": true
-          }
-        },
-        "stats": {
-          "quality": "low",
-          "renderer": null,
-          "connected": true,
-          "measuredFps": null,
-          "frameMs": null,
-          "drawCalls": null,
-          "triangles": null,
-          "geometries": null,
-          "textures": null,
-          "programs": null,
-          "heapMB": null,
-          "heap": null,
-          "loadMs": null,
-          "lights": 0,
-          "meshes": 0,
-          "actors": 0,
-          "rooms": 13,
-          "camera": "cinematic",
-          "cameraState": null,
-          "founderActivity": "completed",
-          "screenPaints": 0,
-          "screenAnimating": false,
-          "world": null,
-          "idle": false
-        },
-        "memory": {
-          "screens": {
-            "entries": [],
-            "summary": null,
-            "paints": 0
-          },
-          "performanceMemory": null,
-          "events": {
-            "contextLost": 0,
-            "contextRestored": 0
-          }
-        },
-        "contextLost": 0,
-        "contextRestored": 0
-      },
-      {
-        "window": 19,
-        "atSeconds": 589.4,
-        "profile": {
-          "gpuMedianMs": null,
-          "workP99Ms": null,
-          "gpuP95Ms": null,
-          "frameMaxMs": null,
-          "drawMedianMs": null,
-          "quality": "low",
-          "gpuP99Ms": null,
-          "skinned": 0,
-          "meshes": 0,
-          "fpsLow": null,
-          "renderPixels": {
-            "pixelRatio": 1,
-            "css": 378400,
-            "width": 430,
-            "height": 880,
-            "pixels": 378400
-          },
-          "frameMedianMs": null,
-          "triangles": null,
-          "sprites": 0,
-          "topMeshes": [],
-          "shadowCasters": 0,
-          "frames": 0,
-          "windowMs": 0,
-          "jsP95Ms": null,
-          "shadowMap": false,
-          "jsP99Ms": null,
-          "pixelRatio": null,
-          "geometries": null,
-          "frameP95Ms": null,
-          "workMedianMs": null,
-          "targetFps": 30,
-          "renderScale": 1,
-          "programs": null,
-          "longTasks": {
-            "observed": false,
-            "recent": [],
-            "maxMs": 0,
-            "count": 0,
-            "medianMs": null,
-            "totalMs": 0
-          },
-          "textures": null,
-          "frameP99Ms": null,
-          "targetMs": 33.3,
-          "drawingBuffer": null,
-          "drawP95Ms": null,
-          "withinTargetPct": null,
-          "jsMedianMs": null,
-          "workWithinTargetPct": null,
-          "gpuTimer": {
-            "pending": 0,
-            "samples": 0,
-            "supported": false,
-            "extension": null,
-            "dropped": 0
-          },
-          "calls": null,
-          "workP95Ms": null,
-          "heapMB": null,
-          "p95Ms": null,
-          "drawP99Ms": null,
-          "memoryEstimate": {
-            "textures": 0,
-            "textureBytes": 0,
-            "geometryBytes": 0,
-            "geometries": 0
-          },
-          "lightsVisible": 0,
-          "gpuSamples": 0,
-          "fpsMedian": null,
-          "measuredWindowMs": 32651,
-          "measurementWindow": {
-            "minMs": 29700,
-            "maxMs": 32500,
-            "minFrames": 1,
-            "reset": true
-          }
-        },
-        "stats": {
-          "quality": "low",
-          "renderer": null,
-          "connected": true,
-          "measuredFps": null,
-          "frameMs": null,
-          "drawCalls": null,
-          "triangles": null,
-          "geometries": null,
-          "textures": null,
-          "programs": null,
-          "heapMB": null,
-          "heap": null,
-          "loadMs": null,
-          "lights": 0,
-          "meshes": 0,
-          "actors": 0,
-          "rooms": 13,
-          "camera": "cinematic",
-          "cameraState": null,
-          "founderActivity": "completed",
-          "screenPaints": 0,
-          "screenAnimating": false,
-          "world": null,
-          "idle": false
-        },
-        "memory": {
-          "screens": {
-            "entries": [],
-            "summary": null,
-            "paints": 0
-          },
-          "performanceMemory": null,
-          "events": {
-            "contextLost": 0,
-            "contextRestored": 0
-          }
-        },
-        "contextLost": 0,
-        "contextRestored": 0
-      },
-      {
         "window": 20,
-        "atSeconds": 622.1,
+        "atSeconds": 621.7,
         "profile": {
           "gpuMedianMs": null,
           "workP99Ms": null,
@@ -3537,7 +3473,7 @@
           "lightsVisible": 0,
           "gpuSamples": 0,
           "fpsMedian": null,
-          "measuredWindowMs": 32712,
+          "measuredWindowMs": 32608,
           "measurementWindow": {
             "minMs": 29700,
             "maxMs": 32500,
@@ -3587,8 +3523,8 @@
         "contextRestored": 0
       }
     ],
-    "startedAt": "2026-12-22T11:06:04.937Z",
-    "totalSeconds": 654.8,
+    "startedAt": "2026-12-22T11:40:22.563Z",
+    "totalSeconds": 654.3,
     "first": {
       "programs": null,
       "textures": null,
@@ -3683,9 +3619,9 @@
   "failed": 17,
   "blockedCount": 2,
   "checksRun": 35,
-  "finishedAt": "2026-12-22T11:17:05.135Z",
+  "finishedAt": "2026-12-22T11:51:22.377Z",
   "session": {
-    "id": "52A3A5FF-1B0A-4845-8D35-190DEE66DA73",
+    "id": "22302317-2E5A-4B4D-AAA6-DB1ECC76E06B",
     "capabilities": {
       "safari:platformVersion": "15.8.3",
       "safari:automaticInspection": false,
