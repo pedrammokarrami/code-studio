@@ -1,0 +1,72 @@
+name: Safari.app iOS Simulator quick probe
+
+# Does safaridriver boot and drive Safari.app in an iOS 18 simulator without a
+# blocking simctl bootstatus? Selects an iOS 18 iPhone simulator and runs the
+# short WebDriver probe. No product file is changed.
+
+on:
+  push:
+    branches: ['validation/safari-physical']
+    paths:
+      - '.github/workflows/safari-ios-quick-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios-simulator-safari:
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Select an iOS 18 iPhone simulator
+        run: |
+          node -e "
+            const { execFileSync } = require('node:child_process');
+            const fs = require('node:fs');
+            const list = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
+            let picked = null;
+            for (const [runtime, devices] of Object.entries(list.devices || {})) {
+              if (!/iOS-18/.test(runtime)) continue;
+              for (const device of devices) {
+                if (device.isAvailable && /iPhone 16/.test(device.name) && !picked) picked = device;
+              }
+            }
+            if (!picked) {
+              for (const [runtime, devices] of Object.entries(list.devices || {})) {
+                if (!/iOS/i.test(runtime)) continue;
+                for (const device of devices) {
+                  if (device.isAvailable && /iPhone/.test(device.name) && !picked) picked = device;
+                }
+              }
+            }
+            if (!picked) { console.error('No iPhone simulator'); process.exit(1); }
+            console.log('SIMULATOR=' + picked.name + ' ' + picked.udid);
+            fs.writeFileSync('/tmp/ios-quick-udid', picked.udid);
+          "
+      - name: Start safaridriver (no simctl boot)
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 > /tmp/ios-quick-safaridriver.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4444/status > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -sS http://127.0.0.1:4444/status || true
+      - name: Probe Safari.app in the simulator without booting it first
+        env:
+          SAFARI_TARGET: ios
+          SAFARIDRIVER_URL: http://127.0.0.1:4444
+          PROBE_TIMEOUT_MS: '90000'
+        run: |
+          export SAFARI_UDID="$(cat /tmp/ios-quick-udid)"
+          node scripts/safari-webdriver-probe.mjs https://example.com/ /tmp/ios-quick.png
+      - name: Show safaridriver log
+        if: always()
+        run: cat /tmp/ios-quick-safaridriver.log || true
