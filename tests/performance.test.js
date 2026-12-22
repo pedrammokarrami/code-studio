@@ -97,6 +97,12 @@ test('the adaptive render scale holds inside the band, steps down 15 % to 0.6 an
   assert.equal(nextRenderScale(10, 0, 0.8), 0.8, 'a missing target keeps the scale');
   assert.equal(nextRenderScale(10, 30, 0.1), 0.6, 'a scale under the floor is raised to the floor');
   assert.equal(nextRenderScale(10, 30, 2), 0.85, 'a scale above 1 is clamped before the step');
+  assert.equal(nextRenderScale(30, 30, 1, {}, 20), 1, 'a P95 inside the 33.3 ms budget keeps the scale');
+  assert.equal(nextRenderScale(30, 30, 1, {}, 36), 0.85, 'a P95 over the budget steps down even at 30 fps average');
+  assert.equal(nextRenderScale(60, 55, 1, {}, 20), 0.75, 'a High P95 over 18.2 ms steps down');
+  assert.equal(nextRenderScale(60, 55, 1, {}, 18), 1, 'a High P95 inside 18.2 ms holds and does not step up past 1');
+  assert.equal(nextRenderScale(65, 55, 0.6, {}, 17), 0.648, 'a P95 inside the budget allows the step back up');
+  assert.equal(nextRenderScale(10, 30, 0.6, {}, 40), 0.6, 'the floor stays 0.6 on a P95 miss');
 });
 
 test('each tier keeps its own pixel ratio cap and transmission scale, and Low is unchanged', () => {
@@ -112,8 +118,8 @@ test('each tier keeps its own pixel ratio cap and transmission scale, and Low is
 
   const medium = tierRenderProfile('medium');
   const high = tierRenderProfile('high');
-  assert.equal(medium.pixelRatioCap, 1.25);
-  assert.equal(high.pixelRatioCap, 1.5);
+  assert.equal(medium.pixelRatioCap, 1.2);
+  assert.equal(high.pixelRatioCap, 1.3);
   assert.ok(medium.transmissionScale < 0.75, 'the medium transmission target is smaller than Phase 3');
   assert.ok(high.transmissionScale < 1, 'the high transmission target is smaller than Phase 3');
   assert.ok(medium.scaleHoldMs < 6000 && high.scaleHoldMs < 6000, 'medium and high adapt faster than Low');
@@ -123,14 +129,14 @@ test('each tier keeps its own pixel ratio cap and transmission scale, and Low is
 
   assert.equal(pixelRatioFor('low', 2, 1), 1, 'Low keeps the reference pixel ratio 1 on a DPR 2 phone');
   assert.equal(pixelRatioFor('low', 2, 0.85), 0.85);
-  assert.equal(pixelRatioFor('medium', 2, 1), 1.25);
+  assert.equal(pixelRatioFor('medium', 2, 1), 1.2);
   assert.equal(pixelRatioFor('medium', 1, 1), 1, 'a DPR 1 device is never drawn above its own pixels');
-  assert.equal(pixelRatioFor('high', 2, 1), 1.5);
-  assert.equal(pixelRatioFor('high', 2, 0.85), 1.275);
-  assert.equal(pixelRatioFor('high', 3, 1), 1.5, 'the tier cap holds above DPR 2');
+  assert.equal(pixelRatioFor('high', 2, 1), 1.3);
+  assert.equal(pixelRatioFor('high', 2, 0.85), 1.105);
+  assert.equal(pixelRatioFor('high', 3, 1), 1.3, 'the tier cap holds above DPR 2');
   assert.equal(pixelRatioFor('medium', 0, 1), 1, 'a missing DPR is treated as 1');
-  assert.equal(pixelRatioFor('high', 2, Number.NaN), 1.5, 'a missing scale is treated as 1');
-  assert.equal(pixelRatioFor('high', 2, 1, true), 0.675, 'a software renderer still draws at 0.45');
+  assert.equal(pixelRatioFor('high', 2, Number.NaN), 1.3, 'a missing scale is treated as 1');
+  assert.equal(pixelRatioFor('high', 2, 1, true), 0.585, 'a software renderer still draws at 0.45');
   assert.equal(pixelRatioFor('low', 2, 0.5, true), 0.28, 'the software floor stays 0.28');
 });
 

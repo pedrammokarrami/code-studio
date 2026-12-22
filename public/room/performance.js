@@ -101,7 +101,7 @@ export const RENDER_TIERS = Object.freeze({
     transmissionScale: 0.5,
   }),
   medium: Object.freeze({
-    pixelRatioCap: 1.25,
+    pixelRatioCap: 1.2,
     scaleFloor: 0.6,
     scaleDown: 0.25,
     scaleUp: 0.08,
@@ -110,7 +110,7 @@ export const RENDER_TIERS = Object.freeze({
     transmissionScale: 0.3,
   }),
   high: Object.freeze({
-    pixelRatioCap: 1.5,
+    pixelRatioCap: 1.3,
     scaleFloor: 0.6,
     scaleDown: 0.25,
     scaleUp: 0.08,
@@ -127,7 +127,7 @@ export function tierRenderProfile(level) {
 
 /**
  * The renderer's pixel ratio for one tier: the device pixel ratio capped by
- * the tier (never above 1 on low, 1.25 on medium, 1.5 on high), times the
+ * the tier (never above 1 on low, 1.2 on medium, 1.3 on high), times the
  * adaptive render scale. A software renderer draws at 0.45 of that (at least
  * 0.28), exactly as before. Low is unchanged: 1 on a real GPU.
  */
@@ -144,15 +144,21 @@ export function pixelRatioFor(level, devicePixelRatio, renderScale = 1, software
  * `scale` stays the same inside the band (85 % of the target to 115 % of it),
  * steps down by 15 % (to a floor of 0.6) when the device misses the target,
  * and steps up by 8 % when it holds above it. Returned unchanged inside the
- * band, so the scale never oscillates around one value.
+ * band, so the scale never oscillates around one value. When a real P95
+ * frame time (`p95Ms`) is given and misses the tier's frame budget by more
+ * than 5 % — the criterion the target is stated in — it also steps down even
+ * if the average fps is inside the band: a tier that is smooth on average but
+ * spikes above 18.2 ms / 22.2 ms is not inside its P95 target. Low passes no
+ * P95, so the reference tier keeps its exact Phase 3 rule.
  */
-export function nextRenderScale(fps, target, scale, { floor = 0.6, down = 0.15, up = 0.08 } = {}) {
+export function nextRenderScale(fps, target, scale, { floor = 0.6, down = 0.15, up = 0.08 } = {}, p95Ms = null) {
   const current = Math.max(floor, Math.min(1, Number.isFinite(scale) && scale > 0 ? scale : 1));
-  if (!Number.isFinite(fps) || !Number.isFinite(target) || target <= 0) return current;
-  if (fps < target * 0.85 && current > floor) {
+  if (!Number.isFinite(target) || target <= 0) return current;
+  const p95Miss = Number.isFinite(p95Ms) && p95Ms > (1000 / target) * 1.05;
+  if ((p95Miss || (Number.isFinite(fps) && fps < target * 0.85)) && current > floor) {
     return Math.max(floor, Math.round(current * (1 - down) * 1000) / 1000);
   }
-  if (fps > target * 1.15 && current < 1) {
+  if (!p95Miss && Number.isFinite(fps) && fps > target * 1.15 && current < 1) {
     return Math.min(1, Math.round(current * (1 + up) * 1000) / 1000);
   }
   return current;

@@ -1426,6 +1426,7 @@ function adaptQuality(now) {
   if (!view.frameTimes || view.frameTimes.length < 24 || now - (view.lastAdapt || 0) < (tierRenderProfile(state.quality).adaptMs || 2500)) return;
   const average = view.frameTimes.reduce((total, value) => total + value, 0) / view.frameTimes.length;
   const fps = 1000 / average;
+  const p95 = state.quality === 'low' ? null : quantile(view.frameTimes, 0.95);
   view.frameTimes = [];
   view.lastAdapt = now;
   view.measuredFps = Math.round(fps);
@@ -1440,7 +1441,7 @@ function adaptQuality(now) {
     floor: profile.scaleFloor,
     down: profile.scaleDown,
     up: profile.scaleUp,
-  });
+  }, p95);
   if (next !== current && now >= (view.scaleHoldUntil || 0)) {
     view.renderScale = next;
     view.scaleHoldUntil = now + profile.scaleHoldMs;
