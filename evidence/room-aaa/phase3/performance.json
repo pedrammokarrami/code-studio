@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-22T12:14:43.755Z",
+  "at": "2026-12-22T12:18:20.326Z",
   "classification": "PARTIAL",
   "classificationReason": "all Phase 3 Chromium checks pass, but every run was software WebGL (SwiftShader) on the CI runner: no physical iPhone, Android or desktop GPU was reachable, so the real-device criteria stay PENDING",
   "before": {
