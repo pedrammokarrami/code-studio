@@ -71,16 +71,11 @@ Medium tier (desktop-1280x800 only; the Phase 2 baseline did not record a medium
 
 ## Visual regression evidence (same fixed state and viewport)
 
-Phase 2 baseline screenshots copied from the Phase 2 evidence commit (`evidence/room-aaa/phase3/before/`):
+Phase 2 baseline report and acceptance document are kept in `evidence/room-aaa/phase3/before/`; the six baseline screenshots are not duplicated there, so the published project stays under the 100 MB cap (their Phase 2 commit is `353ea03ead451af599ea6f9219bd3bb2670bf47b`):
 
-- `before/android-360x800.png` (581 KB)
-- `before/desktop-1280x800.png` (720 KB)
-- `before/desktop-1920x1080.png` (1351 KB)
-- `before/iphone-393x852.png` (1159 KB)
-- `before/iphone-se-375x667.png` (516 KB)
-- `before/tablet-820x1180.png` (1793 KB)
+- The Phase 2 baseline screenshots are kept at the Phase 2 evidence commit, not duplicated.
 
-Phase 3 after screenshots from this run (`evidence/room-aaa/phase3/after/`, also at `evidence/room-aaa/*.png`):
+Phase 3 after screenshots from this run (canonical files at `evidence/room-aaa/*.png`; not duplicated under `phase3/after/`):
 
 - `after/android-360x800.png` (551 KB)
 - `after/desktop-1280x800.png` (719 KB)

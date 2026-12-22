@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-22T12:37:56.210Z",
+  "at": "2026-12-22T15:03:52.921Z",
   "classification": "PARTIAL",
   "classificationReason": "all Phase 3 Chromium checks pass, but every run was software WebGL (SwiftShader) on the CI runner: no physical iPhone, Android or desktop GPU was reachable, so the real-device criteria stay PENDING",
   "before": {
@@ -54,56 +54,37 @@
       "lastMedianMs": null
     }
   },
-  "beforeScreenshots": [
-    {
-      "name": "android-360x800.png",
-      "bytes": 594984
-    },
-    {
-      "name": "desktop-1280x800.png",
-      "bytes": 736909
-    },
-    {
-      "name": "desktop-1920x1080.png",
-      "bytes": 1383780
-    },
-    {
-      "name": "iphone-393x852.png",
-      "bytes": 1187086
-    },
-    {
-      "name": "iphone-se-375x667.png",
-      "bytes": 528000
-    },
-    {
-      "name": "tablet-820x1180.png",
-      "bytes": 1836070
-    }
-  ],
+  "beforeScreenshots": [],
   "afterScreenshots": [
     {
       "name": "android-360x800.png",
-      "bytes": 563900
+      "bytes": 563900,
+      "where": "after/android-360x800.png"
     },
     {
       "name": "desktop-1280x800.png",
-      "bytes": 736160
+      "bytes": 736160,
+      "where": "after/desktop-1280x800.png"
     },
     {
       "name": "desktop-1920x1080.png",
-      "bytes": 1328749
+      "bytes": 1328749,
+      "where": "after/desktop-1920x1080.png"
     },
     {
       "name": "iphone-393x852.png",
-      "bytes": 1120814
+      "bytes": 1120814,
+      "where": "after/iphone-393x852.png"
     },
     {
       "name": "iphone-se-375x667.png",
-      "bytes": 519240
+      "bytes": 519240,
+      "where": "after/iphone-se-375x667.png"
     },
     {
       "name": "tablet-820x1180.png",
-      "bytes": 1769200
+      "bytes": 1769200,
+      "where": "after/tablet-820x1180.png"
     }
   ]
 }
