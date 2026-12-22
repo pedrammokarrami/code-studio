@@ -1,0 +1,235 @@
+{
+  "at": "2026-12-22T10:15:51.596Z",
+  "baseUrl": "http://127.0.0.1:8099",
+  "branch": "validation/desktop-hardware-gpu",
+  "commit": "c1985e37ca2efa58c2d7973625e42cdc883a6047",
+  "mode": "hardware",
+  "status": "FAIL",
+  "checks": [
+    {
+      "name": "server: the preview container answers on this host",
+      "status": "PASS",
+      "detail": "HTTP 200 · ok"
+    },
+    {
+      "name": "identity: OS, browser, GPU and driver are read from the host, from Chrome and from the WebGL2 context",
+      "status": "PASS",
+      "detail": "darwin 24.6.0 (arm64) · Apple M1 (Virtual) · Chromium 160.0.8195.19 · WebGL renderer ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version) · Chrome GPU device ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Version 15.8.3 (Build 24H241)) · driver Apple 15.8.3 · feature webgl2 not listed"
+    },
+    {
+      "name": "hardware: the WebGL2 renderer is a real hardware GPU, never SwiftShader or llvmpipe",
+      "status": "PASS",
+      "detail": "ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version) · vendor Google Inc. (Apple) · software false · hardware true · Chrome GPU device ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Version 15.8.3 (Build 24H241)) · task new headless Chromium (channel chromium), ANGLE hardware, GPU on"
+    },
+    {
+      "name": "hardware: the GPU really rasterised a WebGL2 triangle (readback 64,128,191,255)",
+      "status": "PASS",
+      "detail": "shader compiled and linked, pixel [64,128,191,255] · GL error 0 · no error"
+    },
+    {
+      "name": "acceleration: Chrome GPU info lists the WebGL2 feature without a software fallback",
+      "status": "PASS",
+      "detail": "featureStatus webgl2 not listed · webgl enabled · gpu_compositing enabled · rasterization enabled · timer query true · half float buffers true"
+    },
+    {
+      "name": "mission: created through the API",
+      "status": "PASS",
+      "detail": "msn_14bd7acd3a09 · Workout"
+    },
+    {
+      "name": "the room page draws in the same hardware WebGL2 context this run detected",
+      "status": "PASS",
+      "detail": "ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version) · WebGL WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · software false · max texture 16384 · samples 4 · GPU timer true"
+    },
+    {
+      "name": "the room page did not fall back to its software tier on this desktop",
+      "status": "PASS",
+      "detail": "starting tier high · tier after load high · flat false · pixel ratio 1 · buffer 1280×800"
+    },
+    {
+      "name": "the world, its people and the renderer load on the real GPU",
+      "status": "PASS",
+      "detail": "DOM 4353 ms · world built 15651 ms · people 18302 ms · page loadMs 5308 ms · 145 calls / 452915 tris / 42 programs · nav {\"responseStartMs\":31,\"domContentLoadedMs\":947,\"loadMs\":3817,\"transferBytes\":5083}"
+    },
+    {
+      "name": "the room shows the founder's real pending approval in its own HUD card",
+      "status": "PASS",
+      "detail": "Level 2 · your approval CEO & Strategy What should the app be called? Reps Workout Workouts I don’t know — suggest one Later"
+    },
+    {
+      "name": "clicking the approval's option in the room moves the real mission on",
+      "status": "PASS",
+      "detail": "What should the app be called? → Reps"
+    },
+    {
+      "name": "the full mission is built, approved in the room and completes",
+      "status": "PASS",
+      "detail": "status COMPLETED · 5/5 tasks completed · 11 actors · stage LAUNCH · 12 polls"
+    },
+    {
+      "name": "the room follows the real mission to its completed state",
+      "status": "PASS",
+      "detail": "founder activity completed · 13 rooms · 11 actors · quality medium · camera cinematic"
+    },
+    {
+      "name": "monitors: the department screens and the founder screens show the real completed state",
+      "status": "PASS",
+      "detail": "paints 29 · rooms 13 · founder completed vs completed · strategy:completed research:completed product:completed engineering:completed design:completed…"
+    },
+    {
+      "name": "rooms: all thirteen department rooms open from the rail with their own title",
+      "status": "PASS",
+      "detail": "13/13 opened · every department opened"
+    },
+    {
+      "name": "tier low: frame time, P95, P99, FPS and draw calls are measured on the real GPU",
+      "status": "PASS",
+      "detail": "60 frames / 2200 ms · median 33.3 ms (30 fps) · P95 66.6 ms · P99 66.8 ms · max 66.8 ms · low 15 fps · inside 52% of 33.3 ms · work median 1.5 ms (JS 0.7 + draw 0.8) · work P95 4 ms · 38 calls / 122602 tris / 144 programs / 85 textures · ratio 1 scale 1 · buffer 1280×800 · render pixels 1280×800 · GPU timer 62 samples (median 9.468 ms) · shadow map false"
+    },
+    {
+      "name": "tier low: the reported render pixels are the real drawing buffer",
+      "status": "PASS",
+      "detail": "CSS 1024000 px · render 1280×800 px at ratio 1 · drawing buffer 1280×800 · render scale 1"
+    },
+    {
+      "name": "tier medium: frame time, P95, P99, FPS and draw calls are measured on the real GPU",
+      "status": "PASS",
+      "detail": "64 frames / 1267 ms · median 16.7 ms (59.9 fps) · P95 33.4 ms · P99 66.6 ms · max 66.6 ms · low 15 fps · inside 84% of 22.2 ms · work median 2.7 ms (JS 1 + draw 1.5) · work P95 5.1 ms · 38 calls / 122602 tris / 148 programs / 87 textures · ratio 0.85 scale 0.85 · buffer 1088×680 · render pixels 1088×680 · GPU timer 31 samples (median 15.029 ms) · shadow map true"
+    },
+    {
+      "name": "tier medium: the reported render pixels are the real drawing buffer",
+      "status": "PASS",
+      "detail": "CSS 1024000 px · render 1088×680 px at ratio 0.85 · drawing buffer 1088×680 · render scale 0.85"
+    },
+    {
+      "name": "tier high: frame time, P95, P99, FPS and draw calls are measured on the real GPU",
+      "status": "PASS",
+      "detail": "70 frames / 1500 ms · median 16.7 ms (59.9 fps) · P95 33.4 ms · P99 33.4 ms · max 33.4 ms · low 29.9 fps · inside 70% of 18.2 ms · work median 3.4 ms (JS 1.2 + draw 2.2) · work P95 5.8 ms · 62 calls / 262081 tris / 151 programs / 87 textures · ratio 1 scale 1 · buffer 1280×800 · render pixels 1280×800 · GPU timer 0 samples · shadow map true"
+    },
+    {
+      "name": "tier high: the reported render pixels are the real drawing buffer",
+      "status": "PASS",
+      "detail": "CSS 1024000 px · render 1280×800 px at ratio 1 · drawing buffer 1280×800 · render scale 1"
+    },
+    {
+      "name": "tiers: the tier switch really changed what the GPU draws (draw calls, triangles, programs or shadows)",
+      "status": "PASS",
+      "detail": "calls low 38 / medium 38 / high 62 · triangles 122602 / 122602 / 262081 · programs 144 / 148 / 151 · shadow map false / true / true"
+    },
+    {
+      "name": "acceleration: the GPU timer is either measured on the GPU or reported as not offered, never a CPU time",
+      "status": "PASS",
+      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 71"
+    },
+    {
+      "name": "shader compilation: the tier change compiles its shader programs and the frames that carry the compile are measured",
+      "status": "PASS",
+      "detail": "programs low 144 → high 151 (new 7) · first frames after the change: 10 frames, work median 2 ms, work P95 7.9 ms, frame max 66.7 ms · steady high work median 3.4 ms, P95 5.8 ms · textures 87 (405.9 MB decoded estimate) · workspace changed in 417 ms"
+    },
+    {
+      "name": "texture upload: the page fetched its PBR maps, and the bytes, the texture count and the decoded memory are read from the page",
+      "status": "PASS",
+      "detail": "52 textures / 7.9 MB · 5 models / 20.9 MB · 1K studio_small_09_1k.hdr · 2K wood_floor_nor_gl_2k.jpg, wood_floor_arm_2k.jpg, plaster_diff_2k.jpg, wood_floor_diff_2k.jpg, plaster_nor_gl_2k.jpg, plaster_arm_2k.jpg · fetch 665 ms · slowest plaster_nor_gl_2k.jpg 33 ms, hair-opacity-1024.webp 33 ms, body-albedo-2048.jpg 32 ms, wood_floor_diff_2k.jpg 32 ms, body-albedo-2048.jpg 32 ms · renderer textures 87 / 405.9 MB decoded estimate + 17.64 MB attributes · response listener 52 textures / 0.0 MB"
+    },
+    {
+      "name": "visual: the GPU screenshots are real lit frames, not a blank canvas",
+      "status": "PASS",
+      "detail": "low: mean 93/255 · stddev 56.1 · lit 79% · colours 650 · high: mean 96.2/255 · lit 80% · colours 717"
+    },
+    {
+      "name": "visual regression: the low-tier GPU frame of the same room is compared against the committed SwiftShader baseline",
+      "status": "FAIL",
+      "detail": "baseline 1280×800 mean 97.1/255 lit 75% · block diff (16×10) 38.05 / 255 · full diff mean 48.73 / 255 · pixels over 30: 56.1% (different engines and tiers of the same room)"
+    },
+    {
+      "name": "sustained: the 10-minute session at the desktop tier keeps a steady frame time and a flat heap",
+      "status": "FAIL",
+      "detail": "40 windows over 602 s · median of the first third 16.7 ms → last third 33.3 ms (drift 99.4%) · heap 93.07 MB → 83.3 MB (peak 104.97 MB, growth -9.8 MB) · crashes 0"
+    },
+    {
+      "name": "resolution desktop-1280x800: the drawing buffer is the viewport times the tier's real pixel ratio (1)",
+      "status": "PASS",
+      "detail": "1280×800 at DPR 1 · pixel ratio 1 (origin 1 = min(DPR, 2)) · render scale 1 · drawing buffer 1280×800 · render pixels 1280×800 · median 66.7 ms (15 fps) · 227 calls / 637515 tris · screenshot mean 117/255 lit 83%"
+    },
+    {
+      "name": "resolution desktop-1440x900: the drawing buffer is the viewport times the tier's real pixel ratio (1)",
+      "status": "PASS",
+      "detail": "1440×900 at DPR 1 · pixel ratio 1 (origin 1 = min(DPR, 2)) · render scale 1 · drawing buffer 1440×900 · render pixels 1224×765 · median 33.4 ms (29.9 fps) · 233 calls / 637095 tris · screenshot mean 117.8/255 lit 83%"
+    },
+    {
+      "name": "resolution desktop-1920x1080: the drawing buffer is the viewport times the tier's real pixel ratio (1)",
+      "status": "PASS",
+      "detail": "1920×1080 at DPR 1 · pixel ratio 1 (origin 1 = min(DPR, 2)) · render scale 1 · drawing buffer 1920×1080 · render pixels 1920×1080 · median 66.6 ms (15 fps) · 231 calls / 645155 tris · screenshot mean 118.9/255 lit 84%"
+    },
+    {
+      "name": "resolution desktop-2560x1440: the drawing buffer is the viewport times the tier's real pixel ratio (1)",
+      "status": "PASS",
+      "detail": "2560×1440 at DPR 1 · pixel ratio 1 (origin 1 = min(DPR, 2)) · render scale 1 · drawing buffer 2560×1440 · render pixels 2560×1440 · median 100 ms (10 fps) · 231 calls / 645155 tris · screenshot mean 119.6/255 lit 85%"
+    },
+    {
+      "name": "resolution desktop-1440x900-dpr1.5: the drawing buffer is the viewport times the tier's real pixel ratio (1.5)",
+      "status": "PASS",
+      "detail": "1440×900 at DPR 1.5 · pixel ratio 1.5 (origin 1.5 = min(DPR, 2)) · render scale 1 · drawing buffer 2160×1350 · render pixels 1835×1147 · median 50 ms (20 fps) · 227 calls / 637515 tris · screenshot mean 117.9/255 lit 83%"
+    },
+    {
+      "name": "resolution desktop-1280x800-dpr2: the drawing buffer is the viewport times the tier's real pixel ratio (2)",
+      "status": "PASS",
+      "detail": "1280×800 at DPR 2 · pixel ratio 2 (origin 2 = min(DPR, 2)) · render scale 1 · drawing buffer 2560×1600 · render pixels 2560×1600 · median 83.3 ms (12 fps) · 227 calls / 637515 tris · screenshot mean 117.1/255 lit 82%"
+    },
+    {
+      "name": "scaling: every resolution draws the same room (the 1280×800 frame compared block by block with the others)",
+      "status": "FAIL",
+      "detail": "desktop-1280x800: block diff 0 / 255, mean 117 · desktop-1440x900: block diff 1.2 / 255, mean 117.8 · desktop-1920x1080: block diff 9.93 / 255, mean 118.9 · desktop-2560x1440: block diff 10.67 / 255, mean 119.6 · desktop-1440x900-dpr1.5: block diff 1.34 / 255, mean 117.9 · desktop-1280x800-dpr2: block diff 0.33 / 255, mean 117.1"
+    },
+    {
+      "name": "scene hq-r128-slice: loads and draws on the real GPU with no page error",
+      "status": "PASS",
+      "detail": "ready 10951 ms · {\"fps\":36,\"profile\":\"high\",\"adaptive\":true,\"drawCalls\":1,\"triangles\":1,\"textures\":55,\"shadows\":true,\"shadowMap\":1024,\"pixelRatio\":1,\"heapMB\":33,\"people\":[\"Founder: walking the room\",\"CEO & Strategy lead: idle\",\"Research & Market lead: idle\"],\"sitting\":false,\"character\":\"Xbot\",\"clips\":[\"agree\",\"headShake\",\"idle\",\"run\",\"sad_pose\",\"sneak_pose\",\"walk\"],\"floorMaps\":\"2K\",\"areaLights\":0,\"gpu\":\"ANGLE (Apple, ANGLE Metal Rend · screen mean 165.6/255 lit 99% · console 0 / page 0 / failed 0"
+    },
+    {
+      "name": "scene hq-r160-prototype: loads and draws on the real GPU with no page error",
+      "status": "PASS",
+      "detail": "ready 11224 ms · {\"engine\":\"three r160\",\"character\":\"Michelle + retargeted clips\",\"clips\":[\"Idle\",\"Run\",\"Walk\"],\"retargeted\":[\"units: person 0.29 · donor 0.37 · scale 0.7901\",\"Idle: 49 tracks\",\"Run: 49 tracks\",\"Walk: 49 tracks\",\"fit: posed 5.24 -> 1.72 (x0.33)\",\"fit: posed 0.94 -> 1.68 (x1.79)\"],\"tier\":\"ultra\",\"adaptive\":false,\"fps\":39,\"drawCalls\":1,\"triangles\":1,\"textures\":41,\"ssao\":true,\"dof\":true,\"bloom\":true,\"shadows\":true,\"pixel · tiers low:1c/1t/38fps high:1c/1t/42fps ultra:1c/1t/39fps · screen mean 85.6/255 lit 77% · console 98 / page 0 / failed 0"
+    },
+    {
+      "name": "scene hq-r160-prototype: Low, High and Ultra are each drawn and reported on the real GPU",
+      "status": "PASS",
+      "detail": "low: calls 1 / tris 1 / textures 41 / fps 38 / pixel ratio 1 / ssao false / dof false / bloom false / shadows false / gpu ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version) · high: calls 1 / tris 1 / textures 41 / fps 42 / pixel ratio 1 / ssao false / dof true / bloom true / shadows true / gpu ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version) · ultra: calls 1 / tris 1 / textures 41 / fps 39 / pixel ratio 1 / ssao true / dof true / bloom true / shadows true / gpu ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)"
+    },
+    {
+      "name": "scene character-studio: loads and draws on the real GPU with no page error",
+      "status": "PASS",
+      "detail": "ready 6407 ms · {\"three\":\"187\",\"calls\":124,\"triangles\":399118,\"points\":0,\"lines\":0,\"geometries\":15,\"textures\":92,\"programs\":13,\"shadows\":true,\"pixelRatio\":1,\"canvas\":[1280,800],\"gpu\":\"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)\",\"errors\":[]} · fps 47 · screen mean 30.7/255 lit 39% · console 0 / page 0 / failed 0"
+    },
+    {
+      "name": "scene character-aaa-studio: loads and draws on the real GPU with no page error",
+      "status": "PASS",
+      "detail": "ready 7799 ms · {\"three\":\"187\",\"calls\":20,\"triangles\":47796,\"textures\":38,\"geometries\":12,\"programs\":13,\"shadows\":true,\"pixelRatio\":1,\"canvas\":[1280,800],\"gpu\":\"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)\",\"environment\":true,\"errors\":[]} · fps 45 · screen mean 29.2/255 lit 32% · console 0 / page 0 / failed 0"
+    },
+    {
+      "name": "context loss: the room loses its WebGL context and draws again after the context is restored",
+      "status": "PASS",
+      "detail": "lose {\"ok\":true,\"lostEvent\":true,\"isContextLost\":true} · during {\"alive\":true,\"quality\":\"low\",\"drawCalls\":38,\"heapMB\":80.2} · restore {\"ok\":true} · after {\"alive\":true,\"drawCalls\":38,\"quality\":\"low\",\"renderer\":\"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)\",\"webgl2\":true,\"restoredEvent\":true} · 38 frames / 1400 ms after the restore · median 16.7 ms (59.9 fps) · 38 calls · page errors 0"
+    },
+    {
+      "name": "visual regression: after the context is restored the page draws the same frame it drew before the loss",
+      "status": "FAIL",
+      "detail": "before/after mean diff 52.44 / 255 · pixels over 30: 67.8% · before mean 93 · after mean 39.2"
+    },
+    {
+      "name": "crash: killing Chromium's GPU process does not crash the room page (the page stays alive and answers)",
+      "status": "PASS",
+      "detail": "kill Browser.crashGpuProcess sent · page alive true · quality low · draw calls 38 · renderer ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version) · WebGL2 true · frames after the crash {\"frames\":35,\"frameMedianMs\":16.7,\"drawCalls\":38} · crash events [] · page errors 0"
+    },
+    {
+      "name": "crash: what the room's WebGL context does after the GPU process crash is reported as it is (drawn again or lost, never claimed as fine)",
+      "status": "PASS",
+      "detail": "frames after the GPU process crash 35 · median 16.7 ms · draw calls 38 · browser still answering true"
+    },
+    {
+      "name": "the room page kept no console error, page error or failed request through the whole run",
+      "status": "PASS",
+      "detail": "{\"console\":[],\"page\":[],\"failed\":[],\"crash\":[]}"
+    }
+  ]
+}

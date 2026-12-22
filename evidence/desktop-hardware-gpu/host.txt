@@ -1,0 +1,29 @@
+== uname ==
+Darwin sat12-bq155-175d9803-adbf-4aef-9208-a80527b50503-8ED7167BE542.local 24.6.0 Darwin Kernel Version 24.6.0: Sun Oct 11 23:44:11 PDT 2026; root:xnu-11417.140.69.713.47~2/RELEASE_ARM64_VMAPPLE arm64
+== sw_vers ==
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+== displays ==
+== hardware ==
+Hardware:
+
+    Hardware Overview:
+
+      Model Name: Apple Virtual Machine 1
+      Model Identifier: VirtualMac2,1
+      Model Number: VM0001LL/A
+      Chip: Apple M1 (Virtual)
+      Total Number of Cores: 3
+      Memory: 7 GB
+      System Firmware Version: mBoot-20457.41.3
+      OS Loader Version: 11881.140.96.703.5
+      Serial Number (system): ZT6GQYMVNL
+      Hardware UUID: 6E3C84AB-C412-580A-8221-BB176348CD76
+      Provisioning UDID: e109a4ee32589d6c8175bb5a7fc29ffbd4913c85
+      Activation Lock Status: Disabled
+
+== cpu ==
+Apple M1 (Virtual)
+== memory ==
+7516192768

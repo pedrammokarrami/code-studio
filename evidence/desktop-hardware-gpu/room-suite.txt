@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: the HQ has thirteen rooms: doors onto the hall and desks inside
+ok 1 - the HQ has thirteen rooms: doors onto the hall and desks inside
+  ---
+  duration_ms: 1.934583
+  type: 'test'
+  ...
+# Subtest: a mission with no work has a dark HQ: every room locked, nobody walking
+ok 2 - a mission with no work has a dark HQ: every room locked, nobody walking
+  ---
+  duration_ms: 0.626417
+  type: 'test'
+  ...
+# Subtest: a room opens only when its department really produced something
+ok 3 - a room opens only when its department really produced something
+  ---
+  duration_ms: 0.69675
+  type: 'test'
+  ...
+# Subtest: an employee at work is standing at a desk of its own room, bound to its task
+ok 4 - an employee at work is standing at a desk of its own room, bound to its task
+  ---
+  duration_ms: 0.836875
+  type: 'test'
+  ...
+# Subtest: a finished dependency is delivered by hand to the room that needs it
+ok 5 - a finished dependency is delivered by hand to the room that needs it
+  ---
+  duration_ms: 0.26
+  type: 'test'
+  ...
+# Subtest: the founder is asked only what the mission really waits on
+ok 6 - the founder is asked only what the mission really waits on
+  ---
+  duration_ms: 0.385084
+  type: 'test'
+  ...
+# Subtest: a department is chosen from what the task writes, not from a guess
+ok 7 - a department is chosen from what the task writes, not from a guess
+  ---
+  duration_ms: 0.226541
+  type: 'test'
+  ...
+# Subtest: the world is read from the mission, never stored: the same mission gives the same HQ
+ok 8 - the world is read from the mission, never stored: the same mission gives the same HQ
+  ---
+  duration_ms: 0.315584
+  type: 'test'
+  ...
+# Subtest: the room page loads its own files, and its script parses
+ok 9 - the room page loads its own files, and its script parses
+  ---
+  duration_ms: 157.334125
+  type: 'test'
+  ...
+# Subtest: an activity is read from the real state: offline and empty never pretend work
+ok 10 - an activity is read from the real state: offline and empty never pretend work
+  ---
+  duration_ms: 9.480083
+  type: 'test'
+  ...
+# Subtest: the waiting heads make one discussion or a meeting, and the lead is one of the real heads
+ok 11 - the waiting heads make one discussion or a meeting, and the lead is one of the real heads
+  ---
+  duration_ms: 0.332875
+  type: 'test'
+  ...
+# Subtest: the character material slots start with neutral placeholders that streamed maps replace
+ok 12 - the character material slots start with neutral placeholders that streamed maps replace
+  ---
+  duration_ms: 0.314166
+  type: 'test'
+  ...
+# Subtest: the completed, failed and offline states each have their own clip and ring
+ok 13 - the completed, failed and offline states each have their own clip and ring
+  ---
+  duration_ms: 0.161084
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 224.009542
