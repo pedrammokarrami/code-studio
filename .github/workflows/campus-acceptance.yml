@@ -73,9 +73,11 @@ jobs:
         if: failure()
         run: |
           if [ -f /tmp/campus-tests.out ]; then
-            grep -E '^not ok|^    not ok' /tmp/campus-tests.out | while IFS= read -r line; do
-              echo "::error title=Campus test failed::$line"
-            done
+            awk '
+              /^not ok/ { print "::error title=Campus test failed::" $0; detail=10; next }
+              detail > 0 && (/location:/ || /error:/ || /code:/ || /expected:/ || /actual:/ || /operator:/ || /stack:/) { print "::error title=Campus test detail::" $0 }
+              detail > 0 { detail -= 1 }
+            ' /tmp/campus-tests.out
           fi
 
       - name: Boot the preview container's server
