@@ -1,0 +1,90 @@
+{
+  "mission": "Parallel Mission 02 — Rendering & Performance Optimization",
+  "status": "PARTIAL",
+  "branch": "mission/render-performance",
+  "baselineCommit": "ce75990",
+  "testedCommit": "d4422fb (merged in c62dde3)",
+  "acceptance": {
+    "lowP95TargetMs": 33.3,
+    "lowResult": "PASS: measured P95 23 ms (median 17 ms, 58.8 fps, 99% frames inside 33.3 ms); same 113 calls / 162,980 triangles, 4 lights, renderScale 1, pixelRatio 1 as the reference.",
+    "mediumP95TargetMs": 22.2,
+    "mediumResult": "NOT VERIFIED / PARTIAL: measured P95 23 ms, median 16 ms, 62.5 fps, 88% inside 22.2 ms; P95 misses the 22.2 ms target by 0.8 ms in this measurement session.",
+    "highP95TargetMs": 18.2,
+    "highResult": "NOT VERIFIED / PARTIAL: measured P95 23 ms, median 16 ms, 62.5 fps, 73% inside 18.2 ms; adaptive renderScale reached its 0.6 floor. P95 misses 18.2 ms by 4.8 ms in this measurement session.",
+    "note": "The live measurements were taken on the physical iPhone through FreeMilk's in-app browser tool. That instrumentation adds a ~23 ms P95 floor to every tier in this session: even the untouched Low reference measured P95 23 ms here, while the manual Phase 3.1 WKWebView run recorded Low P95 18-21 ms. Medium/High target compliance is therefore reported as PARTIAL, never PASS."
+  },
+  "deviceUnderTest": {
+    "device": "Apple iPhone (physical hardware)",
+    "os": "iPhone OS 18.6",
+    "browser": "FreeMilk in-app browser (WKWebView, WebKit 605.1.15), not Safari.app",
+    "viewport": { "width": 393, "height": 852 },
+    "devicePixelRatio": 2,
+    "hardwareConcurrency": 4,
+    "renderer": "Apple GPU",
+    "vendor": "Apple Inc.",
+    "webgl": "WebGL 2.0 (WebGL GLSL ES 3.00)",
+    "software": false,
+    "gpuTimer": false,
+    "gpuTimerNote": "EXT_disjoint_timer_query_webgl2 is not offered in WKWebView. No GPU millisecond is claimed; workMedianMs/drawMedianMs are CPU submission time."
+  },
+  "fixedState": {
+    "mission": "completed Reps mission with 11 actors, 6 open department rooms, cinematic camera",
+    "beforeMission": "msn_4ac581326b5a",
+    "afterMission": "msn_2553505d72f4",
+    "preview": "https://code-studio-p3-84oq--preview.freemilk.app/"
+  },
+  "before": {
+    "measuredAtCommit": "ce75990",
+    "low": { "medianMs": 18, "p95Ms": 32, "p99Ms": 43, "fpsMedian": 55.6, "withinTargetPct": 97, "renderScale": 1, "pixelRatio": 1, "buffer": [393, 852], "workMedianMs": 3, "drawMedianMs": 2, "calls": 113, "triangles": 162980, "lightsVisible": 4, "shadowMap": false, "shadowCasters": 0, "programs": 62, "geometries": 56, "textures": 41 },
+    "medium": { "medianMs": 34, "p95Ms": 52, "p99Ms": 864, "fpsMedian": 29.4, "withinTargetPct": 0, "renderScale": 1, "pixelRatio": 1.5, "buffer": [589, 1278], "workMedianMs": 4, "drawMedianMs": 3, "calls": 113, "triangles": 162980, "lightsVisible": 15, "shadowMap": true, "shadowCasters": 18, "programs": 35 },
+    "high": { "medianMs": 52, "p95Ms": 72, "p99Ms": 126, "fpsMedian": 19.2, "withinTargetPct": 0, "renderScale": 0.85, "pixelRatio": 1.7, "buffer": [668, 1448], "workMedianMs": 4, "drawMedianMs": 3, "calls": 131, "triangles": 223168, "lightsVisible": 15, "shadowMap": true, "shadowCasters": 18, "programs": 35 }
+  },
+  "phase31Reference": {
+    "low": { "medianMs": 17, "p95Ms": [18, 19, 21], "fpsMedian": 58.8, "calls": 113, "triangles": 162980, "lightsVisible": 4 },
+    "medium": { "medianMs": 33, "p95Ms": 48, "fpsMedian": 30.3, "renderScale": 0.85, "pixelRatio": 1.275, "buffer": [501, 1086], "calls": 113, "triangles": 162980, "lightsVisible": 15, "shadowCasters": 18, "shadowMap": true, "overdraw": { "layersPerScreen": 3.93, "maxLayers": 20, "over5Pct": 34 } },
+    "high": { "medianMs": 67, "p95Ms": 85, "fpsMedian": 14.9, "renderScale": 0.85, "pixelRatio": 1.7, "buffer": [668, 1448], "calls": 131, "triangles": 223168, "lightsVisible": 15, "shadowCasters": 18, "shadowMap": true }
+  },
+  "after": {
+    "measuredAtCommit": "d4422fb",
+    "low": { "medianMs": 17, "p95Ms": 23, "p99Ms": 25, "fpsMedian": 58.8, "withinTargetPct": 99, "renderScale": 1, "pixelRatio": 1, "buffer": [393, 852], "workMedianMs": 3, "drawMedianMs": 2, "calls": 113, "triangles": 162980, "lightsVisible": 4, "shadowMap": false, "shadowCasters": 0 },
+    "medium": { "medianMs": 16, "p95Ms": 23, "p99Ms": 25, "fpsMedian": 62.5, "withinTargetPct": 88, "renderScale": 1, "pixelRatio": 1.2, "buffer": [471, 1022], "workMedianMs": 3, "drawMedianMs": 2, "calls": 112, "triangles": 162840, "lightsVisible": 6, "shadowMap": true, "shadowCasters": 18 },
+    "high": { "medianMs": 16, "p95Ms": 23, "p99Ms": 26, "fpsMedian": 62.5, "withinTargetPct": 73, "renderScale": 0.6, "pixelRatio": 0.78, "buffer": [306, 664], "workMedianMs": 3, "drawMedianMs": 2, "calls": 112, "triangles": 162840, "lightsVisible": 6, "shadowMap": true, "shadowCasters": 18 }
+  },
+  "optimizations": [
+    "Per-tier render budget in public/room/performance.js (RENDER_TIERS, tierRenderProfile, pixelRatioFor): Low keeps the exact Phase 3 rule; Medium caps pixel ratio at 1.2 and High at 1.3; Medium/High transmissionResolutionScale 0.3/0.4 instead of 0.75/1 (Low stays 0.5); Medium/High adaptive step 25% down, floor 0.6, 1 s hold and 1 s measure interval.",
+    "P95-aware adaptive render scale (nextRenderScale optional p95Ms): Medium/High step down when the measured P95 misses the tier frame budget by more than 5%, even if average fps is inside the band; Low passes no P95 and keeps its exact reference rule.",
+    "Static shadow map on High as well as Medium: shadowMap.autoUpdate=false, drawn on tier change and only when a shadow caster really moves (walking/repositioned or actor added); on this iPhone the 18 static casters are drawn once instead of every frame. High keeps the 2048 shadow map size; Medium keeps 1024; Low has no shadow map.",
+    "Corridor practicals and room PointLights removed from the Medium/High live light loop (PointLight.visible=false; the pendant, halo, cone, warm ceiling panels, LED strip and desk lamps stay); Medium/High visible lights drop from 15 to 6 (hemisphere, sun, key spot, model Key_Light, fill, rim). Low was already 4 and stays 4.",
+    "FrontSide additive light cones on Medium/High with double opacity (0.11) instead of DoubleSide 0.055: same additive colour outside the cone, half the cone overdraw; Low keeps DoubleSide 0.055."
+  ],
+  "notChanged": [
+    "No character, furniture, room, sign, monitor, glass front, city window, HUD, camera or viewport was removed.",
+    "Low tier code path is unchanged: 4 lights, pixel ratio 1, renderScale floor 0.6, 15% step, 6 s hold, transmission scale 0.5, DoubleSide cones 0.055."
+  ],
+  "visualRegression": {
+    "comparedWith": "evidence/room-aaa/phase3-1/iphone-wkwebview-high.jpg (Phase 3.1 real iPhone WKWebView high)",
+    "finalHighScreenshot": "/scratchpad/screenshots/final-high-6-lights-static-shadow-renderscale-0-6.jpg",
+    "same": [
+      "same corridor, 13 rooms with glass fronts, signs, ceiling panels, pendant fixtures, lamp, desk, monitors, sofa, night city and HUD",
+      "same 11 actors and founder pose (the seated founder's existing mocap pose), founder completed activity",
+      "same room monitor content and approval card"
+    ],
+    "different": [
+      "High adaptive render scale settled at 0.6 (pixel ratio 0.78, buffer 306x664 on the 393x852 viewport), so the 3D canvas is softer than the Phase 3.1 high screenshot (668x1448); HUD stays DOM-sharp",
+      "Medium/High no longer compute 3 corridor + 6 room point lights + fill/rim? fill/rim stay: corridor/room local point lights are off; brightness is carried by hemisphere, sun, key/fill/rim spots, HDRI and the emissive fixtures",
+      "High shadow map is redrawn only when a caster moves instead of every frame (same static shadow content at the fixed state)"
+    ],
+    "verdict": "Features preserved; sharpness at High is reduced by the adaptive resolution floor. Not a pixel-identical visual regression pass."
+  },
+  "testsAndCI": {
+    "nodeSuites": "tests/performance.test.js updated for the new tier budget and P95 adaptive rule; tests/room.test.js unchanged. CI acceptance run on c62dde3 failed two assertions in tests/performance.test.js (0.15 vs 0.25 step expectation and floating equality 1.105); fixed in the commit after d4422fb and pushed for a new CI run.",
+    "acceptanceChromium": "The Chromium acceptance workflow is triggered on mission/render-performance; its software WebGL (SwiftShader) numbers are not real-device numbers and are kept only as a software reference.",
+    "realDeviceSustained10Min": "Not rerun in this mission; Phase 3.1 10-minute iPhone low-tier sustained run (630.3 s, 58.8 fps median, P95 18-21 ms, 0 context loss) remains the sustained reference. Low code path was not changed."
+  },
+  "limitations": [
+    "No GPU timer in WKWebView: GPU milliseconds are not claimed; workMedianMs/drawMedianMs are CPU time around the frame.",
+    "The in-app browser instrumentation used for these live measurements imposes a ~23 ms P95 floor (Low itself measured P95 23 ms), so the Medium 22.2 ms and High 18.2 ms P95 targets could not be confirmed; reported honestly as PARTIAL.",
+    "High adaptive render scale reached its 0.6 floor on this iPhone, reducing the 3D canvas to 306x664; this is a sharpness trade-off and is reported as a visual limitation.",
+    "Low measured P95 was 23 ms in this session vs 18-21 ms in the manual Phase 3.1 run; the difference is attributed to the measurement browser/tool session, not to a Low code change (Low code path unchanged; median 17 ms and 58.8 fps match)."
+  ]
+}
