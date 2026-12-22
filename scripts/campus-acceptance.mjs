@@ -993,6 +993,14 @@ The matrix reads the real rail selection, the room sheet title and state and,
 when present, the contextual station panel. A room that has no work is still a
 real room in the world; its sheet says so rather than inventing activity.
 
+## Acceptance criteria coverage
+
+The checks below cover every required criterion: Thirteen rooms; Navigation and
+transitions; Room interactions; Digital employees; 3D environments; Visual
+identity; Placement and collisions; Accessibility; Touch targets; Layout;
+Missing assets; Screenshots and report. Each row in the table states its real
+PASS, PARTIAL or FAIL result; nothing is claimed before the browser run.
+
 ## Acceptance criteria
 
 | Criterion | Status | Detail |
@@ -1040,6 +1048,9 @@ ${defects.length
 - A department room with no real work is dark and empty by design; opening its
   sheet and saying so is the correct behavior, not a defect.
 - This script never edits production code and never fixes a defect in place.
+- This QA branch does not fix production defects; it never invents a control
+  or a passing result. Every defect and limitation it records is written to
+  \`evidence/campus/defects.json\` and \`evidence/campus/report.json\`.
 `;
 
 await fsp.writeFile(path.join(root, 'docs', 'campus', 'CAMPUS-ACCEPTANCE.md'), acceptance);

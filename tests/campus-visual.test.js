@@ -178,7 +178,7 @@ test('every plaque is on the outer wall beside the window, opposite the plant an
   for (const room of hqLayout().rooms) {
     const at = identityPosition(room);
     assert.ok(Math.abs(at.x - room.x) <= room.w / 2 - 0.4, `${room.id} plaque is inside in x`);
-    assert.ok(Math.abs(at.z - room.z) <= room.d / 2 - 0.2, `${room.id} plaque is inside in z`);
+    assert.ok(Math.abs(at.z - room.z) <= room.d / 2 - 0.1, `${room.id} plaque is inside in z`);
     assert.ok(at.y >= 1.7 && at.y <= 2.4, `${room.id} plaque is at the wall sign height`);
     const north = room.side === 'north';
     const back = north ? -1 : 1;

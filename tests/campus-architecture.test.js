@@ -79,5 +79,5 @@ test('the architecture and workflow documents name every room and workflow famil
   }
   assert.match(architecture, /buildWorld/);
   assert.match(architecture, /does not change that file|does not change `?performance\.js/i);
-  assert.match(workflows, /No station has a decorative-only button|No station has a decorative-only button/i);
+  assert.match(workflows, /No station has a decorative-only\s+button/i);
 });
