@@ -871,6 +871,7 @@ try {
       followed === true && completedStats?.world?.built === true ? 'PASS' : 'FAIL',
       `founder ${completedStats?.founderActivity} · actors ${completedStats?.actors} · rooms ${completedStats?.rooms} · camera ${completedStats?.camera} · world built ${completedStats?.world?.built}`,
     );
+    }
   } else {
     record('approval: the Reps question was answered by a real press on the HUD approval card', 'BLOCKED', 'no mission was created by the Composer');
     record('mission: the Reps mission reached COMPLETED with its real actors and rooms', 'BLOCKED', 'no mission was created by the Composer');
