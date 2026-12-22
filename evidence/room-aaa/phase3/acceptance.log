@@ -1,4 +1,4 @@
-[acceptance] PASS mission: created through the API — msn_54429bf049dd · Workout
+[acceptance] PASS mission: created through the API — msn_9aef83c7bf9e · Workout
 [acceptance] FAIL browser: the acceptance run reached its end — page.waitForFunction: Timeout 120000ms exceeded.
     at /home/runner/work/code-studio/code-studio/scripts/room-aaa-acceptance.mjs:399:16
 [acceptance] 1/2 checks passed · report evidence/room-aaa/report.json · docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md
