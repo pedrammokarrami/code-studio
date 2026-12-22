@@ -1,0 +1,28 @@
+[phase3.2-android] Mission 03: Android physical device validation — session log
+[phase3.2-android] branch validation/android-real-device, baseline ce75990a02f2fbf743349f0053ced8a151593e6d (code-studio-p3), no product code changed
+[phase3.2-android] date 2026-12-22 (this session has no clock of its own; the baseline commit is dated 2026-12-22T09:18:04Z)
+[phase3.2-android] environment: the user's iPhone/iPad, no shell, no ADB, no Android device attached to this session
+
+[phase3.2-android] availability check 1 — the only browser this chat can drive:
+[phase3.2-android]   https://httpbin.org/user-agent read in this chat's browser -> Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1
+[phase3.2-android]   viewport 393x852 points. It is an iPhone, not Android; it is recorded as preflight, never as the Android result.
+[phase3.2-android] availability check 2 — shell/ADB: none in this environment; no Android device to drive or read
+[phase3.2-android] availability check 3 — GitHub Actions: .github/workflows/room-aaa-acceptance.yml runs on ubuntu-latest with Playwright Chromium 1.66.0 (SwiftShader software WebGL); its device "android-360x800" is a 360x800 viewport with an Android 14 / Chrome 131 user-agent string (scripts/room-aaa-acceptance.mjs:302-310). Emulation, not a physical Android.
+[phase3.2-android] availability check 4 — device farm: no API key registered for code-studio-p3, so BrowserStack / Firebase Test Lab / LambdaTest / Sauce Labs could not be called
+[phase3.2-android] availability check 5 — the Phase 3.1 preview link: https://code-studio-p3-84oq--preview.freemilk.app/ answered 404 ("Nothing is published at ...") before this mission
+
+[phase3.2-android] publish attempt 1: publish_preview(code-studio-p3) -> FAILED: "This web app is 104.9 MB; a published site can be at most 100 MB."
+[phase3.2-android] publish attempt 2: evidence/room-aaa/phase3/instrumented (6 PNGs + report.json, 6,283,332 bytes, the Phase 3 instrumented checkpoint) held out of the repository only while the publish ran, then restored unchanged; working tree clean after.
+[phase3.2-android] publish attempt 2: SUCCESS -> https://code-studio-p3-84oq--preview.freemilk.app (built from the working tree at ce75990, the baseline commit)
+
+[phase3.2-android] preflight — preview health in this chat's browser: {"status":"ok","service":"autonomous-software-factory","missions":0,"recovered":0,"uptimeSeconds":75}
+[phase3.2-android] preflight — preview health from the plain web fetcher: FreeMilk's 404 page for the same URL (the private preview answers the app's signed-in browser, not an anonymous fetch)
+[phase3.2-android] preflight — ONE ROOM page at / in this chat's browser (393x852): title "ONE ROOM", buttons camera / labels / plan / quality / feed, composer "چه کاری برایت انجام دهم؟", Startup HQ and chat links. The room page itself loaded; no mission was created, so the server is left at missions 0 for the Android run.
+
+[phase3.2-android] Android hardware run: none. No physical Android and no real Chrome for Android was reachable, so there is no device, Android version, Chrome version, WebGL renderer, frame time, FPS, memory or screenshot for Android in this session.
+[phase3.2-android] tests 1-12 (device/Android/Chrome, WebGL 2 and real GPU, software vs hardware, the full room and 13 rooms, Mission Composer and Reps, Approval and COMPLETED, low/medium/high, frame time median/P95/FPS, touch/pointer/camera/HUD, 10 minutes at low, context lost/crash/memory, visual regression vs the iPhone reference): all BLOCKED
+[phase3.2-android] not claimed as real device: the CI Chromium SwiftShader numbers (Phase 3 after run 12e9179) and the Phase 3.1 iPhone WKWebView numbers stay as separate references
+[phase3.2-android] code facts recorded for the Android run (static reading only, no measurement): room.js:3176-3178 start tier (a touch phone with more than 4 cores starts medium, not low); room.js:1416-1431 adaptive scale/tier rules (a phone's tier can only fall); room.js:452-457 flat-plan fallback without WebGL; room.js:3089-3090 software-renderer detection; room.js:2755-3152 the window.oneRoom instrumentation the harness uses; room.js:2760-2766, 2947-2949, 3113-3115 the JS heap, long tasks and deviceMemory that Chrome for Android normally exposes and the iPhone could not
+[phase3.2-android] harness kept for the Android run: evidence/room-aaa/phase3-2-android/harness/android-one-room-validation.js (written for the device, never executed on a real Android)
+[phase3.2-android] screenshots: none from an Android device
+[phase3.2-android] result: BLOCKED — no real Android device was reachable; nothing on the 12 mandatory tests is claimed as PASS or FAIL

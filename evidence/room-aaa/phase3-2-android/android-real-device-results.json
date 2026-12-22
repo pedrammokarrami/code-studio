@@ -1,0 +1,249 @@
+{
+  "mission": "ONE ROOM — Mission 03: Android physical device validation",
+  "phase": "3.2-android",
+  "at": "2026-12-22",
+  "atNote": "Date only: this session has no clock of its own. The baseline commit ce75990 is dated 2026-12-22T09:18:04Z.",
+  "status": "BLOCKED",
+  "reason": "No physical Android device with a real Chrome was reachable in this session. The only browser this chat could drive reported itself as an iPhone (iPhone OS 18_6, WebKit 605.1.15, 393x852), there is no shell or ADB on this device, the GitHub Actions runners are Linux VMs with Playwright Chromium (SwiftShader software WebGL), and no device-farm key is registered on the repository. Every one of the 12 mandatory tests is therefore BLOCKED: not PASS, not FAIL.",
+  "branch": "validation/android-real-device",
+  "baselineCommit": "ce75990a02f2fbf743349f0053ced8a151593e6d",
+  "productCodeChanged": false,
+  "filesAdded": [
+    "evidence/room-aaa/phase3-2-android/ANDROID_REAL_DEVICE_REPORT.md",
+    "evidence/room-aaa/phase3-2-android/android-real-device-results.json",
+    "evidence/room-aaa/phase3-2-android/session.txt",
+    "evidence/room-aaa/phase3-2-android/harness/android-one-room-validation.js"
+  ],
+  "preview": {
+    "url": "https://code-studio-p3-84oq--preview.freemilk.app/",
+    "slug": "code-studio-p3-84oq",
+    "publishedFrom": "the working tree of code-studio-p3 at ce75990 (the baseline commit; no product code changed)",
+    "firstPublish": {
+      "result": "FAILED",
+      "error": "This web app is 104.9 MB; a published site can be at most 100 MB."
+    },
+    "secondPublish": {
+      "result": "SUCCESS",
+      "heldOutOnlyDuringThePublish": "evidence/room-aaa/phase3/instrumented (6 PNGs and report.json, 6,283,332 bytes: the Phase 3 instrumented checkpoint, a duplicate of the Phase 3 after run)",
+      "restoredAfter": true,
+      "note": "The held-out folder belongs to the Phase 3 evidence; no byte of it was changed, it was moved back and git status reports a clean working tree. The built app is identical either way: .dockerignore excludes evidence/."
+    },
+    "reachability": {
+      "fromThisChatsBrowser": "PASS: /api/health answered {\"status\":\"ok\",\"service\":\"autonomous-software-factory\",\"missions\":0,\"recovered\":0,\"uptimeSeconds\":75} and / rendered the ONE ROOM page (title 'ONE ROOM', buttons camera/labels/plan/quality/feed, composer 'چه کاری برایت انجام دهم؟', Startup HQ link) at 393x852 in this chat's browser",
+      "fromTheWebFetcher": "The plain web fetcher gets FreeMilk's 404 page ('There's no site here') for the same URL: the private preview answers the app's signed-in browser, not an anonymous fetch",
+      "fromARealAndroid": "Not checked: no physical Android device was reachable"
+    },
+    "stateLeftForTheAndroidRun": "missions 0 (no mission was created from the preflight, so the Android run starts from a clean server)"
+  },
+  "deviceUnderTest": {
+    "target": "Physical Android phone with real Chrome for Android (not an emulator, not a UA override, not SwiftShader)",
+    "reachable": false,
+    "device": null,
+    "androidVersion": null,
+    "chromeVersion": null,
+    "userAgent": null,
+    "viewport": null,
+    "devicePixelRatio": null,
+    "hardwareConcurrency": null,
+    "deviceMemoryGB": null,
+    "renderer": null,
+    "vendor": null,
+    "webgl": null,
+    "software": null,
+    "note": "No field is filled with a guess. The Android device, its Android version, its Chrome version and its GPU were never reachable, so they are null rather than an emulated user agent or a software renderer."
+  },
+  "availabilityChecks": [
+    {
+      "check": "What browser this chat can drive (the only real browser in the session)",
+      "result": "iPhone, not Android",
+      "detail": "https://httpbin.org/user-agent read in this chat's browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1 — viewport 393x852, phone"
+    },
+    {
+      "check": "Shell, ADB or a USB-connected Android device",
+      "result": "None",
+      "detail": "This chat runs on the user's iPhone/iPad with no shell and no ADB; no Android device is attached to this session, so a device could not be driven or read over adb"
+    },
+    {
+      "check": "GitHub Actions runners",
+      "result": "Linux VMs, no physical Android",
+      "detail": ".github/workflows/room-aaa-acceptance.yml runs on ubuntu-latest and installs Playwright Chromium (npm install --no-save playwright@1.66.0; npx playwright install --with-deps chromium). Its 'android-360x800' device is a viewport 360x800 with an Android user agent (scripts/room-aaa-acceptance.mjs:302-310) rendered by Chromium on SwiftShader software WebGL: emulation, never a physical Android"
+    },
+    {
+      "check": "A device farm (BrowserStack, Sauce Labs, Firebase Test Lab, LambdaTest)",
+      "result": "No key registered",
+      "detail": "No API key is registered for code-studio-p3, so no cloud real-device service could be called"
+    },
+    {
+      "check": "The Phase 3.1 preview link on Android",
+      "result": "Nothing to open before this mission",
+      "detail": "https://code-studio-p3-84oq--preview.freemilk.app/ answered 404 ('Nothing is published at ...'); the preview had been unpublished since the Phase 3.1 run. It is republished now (see preview) so a real Android can open it"
+    },
+    {
+      "check": "What was checked on the app itself instead of on a device",
+      "result": "Preview health, the room page load and a static reading of the code",
+      "detail": "These are preflight facts only: they say the preview serves the room the Android would open and what the code will do on that device. They are not Android measurements and are not counted as a PASS for any of the 12 tests"
+    }
+  ],
+  "tests": [
+    {
+      "id": 1,
+      "name": "Exact device, Android and Chrome model and version",
+      "status": "BLOCKED",
+      "reason": "No physical Android was reachable, so no device model, Android version or Chrome version exists to record. The only browser measured is an iPhone (iPhone OS 18_6, WebKit 605.1.15).",
+      "howItWouldPass": "On the device, window.oneRoom.benchmark() and navigator.userAgentData.getHighEntropyValues(['model','platformVersion','uaFullVersion']) fill device, Android version, Chrome version, viewport, DPR, cores, deviceMemory and the WebGL renderer."
+    },
+    {
+      "id": 2,
+      "name": "WebGL 2 and a real GPU",
+      "status": "BLOCKED",
+      "reason": "No Android WebGL context existed in this session.",
+      "howItWouldPass": "benchmark() reports webgl2 true, software false, a real renderer and vendor (for example an Adreno, Mali or Xclipse GPU), version 2.0 and the device limits."
+    },
+    {
+      "id": 3,
+      "name": "Software rendering against hardware rendering",
+      "status": "BLOCKED",
+      "reason": "Neither the Android software path nor the Android hardware path was reachable on a real device. The only software numbers are the CI Chromium SwiftShader reference, which is not a device.",
+      "howItWouldPass": "On the Android hardware GPU: setQuality('low'|'medium'|'high') with profile() and benchmark() (software false). For the software path the same page with Chrome's GPU disabled (software true, the room then starts low by its own detection, room.js:3089-3090), reported separately as software."
+    },
+    {
+      "id": 4,
+      "name": "The full room and all 13 interior rooms",
+      "status": "BLOCKED",
+      "reason": "No mission was run on a real Android. The preflight only loaded the room page with missions 0.",
+      "howItWouldPass": "On the device: create the request in the room's own composer, answer the approval card in the HUD and the server-side questions, wait for COMPLETED, then stats()/profile() report rooms 13, roomStates 13, world level low, tier phone, characters true and the actors."
+    },
+    {
+      "id": 5,
+      "name": "Mission Composer and Reps",
+      "status": "BLOCKED",
+      "reason": "The composer was only rendered (preflight), not driven, on a real Android; the request was never typed on an Android keyboard.",
+      "howItWouldPass": "On the device: type the Reps request in the room's own composer, send it, and read the mission that the room shows with the same mission id in /api/missions."
+    },
+    {
+      "id": 6,
+      "name": "Approval and COMPLETED",
+      "status": "BLOCKED",
+      "reason": "No approval was clicked and no mission reached COMPLETED on a real Android.",
+      "howItWouldPass": "On the device: answer 'What should the app be called?' with the HUD card's Reps button, answer the remaining questions, watch the mission reach COMPLETED and the founder activity become completed; note whether the approval card leaves the HUD after COMPLETED (an open issue from Phase 3.1)."
+    },
+    {
+      "id": 7,
+      "name": "Low, medium and high tiers",
+      "status": "BLOCKED",
+      "reason": "No tier was measured on an Android GPU.",
+      "howItWouldPass": "On the device: oneRoom.setQuality('low'), 'medium', 'high', holding each and reading profile()/stats() per tier (calls, triangles, programs, lightsVisible, shadowCasters, shadowMap, renderScale, pixelRatio, drawingBuffer). The start tier must be recorded first: on a touch phone with more than 4 cores the room starts on medium, not low (room.js:3176-3178)."
+    },
+    {
+      "id": 8,
+      "name": "Frame time, median, P95 and FPS",
+      "status": "BLOCKED",
+      "reason": "No frame interval was sampled on a real Android, so no median, P95, P99 or FPS exists for Android.",
+      "howItWouldPass": "On the device: profileReset() then profile() after the room's own window fills (~240 frames, ~4 s at 60 fps; the harness waits 6 s). It reports frames, windowMs, frameMedianMs, frameP95Ms, frameP99Ms, frameMaxMs, fpsMedian, fpsLow, withinTargetPct and workMedianMs/drawMedianMs (JS + render())."
+    },
+    {
+      "id": 9,
+      "name": "Touch, pointer, camera and HUD",
+      "status": "BLOCKED",
+      "reason": "No touch event, pointer or HUD control was exercised on a real Android screen.",
+      "howItWouldPass": "On the device: tap a room in the rail and in 3D, tap an employee and the CEO, press Follow and cycle the camera button (Cinematic/Wide/Third person), tap Quality, open and close a sheet, and read stats() (camera, cameraState, selected, inspector, screenOf) plus the on-screen layout (HUD share of the screen, no horizontal overflow)."
+    },
+    {
+      "id": 10,
+      "name": "Continuous 10 minutes in low",
+      "status": "BLOCKED",
+      "reason": "The room did not run for 10 minutes on any real Android.",
+      "howItWouldPass": "On the device: setQuality('low'), profileReset(), then the harness's six windows (two 30 s, four 60 s; ~10.5 minutes) reading profile(), stats() and context loss, plus an independent requestAnimationFrame sampler, ending with renderer counts compared window to window and a JS heap trend when performance.memory exists."
+    },
+    {
+      "id": 11,
+      "name": "Context lost, crash and memory",
+      "status": "BLOCKED",
+      "reason": "No Android session ran, so there was no context to lose, no crash to observe and no Android memory to read.",
+      "howItWouldPass": "On the device: the harness listens for webglcontextlost/webglcontextrestored on the canvas and reads heapMB/performance.memory, renderer.info memory and, when PerformanceObserver supports longtask, the long tasks; a crash is read as the page's own visibility (the room stops updating and the page reloads)."
+    },
+    {
+      "id": 12,
+      "name": "Visual regression against the iPhone reference",
+      "status": "BLOCKED",
+      "reason": "No Android screenshot exists to compare with the iPhone reference (evidence/room-aaa/phase3-1/iphone-wkwebview-*.jpg).",
+      "howItWouldPass": "On the device: screenshots at the same completed state and HUD at low, medium and high, compared with the iPhone reference on the same hall, 13 rooms, signs, ceiling panels, lights, plants, desk, monitors, chair, sofa, city, monitors' paint and the HUD; resolution, shadows and the founder's time-based wave phase differ as hardware and tier require."
+    }
+  ],
+  "notClaimedAsRealDevice": {
+    "ciChromiumSwiftShader": {
+      "label": "Software WebGL (ANGLE SwiftShader on the CI runner): an emulated viewport with an Android user agent, NOT a physical Android",
+      "referenceFromPhase3": {
+        "run": "evidence/room-aaa/phase3/after/report.json (CI run on 12e9179)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "android360x800": "low tier, 12 frames / 1450 ms, median 100.1 ms, P95 350 ms, 113 calls / 162,980 triangles, 71 programs, pixel ratio 0.45, buffer 162x360"
+      }
+    },
+    "iphoneWkWebView": {
+      "label": "The Phase 3.1 physical iPhone (Apple GPU, WKWebView): real hardware, but not Android",
+      "low": "median 17 ms, P95 18-21 ms, 58.8 fps, 100% inside the 30 fps budget, calls 113, triangles 162,980",
+      "medium": "median 33 ms, P95 48 ms, 30.3 fps, renderScale 0.85, pixel ratio 1.275",
+      "high": "median 67 ms, P95 85 ms, 14.9 fps, 131 calls / 223,168 triangles (shadow pass per frame)"
+    },
+    "preflightInThisSession": {
+      "label": "This chat's browser (iPhone, WKWebView, 393x852): preflight only, no mission created, no measurement taken",
+      "facts": "preview /api/health ok (missions 0, uptime 75 s) and the ONE ROOM page rendered with its buttons and composer"
+    }
+  },
+  "staticAnalysisForTheAndroidRun": [
+    {
+      "file": "public/room/room.js",
+      "lines": "3176-3178",
+      "fact": "The start tier is chosen from the pointer and the core count: coarse pointer and hardwareConcurrency <= 4 starts low; coarse pointer with more cores starts medium; a fine pointer starts high. The Phase 3.1 iPhone reported 4 cores and started low; a modern Android phone with 8 cores and a coarse pointer will start on medium (target 45 fps, 22.2 ms budget, shadow map on, 15 lights, 18 shadow casters). The Android run must record the tier the room actually started on, not assume low."
+    },
+    {
+      "file": "public/room/room.js",
+      "lines": "1416-1431",
+      "fact": "Adaptive rules: each tier has its own target (high 55, medium 45, low 30 fps), the render scale steps down by 15% (floor 0.6) and steps back up when the device holds the target (held 6 s), the tier steps down when fps < 42 after the founder's choice hold, and steps back up from low to medium only on a fine pointer. On a phone the tier can only fall, never rise."
+    },
+    {
+      "file": "public/room/room.js",
+      "lines": "452-457",
+      "fact": "With no THREE, no WebGL 2 or ?flat=1 the page shows the flat plan instead of the 3D world. A visual check on Android must first confirm the room is in 3D (a canvas is present and stats().flat is false), otherwise the screenshots are the flat plan."
+    },
+    {
+      "file": "public/room/room.js",
+      "lines": "3089-3090",
+      "fact": "A software renderer is detected from the WebGL renderer string (swiftshader, llvmpipe, software, basic render). On a real Android GPU this must read software: false; a phone forced onto software rendering (for example Chrome with GPU disabled) reports software: true and starts on the low tier, and must be labelled as software, not as the hardware result."
+    },
+    {
+      "file": "public/room/room.js",
+      "lines": "2755-3152",
+      "fact": "The instrumentation the harness uses is the room's own: stats(), perf(), profileReset(), profile(), overdraw(), benchmark(), setQuality(), setCamera(), focus(), select(), follow(), screens(), screenOf(), cameraState() and overview(). It only reads the room and never changes the app."
+    },
+    {
+      "file": "public/room/room.js",
+      "lines": "2760-2766, 2947-2949, 3113-3115",
+      "fact": "Three measurements the iPhone could not give (performance.memory JS heap, PerformanceObserver('longtask') and navigator.deviceMemory) are read by the room when the browser exposes them. Chrome for Android normally exposes them, so the Android run can fill tests 11 (memory) and the long-task rows where the iPhone reported 'not exposed'."
+    },
+    {
+      "file": "scripts/room-aaa-acceptance.mjs",
+      "lines": "302-310",
+      "fact": "The CI 'android-360x800' device is a 360x800 viewport with DPR 2 and an Android 14 / Chrome 131 user agent string in Playwright: an emulated viewport on software WebGL, not a physical Android."
+    }
+  ],
+  "limitations": [
+    "No physical Android device and no real Chrome for Android were reachable in this session: all 12 mandatory tests are BLOCKED.",
+    "The only real browser in this session is the iPhone's (WKWebView, iPhone OS 18_6); using it for an Android result would be a false claim, so it is recorded only as a preflight.",
+    "No cloud real-device service could be called: no API key is registered for the repository.",
+    "The preview publish is 104.9 MB against a 100 MB limit, so the Phase 3 instrumented PNG folder (a duplicate checkpoint, 6.28 MB) was held out of the repository only while the publish ran and moved back afterwards; no file in it was changed and the working tree is clean.",
+    "The preview answers this chat's browser but returns FreeMilk's 404 page to the plain web fetcher: it is a private preview reached from the app's browser, so a real Android must open it in Chrome (with its own Google account/session as FreeMilk requires) to reach it.",
+    "No screenshot was taken on a real Android, so the visual regression against the iPhone reference stays BLOCKED; the preflight page load is not a screenshot of the Android device.",
+    "The harness (evidence/room-aaa/phase3-2-android/harness/android-one-room-validation.js) was written for the Android run and has never been executed on a real Android; it is not claimed to have produced any number in this report."
+  ],
+  "screenshots": [],
+  "harness": "evidence/room-aaa/phase3-2-android/harness/android-one-room-validation.js",
+  "links": {
+    "branch": "https://github.com/pedrammokarrami/code-studio/tree/validation/android-real-device",
+    "actions": "https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Avalidation%2Fandroid-real-device",
+    "preview": "https://code-studio-p3-84oq--preview.freemilk.app/",
+    "report": "evidence/room-aaa/phase3-2-android/ANDROID_REAL_DEVICE_REPORT.md",
+    "phase31Report": "docs/character-art/aaa/PHASE3_1_REAL_DEVICE_REPORT.md",
+    "phase3Report": "docs/character-art/aaa/PHASE3_PERFORMANCE_REPORT.md"
+  }
+}
