@@ -1,0 +1,115 @@
+name: ONE ROOM Safari.app probe
+
+# A minimal native Safari.app probe before the full validation:
+# - macOS runner: real Safari.app (safaridriver) — not WKWebView.
+# - macOS runner + iOS Simulator: real Safari.app in an iPhone simulator.
+# The physical iPhone's Safari.app cannot be attached to a hosted runner, so it
+# stays a separate, documented BLOCKED item in the report.
+
+on:
+  push:
+    branches: ['validation/safari-physical']
+    paths:
+      - '.github/workflows/room-aaa-safari-probe.yml'
+      - 'scripts/room-aaa-safari-probe.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-safari:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enable Safari Remote Automation
+        run: |
+          sudo safaridriver --enable
+          defaults write com.apple.Safari IncludeDevelopMenu -bool true || true
+          safaridriver -p 4444 > /tmp/safaridriver.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4444/status > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -sS http://127.0.0.1:4444/status || true
+      - name: Probe Safari.app on macOS
+        env:
+          SAFARI_TARGET: macos
+        run: |
+          node scripts/room-aaa-safari-probe.mjs https://code-studio-p3-84oq--preview.freemilk.app/ /tmp/safari-macos-probe.png 2>&1 | tee /tmp/safari-macos-probe.log
+          ls -l /tmp/safari-macos-probe.png || true
+      - name: Upload probes and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-probe-macos-${{ github.run_id }}
+          path: |
+            /tmp/safari-macos-probe.png
+            /tmp/safari-macos-probe.log
+            /tmp/safaridriver.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  ios-simulator-safari:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Boot an iPhone simulator
+        id: simulator
+        run: |
+          node -e "
+            const { execFileSync } = require('node:child_process');
+            const list = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
+            let picked = null;
+            for (const [runtime, devices] of Object.entries(list.devices || {})) {
+              if (!/iOS/i.test(runtime)) continue;
+              for (const device of devices) {
+                if (!device.isAvailable) continue;
+                if (!picked && /iPhone/i.test(device.name)) picked = device;
+              }
+            }
+            if (!picked) { console.error('No available iPhone simulator'); process.exit(1); }
+            console.log('SIMULATOR_UDID=' + picked.udid);
+            console.log('SIMULATOR_NAME=' + picked.name);
+            require('node:fs').appendFileSync(process.env.GITHUB_ENV, 'SIMULATOR_UDID=' + picked.udid + '\n');
+            require('node:fs').appendFileSync(process.env.GITHUB_ENV, 'SIMULATOR_NAME=' + picked.name + '\n');
+          "
+          xcrun simctl boot "$SIMULATOR_UDID"
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+          xcrun simctl list devices | grep -i booted || true
+      - name: Enable Safari Remote Automation and start safaridriver
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4445 > /tmp/safaridriver-ios.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4445/status > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -sS http://127.0.0.1:4445/status || true
+      - name: Probe Safari.app in the iPhone simulator
+        env:
+          SAFARI_TARGET: ios
+          SAFARI_UDID: ${{ env.SIMULATOR_UDID }}
+          SAFARIDRIVER_URL: http://127.0.0.1:4445
+        run: |
+          node scripts/room-aaa-safari-probe.mjs https://code-studio-p3-84oq--preview.freemilk.app/ /tmp/safari-ios-probe.png 2>&1 | tee /tmp/safari-ios-probe.log
+          ls -l /tmp/safari-ios-probe.png || true
+      - name: Upload probes and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-probe-ios-${{ github.run_id }}
+          path: |
+            /tmp/safari-ios-probe.png
+            /tmp/safari-ios-probe.log
+            /tmp/safaridriver-ios.log
+          if-no-files-found: ignore
+          retention-days: 14

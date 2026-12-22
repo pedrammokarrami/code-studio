@@ -1,0 +1,322 @@
+name: ONE ROOM native Safari.app validation
+
+# Parallel Mission 04: real Safari.app, never WKWebView.
+# - macos-safari: Safari.app on the macOS runner through /usr/bin/safaridriver.
+# - ios-simulator-safari: Safari.app in an iPhone Simulator (iOS Safari WebDriver).
+# The physical iPhone Safari.app is documented as BLOCKED: no hosted runner can
+# attach to a physical iPhone. The report keeps it separate from both runs.
+# The workflow changes no product file: it boots a local factory server, runs
+# scripts/room-aaa-safari.mjs, then commits evidence and the report on this branch.
+
+on:
+  push:
+    branches: ['validation/safari-physical']
+    paths:
+      - '.github/workflows/room-aaa-safari.yml'
+      - 'scripts/room-aaa-safari.mjs'
+      - 'scripts/room-aaa-safari-report.mjs'
+  workflow_dispatch:
+    inputs:
+      sustained_seconds:
+        description: 'Low-tier sustained seconds (default 600 = 10 minutes)'
+        required: false
+        default: '600'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: room-aaa-safari-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the Safari scripts parse
+        run: |
+          node --check scripts/room-aaa-safari.mjs
+          node --check scripts/room-aaa-safari-report.mjs
+          node --check scripts/room-aaa-safari-probe.mjs
+
+  macos-safari:
+    needs: syntax
+    runs-on: macos-latest
+    timeout-minutes: 75
+    env:
+      PREVIEW_URL: https://code-studio-p3-84oq--preview.freemilk.app/
+      SAFARI_SUSTAINED_SECONDS: ${{ github.event.inputs.sustained_seconds || '600' }}
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the Safari scripts parse
+        run: |
+          node --check scripts/room-aaa-safari.mjs
+          node --check scripts/room-aaa-safari-report.mjs
+
+      - name: Boot the factory server on the baseline
+        run: |
+          rm -rf /tmp/safari-macos-data
+          DATA_DIR=/tmp/safari-macos-data PORT=8099 nohup node server/index.js > /tmp/safari-macos-server.log 2>&1 &
+          ready=''
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then ready=yes; break; fi
+            sleep 1
+          done
+          if [ -z "$ready" ]; then echo 'the server did not answer' >&2; cat /tmp/safari-macos-server.log >&2; exit 1; fi
+
+      - name: Enable Safari Remote Automation and start safaridriver
+        run: |
+          sudo safaridriver --enable
+          defaults write com.apple.Safari IncludeDevelopMenu -bool true || true
+          safaridriver -p 4444 > /tmp/safaridriver-macos.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4444/status > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -sS http://127.0.0.1:4444/status || true
+
+      - name: Run the native Safari.app validation on macOS
+        id: safari
+        continue-on-error: true
+        env:
+          SAFARI_TARGET: macos
+          SAFARIDRIVER_URL: http://127.0.0.1:4444
+        run: |
+          set -o pipefail
+          node scripts/room-aaa-safari.mjs http://127.0.0.1:8099 evidence/room-aaa/safari-physical/macos-safari macos-safari 2>&1 | tee /tmp/safari-macos-stdout.log
+
+      - name: Keep the real logs beside the evidence
+        if: always()
+        run: |
+          mkdir -p evidence/room-aaa/safari-physical/macos-safari
+          cp /tmp/safari-macos-stdout.log evidence/room-aaa/safari-physical/macos-safari/stdout.log 2>/dev/null || true
+          cp /tmp/safari-macos-server.log evidence/room-aaa/safari-physical/macos-safari/server.log 2>/dev/null || true
+          cp /tmp/safaridriver-macos.log evidence/room-aaa/safari-physical/macos-safari/safaridriver.log 2>/dev/null || true
+          ls -la evidence/room-aaa/safari-physical/macos-safari 2>/dev/null || true
+
+      - name: Upload the macOS Safari.app evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-validation-macos-safari
+          path: evidence/room-aaa/safari-physical/macos-safari
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop the factory server
+        if: always()
+        run: pkill -f 'server/index.js' || true
+
+  ios-simulator-safari:
+    needs: syntax
+    runs-on: macos-latest
+    timeout-minutes: 85
+    env:
+      PREVIEW_URL: https://code-studio-p3-84oq--preview.freemilk.app/
+      SAFARI_SUSTAINED_SECONDS: ${{ github.event.inputs.sustained_seconds || '600' }}
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the Safari scripts parse
+        run: |
+          node --check scripts/room-aaa-safari.mjs
+          node --check scripts/room-aaa-safari-report.mjs
+
+      - name: Boot the factory server for the simulator
+        run: |
+          rm -rf /tmp/safari-ios-data
+          DATA_DIR=/tmp/safari-ios-data PORT=8099 nohup node server/index.js > /tmp/safari-ios-server.log 2>&1 &
+          ready=''
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then ready=yes; break; fi
+            sleep 1
+          done
+          if [ -z "$ready" ]; then echo 'the server did not answer' >&2; cat /tmp/safari-ios-server.log >&2; exit 1; fi
+
+      - name: Boot an available iPhone simulator
+        id: simulator
+        run: |
+          node -e "
+            const { execFileSync } = require('node:child_process');
+            const fs = require('node:fs');
+            const list = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
+            const candidates = [];
+            for (const [runtime, devices] of Object.entries(list.devices || {})) {
+              if (!/iOS/i.test(runtime)) continue;
+              for (const device of devices) {
+                if (!device.isAvailable || !/iPhone/i.test(device.name)) continue;
+                const runtimeScore = /iOS-18/.test(runtime) ? 0 : 1;
+                const deviceScore = /iPhone 16|iPhone SE/.test(device.name) ? 0 : 1;
+                candidates.push({ runtime, device, score: runtimeScore * 10 + deviceScore });
+              }
+            }
+            candidates.sort((a, b) => a.score - b.score);
+            const picked = candidates[0];
+            if (!picked) { console.error('No available iPhone simulator'); process.exit(1); }
+            console.log('SIMULATOR_UDID=' + picked.device.udid);
+            console.log('SIMULATOR_NAME=' + picked.device.name);
+            console.log('SIMULATOR_RUNTIME=' + picked.runtime);
+            fs.writeFileSync('/tmp/simulator-udid', picked.device.udid);
+            fs.writeFileSync('/tmp/simulator-name', picked.device.name);
+            fs.appendFileSync(process.env.GITHUB_ENV, 'SIMULATOR_UDID=' + picked.device.udid + '\n');
+            fs.appendFileSync(process.env.GITHUB_ENV, 'SIMULATOR_NAME=' + picked.device.name + '\n');
+          "
+          SIMULATOR_UDID="$(cat /tmp/simulator-udid)"
+          xcrun simctl boot "$SIMULATOR_UDID" || true
+          booted=''
+          for attempt in $(seq 1 120); do
+            if xcrun simctl list devices | grep -F "$SIMULATOR_UDID" | grep -q "Booted"; then booted=yes; echo "simulator booted after ${attempt}s"; break; fi
+            if [ $((attempt % 10)) -eq 0 ]; then echo "still booting after ${attempt}s"; fi
+            sleep 1
+          done
+          if [ -z "$booted" ]; then echo 'simulator did not report Booted within 120s'; fi
+          xcrun simctl list devices | grep -F "$SIMULATOR_UDID" || true
+
+      - name: Enable Safari Remote Automation and start safaridriver
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4445 > /tmp/safaridriver-ios.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4445/status > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -sS http://127.0.0.1:4445/status || true
+
+      - name: Run the native Safari.app validation in the iPhone Simulator
+        id: safari
+        continue-on-error: true
+        env:
+          SAFARI_TARGET: ios
+          SAFARIDRIVER_URL: http://127.0.0.1:4445
+        run: |
+          set -o pipefail
+          export SAFARI_UDID="$SIMULATOR_UDID"
+          node scripts/room-aaa-safari.mjs http://127.0.0.1:8099 evidence/room-aaa/safari-physical/ios-simulator-safari ios-simulator-safari 2>&1 | tee /tmp/safari-ios-stdout.log
+
+      - name: Keep the real logs beside the evidence
+        if: always()
+        run: |
+          mkdir -p evidence/room-aaa/safari-physical/ios-simulator-safari
+          cp /tmp/safari-ios-stdout.log evidence/room-aaa/safari-physical/ios-simulator-safari/stdout.log 2>/dev/null || true
+          cp /tmp/safari-ios-server.log evidence/room-aaa/safari-physical/ios-simulator-safari/server.log 2>/dev/null || true
+          cp /tmp/safaridriver-ios.log evidence/room-aaa/safari-physical/ios-simulator-safari/safaridriver.log 2>/dev/null || true
+          ls -la evidence/room-aaa/safari-physical/ios-simulator-safari 2>/dev/null || true
+
+      - name: Upload the iOS Simulator Safari.app evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-validation-ios-simulator-safari
+          path: evidence/room-aaa/safari-physical/ios-simulator-safari
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop the factory server and simulator
+        if: always()
+        run: |
+          pkill -f 'server/index.js' || true
+          xcrun simctl shutdown "$SIMULATOR_UDID" 2>/dev/null || true
+
+  report:
+    needs: [macos-safari, ios-simulator-safari]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download the macOS Safari.app evidence
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: safari-validation-macos-safari
+          path: /tmp/safari-artifacts/macos
+
+      - name: Download the iOS Simulator Safari.app evidence
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: safari-validation-ios-simulator-safari
+          path: /tmp/safari-artifacts/ios
+
+      - name: Put every artifact under its own target folder
+        run: |
+          mkdir -p evidence/room-aaa/safari-physical/macos-safari evidence/room-aaa/safari-physical/ios-simulator-safari
+          if [ -d /tmp/safari-artifacts/macos ]; then cp -R /tmp/safari-artifacts/macos/. evidence/room-aaa/safari-physical/macos-safari/; fi
+          if [ -d /tmp/safari-artifacts/ios ]; then cp -R /tmp/safari-artifacts/ios/. evidence/room-aaa/safari-physical/ios-simulator-safari/; fi
+          find evidence/room-aaa/safari-physical -maxdepth 2 -type f | sort || true
+
+      - name: Build the native Safari.app report from the real runs
+        run: node scripts/room-aaa-safari-report.mjs evidence/room-aaa/safari-physical
+
+      - name: Commit the evidence and the report on this branch
+        if: always() && github.actor != 'github-actions[bot]'
+        run: |
+          git config user.name "room-aaa-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add evidence/room-aaa/safari-physical docs/character-art/aaa/SAFARI_PHYSICAL_VALIDATION.md scripts/room-aaa-safari.mjs scripts/room-aaa-safari-report.mjs .github/workflows/room-aaa-safari.yml
+          # .gitignore ignores *.log, but the real logs are evidence for this mission.
+          git add -f evidence/room-aaa/safari-physical/macos-safari/*.log evidence/room-aaa/safari-physical/ios-simulator-safari/*.log 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+          else
+            git commit -m "docs(room-aaa): the native Safari.app validation evidence and report [room-aaa-ci] [safari-physical]"
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+              echo "push rejected, rebasing on the branch and retrying ($attempt)"
+              if ! git pull --rebase -X ours origin "${GITHUB_REF_NAME}"; then
+                git rebase --abort || true
+                continue
+              fi
+              node scripts/room-aaa-safari-report.mjs evidence/room-aaa/safari-physical || true
+              git add evidence/room-aaa/safari-physical docs/character-art/aaa/SAFARI_PHYSICAL_VALIDATION.md || true
+              git add -f evidence/room-aaa/safari-physical/macos-safari/*.log evidence/room-aaa/safari-physical/ios-simulator-safari/*.log 2>/dev/null || true
+              git commit --amend --no-edit || true
+            done
+          fi
+
+      - name: Upload the built report and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-validation-report
+          path: |
+            evidence/room-aaa/safari-physical
+            docs/character-art/aaa/SAFARI_PHYSICAL_VALIDATION.md
+          if-no-files-found: ignore
+          retention-days: 30
