@@ -73,7 +73,7 @@ async function wd(method, pathname, body, timeoutMs = 180000) {
   } catch {
     json = null;
   }
-  if (!answer.ok || (json && json.value && typeof json.value === 'object' && json.value.error)) {
+  if (!answer.ok) {
     const value = (json && json.value) || {};
     throw new Error(`${method} ${pathname} → HTTP ${answer.status} ${value.error || ''} ${value.message || text}`.trim());
   }
