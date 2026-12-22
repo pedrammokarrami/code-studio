@@ -38,7 +38,7 @@ for (const entry of entries) {
 }
 targets.sort((a, b) => a.id.localeCompare(b.id));
 
-const expected = ['ios-simulator-safari', 'macos-safari'];
+const expected = ['ios-simulator-intel-safari', 'ios-simulator-safari', 'macos-intel-safari', 'macos-safari'];
 for (const id of expected) {
   if (!targets.some((one) => one.id === id)) {
     targets.push({
@@ -132,12 +132,22 @@ const summary = {
   })),
 };
 const physicalBlocked = summary.physicalIPhoneSafari;
-const targetPassed = targets.filter((one) => overallOf(one.results) === 'PASS').length;
+const passedTargets = targets.filter((one) => overallOf(one.results) === 'PASS').map((one) => one.id);
+const failedTargets = targets.filter((one) => overallOf(one.results) === 'FAIL').map((one) => one.id);
+const blockedTargets = targets.filter((one) => overallOf(one.results) === 'BLOCKED').map((one) => one.id);
+const arm64Missing = targets
+  .filter((one) => ['macos-safari', 'ios-simulator-safari'].includes(one.id) && overallOf(one.results) === 'BLOCKED')
+  .map((one) => one.id);
 summary.overall = {
-  nativeSafariPassTargets: targetPassed,
+  nativeSafariPassTargets: passedTargets.length,
   nativeSafariTargets: targets.length,
+  passedTargets,
+  failedTargets,
+  blockedTargets: [...blockedTargets, 'physical-iphone-safari'],
   physicalIPhoneSafari: 'BLOCKED',
-  verdict: targetPassed === targets.length ? 'PASS on the reachable native Safari.app targets; physical iPhone Safari.app BLOCKED' : 'FAIL on at least one reachable native Safari.app target; physical iPhone Safari.app BLOCKED',
+  verdict: failedTargets.length
+    ? `FAIL on ${failedTargets.join(', ')}; PASS on ${passedTargets.join(', ') || 'none'}; BLOCKED on ${[...blockedTargets, 'physical iPhone Safari.app'].join(', ')}`
+    : `PASS on ${passedTargets.join(', ') || 'none'}; BLOCKED on ${[...blockedTargets, 'physical iPhone Safari.app'].join(', ')}`,
 };
 await fsp.writeFile(summaryPath, `${JSON.stringify(summary, null, 2)}\n`);
 
@@ -150,12 +160,13 @@ lines.push('- Baseline: `ce75990` (ONE ROOM Phase 3.1, the previous real-iPhone 
 lines.push(`- Tested commit: \`${summary.testedCommit || 'not reported'}\``);
 lines.push('- No product file under `public/`, `server/` or `tests/` was changed: only the Safari validation scripts, workflow, evidence and this report are added.');
 lines.push(`- Actions: ${summary.actions}`);
-lines.push(`- Native Safari.app targets that produced results: ${targetPassed} of ${targets.length} PASS`);
+lines.push(`- Native Safari.app targets that produced results: ${passedTargets.length} PASS / ${failedTargets.length} FAIL / ${blockedTargets.length} BLOCKED of ${targets.length}`);
 lines.push('');
 lines.push('## What is native Safari.app here, and what is not');
 lines.push('');
-lines.push('- **macOS target:** real **Safari.app on macOS**, driven by `/usr/bin/safaridriver`. It is not the FreeMilk WKWebView. It is not a physical iPhone.');
-lines.push('- **iOS target:** real **Safari.app in an iPhone Simulator** (iOS Safari WebDriver, `platformName: ios`, `safari:useSimulator: true`). It is not a physical iPhone and not the FreeMilk WKWebView.');
+lines.push('- **macOS arm64 target (`macos-safari`):** real **Safari.app on macOS arm64**, driven by `/usr/bin/safaridriver`. It is not the FreeMilk WKWebView. It is not a physical iPhone.');
+lines.push('- **macOS Intel fallback target (`macos-intel-safari`):** real **Safari.app on macOS Intel**, driven by `/usr/bin/safaridriver` on the available `macos-15-intel` runner. Its WebGL renderer is reported exactly as Safari gives it; it is never presented as an Apple GPU when the Intel host does not report one.');
+lines.push('- **iOS target (`ios-simulator-safari` / `ios-simulator-intel-safari`):** real **Safari.app in an iPhone Simulator** (iOS Safari WebDriver, `platformName: ios`, `safari:useSimulator: true`), on arm64 or Intel respectively. It is not a physical iPhone and not the FreeMilk WKWebView.');
 lines.push('- **Physical iPhone Safari.app:** **BLOCKED**. ' + physicalBlocked.reason);
 lines.push('- **WKWebView reference (not Safari.app):** the Phase 3.1 real-iPhone screenshots in `evidence/room-aaa/phase3-1/` are WKWebView (FreeMilk in-app browser). They are used only for the required screenshot comparison, never as a Safari.app measurement.');
 lines.push('');
@@ -303,6 +314,9 @@ for (const one of targets) {
 lines.push('## Remaining BLOCKED and limits');
 lines.push('');
 lines.push(`- **Physical iPhone Safari.app: BLOCKED.** ${physicalBlocked.reason}`);
+if (arm64Missing.length) {
+  lines.push(`- **macOS arm64 GitHub-hosted runners: BLOCKED.** ${arm64Missing.join(', ')} produced no results. GitHub reported capacity constraints for macOS arm64 runners; the Safari.app probe job was cancelled after 15 minutes without being acquired by a runner. The Intel macOS Safari.app targets ran instead.`);
+}
 lines.push('- **No GPU memory number is claimed.** WebGL exposes no standard GPU-memory counter; `renderer.info` counts are reported as counts and decoded bytes are labelled as an estimate from dimensions.');
 lines.push('- **GPU milliseconds** are reported only when `EXT_disjoint_timer_query_webgl2` exists and returned samples. If Safari offers it with zero completed samples, no GPU millisecond is claimed and the CPU work time is shown instead.');
 lines.push('- **JS heap** is reported only when `performance.memory` exists; where Safari does not expose it, `heapMB` is null and no number is invented.');
@@ -313,8 +327,8 @@ lines.push('- **Screenshot comparison is structural.** The required comparison u
 lines.push('');
 lines.push('## How to reproduce');
 lines.push('');
-lines.push('1. Push to `validation/safari-physical` (the workflow is `.github/workflows/room-aaa-safari.yml`).');
-lines.push('2. The macOS job runs `scripts/room-aaa-safari.mjs` in Safari.app via `safaridriver` against a fresh local factory server; the iOS job does the same in Safari.app in an iPhone Simulator.');
+lines.push('1. Push to `validation/safari-physical`. The arm64 workflow is `.github/workflows/room-aaa-safari.yml`; the available Intel fallback is `.github/workflows/room-aaa-safari-intel.yml`.');
+lines.push('2. Each job runs `scripts/room-aaa-safari.mjs` in Safari.app via `safaridriver` against a fresh local factory server: macOS Safari.app and Safari.app in an iPhone Simulator. The physical iPhone is not attached to any hosted runner.');
 lines.push('3. The report job copies the artifacts into `evidence/room-aaa/safari-physical/<target>/`, runs `node scripts/room-aaa-safari-report.mjs evidence/room-aaa/safari-physical`, and commits the evidence and this report.');
 lines.push('4. Physical iPhone Safari.app still needs the phone unlocked, Safari Remote Automation enabled, and the phone attached to a Mac running `safaridriver` (or a Mac with the phone in Developer settings). No hosted runner can attach to it.');
 lines.push('');

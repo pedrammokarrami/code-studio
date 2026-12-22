@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 60
     env:
       PREVIEW_URL: https://code-studio-p3-84oq--preview.freemilk.app/
-      SAFARI_SUSTAINED_SECONDS: 120
+      SAFARI_SUSTAINED_SECONDS: 600
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,7 +82,7 @@ jobs:
     timeout-minutes: 70
     env:
       PREVIEW_URL: https://code-studio-p3-84oq--preview.freemilk.app/
-      SAFARI_SUSTAINED_SECONDS: 120
+      SAFARI_SUSTAINED_SECONDS: 600
     steps:
       - uses: actions/checkout@v4
         with:
@@ -106,23 +106,35 @@ jobs:
             const { execFileSync } = require('node:child_process');
             const fs = require('node:fs');
             const list = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
-            let picked = null;
+            const candidates = [];
             for (const [runtime, devices] of Object.entries(list.devices || {})) {
               if (!/iOS/i.test(runtime)) continue;
               for (const device of devices) {
-                if (!device.isAvailable) continue;
-                if (!picked && /iPhone/i.test(device.name)) picked = device;
+                if (!device.isAvailable || !/iPhone/i.test(device.name)) continue;
+                const runtimeScore = /iOS-18/.test(runtime) ? 0 : 1;
+                const deviceScore = /iPhone 16|iPhone SE/.test(device.name) ? 0 : 1;
+                candidates.push({ runtime, device, score: runtimeScore * 10 + deviceScore });
               }
             }
+            candidates.sort((a, b) => a.score - b.score);
+            const picked = candidates[0];
             if (!picked) { console.error('No available iPhone simulator'); process.exit(1); }
-            console.log('SIMULATOR_UDID=' + picked.udid);
-            fs.writeFileSync('/tmp/simulator-udid', picked.udid);
-            fs.appendFileSync(process.env.GITHUB_ENV, 'SIMULATOR_UDID=' + picked.udid + '\n');
+            console.log('SIMULATOR_UDID=' + picked.device.udid);
+            console.log('SIMULATOR_NAME=' + picked.device.name);
+            console.log('SIMULATOR_RUNTIME=' + picked.runtime);
+            fs.writeFileSync('/tmp/simulator-udid', picked.device.udid);
+            fs.appendFileSync(process.env.GITHUB_ENV, 'SIMULATOR_UDID=' + picked.device.udid + '\n');
           "
           SIMULATOR_UDID="$(cat /tmp/simulator-udid)"
           xcrun simctl boot "$SIMULATOR_UDID" || true
-          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
-          xcrun simctl list devices | grep -i booted || true
+          booted=''
+          for attempt in $(seq 1 120); do
+            if xcrun simctl list devices | grep -F "$SIMULATOR_UDID" | grep -q "Booted"; then booted=yes; echo "simulator booted after ${attempt}s"; break; fi
+            if [ $((attempt % 10)) -eq 0 ]; then echo "still booting after ${attempt}s"; fi
+            sleep 1
+          done
+          if [ -z "$booted" ]; then echo 'simulator did not report Booted within 120s'; fi
+          xcrun simctl list devices | grep -F "$SIMULATOR_UDID" || true
       - name: Enable Safari Remote Automation and start safaridriver
         run: |
           sudo safaridriver --enable
