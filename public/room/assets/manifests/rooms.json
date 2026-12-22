@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "baseline": "07d852a",
+  "description": "Room-specific equipment stations added in the free outer corner of each of the thirteen Startup Campus rooms.",
+  "source": "public/room/assets/room-assets.js",
+  "licence": "same as repository (original procedural geometry)",
+  "assets": [
+    { "id": "strategy-decision-table", "room": "strategy", "kind": "table", "lod": { "high": 7, "medium": 7, "low": 3 } },
+    { "id": "research-source-shelf", "room": "research", "kind": "shelf", "lod": { "high": 6, "medium": 6, "low": 3 } },
+    { "id": "product-prototype-bench", "room": "product", "kind": "bench", "lod": { "high": 7, "medium": 7, "low": 4 } },
+    { "id": "engineering-build-rack", "room": "engineering", "kind": "rack", "lod": { "high": 6, "medium": 6, "low": 3 } },
+    { "id": "design-drafting-table", "room": "design", "kind": "easel", "lod": { "high": 6, "medium": 6, "low": 3 } },
+    { "id": "marketing-campaign-camera", "room": "marketing", "kind": "camera", "lod": { "high": 7, "medium": 7, "low": 4 } },
+    { "id": "sales-crm-terminal", "room": "sales", "kind": "terminal", "lod": { "high": 7, "medium": 7, "low": 4 } },
+    { "id": "finance-ledger-cabinet", "room": "finance", "kind": "cabinet", "lod": { "high": 6, "medium": 6, "low": 3 } },
+    { "id": "legal-filing-cabinet", "room": "legal", "kind": "cabinet", "lod": { "high": 6, "medium": 6, "low": 3 } },
+    { "id": "support-headset-station", "room": "support", "kind": "station", "lod": { "high": 7, "medium": 7, "low": 4 } },
+    { "id": "operations-planning-stand", "room": "operations", "kind": "stand", "lod": { "high": 7, "medium": 7, "low": 3 } },
+    { "id": "creative-studio-softbox", "room": "creative", "kind": "softbox", "lod": { "high": 6, "medium": 6, "low": 3 } },
+    { "id": "data-data-rack", "room": "data", "kind": "rack", "lod": { "high": 6, "medium": 6, "low": 3 } }
+  ]
+}
