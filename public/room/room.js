@@ -20,12 +20,14 @@ import {
   gpuTimerSupported,
   nextRenderScale,
   overdrawSummary,
+  pixelRatioFor,
   renderPixels,
   summarizeFrames,
   summarizeLongTasks,
   sustainedTrend,
   heapTrend,
   quantile,
+  tierRenderProfile,
 } from './performance.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -426,11 +428,7 @@ function softwareRenderer() {
 
 /** The renderer's own pixel ratio for one tier, with the dynamic render scale. */
 function pixelRatio(level) {
-  const ratio = level === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : level === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
-  const scaled = ratio * (view.renderScale || 1);
-  // A software renderer rasterises on the CPU: it draws at 0.45 of the CSS
-  // pixels (and the adaptive step can lower its render scale further).
-  return view.software ? Math.max(0.28, scaled * 0.45) : scaled;
+  return pixelRatioFor(level, window.devicePixelRatio || 1, view.renderScale || 1, Boolean(view.software));
 }
 
 const LINEAR_COLOURS = new Map();
@@ -523,8 +521,9 @@ function initStage() {
       }
       refreshScreens(true);
       view.dirty = true;
-      // A static (medium-tier) shadow map is drawn once after the world and
-      // its shadow casters really exist.
+      // A static shadow map is drawn once after the world and its shadow
+      // casters really exist; later it is redrawn only when a caster moves.
+      view.shadowDirty = false;
       if (view.renderer?.shadowMap?.autoUpdate === false) view.renderer.shadowMap.needsUpdate = true;
     })
     .catch(() => {
@@ -609,6 +608,7 @@ function mergeBoxes(boxes) {
 function syncRooms(rooms) {
   view.roomList = rooms || [];
   if (!view.scene) return;
+  view.shadowDirty = true;
   const busySlots = new Set(
     (state.world?.actors || [])
       .filter((actor) => actor.state === 'working')
@@ -642,6 +642,7 @@ function syncActors(actors) {
     .slice()
     .sort((one, other) => String(one.approvalId || one.id).localeCompare(String(other.approvalId || other.id)));
   const seen = new Set();
+  let changed = false;
   for (const data of list) {
     seen.add(data.id);
     let built = view.actors.get(data.id);
@@ -650,7 +651,10 @@ function syncActors(actors) {
     const place = view.world
       ? view.world.placeFor(data, view.roomList, meta)
       : { x: data.at[0], z: data.at[2], yaw: 0, seated: false };
-    if (!built) built = buildActor(data, place);
+    if (!built) {
+      built = buildActor(data, place);
+      changed = true;
+    }
     built.data = data;
     built.state = data.state;
     built.place = place;
@@ -678,7 +682,9 @@ function syncActors(actors) {
     built.ring?.geometry.dispose();
     built.ring?.material.dispose();
     view.actors.delete(id);
+    changed = true;
   }
+  if (changed) view.shadowDirty = true;
 }
 
 function buildActor(data, place) {
@@ -747,6 +753,7 @@ function buildActor(data, place) {
         });
         built.path = routeTo(group.position.x, group.position.z, built.goal.x, built.goal.z);
         view.dirty = true;
+        view.shadowDirty = true;
       })
       .catch(() => {});
   }
@@ -1104,25 +1111,29 @@ function bindResize() {
 function setQuality(level) {
   if (!['high', 'medium', 'low'].includes(level)) return;
   state.quality = level;
+  const tier = tierRenderProfile(level);
   // A tier chosen here starts at its own render scale, and the frames from
   // before the choice are not counted into the adaptive step.
   view.renderScale = 1;
   view.frameTimes = [];
+  view.lastAdapt = 0;
+  view.scaleHoldUntil = 0;
+  view.shadowDirty = false;
   el.qualityBtn.textContent = `${t('qualityButton')} · ${level === 'high' ? '1' : level === 'medium' ? '2' : '3'}`;
   el.qualityBtn.classList.toggle('on', level !== 'high');
   if (!view.renderer) return;
-  // Phase 3: the transmission pass costs a second full opaque render (three
-  // renders the scene into a transmission target for the lamp's glass shade),
-  // so its target is drawn at half resolution on the low tier and 0.75 on
-  // medium; the high tier keeps the full resolution. The shade's refraction
-  // is mipmap-blurred already, so the look is the same.
-  view.renderer.transmissionResolutionScale = level === 'low' ? 0.5 : level === 'medium' ? 0.75 : 1;
+  // The transmission target is a second full opaque render for the lamp's
+  // glass shade; the shade is tiny and already mipmap-blurred, so medium and
+  // high draw it at a much smaller fraction while Low keeps its reference 0.5.
+  view.renderer.transmissionResolutionScale = tier.transmissionScale;
   view.renderer.shadowMap.enabled = level !== 'low';
   if (view.sun) view.sun.castShadow = level !== 'low';
-  // On the medium tier nobody who casts a shadow moves (the people cast only
-  // on high) and the room is static, so its shadow map is drawn once when
-  // the tier changes, not on every frame; high keeps the per-frame pass.
-  view.renderer.shadowMap.autoUpdate = level === 'high';
+  // Nobody who casts a shadow moves every frame: the room and its furniture
+  // are static, and a person who is not walking does not change the shadow
+  // silhouette. The sun's shadow map is drawn when the tier changes and when a
+  // caster really moves (see frame()), never on every idle frame. Low has no
+  // shadow map.
+  view.renderer.shadowMap.autoUpdate = false;
   view.renderer.shadowMap.needsUpdate = level !== 'low';
   view.renderer.setPixelRatio(pixelRatio(level));
   view.renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -1368,6 +1379,15 @@ function frame(now) {
   animateLamp(now);
   if (view.world) view.world.update(frameDelta, now);
 
+  // The shadow map of the high tier is kept static like medium's: it is only
+  // redrawn on the frames where a shadow caster really changed silhouette.
+  if (state.quality === 'high' && view.renderer.shadowMap) {
+    if (view.shadowDirty) {
+      view.renderer.shadowMap.needsUpdate = true;
+      view.shadowDirty = false;
+    }
+  }
+
   const beforeRender = performance.now();
   const gpuQuery = beginGpuQuery();
   view.renderer.render(view.scene, view.camera);
@@ -1413,12 +1433,17 @@ function adaptQuality(now) {
   // Dynamic render scale: a device that cannot hold its tier's target lowers
   // the internal resolution in small held steps, and raises it back when it can.
   // The rule itself (band, floor, step) is the tested nextRenderScale.
+  const profile = tierRenderProfile(state.quality);
   const target = state.quality === 'high' ? 55 : state.quality === 'medium' ? 45 : 30;
   const current = view.renderScale || 1;
-  const next = nextRenderScale(fps, target, current);
+  const next = nextRenderScale(fps, target, current, {
+    floor: profile.scaleFloor,
+    down: profile.scaleDown,
+    up: profile.scaleUp,
+  });
   if (next !== current && now >= (view.scaleHoldUntil || 0)) {
     view.renderScale = next;
-    view.scaleHoldUntil = now + 6000;
+    view.scaleHoldUntil = now + profile.scaleHoldMs;
     if (view.renderer) {
       view.renderer.setPixelRatio(pixelRatio(state.quality));
       view.renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -1457,6 +1482,7 @@ function animateActors(now) {
     // goes through the hall and the doors, never through a wall. While the
     // connection is down the person stands still on the last real state.
     let walking = false;
+    let repositioned = false;
     if (activity !== 'offline' && activity !== 'unknown') {
       while (built.path.length > 1) {
         const next = built.path[0];
@@ -1487,6 +1513,7 @@ function animateActors(now) {
           if (length > 0.02 && length < 1.4) {
             group.position.x += dx * Math.min(1, delta * 5);
             group.position.z += dz * Math.min(1, delta * 5);
+            repositioned = true;
           }
         }
         if (place.yaw !== undefined) {
@@ -1498,6 +1525,9 @@ function animateActors(now) {
     }
     built.moving = walking;
     built.seated = !walking && Boolean(built.place?.seated);
+    // Only a moving shadow caster makes the static shadow map stale; a
+    // seated person's breathing or typing does not change the silhouette.
+    if (state.quality === 'high' && (walking || repositioned)) view.shadowDirty = true;
 
     if (built.character) {
       const clip = clipFor(activity, { moving: walking, seated: built.seated });

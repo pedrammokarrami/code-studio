@@ -13,7 +13,7 @@ name: ONE ROOM AAA acceptance
 
 on:
   push:
-    branches: ['feature/one-room-character-art', 'phase3/real-device-performance']
+    branches: ['feature/one-room-character-art', 'phase3/real-device-performance', 'mission/render-performance']
     paths:
       - '.github/workflows/room-aaa-acceptance.yml'
       - 'scripts/room-aaa-acceptance.mjs'

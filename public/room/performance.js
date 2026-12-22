@@ -81,6 +81,62 @@ export function summarizeLongTasks(entries) {
 }
 
 /**
+ * The render budget of one quality tier (Mission 02 rendering performance).
+ * Low is the reference and keeps the Phase 3 behaviour exactly (pixel ratio 1,
+ * 15 % down, 8 % up, floor 0.6, held 6 s, transmission target at 0.5).
+ * Medium and high cap the pixel ratio lower, draw the transmission target at a
+ * much smaller fraction (the glass shade is tiny and already mipmap-blurred)
+ * and adapt faster, so a phone that cannot hold the tier steps its internal
+ * resolution down in seconds instead of minutes. No feature is removed: the
+ * same scene, lights, shadows, textures and viewports stay on every tier.
+ */
+export const RENDER_TIERS = Object.freeze({
+  low: Object.freeze({
+    pixelRatioCap: 1,
+    scaleFloor: 0.6,
+    scaleDown: 0.15,
+    scaleUp: 0.08,
+    scaleHoldMs: 6000,
+    transmissionScale: 0.5,
+  }),
+  medium: Object.freeze({
+    pixelRatioCap: 1.25,
+    scaleFloor: 0.6,
+    scaleDown: 0.2,
+    scaleUp: 0.08,
+    scaleHoldMs: 1200,
+    transmissionScale: 0.3,
+  }),
+  high: Object.freeze({
+    pixelRatioCap: 1.5,
+    scaleFloor: 0.6,
+    scaleDown: 0.2,
+    scaleUp: 0.08,
+    scaleHoldMs: 1200,
+    transmissionScale: 0.4,
+  }),
+});
+
+/** One tier's render budget, Low when the name is unknown. */
+export function tierRenderProfile(level) {
+  return RENDER_TIERS[level] || RENDER_TIERS.low;
+}
+
+/**
+ * The renderer's pixel ratio for one tier: the device pixel ratio capped by
+ * the tier (never above 1 on low, 1.25 on medium, 1.5 on high), times the
+ * adaptive render scale. A software renderer draws at 0.45 of that (at least
+ * 0.28), exactly as before. Low is unchanged: 1 on a real GPU.
+ */
+export function pixelRatioFor(level, devicePixelRatio, renderScale = 1, software = false) {
+  const tier = tierRenderProfile(level);
+  const dpr = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  const scale = Number.isFinite(renderScale) && renderScale > 0 ? renderScale : 1;
+  const scaled = Math.min(dpr, tier.pixelRatioCap) * scale;
+  return software ? Math.max(0.28, scaled * 0.45) : scaled;
+}
+
+/**
  * The next adaptive render scale for the measured fps of a tier's window.
  * `scale` stays the same inside the band (85 % of the target to 115 % of it),
  * steps down by 15 % (to a floor of 0.6) when the device misses the target,

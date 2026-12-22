@@ -1817,12 +1817,13 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       map: coneTexture,
       color: 0xffdcb0,
       transparent: true,
-      opacity: 0.055,
-      side: THREE.DoubleSide,
+      opacity: world.level === 'low' ? 0.055 : 0.11,
+      side: world.level === 'low' ? THREE.DoubleSide : THREE.FrontSide,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: true,
     });
+    world.coneMaterial = materials.cone;
     world.cones = cones;
 
     // Two real spotlights over the founder's desk: a warm key from the hall
@@ -2203,6 +2204,18 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
           world.sun.shadow.map.dispose();
           world.sun.shadow.map = null;
         }
+      }
+    }
+    if (world.coneMaterial) {
+      const low = level === 'low';
+      const side = low ? THREE.DoubleSide : THREE.FrontSide;
+      if (world.coneMaterial.side !== side) {
+        // The additive cone only shows its outside from the room's camera;
+        // drawing the inner face as well was a second identical additive
+        // layer. FrontSide with double the opacity is the same colour and
+        // half the overdraw on medium and high; Low keeps its reference.
+        world.coneMaterial.side = side;
+        world.coneMaterial.opacity = low ? 0.055 : 0.11;
       }
     }
     for (const mesh of shadowCasters) {
