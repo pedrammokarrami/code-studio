@@ -189,13 +189,17 @@ jobs:
           "
           SIMULATOR_UDID="$(cat /tmp/simulator-udid)"
           xcrun simctl boot "$SIMULATOR_UDID" || true
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b > /tmp/simulator-bootstatus.log 2>&1 &
+          BOOT_PID=$!
           booted=''
-          for attempt in $(seq 1 120); do
-            if xcrun simctl list devices | grep -F "$SIMULATOR_UDID" | grep -q "Booted"; then booted=yes; echo "simulator booted after ${attempt}s"; break; fi
-            if [ $((attempt % 10)) -eq 0 ]; then echo "still booting after ${attempt}s"; fi
+          for attempt in $(seq 1 420); do
+            if ! kill -0 "$BOOT_PID" 2>/dev/null; then booted=yes; echo "bootstatus finished after ${attempt}s"; break; fi
+            if [ $((attempt % 30)) -eq 0 ]; then echo "waiting for bootstatus ${attempt}s"; fi
             sleep 1
           done
-          if [ -z "$booted" ]; then echo 'simulator did not report Booted within 120s'; fi
+          if kill -0 "$BOOT_PID" 2>/dev/null; then echo 'bootstatus still running after 420s; killing'; kill "$BOOT_PID" 2>/dev/null || true; fi
+          cat /tmp/simulator-bootstatus.log 2>/dev/null || true
+          sleep 10
           xcrun simctl list devices | grep -F "$SIMULATOR_UDID" || true
 
       - name: Enable Safari Remote Automation and start safaridriver

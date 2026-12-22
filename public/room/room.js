@@ -13,6 +13,20 @@
 import * as THREE from 'three';
 import { buildAaaWorld } from './world.js';
 import { activityOf, founderActivityOf, roomActivity, activityWord, clipFor, ringFor, waitingActors } from './activity.js';
+import { Crowd, NavMeshQuery, init as initNavigation } from '@recast-navigation/core';
+import { NavMeshHelper, threeToSoloNavMesh } from '@recast-navigation/three';
+import {
+  anchorOf,
+  angleBetween,
+  arriveFactor,
+  behaviorOf,
+  debugEnabled,
+  headingFactor,
+  isNavSource,
+  navParams,
+  standPoint,
+  turnToward,
+} from './navigation.js';
 import {
   estimateGeometryBytes,
   estimateTextureBytes,
@@ -409,6 +423,10 @@ const view = {
   // how many times it was redrawn for a moving caster since the page loaded.
   shadowUpdatedAt: 0,
   shadowUpdates: 0,
+  // Mission 04: the navigation mesh (recast-navigation), the crowd of the
+  // NPCs, its development-only debug view, and the reason for each failure.
+  nav: null,
+  navDebug: null,
 };
 
 function hasWebGL() {
@@ -596,6 +614,9 @@ function initStage() {
       // A static shadow map is drawn once after the world and its shadow
       // casters really exist; later it is redrawn only when a caster moves.
       view.shadowDirty = false;
+      // Mission 04: the real navigation mesh is built from the scene once the
+      // world exists; the people are then walked by the Detour crowd.
+      buildNavigation();
       if (view.renderer?.shadowMap?.autoUpdate === false) view.renderer.shadowMap.needsUpdate = true;
     })
     .catch(() => {
@@ -741,14 +762,29 @@ function syncActors(actors) {
     // centre is the one who leads it (and points while the others listen).
     built.lead = waiting.length >= 2 && meta.waitingIndex === 0;
     const destination = new THREE.Vector3(place.x, 0, place.z);
-    if (!built.goal || built.goal.distanceTo(destination) > 0.35 || built.path.length === 0) {
+    const moved = !built.goal || built.goal.distanceTo(destination) > 0.35 || built.path.length === 0;
+    if (moved) {
+      // The hall waypoints stay as the fallback path; the crowd's real move
+      // target over the navigation mesh is requested below.
       built.path = routeTo(built.group.position.x, built.group.position.z, destination.x, destination.z);
     }
     built.goal = destination;
     built.target = destination;
+    built.anchor = anchorOf(data, place);
+    if (moved) {
+      if (built.agent && built.seated && view.nav?.ready) {
+        // Standing up from a seat: the agent starts on the floor in front of
+        // the chair, never inside the chair.
+        const stand = standPoint(built.place);
+        built.agent.teleport({ x: stand.x, y: 0, z: stand.z });
+        built.seated = false;
+      }
+      requestAnchorMove(built);
+    }
   }
   for (const [id, built] of [...view.actors]) {
     if (seen.has(id)) continue;
+    detachAgent(built);
     view.scene.remove(built.group);
     if (built.character) built.character.holder.removeFromParent();
     built.ring?.geometry.dispose();
@@ -804,6 +840,13 @@ function buildActor(data, place) {
     lead: false,
     moving: false,
     seated: Boolean(place.seated),
+    anchor: anchorOf(data, place),
+    // Mission 04: the crowd agent (recast-navigation) and its move state.
+    agent: null,
+    navSpeed: null,
+    navTarget: null,
+    navFailure: null,
+    navResting: false,
   };
   view.actors.set(data.id, built);
 
@@ -824,8 +867,11 @@ function buildActor(data, place) {
           if (child.isMesh) child.userData = { kind: 'actor', id: data.id };
         });
         built.path = routeTo(group.position.x, group.position.z, built.goal.x, built.goal.z);
+        built.anchor = anchorOf(data, built.place);
         view.dirty = true;
         view.shadowDirty = true;
+        // A navigation mesh that is already built walks the new person too.
+        if (view.nav?.ready) attachAgents();
       })
       .catch(() => {});
   }
@@ -914,6 +960,272 @@ function routeTo(fromX, fromZ, toX, toZ) {
   }
   points.push([toX, toZ]);
   return points;
+}
+
+/* ---------- the navigation mesh and the crowd (Mission 04) ---------- */
+
+/**
+ * Builds the navigation mesh from the real scene geometry with
+ * recast-navigation-js (MIT, 0.44.0): the floor, the room and corridor walls,
+ * the glass fronts with their real door openings, the columns and the
+ * furniture. The Detour crowd then walks the NPCs over that mesh, so a wall, a
+ * desk or another person is a real obstacle in the mesh, never a waypoint list.
+ * If the WebAssembly module cannot build it, the hall waypoints above stay as
+ * the fallback and the reason is reported in oneRoom.navigation().status.
+ */
+async function buildNavigation() {
+  if (view.nav?.ready || view.nav?.building) return view.nav || null;
+  const params = navParams(state.quality);
+  view.nav = { ready: false, building: true, status: 'building', params, sources: 0, agents: new Map(), failures: [] };
+  try {
+    await initNavigation();
+    const sources = [];
+    if (view.world?.root) {
+      view.world.root.traverse((object) => {
+        if (isNavSource(object)) sources.push(object);
+      });
+    }
+    if (!sources.length) throw new Error('no floor or wall geometry in the scene');
+    const built = threeToSoloNavMesh(sources, {
+      cellSize: params.cellSize,
+      cellHeight: params.cellHeight,
+      agentHeight: params.agentHeight,
+      agentRadius: params.agentRadius,
+      agentMaxClimb: params.agentMaxClimb,
+      agentMaxSlope: params.agentMaxSlope,
+      regionMinSize: 4,
+      regionMergedSize: 8,
+      edgeMaxLen: 12,
+      edgeMaxError: 1,
+      vertsPerPoly: 6,
+      detailMeshSampleDistance: 6,
+      detailMeshMaxError: 1,
+      tileSize: 48,
+      buildBvTree: true,
+    });
+    if (!built.success || !built.navMesh) throw new Error(built.error || 'the navigation mesh did not build');
+    const crowd = new Crowd(built.navMesh, { maxAgents: params.maxAgents, maxAgentRadius: params.maxAgentRadius });
+    const query = new NavMeshQuery(built.navMesh);
+    view.nav = {
+      ready: true,
+      building: false,
+      status: 'ready',
+      params,
+      navMesh: built.navMesh,
+      crowd,
+      query,
+      sources: sources.length,
+      agents: new Map(),
+      failures: [],
+      builtAt: Math.round(performance.now()),
+    };
+    attachAgents();
+    if (debugEnabled(window.location.search)) setNavigationDebug(true);
+    return view.nav;
+  } catch (error) {
+    const message = String(error?.message || error || 'the navigation mesh failed');
+    view.nav = { ...(view.nav || {}), ready: false, building: false, status: 'fallback', error: message, failures: [...(view.nav?.failures || []), message] };
+    return view.nav;
+  }
+}
+
+/** Every person in the scene gets one crowd agent at its own anchor. */
+function attachAgents() {
+  const nav = view.nav;
+  if (!nav?.ready || !nav.crowd) return;
+  for (const built of view.actors.values()) {
+    if (built.agent) continue;
+    const place = built.place || { x: built.group.position.x, z: built.group.position.z, yaw: 0, seated: false };
+    const start = place.seated ? standPoint(place) : { x: place.x, z: place.z };
+    const agent = nav.crowd.addAgent({ x: start.x, y: 0, z: start.z }, {
+      radius: nav.params.agentRadius,
+      height: nav.params.agentHeight,
+      maxAcceleration: 8,
+      maxSpeed: nav.params.walkSpeed,
+      collisionQueryRange: nav.params.collisionQueryRange,
+      pathOptimizationRange: nav.params.pathOptimizationRange,
+      separationWeight: nav.params.separation,
+    });
+    built.agent = agent;
+    built.navSpeed = nav.params.walkSpeed;
+    built.navFailure = null;
+    built.navResting = false;
+    nav.agents.set(built.anchor?.id || built.data?.id || String(nav.agents.size), agent);
+    requestAnchorMove(built);
+  }
+  if (view.navDebug) updateNavigationDebug();
+}
+
+/** Removes the crowd agent of a person who left the scene. */
+function detachAgent(built) {
+  const nav = view.nav;
+  const agent = built?.agent;
+  if (!agent || !nav?.crowd) return;
+  try {
+    nav.crowd.removeAgent(agent);
+  } catch {
+    // an agent the crowd has already dropped is not an error
+  }
+  for (const [id, value] of nav.agents || []) if (value === agent) nav.agents.delete(id);
+  built.agent = null;
+}
+
+/**
+ * Sends a person to its anchor over the navigation mesh: a move target at the
+ * anchor's stand point (on the floor in front of the chair when the anchor is
+ * a seat), so the crowd walks it through the real doorways and around the
+ * real desks, and stops it at the anchor without overshooting.
+ */
+function requestAnchorMove(built) {
+  const nav = view.nav;
+  const agent = built?.agent;
+  const place = built?.place;
+  if (!nav?.ready || !agent || !place) return null;
+  const destination = place.seated ? standPoint(place) : { x: place.x, z: place.z };
+  try {
+    const request = agent.requestMoveTarget({ x: destination.x, y: 0, z: destination.z });
+    built.navTarget = destination;
+    built.navFailure = null;
+    built.navResting = false;
+    return Boolean(request);
+  } catch (error) {
+    built.navFailure = String(error?.message || error || 'the move request failed');
+    if (nav.failures) nav.failures.push(built.navFailure);
+    return false;
+  }
+}
+
+/** A small text tag for the debug view (the behavior of one agent). */
+function navigationTag(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 64;
+  const context = canvas.getContext('2d');
+  context.fillStyle = 'rgba(6,12,22,0.86)';
+  context.fillRect(0, 0, 256, 64);
+  context.fillStyle = '#8ff0c0';
+  context.font = '600 26px ui-monospace, monospace';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(String(text || ''), 128, 32);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, depthTest: false }));
+  sprite.scale.set(1.4, 0.35, 1);
+  sprite.userData.canvas = canvas;
+  sprite.userData.context = context;
+  sprite.userData.texture = texture;
+  return sprite;
+}
+
+/**
+ * Development-only debug view: the navigation mesh's polygons
+ * (NavMeshHelper), every agent's anchor, collision radius, path and current
+ * destination, and its behavior state and any navigation failure. It draws
+ * only while it is switched on (the `?debug=nav` query or
+ * oneRoom.navigation.debug(true)); nothing is drawn in production by default.
+ */
+function updateNavigationDebug() {
+  const debug = view.navDebug;
+  const nav = view.nav;
+  if (!debug || !nav?.ready) return;
+  const seen = new Set();
+  for (const built of view.actors.values()) {
+    const agent = built.agent;
+    if (!agent) continue;
+    const id = built.data?.id || built.anchor?.id || String(seen.size);
+    seen.add(id);
+    let row = debug.rows.get(id);
+    if (!row) {
+      const anchorMark = new THREE.Mesh(
+        new THREE.RingGeometry(0.3, 0.36, 28),
+        new THREE.MeshBasicMaterial({ color: 0xf5c84a, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 0.85 }),
+      );
+      anchorMark.rotation.x = -Math.PI / 2;
+      const radiusMark = new THREE.Line(
+        new THREE.BufferGeometry(),
+        new THREE.LineBasicMaterial({ color: 0x5bc8f5, transparent: true, opacity: 0.9 }),
+      );
+      const pathLine = new THREE.Line(
+        new THREE.BufferGeometry(),
+        new THREE.LineBasicMaterial({ color: 0x63e58c, transparent: true, opacity: 0.95 }),
+      );
+      const destination = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 12, 10),
+        new THREE.MeshBasicMaterial({ color: 0xff8a3d }),
+      );
+      const tag = navigationTag('walking');
+      debug.group.add(anchorMark, radiusMark, pathLine, destination, tag);
+      row = { anchorMark, radiusMark, pathLine, destination, tag, text: '' };
+      debug.rows.set(id, row);
+    }
+    const position = agent.position();
+    const anchor = built.place || { x: position.x, z: position.z };
+    row.anchorMark.position.set(anchor.x, 0.03, anchor.z);
+    const corners = agent.corners();
+    const points = [new THREE.Vector3(position.x, 0.06, position.z), ...corners.map((one) => new THREE.Vector3(one.x, 0.06, one.z))];
+    row.pathLine.geometry.dispose();
+    row.pathLine.geometry = new THREE.BufferGeometry().setFromPoints(points.length > 1 ? points : points.concat(points));
+    const ring = [];
+    for (let step = 0; step <= 24; step += 1) {
+      const turn = (step / 24) * Math.PI * 2;
+      ring.push(new THREE.Vector3(position.x + Math.cos(turn) * agent.radius, 0.05, position.z + Math.sin(turn) * agent.radius));
+    }
+    row.radiusMark.geometry.dispose();
+    row.radiusMark.geometry = new THREE.BufferGeometry().setFromPoints(ring);
+    const target = agent.target();
+    row.destination.position.set(target.x, 0.1, target.z);
+    const behavior = built.navFailure
+      ? 'failed'
+      : behaviorOf({ online: state.connected !== false, moving: built.moving, seated: built.seated, anchorSeated: Boolean(built.place?.seated), waiting: built.waitingTotal > 0 });
+    if (row.text !== behavior) {
+      row.text = behavior;
+      const context = row.tag.userData.context;
+      context.fillStyle = 'rgba(6,12,22,0.86)';
+      context.fillRect(0, 0, 256, 64);
+      context.fillStyle = behavior === 'failed' ? '#ff8787' : '#8ff0c0';
+      context.fillText(behavior, 128, 32);
+      row.tag.userData.texture.needsUpdate = true;
+    }
+    row.tag.position.set(position.x, 2.02, position.z);
+  }
+  for (const [id, row] of [...debug.rows]) {
+    if (seen.has(id)) continue;
+    debug.group.remove(row.anchorMark, row.radiusMark, row.pathLine, row.destination, row.tag);
+    row.anchorMark.geometry.dispose();
+    row.anchorMark.material.dispose();
+    row.radiusMark.geometry.dispose();
+    row.radiusMark.material.dispose();
+    row.pathLine.geometry.dispose();
+    row.pathLine.material.dispose();
+    row.destination.geometry.dispose();
+    row.destination.material.dispose();
+    row.tag.userData.texture.dispose();
+    row.tag.material.dispose();
+    debug.rows.delete(id);
+  }
+}
+
+/** Switches the development-only navigation debug view on or off. */
+function setNavigationDebug(on = true) {
+  const enabled = Boolean(on);
+  if (enabled && view.navDebug) return true;
+  if (!enabled) {
+    if (view.navDebug) {
+      view.navDebug.group.removeFromParent();
+      view.navDebug.rows.clear();
+      view.navDebug = null;
+    }
+    return false;
+  }
+  if (!view.nav?.ready || !view.scene) return false;
+  const group = new THREE.Group();
+  group.name = 'debug:nav';
+  group.add(new NavMeshHelper(view.nav.navMesh));
+  view.scene.add(group);
+  view.navDebug = { group, rows: new Map() };
+  updateNavigationDebug();
+  return true;
 }
 
 /* ---------- the camera and the pointer ---------- */
@@ -1577,6 +1889,12 @@ function animateActors(now) {
   const world = state.world;
   const online = state.connected !== false;
   const waitingList = world ? waitingActors(world) : [];
+  // Mission 04: the Detour crowd (recast-navigation) is stepped with the
+  // real frame time in fixed 1/60 s steps (interpolated), so every person
+  // moves at the same speed whatever the display's frame rate.
+  if (view.nav?.ready && view.nav.crowd) {
+    view.nav.crowd.update(1 / 60, Math.min(100, Math.max(0, delta * 1000)), 5);
+  }
 
   for (const built of view.actors.values()) {
     const data = built.data || {};
@@ -1591,53 +1909,114 @@ function animateActors(now) {
     built.cost = data.cost || 0;
     const group = built.group;
 
-    // Walking to the seat the mission's state put the person at: the path
-    // goes through the hall and the doors, never through a wall. While the
-    // connection is down the person stands still on the last real state.
+    // Mission 04: the crowd (recast-navigation's Detour) walks the person
+    // over the real navigation mesh — the walls, doorways, desks and the other
+    // people are obstacles in the mesh itself — turns it at the tier's turn
+    // rate before it walks on (never sliding sideways) and stops it at its
+    // anchor. The hall waypoints below stay as the fallback path when the
+    // navigation mesh could not be built; offline, the person stands still.
     let walking = false;
     let repositioned = false;
+    const nav = view.nav;
+    const agent = built.agent;
     if (activity !== 'offline' && activity !== 'unknown') {
-      while (built.path.length > 1) {
-        const next = built.path[0];
-        const distance = Math.hypot(next[0] - group.position.x, next[1] - group.position.z);
-        if (distance > 0.22) break;
-        built.path.shift();
-      }
-      const goal = built.path[0];
-      if (goal) {
-        const dx = goal[0] - group.position.x;
-        const dz = goal[1] - group.position.z;
-        const length = Math.hypot(dx, dz);
-        if (length > 0.14) {
-          walking = true;
-          const step = Math.min(length, 1.65 * delta);
-          group.position.x += (dx / length) * step;
-          group.position.z += (dz / length) * step;
-          built.yaw = Math.atan2(dx, dz);
-          group.rotation.y = turnToward(group.rotation.y, built.yaw, delta);
-        }
-      }
-      if (!walking) {
+      if (nav?.ready && agent && nav.crowd) {
         const place = built.place || {};
-        if (place.x !== undefined) {
-          const dx = place.x - group.position.x;
-          const dz = place.z - group.position.z;
-          const length = Math.hypot(dx, dz);
-          if (length > 0.02 && length < 1.4) {
-            group.position.x += dx * Math.min(1, delta * 5);
-            group.position.z += dz * Math.min(1, delta * 5);
-            repositioned = true;
+        const next = agent.target();
+        const position = agent.interpolatedPosition || agent.position();
+        const velocity = agent.velocity();
+        const speed = Math.hypot(velocity.x, velocity.z);
+        const dx = next.x - position.x;
+        const dz = next.z - position.z;
+        const distance = Math.hypot(dx, dz);
+        const anchorDistance = place.x !== undefined ? Math.hypot(place.x - position.x, place.z - position.z) : Infinity;
+        const moving = agent.state() === 1;
+        built.seated = false;
+        // Turn toward the next corner, and only walk once the body faces it:
+        // the speed factor is 0 while it has to turn more than 70°.
+        if (moving && distance > 0.12 && !built.navResting) {
+          const desiredYaw = Math.atan2(dx, dz);
+          built.yaw = turnToward(built.yaw, desiredYaw, delta, nav.params.turnRate);
+          const facing = headingFactor(angleBetween(built.yaw, desiredYaw));
+          const arriving = arriveFactor(distance, nav.params);
+          const desiredSpeed = nav.params.walkSpeed * Math.min(facing, Math.max(0.2, arriving));
+          if (Math.abs(desiredSpeed - (built.navSpeed ?? -1)) > 0.05) {
+            built.navSpeed = desiredSpeed;
+            agent.updateParameters({ maxSpeed: desiredSpeed });
           }
         }
-        if (place.yaw !== undefined) {
-          // Face the desk when seated, the founder when waiting in a session
-          // or at a meeting, the corridor when standing at a room's head.
-          group.rotation.y = turnToward(group.rotation.y, place.yaw, delta * 1.4);
+        group.position.x = position.x;
+        group.position.y = 0;
+        group.position.z = position.z;
+        group.rotation.y = built.yaw;
+        walking = moving && (speed > 0.12 || distance > 0.12);
+        built.moving = walking;
+        built.target = new THREE.Vector3(next.x, 0, next.z);
+        if (!moving && !built.navResting && anchorDistance <= nav.params.arrivalRadius + 0.3) {
+          // Arrived at the anchor: the seat is taken exactly (its position
+          // and facing), and the crowd rests there until the state moves the
+          // person again.
+          group.position.x = place.x;
+          group.position.y = 0;
+          group.position.z = place.z;
+          if (place.yaw !== undefined) {
+            built.yaw = turnToward(built.yaw, place.yaw, delta, nav.params.turnRate * 2);
+            group.rotation.y = built.yaw;
+          }
+          built.seated = Boolean(place.seated);
+          built.navResting = true;
+          agent.resetMoveTarget();
+          if (place.seated) {
+            // The agent rests on the walkable floor in front of the chair,
+            // so the next step stands up from there, not from inside it.
+            const stand = standPoint(place);
+            agent.teleport({ x: stand.x, y: 0, z: stand.z });
+          }
+        }
+      } else {
+        while (built.path.length > 1) {
+          const next = built.path[0];
+          const distance = Math.hypot(next[0] - group.position.x, next[1] - group.position.z);
+          if (distance > 0.22) break;
+          built.path.shift();
+        }
+        const goal = built.path[0];
+        if (goal) {
+          const dx = goal[0] - group.position.x;
+          const dz = goal[1] - group.position.z;
+          const length = Math.hypot(dx, dz);
+          if (length > 0.14) {
+            walking = true;
+            const step = Math.min(length, 1.65 * delta);
+            group.position.x += (dx / length) * step;
+            group.position.z += (dz / length) * step;
+            built.yaw = Math.atan2(dx, dz);
+            group.rotation.y = turnToward(group.rotation.y, built.yaw, delta);
+          }
+        }
+        if (!walking) {
+          const place = built.place || {};
+          if (place.x !== undefined) {
+            const dx = place.x - group.position.x;
+            const dz = place.z - group.position.z;
+            const length = Math.hypot(dx, dz);
+            if (length > 0.02 && length < 1.4) {
+              group.position.x += dx * Math.min(1, delta * 5);
+              group.position.z += dz * Math.min(1, delta * 5);
+            }
+          }
+          if (place.yaw !== undefined) {
+            // Face the desk when seated, the founder when waiting in a session
+            // or at a meeting, the corridor when standing at a room's head.
+            group.rotation.y = turnToward(group.rotation.y, place.yaw, delta * 1.4);
+          }
         }
       }
     }
     built.moving = walking;
-    built.seated = !walking && Boolean(built.place?.seated);
+    if (!(nav?.ready && agent && activity !== 'offline' && activity !== 'unknown')) {
+      built.seated = !walking && Boolean(built.place?.seated);
+    }
     // Only a moving shadow caster makes the static shadow map stale; a
     // seated person's breathing or typing does not change the silhouette.
     if (state.quality !== 'low' && (walking || repositioned)) view.shadowDirty = true;
@@ -1648,7 +2027,15 @@ function animateActors(now) {
         built.clip = clip;
         built.character.play(clip, 0.3);
       }
-      built.character.update(dt, activity, Boolean(built.lead));
+      // The walk clip is played at the pace the body really moves: the
+      // animation's own clock is fed the fraction of the tier's walk speed
+      // the Detour agent is really at, so the feet never slide.
+      let pace = 1;
+      if (walking && built.agent && view.nav?.ready) {
+        const velocity = built.agent.velocity();
+        pace = Math.min(1.15, Math.max(0.35, Math.hypot(velocity.x, velocity.z) / Math.max(0.1, view.nav.params.walkSpeed)));
+      }
+      built.character.update(dt * pace, activity, Boolean(built.lead));
     }
 
     // A state the founder has to see carries a thin ring: amber for waiting,
@@ -2896,6 +3283,69 @@ function installDiagnostics() {
     };
   };
   window.oneRoom = {
+    // Mission 04: the navigation states the acceptance tests read — the mesh,
+    // each person's anchor, target, behavior and real position.
+    navigation: {
+      state() {
+        const nav = view.nav || {};
+        const round = (value) => Math.round((Number(value) || 0) * 1000) / 1000;
+        return {
+          ready: Boolean(nav.ready),
+          status: nav.status || 'idle',
+          error: nav.error || null,
+          sources: nav.sources || 0,
+          builtAt: nav.builtAt || null,
+          debug: Boolean(view.navDebug),
+          failures: (nav.failures || []).slice(-8),
+          params: nav.params || null,
+          agents: [...view.actors.values()]
+            .filter((built) => built.agent)
+            .map((built) => {
+              const agent = built.agent;
+              const position = agent.position();
+              const velocity = agent.velocity();
+              const target = agent.target();
+              const place = built.place || {};
+              const behavior = built.navFailure
+                ? 'failed'
+                : behaviorOf({
+                    online: state.connected !== false,
+                    moving: built.moving,
+                    seated: built.seated,
+                    anchorSeated: Boolean(place.seated),
+                    waiting: built.waitingTotal > 0,
+                  });
+              return {
+                id: built.data?.id || null,
+                dept: built.data?.dept || null,
+                state: agent.state(),
+                x: round(position.x),
+                y: round(position.y),
+                z: round(position.z),
+                speed: round(Math.hypot(velocity.x, velocity.z)),
+                radius: round(agent.radius),
+                anchor: built.anchor
+                  ? { x: round(built.anchor.x), z: round(built.anchor.z), seated: Boolean(built.anchor.seated), yaw: round(built.anchor.yaw) }
+                  : null,
+                target: { x: round(target.x), z: round(target.z) },
+                goal: built.goal ? { x: round(built.goal.x), z: round(built.goal.z) } : null,
+                seated: Boolean(built.seated),
+                moving: Boolean(built.moving),
+                corners: agent.corners().length,
+                behavior,
+                failure: built.navFailure || null,
+                clip: built.clip || '',
+              };
+            }),
+        };
+      },
+      debug(on = true) {
+        return setNavigationDebug(on);
+      },
+      async build() {
+        return Boolean((await buildNavigation())?.ready);
+      },
+    },
     stats() {
       const info = view.renderer?.info || null;
       const render = info?.render || null;

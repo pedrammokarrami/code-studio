@@ -48,7 +48,11 @@ const fileRows = async (dir) => {
   }
 };
 const beforeShots = await fileRows(path.join(evidenceDir, 'before'));
-const afterShots = await fileRows(path.join(evidenceDir, 'after'));
+const afterLocal = await fileRows(path.join(evidenceDir, 'after'));
+const afterRoot = await fileRows(path.resolve(root, 'evidence', 'room-aaa'));
+const afterShots = afterLocal.length
+  ? afterLocal.map((one) => ({ ...one, where: `after/${one.name}` }))
+  : afterRoot.map((one) => ({ ...one, where: one.name }));
 
 const devices = (report) => (Array.isArray(report?.devices) ? report.devices : []);
 const afterDevices = devices(after);
@@ -246,13 +250,13 @@ ${afterFailures.length ? afterFailures.map((one) => `- **FAIL** ${one.name} — 
 
 ## Visual regression evidence (same fixed state and viewport)
 
-Phase 2 baseline screenshots copied from the Phase 2 evidence commit (\`evidence/room-aaa/phase3/before/\`):
+Phase 2 baseline report and acceptance document are kept in \`evidence/room-aaa/phase3/before/\`; the six baseline screenshots are not duplicated there, so the published project stays under the 100 MB cap (their Phase 2 commit is \`${dash(before?.commit)}\`):
 
-${beforeShots.map((one) => `- \`before/${one.name}\` (${Math.round(one.bytes / 1024)} KB)`).join('\n') || '- none copied'}
+${beforeShots.map((one) => `- \`before/${one.name}\` (${Math.round(one.bytes / 1024)} KB)`).join('\n') || '- The Phase 2 baseline screenshots are kept at the Phase 2 evidence commit, not duplicated.'}
 
-Phase 3 after screenshots from this run (\`evidence/room-aaa/phase3/after/\`, also at \`evidence/room-aaa/*.png\`):
+Phase 3 after screenshots from this run (canonical files at \`evidence/room-aaa/*.png\`; not duplicated under \`phase3/after/\`):
 
-${afterShots.map((one) => `- \`after/${one.name}\` (${Math.round(one.bytes / 1024)} KB)`).join('\n') || '- none'}
+${afterShots.map((one) => `- \`${one.where}\` (${Math.round(one.bytes / 1024)} KB)`).join('\n') || '- none'}
 
 ## Full logs and files
 

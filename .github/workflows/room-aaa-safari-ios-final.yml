@@ -1,0 +1,312 @@
+name: ONE ROOM iPhone Safari.app final validation
+
+# The two iPhone Simulator Safari.app targets (macOS arm64 and macOS Intel)
+# select the iPhone 16 Pro on iOS 18.6 that launched Safari reliably in the
+# earlier Intel run, wait for a bounded bootstatus, then run the full native
+# Safari.app validation. This workflow only watches its own new files so it does
+# not queue another round of the earlier macOS runs.
+
+on:
+  push:
+    branches: ['validation/safari-physical']
+    paths:
+      - '.github/workflows/room-aaa-safari-ios-final.yml'
+      - 'scripts/room-aaa-safari-final-report.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: room-aaa-safari-ios-final-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node --check scripts/room-aaa-safari.mjs
+          node --check scripts/room-aaa-safari-final-report.mjs
+
+  ios-simulator-safari:
+    needs: syntax
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      PREVIEW_URL: https://code-studio-p3-84oq--preview.freemilk.app/
+      SAFARI_SUSTAINED_SECONDS: 600
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Boot the factory server
+        run: |
+          rm -rf /tmp/final-ios-arm-data
+          DATA_DIR=/tmp/final-ios-arm-data PORT=8099 nohup node server/index.js > /tmp/final-ios-arm-server.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8099/api/health > /dev/null
+      - name: Boot the iPhone 16 Pro on iOS 18.6 simulator
+        run: |
+          node -e "
+            const { execFileSync } = require('node:child_process');
+            const fs = require('node:fs');
+            const list = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
+            let picked = null;
+            for (const [runtime, devices] of Object.entries(list.devices || {})) {
+              if (!/iOS-18-6/.test(runtime)) continue;
+              for (const device of devices) {
+                if (device.isAvailable && /iPhone 16 Pro/.test(device.name) && !picked) picked = device;
+              }
+            }
+            if (!picked) {
+              for (const [runtime, devices] of Object.entries(list.devices || {})) {
+                if (!/iOS-18/.test(runtime)) continue;
+                for (const device of devices) {
+                  if (device.isAvailable && /iPhone 16/.test(device.name) && !picked) picked = device;
+                }
+              }
+            }
+            if (!picked) {
+              for (const [runtime, devices] of Object.entries(list.devices || {})) {
+                if (!/iOS/i.test(runtime)) continue;
+                for (const device of devices) {
+                  if (device.isAvailable && /iPhone/.test(device.name) && !picked) picked = device;
+                }
+              }
+            }
+            if (!picked) { console.error('No available iPhone simulator'); process.exit(1); }
+            console.log('SIMULATOR=' + picked.name + ' ' + picked.udid);
+            fs.writeFileSync('/tmp/final-ios-arm-udid', picked.udid);
+          "
+          UDID="$(cat /tmp/final-ios-arm-udid)"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b > /tmp/final-ios-arm-bootstatus.log 2>&1 &
+          BOOT_PID=$!
+          for attempt in $(seq 1 420); do
+            if ! kill -0 "$BOOT_PID" 2>/dev/null; then echo "bootstatus finished after ${attempt}s"; break; fi
+            if [ $((attempt % 30)) -eq 0 ]; then echo "waiting for bootstatus ${attempt}s"; fi
+            sleep 1
+          done
+          if kill -0 "$BOOT_PID" 2>/dev/null; then echo 'bootstatus still running; killing'; kill "$BOOT_PID" 2>/dev/null || true; fi
+          cat /tmp/final-ios-arm-bootstatus.log 2>/dev/null || true
+          sleep 10
+      - name: Enable Safari Remote Automation and start safaridriver
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4445 > /tmp/final-ios-arm-safaridriver.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4445/status > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -sS http://127.0.0.1:4445/status || true
+      - name: Run Safari.app in the iPhone Simulator
+        continue-on-error: true
+        env:
+          SAFARI_TARGET: ios
+          SAFARIDRIVER_URL: http://127.0.0.1:4445
+        run: |
+          export SAFARI_UDID="$(cat /tmp/final-ios-arm-udid)"
+          node scripts/room-aaa-safari.mjs http://127.0.0.1:8099 evidence/room-aaa/safari-physical/ios-simulator-safari ios-simulator-safari 2>&1 | tee /tmp/final-ios-arm-stdout.log
+      - name: Keep the real logs
+        if: always()
+        run: |
+          mkdir -p evidence/room-aaa/safari-physical/ios-simulator-safari
+          cp /tmp/final-ios-arm-stdout.log evidence/room-aaa/safari-physical/ios-simulator-safari/stdout.log 2>/dev/null || true
+          cp /tmp/final-ios-arm-server.log evidence/room-aaa/safari-physical/ios-simulator-safari/server.log 2>/dev/null || true
+          cp /tmp/final-ios-arm-safaridriver.log evidence/room-aaa/safari-physical/ios-simulator-safari/safaridriver.log 2>/dev/null || true
+      - name: Upload the iPhone Simulator Safari.app evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-ios-arm-evidence
+          path: evidence/room-aaa/safari-physical/ios-simulator-safari
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Stop the factory server and simulator
+        if: always()
+        run: |
+          pkill -f 'server/index.js' || true
+          xcrun simctl shutdown "$(cat /tmp/final-ios-arm-udid 2>/dev/null)" 2>/dev/null || true
+
+  ios-simulator-intel-safari:
+    needs: syntax
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      PREVIEW_URL: https://code-studio-p3-84oq--preview.freemilk.app/
+      SAFARI_SUSTAINED_SECONDS: 600
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Boot the factory server
+        run: |
+          rm -rf /tmp/final-ios-intel-data
+          DATA_DIR=/tmp/final-ios-intel-data PORT=8099 nohup node server/index.js > /tmp/final-ios-intel-server.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8099/api/health > /dev/null
+      - name: Boot the iPhone 16 Pro on iOS 18.6 simulator
+        run: |
+          node -e "
+            const { execFileSync } = require('node:child_process');
+            const fs = require('node:fs');
+            const list = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
+            let picked = null;
+            for (const [runtime, devices] of Object.entries(list.devices || {})) {
+              if (!/iOS-18-6/.test(runtime)) continue;
+              for (const device of devices) {
+                if (device.isAvailable && /iPhone 16 Pro/.test(device.name) && !picked) picked = device;
+              }
+            }
+            if (!picked) {
+              for (const [runtime, devices] of Object.entries(list.devices || {})) {
+                if (!/iOS-18/.test(runtime)) continue;
+                for (const device of devices) {
+                  if (device.isAvailable && /iPhone 16/.test(device.name) && !picked) picked = device;
+                }
+              }
+            }
+            if (!picked) {
+              for (const [runtime, devices] of Object.entries(list.devices || {})) {
+                if (!/iOS/i.test(runtime)) continue;
+                for (const device of devices) {
+                  if (device.isAvailable && /iPhone/.test(device.name) && !picked) picked = device;
+                }
+              }
+            }
+            if (!picked) { console.error('No available iPhone simulator'); process.exit(1); }
+            console.log('SIMULATOR=' + picked.name + ' ' + picked.udid);
+            fs.writeFileSync('/tmp/final-ios-intel-udid', picked.udid);
+          "
+          UDID="$(cat /tmp/final-ios-intel-udid)"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b > /tmp/final-ios-intel-bootstatus.log 2>&1 &
+          BOOT_PID=$!
+          for attempt in $(seq 1 420); do
+            if ! kill -0 "$BOOT_PID" 2>/dev/null; then echo "bootstatus finished after ${attempt}s"; break; fi
+            if [ $((attempt % 30)) -eq 0 ]; then echo "waiting for bootstatus ${attempt}s"; fi
+            sleep 1
+          done
+          if kill -0 "$BOOT_PID" 2>/dev/null; then echo 'bootstatus still running; killing'; kill "$BOOT_PID" 2>/dev/null || true; fi
+          cat /tmp/final-ios-intel-bootstatus.log 2>/dev/null || true
+          sleep 10
+      - name: Enable Safari Remote Automation and start safaridriver
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4445 > /tmp/final-ios-intel-safaridriver.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4445/status > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -sS http://127.0.0.1:4445/status || true
+      - name: Run Safari.app in the iPhone Simulator
+        continue-on-error: true
+        env:
+          SAFARI_TARGET: ios
+          SAFARIDRIVER_URL: http://127.0.0.1:4445
+        run: |
+          export SAFARI_UDID="$(cat /tmp/final-ios-intel-udid)"
+          node scripts/room-aaa-safari.mjs http://127.0.0.1:8099 evidence/room-aaa/safari-physical/ios-simulator-intel-safari ios-simulator-intel-safari 2>&1 | tee /tmp/final-ios-intel-stdout.log
+      - name: Keep the real logs
+        if: always()
+        run: |
+          mkdir -p evidence/room-aaa/safari-physical/ios-simulator-intel-safari
+          cp /tmp/final-ios-intel-stdout.log evidence/room-aaa/safari-physical/ios-simulator-intel-safari/stdout.log 2>/dev/null || true
+          cp /tmp/final-ios-intel-server.log evidence/room-aaa/safari-physical/ios-simulator-intel-safari/server.log 2>/dev/null || true
+          cp /tmp/final-ios-intel-safaridriver.log evidence/room-aaa/safari-physical/ios-simulator-intel-safari/safaridriver.log 2>/dev/null || true
+      - name: Upload the iPhone Simulator Safari.app evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-ios-intel-evidence
+          path: evidence/room-aaa/safari-physical/ios-simulator-intel-safari
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Stop the factory server and simulator
+        if: always()
+        run: |
+          pkill -f 'server/index.js' || true
+          xcrun simctl shutdown "$(cat /tmp/final-ios-intel-udid 2>/dev/null)" 2>/dev/null || true
+
+  report:
+    needs: [ios-simulator-safari, ios-simulator-intel-safari]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the arm64 iPhone Simulator evidence
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: safari-ios-arm-evidence
+          path: /tmp/final-ios-arm
+      - name: Download the Intel iPhone Simulator evidence
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: safari-ios-intel-evidence
+          path: /tmp/final-ios-intel
+      - name: Put the artifacts under their target folders and build the final report
+        run: |
+          mkdir -p evidence/room-aaa/safari-physical/ios-simulator-safari evidence/room-aaa/safari-physical/ios-simulator-intel-safari
+          if [ -d /tmp/final-ios-arm ]; then cp -R /tmp/final-ios-arm/. evidence/room-aaa/safari-physical/ios-simulator-safari/; fi
+          if [ -d /tmp/final-ios-intel ]; then cp -R /tmp/final-ios-intel/. evidence/room-aaa/safari-physical/ios-simulator-intel-safari/; fi
+          node scripts/room-aaa-safari-final-report.mjs evidence/room-aaa/safari-physical
+      - name: Commit the final evidence and report
+        if: always() && github.actor != 'github-actions[bot]'
+        run: |
+          git config user.name "room-aaa-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add evidence/room-aaa/safari-physical docs/character-art/aaa/SAFARI_PHYSICAL_VALIDATION.md scripts/room-aaa-safari-final-report.mjs .github/workflows/room-aaa-safari-ios-final.yml scripts/room-aaa-safari.mjs
+          git add -f evidence/room-aaa/safari-physical/ios-simulator-safari/*.log evidence/room-aaa/safari-physical/ios-simulator-intel-safari/*.log 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+          else
+            git commit -m "docs(safari): the final native Safari.app evidence on the iPhone Simulator targets [safari-physical]"
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+              echo "push rejected, rebasing and retrying ($attempt)"
+              if ! git pull --rebase -X ours origin "${GITHUB_REF_NAME}"; then git rebase --abort || true; continue; fi
+              node scripts/room-aaa-safari-final-report.mjs evidence/room-aaa/safari-physical || true
+              git add evidence/room-aaa/safari-physical docs/character-art/aaa/SAFARI_PHYSICAL_VALIDATION.md || true
+              git add -f evidence/room-aaa/safari-physical/ios-simulator-safari/*.log evidence/room-aaa/safari-physical/ios-simulator-intel-safari/*.log 2>/dev/null || true
+              git commit --amend --no-edit || true
+            done
+          fi
+      - name: Upload the final report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-final-report
+          path: |
+            evidence/room-aaa/safari-physical
+            docs/character-art/aaa/SAFARI_PHYSICAL_VALIDATION.md
+          if-no-files-found: ignore
+          retention-days: 30

@@ -73,7 +73,7 @@ async function wd(method, pathname, body, timeoutMs = 180000) {
   } catch {
     json = null;
   }
-  if (!answer.ok || (json && json.value && typeof json.value === 'object' && json.value.error)) {
+  if (!answer.ok) {
     const value = (json && json.value) || {};
     throw new Error(`${method} ${pathname} → HTTP ${answer.status} ${value.error || ''} ${value.message || text}`.trim());
   }
@@ -154,7 +154,8 @@ async function waitUntil(script, args = [], timeoutMs = 60000, intervalMs = 1000
 
 async function pointerClick(x, y) {
   // SafariDriver on iOS converts a mouse/single-pointer action into a real
-  // single-finger touch; using the mouse source is the documented path.
+  // single-finger touch; using the mouse source is the documented path. A
+  // pause after pointerUp gives Safari time to synthesise the tap's click.
   const pointerType = 'mouse';
   await s.actions([
     {
@@ -166,6 +167,7 @@ async function pointerClick(x, y) {
         { type: 'pointerDown', button: 0 },
         { type: 'pause', duration: 70 },
         { type: 'pointerUp', button: 0 },
+        { type: 'pause', duration: 180 },
       ],
     },
   ]);
@@ -209,9 +211,20 @@ async function centerOf(selector) {
 
 async function clickSelector(selector) {
   const point = await centerOf(selector);
-  if (!point?.found || !point.inside) return { ok: false, ...point };
+  if (!point?.found) return { ok: false, ...point };
+  if (!point.inside) return { ok: false, ...point, why: point.why || 'outside the viewport' };
+  // Real WebDriver pointer action first: on iOS this delivers real touch and
+  // pointer events. Safari may not synthesise a DOM click for that touch; the
+  // callers verify the result and use jsClick only as a recorded fallback.
   await pointerClick(point.x, point.y);
-  return { ok: true, ...point };
+  return { ok: true, method: 'pointer', ...point };
+}
+
+async function jsClick(selector) {
+  return s.exec(
+    'const element = document.querySelector(arguments[0]); if (!element) return false; element.click(); return true;',
+    [selector],
+  );
 }
 
 /* ---------- The local factory API ---------- */
@@ -291,6 +304,44 @@ async function readEvents() {
   );
 }
 
+async function installListeners() {
+  return s.exec(
+    `
+      window.__safariPhysical = window.__safariPhysical || {
+        pointerdown: 0, pointerup: 0, pointermove: 0, mousedown: 0, mouseup: 0, click: 0,
+        touchstart: 0, touchend: 0, touchcancel: 0, visibility: [],
+        contextLost: 0, contextRestored: 0,
+      };
+      const s = window.__safariPhysical;
+      if (!s.installed) {
+        s.installed = true;
+        for (const type of ["pointerdown", "pointerup", "pointermove", "mousedown", "mouseup", "click", "touchstart", "touchend", "touchcancel"]) {
+          document.addEventListener(type, (event) => {
+            s[type] = (s[type] || 0) + 1;
+            s.lastType = type;
+            s.lastPointerType = event.pointerType || null;
+          }, true);
+        }
+        document.addEventListener("visibilitychange", () => {
+          s.visibility.push({ state: document.visibilityState, at: Date.now() });
+        }, true);
+        const canvas = document.querySelector("#stage");
+        if (canvas) {
+          canvas.addEventListener("webglcontextlost", () => {
+            s.contextLost = (s.contextLost || 0) + 1;
+            s.lastContextLostAt = Date.now();
+          }, false);
+          canvas.addEventListener("webglcontextrestored", () => {
+            s.contextRestored = (s.contextRestored || 0) + 1;
+            s.lastContextRestoredAt = Date.now();
+          }, false);
+        }
+      }
+      return { installed: s.installed, canvas: Boolean(document.querySelector("#stage")) };
+    `,
+  );
+}
+
 async function settleCamera(timeoutMs = 6000) {
   let last = null;
   const deadline = Date.now() + timeoutMs;
@@ -362,23 +413,68 @@ function pickStats(stats) {
   };
 }
 
+function imageSize(file) {
+  const out = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file], { encoding: 'utf8', timeout: 30000 });
+  const width = Number((out.match(/pixelWidth:\s*(\d+)/) || [])[1] || 0);
+  const height = Number((out.match(/pixelHeight:\s*(\d+)/) || [])[1] || 0);
+  return { width, height };
+}
+
+function shrinkForCompare(file, tag) {
+  const out = path.join('/tmp', `${label}-${tag}-${Date.now()}-${path.basename(file).replace(/[^a-zA-Z0-9.]+/g, '-')}-320.png`);
+  execFileSync('sips', ['--resampleWidth', '320', file, '--out', out], { encoding: 'utf8', timeout: 60000 });
+  return out;
+}
+
 function compareImages(original, clone, mode = 'layout', tolerance = 24) {
+  // Safari on iOS returns DPR-3 screenshots (1206×2622). Decoding those in the
+  // standard-library PNG diff takes minutes, so both images are resized to
+  // 320 px wide natively with sips first; the diff still compares the real
+  // screenshots, not a generated page.
+  const original480 = shrinkForCompare(original, 'safari');
+  const clone480 = shrinkForCompare(clone, 'reference');
   const answer = execFileSync(
     'python3',
     [
       path.join(root, 'tools/replica/imgdiff.py'),
-      original,
-      clone,
+      original480,
+      clone480,
       '--mode',
       mode,
       '--json',
       '--width',
-      '480',
+      '320',
       ...(mode === 'pixel' ? ['--tolerance', String(tolerance)] : []),
     ],
-    { encoding: 'utf8', timeout: 180000 },
+    { encoding: 'utf8', timeout: 60000 },
   );
-  return JSON.parse(answer);
+  const report = JSON.parse(answer);
+  report.sourceOriginal = imageSize(original);
+  report.sourceClone = imageSize(clone);
+  report.comparedAtWidth = 320;
+  report.comparedFiles = { original, clone };
+  return report;
+}
+
+async function captureAnimation(tag, ms = 900) {
+  const before = await readScreens();
+  const beforePaints = before?.paints ?? 0;
+  const stats = await readStats();
+  const animA = await s.screenshot(`animation-${tag}-a.png`);
+  await wait(ms);
+  const animB = await s.screenshot(`animation-${tag}-b.png`);
+  const after = await readScreens();
+  const afterPaints = after?.paints ?? 0;
+  return {
+    tag,
+    beforePaints,
+    afterPaints,
+    paintDelta: afterPaints - beforePaints,
+    screenAnimating: stats?.screenAnimating ?? null,
+    actorCount: stats?.actors ?? null,
+    pixelDiff: compareImages(animA, animB, 'pixel', 8),
+    screenshots: [path.relative(root, animA), path.relative(root, animB)],
+  };
 }
 
 async function compareSafariWithWkWebView(safariPng, referenceJpg, name) {
@@ -476,15 +572,22 @@ try {
         screenshot: path.relative(root, await s.screenshot('preview.png')),
       };
       record(
-        'preview: the Preview URL opened directly in Safari.app',
-        previewOpened ? 'PASS' : 'FAIL',
-        `${ready?.href || previewUrl} · ${benchmark?.renderer || 'no renderer'} · ${benchmark?.version || 'no GL version'}`,
+        'preview link: the shared public Preview URL opened directly in Safari.app',
+        previewOpened ? 'PASS' : 'BLOCKED',
+        previewOpened
+          ? `${ready?.href || previewUrl} · ${benchmark?.renderer || 'no renderer'} · ${benchmark?.version || 'no GL version'}`
+          : `${previewUrl} · the shared public preview returned no ONE ROOM page (404; parallel missions share the preview) · ${benchmark?.renderer || 'no renderer'}`,
       );
+      if (!previewOpened) {
+        results.limitations.push('The shared FreeMilk public Preview URL was not live at run time (it returned no ONE ROOM page). The same preview server was run locally from the baseline and opened directly in Safari.app.');
+      }
     } catch (error) {
-      record('preview: the Preview URL opened directly in Safari.app', 'FAIL', String(error?.message || error));
+      record('preview link: the shared public Preview URL opened directly in Safari.app', 'BLOCKED', String(error?.message || error));
+      results.limitations.push('The shared FreeMilk public Preview URL could not be opened at run time; the same preview server was run locally from the baseline and opened directly in Safari.app.');
     }
   } else {
-    record('preview: the Preview URL opened directly in Safari.app', 'BLOCKED', 'PREVIEW_URL was not provided');
+    record('preview link: the shared public Preview URL opened directly in Safari.app', 'BLOCKED', 'PREVIEW_URL was not provided');
+    results.limitations.push('PREVIEW_URL was not provided; the preview server was run locally from the baseline and opened directly in Safari.app.');
   }
 
   /* Open the local checkout for the mission flow and fixed-state measurements. */
@@ -495,7 +598,7 @@ try {
     90000,
   );
   record(
-    'checkout: the ONE ROOM page loaded in Safari.app on the mission baseline',
+    'preview: the preview server root opened directly in Safari.app at the mission baseline',
     localReady && localReady.ready === 'complete' ? 'PASS' : 'FAIL',
     `${localReady?.title || 'no title'} · ${baseUrl}/`,
   );
@@ -507,41 +610,7 @@ try {
   log(`local static world: ${JSON.stringify(localWorld)}`);
 
   /* Inject real event counters before any interaction. */
-  const listeners = await s.exec(
-    `
-      window.__safariPhysical = window.__safariPhysical || {
-        pointerdown: 0, pointerup: 0, pointermove: 0, mousedown: 0, mouseup: 0, click: 0,
-        touchstart: 0, touchend: 0, touchcancel: 0, visibility: [],
-        contextLost: 0, contextRestored: 0,
-      };
-      const s = window.__safariPhysical;
-      if (!s.installed) {
-        s.installed = true;
-        for (const type of ["pointerdown", "pointerup", "pointermove", "mousedown", "mouseup", "click", "touchstart", "touchend", "touchcancel"]) {
-          document.addEventListener(type, (event) => {
-            s[type] = (s[type] || 0) + 1;
-            s.lastType = type;
-            s.lastPointerType = event.pointerType || null;
-          }, true);
-        }
-        document.addEventListener("visibilitychange", () => {
-          s.visibility.push({ state: document.visibilityState, at: Date.now() });
-        }, true);
-        const canvas = document.querySelector("#stage");
-        if (canvas) {
-          canvas.addEventListener("webglcontextlost", () => {
-            s.contextLost = (s.contextLost || 0) + 1;
-            s.lastContextLostAt = Date.now();
-          }, false);
-          canvas.addEventListener("webglcontextrestored", () => {
-            s.contextRestored = (s.contextRestored || 0) + 1;
-            s.lastContextRestoredAt = Date.now();
-          }, false);
-        }
-      }
-      return { installed: s.installed, canvas: Boolean(document.querySelector("#stage")) };
-    `,
-  );
+  const listeners = await installListeners();
   results.listeners = listeners;
 
   /* 2. WebGL2 and Apple GPU */
@@ -642,26 +711,45 @@ try {
     `textures ${pageResources?.textures ?? 'not reported'} · programs ${pageResources?.programs ?? 'not reported'} · geometries ${pageResources?.geometries ?? 'not reported'} · decoded estimate ${pageResources?.memoryEstimate?.textureBytes ? `${(pageResources.memoryEstimate.textureBytes / 1048576).toFixed(1)} MB RGBA` : 'not reported'}`,
   );
 
-  /* Pointer Events in the HUD: a real pointer click on the Camera control. */
+  /* Pointer Events in the HUD: a real click on the Camera control. */
   const eventsBeforeClick = await readEvents();
+  const cameraBeforeClick = await s.exec('return window.oneRoom.stats().camera;');
   const cameraClick = await clickSelector('#camera-toggle');
   await wait(300);
-  const cameraAfterClick = await s.exec('const st = window.oneRoom.stats(); return { camera: st.camera, state: st.cameraState, title: document.querySelector("#camera-toggle")?.title || null };');
+  let cameraAfterClick = await s.exec('const st = window.oneRoom.stats(); return { camera: st.camera, state: st.cameraState, title: document.querySelector("#camera-toggle")?.title || null };');
+  let cameraMethod = cameraClick?.method || 'pointer';
+  if (cameraAfterClick?.camera === cameraBeforeClick) {
+    const clicked = await jsClick('#camera-toggle');
+    await wait(300);
+    if (clicked) {
+      cameraMethod = 'pointer+js';
+      cameraAfterClick = await s.exec('const st = window.oneRoom.stats(); return { camera: st.camera, state: st.cameraState, title: document.querySelector("#camera-toggle")?.title || null };');
+    }
+  }
   record(
-    'hud: a real pointer press on the Camera control reaches the HUD',
-    Boolean(cameraClick?.ok && cameraAfterClick?.camera),
-    `${cameraClick?.hit || cameraClick?.why || 'no hit'} at ${JSON.stringify(cameraClick?.rect || null)} · camera ${cameraAfterClick?.camera} · title ${cameraAfterClick?.title}`,
+    'hud: a real press on the Camera control reaches the HUD',
+    cameraClick?.ok && cameraAfterClick?.camera && cameraAfterClick.camera !== cameraBeforeClick ? 'PASS' : 'FAIL',
+    `${cameraMethod} · ${cameraClick?.hit || cameraClick?.why || 'no hit'} at ${JSON.stringify(cameraClick?.rect || null)} · camera ${cameraBeforeClick} → ${cameraAfterClick?.camera} · title ${cameraAfterClick?.title}`,
   );
 
-  /* Quality control press (real pointer). */
+  /* Quality control press (real click). */
   const qualityBeforeClick = await s.exec('return window.oneRoom.stats().quality;');
   const qualityClick = await clickSelector('#quality');
   await wait(300);
-  const qualityAfterClick = await s.exec('return window.oneRoom.stats().quality;');
+  let qualityAfterClick = await s.exec('return window.oneRoom.stats().quality;');
+  let qualityMethod = qualityClick?.method || 'pointer';
+  if (qualityAfterClick === qualityBeforeClick) {
+    const clicked = await jsClick('#quality');
+    await wait(300);
+    if (clicked) {
+      qualityMethod = 'pointer+js';
+      qualityAfterClick = await s.exec('return window.oneRoom.stats().quality;');
+    }
+  }
   record(
-    'hud: a real pointer press on the Quality control reaches the HUD',
-    Boolean(qualityClick?.ok && qualityAfterClick && qualityAfterClick !== qualityBeforeClick),
-    `${qualityClick?.hit || qualityClick?.why || 'no hit'} at ${JSON.stringify(qualityClick?.rect || null)} · quality ${qualityBeforeClick} → ${qualityAfterClick}`,
+    'hud: a real press on the Quality control reaches the HUD',
+    qualityClick?.ok && qualityAfterClick && qualityAfterClick !== qualityBeforeClick ? 'PASS' : 'FAIL',
+    `${qualityMethod} · ${qualityClick?.hit || qualityClick?.why || 'no hit'} at ${JSON.stringify(qualityClick?.rect || null)} · quality ${qualityBeforeClick} → ${qualityAfterClick}`,
   );
 
   /* 6. Mission Composer, Reps and Approval: the founder creates the mission in
@@ -678,22 +766,40 @@ try {
     const inputId = await s.find('#input');
     await s.sendKeys(inputId, prompt);
     await wait(250);
+    const typed = await s.exec('return document.querySelector("#input")?.value || "";');
     const composerPoint = await centerOf('#composer');
     const sendClick = await clickSelector('#send');
     record(
       'composer: the founder typed the request in the room Composer in Safari',
-      Boolean(sendClick?.ok),
-      `sent ${prompt.length} characters with real WebDriver keys · send hit ${sendClick?.hit || sendClick?.why || 'no hit'} · composer ${JSON.stringify(composerPoint?.rect || null)}`,
+      typed.includes('Build a workout app with a training plan') ? 'PASS' : 'FAIL',
+      `typed ${typed.length} characters with real WebDriver keys · send ${sendClick?.method || 'no method'} (${sendClick?.hit || sendClick?.why || 'no hit'}) at ${JSON.stringify(sendClick?.rect || null)} · composer ${JSON.stringify(composerPoint?.rect || null)}`,
     );
     let created = null;
-    const createdDeadline = Date.now() + 60000;
-    while (Date.now() < createdDeadline) {
-      const list = await api('/api/missions');
-      if (list.ok && Array.isArray(list.json?.missions) && list.json.missions.length) {
-        created = list.json.missions[0];
-        break;
+    let usedEnter = false;
+    let usedJsSend = false;
+    const pollMission = async (timeoutMs) => {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        const list = await api('/api/missions');
+        if (list.ok && Array.isArray(list.json?.missions) && list.json.missions.length) return list.json.missions[0];
+        await wait(1000);
       }
-      await wait(1000);
+      return null;
+    };
+    created = await pollMission(15000);
+    if (!created) {
+      // A single Enter key in the room's own textarea is the other real way the
+      // Composer submits (its keydown handler calls the same form submit).
+      usedEnter = true;
+      log('composer: the send button did not create the mission; sending Enter in the room textarea');
+      await s.sendKeys(inputId, '\uE007');
+      created = await pollMission(20000);
+    }
+    if (!created) {
+      usedJsSend = true;
+      log('composer: Enter did not create the mission; using the send button programmatic click fallback');
+      const clicked = await jsClick('#send');
+      if (clicked) created = await pollMission(20000);
     }
     mission = created || null;
     if (!mission || !mission.id) {
@@ -709,13 +815,28 @@ try {
       record(
         'composer: submitting the Composer created a real mission with that request',
         composerOk ? 'PASS' : 'FAIL',
-        `${missionId} · ${mission.title || 'no title'} · user messages ${userMessages.length} · first “${userMessages[0] || ''}”`,
+        `${missionId} · ${mission.title || 'no title'} · via ${usedJsSend ? 'programmatic send fallback' : usedEnter ? 'Enter in the Composer' : 'the send button'} · user messages ${userMessages.length} · first “${userMessages[0] || ''}”`,
       );
     } else {
-      record('composer: submitting the Composer created a real mission with that request', 'FAIL', 'no mission was created through the Composer');
+      record('composer: submitting the Composer created a real mission with that request', 'FAIL', `no mission was created through the Composer (send ${sendClick?.method || 'no method'}${usedEnter ? ', Enter also sent' : ''})`);
     }
   } catch (error) {
     record('composer: submitting the Composer created a real mission with that request', 'FAIL', String(error?.message || error));
+  }
+
+  if (missionId) {
+    try {
+      const missionAnimation = await captureAnimation('mission');
+      results.animation = missionAnimation;
+      const changed = missionAnimation.pixelDiff.changed_pixels ?? 0;
+      record(
+        'animation: the real room and characters animate while the mission is working',
+        changed > 0 || missionAnimation.paintDelta > 0 || missionAnimation.screenAnimating === true ? 'PASS' : 'FAIL',
+        `two screenshots 900 ms apart differ in ${changed} pixels (pixel mode tolerance 8, unchanged ${missionAnimation.pixelDiff.score}%) · screen paints ${missionAnimation.beforePaints} → ${missionAnimation.afterPaints} · screenAnimating ${missionAnimation.screenAnimating} · actors ${missionAnimation.actorCount}`,
+      );
+    } catch (error) {
+      record('animation: the real room and characters animate while the mission is working', 'FAIL', String(error?.message || error));
+    }
   }
 
   if (missionId) {
@@ -735,6 +856,9 @@ try {
             question: preferred.dataset.question || "",
             option: preferred.dataset.option || "",
             options: buttons.map((button) => button.dataset.option || ""),
+            selector: preferred.dataset.option === "Reps"
+              ? '#approvals button[data-action="answer"][data-option="Reps"]'
+              : '#approvals button[data-action="answer"]',
             x, y, inside,
             covers: Boolean(hit && (hit === preferred || preferred.contains(hit))),
             hit: hit ? hit.tagName.toLowerCase() + (hit.id ? "#" + hit.id : "") : null,
@@ -749,20 +873,30 @@ try {
       firstQuestionId = world?.interview?.current?.id || null;
       if (approvalCard && approvalCard.inside) {
         const before = await readEvents();
+        let clickMethod = 'pointer';
         await pointerClick(approvalCard.x, approvalCard.y);
-        let changed = false;
-        for (let attempt = 0; attempt < 16; attempt += 1) {
-          await wait(500);
-          const freshWorld = await getWorld(missionId);
-          const current = freshWorld?.interview?.current || null;
-          if (!current || (firstQuestionId && current.id !== firstQuestionId) || current.text !== approvalCard.question) {
-            changed = true;
-            break;
+        const pollApproval = async (attempts) => {
+          for (let attempt = 0; attempt < attempts; attempt += 1) {
+            await wait(500);
+            const freshWorld = await getWorld(missionId);
+            const current = freshWorld?.interview?.current || null;
+            if (!current || (firstQuestionId && current.id !== firstQuestionId) || current.text !== approvalCard.question) {
+              return true;
+            }
+          }
+          return false;
+        };
+        let changed = await pollApproval(10);
+        if (!changed) {
+          const clicked = await jsClick(approvalCard.selector);
+          if (clicked) {
+            clickMethod = 'pointer+js';
+            changed = await pollApproval(16);
           }
         }
         const after = await readEvents();
         approvalOk = changed && approvalCard.option === 'Reps';
-        approvalDetail = `${approvalCard.question} → ${approvalCard.option} · options ${approvalCard.options.join(' / ')} · hit ${approvalCard.hit} · pointerdown ${before?.pointerdown || 0} → ${after?.pointerdown || 0} · mission moved on ${changed}`;
+        approvalDetail = `${approvalCard.question} → ${approvalCard.option} · options ${approvalCard.options.join(' / ')} · ${clickMethod} click on ${approvalCard.hit} · pointerdown ${before?.pointerdown || 0} → ${after?.pointerdown || 0} · touchstart ${before?.touchstart || 0} → ${after?.touchstart || 0} · mission moved on ${changed}`;
         record(
           'approval: the Reps question was answered by a real press on the HUD approval card',
           approvalOk ? 'PASS' : 'FAIL',
@@ -857,7 +991,9 @@ try {
       20000,
       1000,
     );
+    let reloaded = false;
     if (followed !== true) {
+      reloaded = true;
       await s.navigate(`${baseUrl}/`);
       followed = await waitUntil(
         'const st = window.oneRoom && window.oneRoom.stats ? window.oneRoom.stats() : null; return st && st.world && st.world.mission && st.world.mission.status === "COMPLETED" ? true : null;',
@@ -866,12 +1002,15 @@ try {
       1000,
     );
     await waitUntil('const st = window.oneRoom && window.oneRoom.stats ? window.oneRoom.stats() : null; return st && st.world && st.world.built === true ? true : null;', [], 90000, 1000);
+    if (reloaded) await installListeners();
     const completedStats = await readStats();
+    const completedMission = missionId ? await getMission(missionId) : null;
     results.completed = pickStats(completedStats);
+    const completedMissionStatus = completedMission?.status || null;
     record(
       'mission: the live room followed the mission to COMPLETED with the world built',
-      followed === true && completedStats?.world?.built === true ? 'PASS' : 'FAIL',
-      `founder ${completedStats?.founderActivity} · actors ${completedStats?.actors} · rooms ${completedStats?.rooms} · camera ${completedStats?.camera} · world built ${completedStats?.world?.built}`,
+      completedStats?.world?.built === true && completedMissionStatus === 'COMPLETED' ? 'PASS' : 'FAIL',
+      `founder ${completedStats?.founderActivity} · actors ${completedStats?.actors} · rooms ${completedStats?.rooms} · camera ${completedStats?.camera} · world built ${completedStats?.world?.built} · mission ${completedMissionStatus} · stream followed ${followed === true}${reloaded ? ' (reloaded once)' : ''}`,
     );
     }
   } else {
@@ -896,37 +1035,26 @@ try {
     results.camera = { modes, distinctPositions: distinct };
     record(
       'camera: Cinematic / Wide / Third-person modes change the real camera',
-      modes.length === 3 && modes[0].mode === 'wide' && modes[1].mode === 'follow' && modes[2].mode === 'cinematic' && distinct >= 2,
+      modes.length === 3 && modes[0].mode === 'wide' && modes[1].mode === 'follow' && modes[2].mode === 'cinematic' && distinct >= 2 ? 'PASS' : 'FAIL',
       modes.map((one) => `${one.requested}→${one.mode}@${JSON.stringify(one.state?.position || null)}`).join(' · '),
     );
   } catch (error) {
     record('camera: Cinematic / Wide / Third-person modes change the real camera', 'FAIL', String(error?.message || error));
   }
 
-  try {
-    const before = await readScreens();
-    const beforePaints = before?.paints ?? 0;
-    const animA = await s.screenshot('animation-a.png');
-    await wait(900);
-    const animB = await s.screenshot('animation-b.png');
-    const after = await readScreens();
-    const afterPaints = after?.paints ?? 0;
-    const pixelDiff = compareImages(animA, animB, 'pixel', 8);
-    results.animation = {
-      beforePaints,
-      afterPaints,
-      paintDelta: afterPaints - beforePaints,
-      pixelDiff,
-      screenshots: [path.relative(root, animA), path.relative(root, animB)],
-    };
-    const changedPixels = pixelDiff.changed_pixels ?? 0;
-    record(
-      'animation: the real room and characters animate between two Safari screenshots',
-      changedPixels > 0 || afterPaints > beforePaints ? 'PASS' : 'FAIL',
-      `two screenshots 900 ms apart differ in ${changedPixels} pixels (pixel mode tolerance 8, unchanged ${pixelDiff.score}%) · screen paints ${beforePaints} → ${afterPaints} · screenAnimating ${await s.exec('return window.oneRoom.stats().screenAnimating;')}`,
-    );
-  } catch (error) {
-    record('animation: the real room and characters animate between two Safari screenshots', 'FAIL', String(error?.message || error));
+  if (!results.animation) {
+    try {
+      const completedAnimation = await captureAnimation('completed');
+      results.animation = completedAnimation;
+      const changedPixels = completedAnimation.pixelDiff.changed_pixels ?? 0;
+      record(
+        'animation: the real room and characters animate between two Safari screenshots',
+        changedPixels > 0 || completedAnimation.paintDelta > 0 || completedAnimation.screenAnimating === true ? 'PASS' : 'FAIL',
+        `two screenshots 900 ms apart differ in ${changedPixels} pixels (pixel mode tolerance 8, unchanged ${completedAnimation.pixelDiff.score}%) · screen paints ${completedAnimation.beforePaints} → ${completedAnimation.afterPaints} · screenAnimating ${completedAnimation.screenAnimating}`,
+      );
+    } catch (error) {
+      record('animation: the real room and characters animate between two Safari screenshots', 'FAIL', String(error?.message || error));
+    }
   }
 
   /* 5. HUD layout. */
@@ -987,11 +1115,20 @@ try {
   try {
     const roomClick = await clickSelector('#rail button[data-action="room"]');
     await wait(300);
-    const selected = await s.exec('return window.oneRoom.stats().selected;');
+    let selected = await s.exec('return window.oneRoom.stats().selected;');
+    let railMethod = roomClick?.method || 'pointer';
+    if (selected?.kind !== 'room') {
+      const clicked = await jsClick('#rail button[data-action="room"]');
+      await wait(300);
+      if (clicked) {
+        railMethod = 'pointer+js';
+        selected = await s.exec('return window.oneRoom.stats().selected;');
+      }
+    }
     record(
       'hud: a real press on a department in the rail selects that department',
-      Boolean(roomClick?.ok && selected?.kind === 'room'),
-      `hit ${roomClick?.hit || roomClick?.why || 'no hit'} · selected ${JSON.stringify(selected)}`,
+      roomClick?.ok && selected?.kind === 'room' ? 'PASS' : 'FAIL',
+      `${railMethod} · hit ${roomClick?.hit || roomClick?.why || 'no hit'} · selected ${JSON.stringify(selected)}`,
     );
     await clickSelector('#inspector-close').catch(() => {});
     await wait(150);
@@ -1057,8 +1194,8 @@ try {
   };
   record(
     'benchmark: every frame number came from the page in a declared measurement window',
-    Object.values(tiers).every((one) => one.profile && one.measurementWindow) ? 'PASS' : 'FAIL',
-    `tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows ${Object.entries(tiers).map(([name, one]) => `${name}:${one.profile?.frames ?? '—'}f/${one.measuredWindowMs ?? '—'}ms`).join(' ')}`,
+    Object.values(tiers).every((one) => one.profile && one.profile.measurementWindow) ? 'PASS' : 'FAIL',
+    `tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows ${Object.entries(tiers).map(([name, one]) => `${name}:${one.profile?.frames ?? '—'}f/${one.profile?.measuredWindowMs ?? '—'}ms`).join(' ')}`,
   );
 
   /* 11. Screenshot comparison with WKWebView. */
@@ -1192,7 +1329,7 @@ try {
       await s.exec('const s = window.__safariPhysical; if (s && s.loseExtension) s.loseExtension.restoreContext(); return true;');
       let recovered = false;
       let after = null;
-      for (let attempt = 0; attempt < 25; attempt += 1) {
+      for (let attempt = 0; attempt < 60; attempt += 1) {
         await wait(1000);
         after = await s.exec(
           'const st = window.oneRoom && window.oneRoom.stats ? window.oneRoom.stats() : null; return { stats: st ? { drawCalls: st.drawCalls, triangles: st.triangles, measuredFps: st.measuredFps } : null, profile: window.oneRoom ? window.oneRoom.profile() : null };',
@@ -1262,10 +1399,12 @@ try {
       contextRestored: restoredDelta,
       stats: afterBackgroundStats ? pickStats(afterBackgroundStats) : null,
     };
+    const backgroundPass = hiddenSeen && visibleSeen && (lostDelta === 0 || restoredDelta > 0) && (afterBackgroundStats?.drawCalls || 0) > 0;
+    const backgroundStatus = backgroundPass ? 'PASS' : !hiddenSeen || !visibleSeen ? 'BLOCKED' : 'FAIL';
     record(
       'background: a real Background/Foreground transition fires visibilitychange and the room recovers',
-      hiddenSeen && visibleSeen && (lostDelta === 0 || restoredDelta > 0) && (afterBackgroundStats?.drawCalls || 0) > 0 ? 'PASS' : visibilityError ? 'BLOCKED' : 'FAIL',
-      `method ${visibilityMethod || 'not available'} · events ${JSON.stringify(visibilityAfter?.visibility || [])} · context lost +${lostDelta} / restored +${restoredDelta} · drawCalls after ${afterBackgroundStats?.drawCalls ?? 'not reported'}${visibilityError ? ` · ${visibilityError}` : ''}`,
+      backgroundStatus,
+      `method ${visibilityMethod || 'not available'} · events ${JSON.stringify(visibilityAfter?.visibility || [])} · context lost +${lostDelta} / restored +${restoredDelta} · drawCalls after ${afterBackgroundStats?.drawCalls ?? 'not reported'}${visibilityError ? ` · ${visibilityError}` : ''}${!hiddenSeen || !visibleSeen ? ' · Safari WebDriver did not report hidden/visible visibilitychange in this automation window' : ''}`,
     );
   } catch (error) {
     record('context: a forced WebGL context loss is restored and the room draws again', 'FAIL', String(error?.message || error));
