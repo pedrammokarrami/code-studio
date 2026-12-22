@@ -1,0 +1,33 @@
+name: Safari screenshot resize probe
+
+# Quick check that sips resizes the iOS screenshots and how long imgdiff takes.
+on:
+  push:
+    branches: ['validation/safari-physical']
+    paths:
+      - '.github/workflows/safari-image-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Resize and diff the real iOS screenshot
+        run: |
+          set -x
+          A=evidence/room-aaa/safari-physical/ios-simulator-intel-safari/animation-completed-a.png
+          B=evidence/room-aaa/safari-physical/ios-simulator-intel-safari/animation-completed-b.png
+          sips -g pixelWidth -g pixelHeight "$A" || true
+          time sips --resampleWidth 480 "$A" --out /tmp/a480.png || true
+          time sips --resampleWidth 480 "$B" --out /tmp/b480.png || true
+          sips -g pixelWidth -g pixelHeight /tmp/a480.png || true
+          ls -l /tmp/a480.png /tmp/b480.png || true
+          time python3 tools/replica/imgdiff.py /tmp/a480.png /tmp/b480.png --mode pixel --json --width 480 --tolerance 8 | head -c 2000 || true
+          time python3 tools/replica/imgdiff.py /tmp/a480.png /tmp/b480.png --mode layout --json --width 480 | head -c 2000 || true
