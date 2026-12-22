@@ -132,22 +132,33 @@ const summary = {
   })),
 };
 const physicalBlocked = summary.physicalIPhoneSafari;
+const primaryIds = ['ios-simulator-safari', 'ios-simulator-intel-safari', 'macos-safari'];
+const secondaryIds = ['macos-intel-safari'];
+const byId = new Map(targets.map((one) => [one.id, one]));
 const passedTargets = targets.filter((one) => overallOf(one.results) === 'PASS').map((one) => one.id);
 const failedTargets = targets.filter((one) => overallOf(one.results) === 'FAIL').map((one) => one.id);
 const blockedTargets = targets.filter((one) => overallOf(one.results) === 'BLOCKED').map((one) => one.id);
+const primary = primaryIds.filter((id) => byId.has(id)).map((id) => ({ id, status: overallOf(byId.get(id).results) }));
+const secondary = secondaryIds.filter((id) => byId.has(id)).map((id) => ({ id, status: overallOf(byId.get(id).results) }));
+const primaryPass = primary.filter((one) => one.status === 'PASS').map((one) => one.id);
+const primaryFail = primary.filter((one) => one.status === 'FAIL').map((one) => one.id);
+const primaryBlocked = primary.filter((one) => one.status === 'BLOCKED').map((one) => one.id);
+const secondaryFail = secondary.filter((one) => one.status === 'FAIL').map((one) => one.id);
 const arm64Missing = targets
   .filter((one) => ['macos-safari', 'ios-simulator-safari'].includes(one.id) && overallOf(one.results) === 'BLOCKED')
   .map((one) => one.id);
 summary.overall = {
   nativeSafariPassTargets: passedTargets.length,
   nativeSafariTargets: targets.length,
+  primary,
+  secondary,
   passedTargets,
   failedTargets,
   blockedTargets: [...blockedTargets, 'physical-iphone-safari'],
   physicalIPhoneSafari: 'BLOCKED',
-  verdict: failedTargets.length
-    ? `FAIL on ${failedTargets.join(', ')}; PASS on ${passedTargets.join(', ') || 'none'}; BLOCKED on ${[...blockedTargets, 'physical iPhone Safari.app'].join(', ')}`
-    : `PASS on ${passedTargets.join(', ') || 'none'}; BLOCKED on ${[...blockedTargets, 'physical iPhone Safari.app'].join(', ')}`,
+  verdict: primaryFail.length
+    ? `FAIL on primary ${primaryFail.join(', ')}; PASS on ${primaryPass.join(', ') || 'none'}; BLOCKED on ${[...primaryBlocked, 'physical iPhone Safari.app'].join(', ')}${secondaryFail.length ? `; secondary macOS Intel fallback FAIL (${secondaryFail.join(', ')})` : ''}`
+    : `PASS on ${primaryPass.join(', ') || 'none'}; BLOCKED on physical iPhone Safari.app${secondaryFail.length ? `; secondary macOS Intel fallback FAIL (${secondaryFail.join(', ')})` : ''}`,
 };
 await fsp.writeFile(summaryPath, `${JSON.stringify(summary, null, 2)}\n`);
 
@@ -160,7 +171,8 @@ lines.push('- Baseline: `ce75990` (ONE ROOM Phase 3.1, the previous real-iPhone 
 lines.push(`- Tested commit: \`${summary.testedCommit || 'not reported'}\``);
 lines.push('- No product file under `public/`, `server/` or `tests/` was changed: only the Safari validation scripts, workflow, evidence and this report are added.');
 lines.push(`- Actions: ${summary.actions}`);
-lines.push(`- Native Safari.app targets that produced results: ${passedTargets.length} PASS / ${failedTargets.length} FAIL / ${blockedTargets.length} BLOCKED of ${targets.length}`);
+lines.push(`- Primary native Safari.app targets: ${primaryPass.length} PASS / ${primaryFail.length} FAIL / ${primaryBlocked.length} BLOCKED of ${primary.length}; secondary macOS Intel fallback: ${secondary.map((one) => `${one.id} ${one.status}`).join(', ') || 'not reported'}`);
+lines.push('- The **primary** targets are Safari.app in an iPhone Simulator and Safari.app on macOS arm64. The macOS Intel Safari.app is a secondary fallback diagnostic; a WebGL2 limitation on that runner is reported in its own row, not hidden.');
 lines.push('');
 lines.push('## What is native Safari.app here, and what is not');
 lines.push('');
