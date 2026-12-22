@@ -1,0 +1,124 @@
+name: ONE ROOM independent E2E acceptance QA
+
+# Independent acceptance QA for ONE ROOM on the baseline ce75990.
+# It changes no product code: the step below asserts that server/, public/,
+# package.json and Dockerfile are byte-identical to the baseline commit.
+# It runs the baseline's own unit suites, then drives a real Chromium against
+# the baseline server and writes the acceptance matrix, evidence and report to
+# evidence/qa-acceptance/ and docs/validation/ONE_ROOM_QA_ACCEPTANCE.md.
+
+on:
+  push:
+    branches: ['validation/e2e-acceptance']
+    paths:
+      - '.github/workflows/one-room-e2e-qa.yml'
+      - 'scripts/qa/one-room-e2e-qa.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: one-room-qa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      QA_BASE_COMMIT: ce75990a02f2fbf743349f0053ced8a151593e6d
+    steps:
+      - name: Check out the validation branch with full history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Prove the product code is the baseline, unchanged
+        run: |
+          mkdir -p evidence/qa-acceptance
+          {
+            echo "branch: ${GITHUB_REF_NAME}"
+            echo "commit: $(git rev-parse HEAD)"
+            echo "baseline: ${QA_BASE_COMMIT}"
+            echo "committed_at: $(git show -s --format=%cI ${QA_BASE_COMMIT})"
+            echo "committed_subject: $(git show -s --format=%s ${QA_BASE_COMMIT})"
+            echo "product_diff:"
+            git diff --stat "${QA_BASE_COMMIT}" -- server public package.json Dockerfile package-lock.json
+            echo "product_diff_exit: $(git diff --quiet "${QA_BASE_COMMIT}" -- server public package.json Dockerfile package-lock.json; echo $?)"
+          } | tee evidence/qa-acceptance/baseline.txt
+          if ! git diff --quiet "${QA_BASE_COMMIT}" -- server public package.json Dockerfile package-lock.json; then
+            echo 'PRODUCT CODE CHANGED FROM BASELINE' >&2
+            git diff --stat "${QA_BASE_COMMIT}" -- server public package.json Dockerfile package-lock.json >&2
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright Chromium (not saved to package.json)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.0
+          npx playwright install --with-deps chromium
+
+      - name: Check the QA script parses
+        run: node --check scripts/qa/one-room-e2e-qa.mjs
+
+      - name: Run the baseline unit suites (real exit codes kept)
+        run: |
+          mkdir -p evidence/qa-acceptance
+          : > evidence/qa-acceptance/unit-status.txt
+          run_tests () {
+            name="$1"; shift
+            set +e
+            node --test "$@" > "evidence/qa-acceptance/unit-${name}.log" 2>&1
+            code=$?
+            set -e
+            printf '%s %s %s\n' "$name" "$code" "$*" >> evidence/qa-acceptance/unit-status.txt
+            echo "unit ${name}: exit ${code}"
+          }
+          run_tests room tests/room.test.js tests/performance.test.js
+          run_tests hq tests/hq.test.js tests/interview.test.js
+          run_tests mission tests/mission.test.js
+
+      - name: Run the independent E2E acceptance in a real Chromium
+        id: qa
+        continue-on-error: true
+        timeout-minutes: 55
+        run: |
+          xvfb-run -a node scripts/qa/one-room-e2e-qa.mjs http://127.0.0.1:8099 evidence/qa-acceptance 2>&1 | tee evidence/qa-acceptance/run.log
+
+      - name: Commit the evidence and the acceptance report
+        if: always() && !contains(github.event.head_commit.message || '', '[one-room-qa-ci]')
+        run: |
+          git config user.name "one-room-qa-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add evidence/qa-acceptance docs/validation/ONE_ROOM_QA_ACCEPTANCE.md
+          git add -f evidence/qa-acceptance/*.log evidence/qa-acceptance/*.txt 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+          else
+            git commit -m "chore(one-room-qa): independent E2E acceptance evidence and report [one-room-qa-ci]"
+            for attempt in 1 2 3 4; do
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+              echo "push rejected, rebasing and retrying (${attempt})"
+              git pull --rebase -X ours origin "${GITHUB_REF_NAME}" || { git rebase --abort || true; continue; }
+              node scripts/qa/one-room-e2e-qa.mjs --render-only evidence/qa-acceptance || true
+              git add evidence/qa-acceptance docs/validation/ONE_ROOM_QA_ACCEPTANCE.md || true
+              git commit --amend --no-edit || true
+            done
+          fi
+
+      - name: Upload the QA evidence and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: one-room-qa-${{ github.run_id }}
+          path: |
+            evidence/qa-acceptance
+            docs/validation/ONE_ROOM_QA_ACCEPTANCE.md
+          if-no-files-found: ignore
+          retention-days: 30
