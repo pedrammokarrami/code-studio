@@ -53,6 +53,7 @@ const root = path.join(here, '..');
 const evidenceDir = path.resolve(root, positional[1] || (control ? 'evidence/desktop-hardware-gpu/control' : 'evidence/desktop-hardware-gpu'));
 const docPath = control ? null : path.join(root, 'docs', 'validation', 'ONE_ROOM_DESKTOP_HARDWARE_GPU.md');
 const baselinePath = path.join(root, 'evidence', 'room-aaa', 'desktop-1280x800.png');
+await fsp.mkdir(evidenceDir, { recursive: true });
 
 const DESKTOP = { width: 1280, height: 800, dpr: 1 };
 const RESOLUTIONS = [

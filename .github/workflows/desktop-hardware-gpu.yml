@@ -4,7 +4,8 @@ name: ONE ROOM desktop hardware GPU validation
 #
 # hardware : a macOS arm64 runner (Apple Silicon, ANGLE Metal) — a desktop
 #            host whose Chromium can draw on a real (virtualised, Metal)
-#            hardware GPU. The run looks for a real hardware GPU behind
+#            hardware GPU. macos-14 was retired from GitHub-hosted runners,
+#            so the job runs on macos-15 (arm64). The run looks for a real hardware GPU behind
 #            Chromium, proves hardware acceleration and the WebGL2 renderer,
 #            refuses SwiftShader as one (BLOCKED when no real GPU is there)
 #            and, on a real GPU, drives all thirteen rooms, the scenes, the
@@ -37,7 +38,7 @@ concurrency:
 
 jobs:
   hardware:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
       - name: Check out this branch
