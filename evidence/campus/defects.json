@@ -1,0 +1,116 @@
+[
+  {
+    "name": "campus: interactive stations and 78 pick targets exist",
+    "severity": "medium",
+    "status": "open",
+    "detail": "stations false · hotspots 0 · mesh false"
+  },
+  {
+    "name": "campus: every real actor has a digital-employee profile and local behavior",
+    "severity": "medium",
+    "status": "open",
+    "detail": "staff false · setter false"
+  },
+  {
+    "name": "campus: every room has its own 3D equipment station inside the room",
+    "severity": "medium",
+    "status": "open",
+    "detail": "campus-room-assets not present"
+  },
+  {
+    "name": "campus: the department visual identity layer is built and instanced",
+    "severity": "medium",
+    "status": "open",
+    "detail": "campus-visual-identity not present"
+  },
+  {
+    "name": "viewport desktop: room-by-room navigation and transitions",
+    "severity": "high",
+    "status": "open",
+    "detail": "0 passed · 6 failed of 13 · touch false"
+  },
+  {
+    "name": "viewport desktop: actor and artifact sheets open from the room",
+    "severity": "high",
+    "status": "open",
+    "detail": "actors 6 (0 failed) · artifacts 6 (6 failed)"
+  },
+  {
+    "name": "viewport desktop: the visual stylesheet is loaded after room.css",
+    "severity": "medium",
+    "status": "open",
+    "detail": "campus.css is not in this branch"
+  },
+  {
+    "name": "viewport desktop: prefers-reduced-motion stops the sheet transitions",
+    "severity": "medium",
+    "status": "open",
+    "detail": "matches true · transition 1e-06s · sample button"
+  },
+  {
+    "name": "campus: at least one real artifact opened from a room",
+    "severity": "high",
+    "status": "open",
+    "detail": "6 artifact sheets opened · 11 actors/artifacts reported"
+  },
+  {
+    "name": "viewport iphone: room-by-room navigation and transitions",
+    "severity": "high",
+    "status": "open",
+    "detail": "0 passed · 13 failed of 13 · touch true"
+  },
+  {
+    "name": "viewport iphone: the visual stylesheet is loaded after room.css",
+    "severity": "medium",
+    "status": "open",
+    "detail": "campus.css is not in this branch"
+  },
+  {
+    "name": "viewport iphone: prefers-reduced-motion stops the sheet transitions",
+    "severity": "medium",
+    "status": "open",
+    "detail": "matches true · transition 1e-06s · sample button"
+  },
+  {
+    "name": "viewport ipad: room-by-room navigation and transitions",
+    "severity": "high",
+    "status": "open",
+    "detail": "0 passed · 6 failed of 13 · touch true"
+  },
+  {
+    "name": "viewport ipad: actor and artifact sheets open from the room",
+    "severity": "high",
+    "status": "open",
+    "detail": "actors 6 (0 failed) · artifacts 6 (6 failed)"
+  },
+  {
+    "name": "viewport ipad: the visual stylesheet is loaded after room.css",
+    "severity": "medium",
+    "status": "open",
+    "detail": "campus.css is not in this branch"
+  },
+  {
+    "name": "viewport ipad: prefers-reduced-motion stops the sheet transitions",
+    "severity": "medium",
+    "status": "open",
+    "detail": "matches true · transition 1e-06s · sample button"
+  },
+  {
+    "name": "viewport android: room-by-room navigation and transitions",
+    "severity": "high",
+    "status": "open",
+    "detail": "0 passed · 13 failed of 13 · touch true"
+  },
+  {
+    "name": "viewport android: the visual stylesheet is loaded after room.css",
+    "severity": "medium",
+    "status": "open",
+    "detail": "campus.css is not in this branch"
+  },
+  {
+    "name": "viewport android: prefers-reduced-motion stops the sheet transitions",
+    "severity": "medium",
+    "status": "open",
+    "detail": "matches true · transition 1e-06s · sample button"
+  }
+]
