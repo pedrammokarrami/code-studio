@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { buildAaaWorld } from './world.js';
+import { buildRoomAssets } from './assets/room-assets.js';
 import { activityOf, founderActivityOf, roomActivity, activityWord, clipFor, ringFor, waitingActors } from './activity.js';
 import {
   estimateGeometryBytes,
@@ -395,6 +396,8 @@ const view = {
   lastScreenPaint: 0,
   loadStartedAt: 0,
   loadMs: null,
+  assetLayer: null,
+  assetQuality: null,
 };
 
 function hasWebGL() {
@@ -514,6 +517,7 @@ function initStage() {
         return;
       }
       view.world.requestFounder();
+      syncRoomAssets();
       if (state.world) {
         syncRooms(state.world.rooms);
         syncActors(state.world.actors || []);
@@ -532,6 +536,31 @@ function initStage() {
   bindPointer();
   requestAnimationFrame(frame);
   return undefined;
+}
+
+/**
+ * The room-specific equipment stations (the missing facilities the architecture
+ * document proposes): one real object in each room's free outer corner. They are
+ * built on top of the world the server sent, never inside it, and are rebuilt
+ * only when the founder changes the quality tier.
+ */
+function syncRoomAssets() {
+  if (!THREE || !view.scene || !view.world || !view.world.built) return;
+  const rooms = view.world.rooms || [];
+  if (!rooms.length) return;
+  if (view.assetLayer && view.assetQuality === state.quality) return;
+  if (view.assetLayer) {
+    view.assetLayer.dispose?.();
+    view.assetLayer = null;
+  }
+  view.assetLayer = buildRoomAssets({
+    THREE,
+    scene: view.scene,
+    rooms,
+    quality: state.quality,
+  });
+  view.assetQuality = state.quality;
+  view.dirty = true;
 }
 
 function hideLoading() {
@@ -1122,6 +1151,7 @@ function setQuality(level) {
   el.qualityBtn.textContent = `${t('qualityButton')} · ${level === 'high' ? '1' : level === 'medium' ? '2' : '3'}`;
   el.qualityBtn.classList.toggle('on', level !== 'high');
   if (!view.renderer) return;
+  syncRoomAssets();
   // The transmission target is a second full opaque render for the lamp's
   // glass shade; the shade is tiny and already mipmap-blurred, so medium and
   // high draw it at a much smaller fraction while Low keeps its reference 0.5.
