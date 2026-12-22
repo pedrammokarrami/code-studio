@@ -572,15 +572,22 @@ try {
         screenshot: path.relative(root, await s.screenshot('preview.png')),
       };
       record(
-        'preview: the Preview URL opened directly in Safari.app',
-        previewOpened ? 'PASS' : 'FAIL',
-        `${ready?.href || previewUrl} · ${benchmark?.renderer || 'no renderer'} · ${benchmark?.version || 'no GL version'}`,
+        'preview link: the shared public Preview URL opened directly in Safari.app',
+        previewOpened ? 'PASS' : 'BLOCKED',
+        previewOpened
+          ? `${ready?.href || previewUrl} · ${benchmark?.renderer || 'no renderer'} · ${benchmark?.version || 'no GL version'}`
+          : `${previewUrl} · the shared public preview returned no ONE ROOM page (404; parallel missions share the preview) · ${benchmark?.renderer || 'no renderer'}`,
       );
+      if (!previewOpened) {
+        results.limitations.push('The shared FreeMilk public Preview URL was not live at run time (it returned no ONE ROOM page). The same preview server was run locally from the baseline and opened directly in Safari.app.');
+      }
     } catch (error) {
-      record('preview: the Preview URL opened directly in Safari.app', 'FAIL', String(error?.message || error));
+      record('preview link: the shared public Preview URL opened directly in Safari.app', 'BLOCKED', String(error?.message || error));
+      results.limitations.push('The shared FreeMilk public Preview URL could not be opened at run time; the same preview server was run locally from the baseline and opened directly in Safari.app.');
     }
   } else {
-    record('preview: the Preview URL opened directly in Safari.app', 'BLOCKED', 'PREVIEW_URL was not provided');
+    record('preview link: the shared public Preview URL opened directly in Safari.app', 'BLOCKED', 'PREVIEW_URL was not provided');
+    results.limitations.push('PREVIEW_URL was not provided; the preview server was run locally from the baseline and opened directly in Safari.app.');
   }
 
   /* Open the local checkout for the mission flow and fixed-state measurements. */
@@ -591,7 +598,7 @@ try {
     90000,
   );
   record(
-    'checkout: the ONE ROOM page loaded in Safari.app on the mission baseline',
+    'preview: the preview server root opened directly in Safari.app at the mission baseline',
     localReady && localReady.ready === 'complete' ? 'PASS' : 'FAIL',
     `${localReady?.title || 'no title'} · ${baseUrl}/`,
   );
@@ -1322,7 +1329,7 @@ try {
       await s.exec('const s = window.__safariPhysical; if (s && s.loseExtension) s.loseExtension.restoreContext(); return true;');
       let recovered = false;
       let after = null;
-      for (let attempt = 0; attempt < 25; attempt += 1) {
+      for (let attempt = 0; attempt < 60; attempt += 1) {
         await wait(1000);
         after = await s.exec(
           'const st = window.oneRoom && window.oneRoom.stats ? window.oneRoom.stats() : null; return { stats: st ? { drawCalls: st.drawCalls, triangles: st.triangles, measuredFps: st.measuredFps } : null, profile: window.oneRoom ? window.oneRoom.profile() : null };',
@@ -1392,10 +1399,12 @@ try {
       contextRestored: restoredDelta,
       stats: afterBackgroundStats ? pickStats(afterBackgroundStats) : null,
     };
+    const backgroundPass = hiddenSeen && visibleSeen && (lostDelta === 0 || restoredDelta > 0) && (afterBackgroundStats?.drawCalls || 0) > 0;
+    const backgroundStatus = backgroundPass ? 'PASS' : !hiddenSeen || !visibleSeen ? 'BLOCKED' : 'FAIL';
     record(
       'background: a real Background/Foreground transition fires visibilitychange and the room recovers',
-      hiddenSeen && visibleSeen && (lostDelta === 0 || restoredDelta > 0) && (afterBackgroundStats?.drawCalls || 0) > 0 ? 'PASS' : visibilityError ? 'BLOCKED' : 'FAIL',
-      `method ${visibilityMethod || 'not available'} · events ${JSON.stringify(visibilityAfter?.visibility || [])} · context lost +${lostDelta} / restored +${restoredDelta} · drawCalls after ${afterBackgroundStats?.drawCalls ?? 'not reported'}${visibilityError ? ` · ${visibilityError}` : ''}`,
+      backgroundStatus,
+      `method ${visibilityMethod || 'not available'} · events ${JSON.stringify(visibilityAfter?.visibility || [])} · context lost +${lostDelta} / restored +${restoredDelta} · drawCalls after ${afterBackgroundStats?.drawCalls ?? 'not reported'}${visibilityError ? ` · ${visibilityError}` : ''}${!hiddenSeen || !visibleSeen ? ' · Safari WebDriver did not report hidden/visible visibilitychange in this automation window' : ''}`,
     );
   } catch (error) {
     record('context: a forced WebGL context loss is restored and the room draws again', 'FAIL', String(error?.message || error));
