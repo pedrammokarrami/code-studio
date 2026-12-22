@@ -1,17 +1,17 @@
 {
-  "at": "2026-12-22T16:15:08.141Z",
+  "at": "2026-12-22T16:23:18.291Z",
   "baseUrl": "http://127.0.0.1:8099",
   "branch": "mission/render-performance",
-  "commit": "d06caca5a7b5d35a979f5c2894d0030bdd1beb69",
+  "commit": "67b6fbcd8fa61e0f09bb29c6d79aaf1e16115ea9",
   "mission": {
-    "id": "msn_79c972195238",
+    "id": "msn_6bee800fca60",
     "status": "COMPLETED"
   },
   "results": [
     {
       "name": "mission: created through the API",
       "status": "PASS",
-      "detail": "msn_79c972195238 · Workout"
+      "detail": "msn_6bee800fca60 · Workout"
     },
     {
       "name": "desktop-1280x800: the room shows the founder's real pending approval",
@@ -21,7 +21,7 @@
     {
       "name": "monitors: the live screens repaint while the real work is animating",
       "status": "PASS",
-      "detail": "discussion · paints 9 → 11"
+      "detail": "discussion · paints 10 → 12"
     },
     {
       "name": "mission: the factory built real tasks from the mission",
@@ -36,7 +36,7 @@
     {
       "name": "desktop-1280x800: the live screens follow the real mission to completion",
       "status": "PASS",
-      "detail": "paints 11 → 37 · VERIFYING"
+      "detail": "paints 12 → 35 · VERIFYING"
     },
     {
       "name": "desktop-1280x800: room click opens engineering in its own department",
@@ -51,7 +51,7 @@
     {
       "name": "desktop-1280x800: Follow follows the employee in third person, clear of walls",
       "status": "PASS",
-      "detail": "follow → follow · camera 0.681, 1.86, -7.25"
+      "detail": "follow → follow · camera 0.62, 1.86, -7.25"
     },
     {
       "name": "desktop-1280x800: the Camera control cycles Cinematic / Wide / Third person",
@@ -66,7 +66,7 @@
     {
       "name": "desktop-1280x800: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":791,\"y\":458,\"ndc\":[0.236,-0.144,0.981],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":791,\"y\":453,\"ndc\":[0.235,-0.132,0.981],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "desktop-1280x800: the founder's sheet shows real missions and approvals",
@@ -86,17 +86,17 @@
     {
       "name": "desktop-1280x800: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "8 frames / 3583 ms · median 483.3 ms (2.1 fps) · P95 1450 ms · P99 1450 ms · work median 6.8 ms (JS 1.3 + draw 5.4) · P95 work 9.5 ms · 162 calls / 241682 tris / 133 programs · pixel ratio 0.45 · buffer 576×360"
+      "detail": "12 frames / 4466 ms · median 366.6 ms (2.7 fps) · P95 983.3 ms · P99 983.3 ms · work median 4.9 ms (JS 1.1 + draw 4) · P95 work 9.4 ms · 162 calls / 241682 tris / 135 programs · pixel ratio 0.45 · buffer 576×360"
     },
     {
       "name": "desktop-1280x800: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 1450 ms · low 0.7 fps · inside target 0% of frames (work 100%) · target 30 fps"
+      "detail": "P99 983.3 ms · low 1 fps · inside target 8% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "desktop-1280x800: the GPU timer is reported as measured or unavailable, never as a CPU time",
       "status": "PASS",
-      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 9"
+      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 13"
     },
     {
       "name": "desktop-1280x800: long tasks and the memory estimates are real measurements",
@@ -111,22 +111,22 @@
     {
       "name": "desktop-1280x800: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 5.19 layers/screen · average 5.19 · max 21 · ≥2 88% · ≥3 77% · ≥5 51% · probe 10427.4 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 5.18 layers/screen · average 5.18 · max 21 · ≥2 88% · ≥3 77% · ≥5 51% · probe 7325.9 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "desktop-1280x800: the adaptive render scale stays inside its floor and held steps",
       "status": "PASS",
-      "detail": "scale 1 → 1 (ratio 1) · pixel ratio 0.45 → 0.45 · buffer 576×360 → 576×360"
+      "detail": "scale 1 → 0.85 (ratio 0.85) · pixel ratio 0.45 → 0.3825 · buffer 576×360 → 489×306"
     },
     {
       "name": "desktop-1280x800: the medium tier is measured at the same fixed state",
       "status": "PASS",
-      "detail": "10 frames / 5433 ms · median 566.6 ms (1.8 fps) · P95 1166.7 ms · P99 1166.7 ms · 179 calls / 301730 tris / 142 programs · ratio 0.45 · buffer 576×360"
+      "detail": "9 frames / 2667 ms · median 333.4 ms (3 fps) · P95 683.3 ms · P99 683.3 ms · 179 calls / 301730 tris / 142 programs · ratio 0.45 · buffer 576×360"
     },
     {
       "name": "desktop-1280x800: choosing a tier is recorded with its reason and its real buffer",
       "status": "PASS",
-      "detail": "log 8 entries · last tier-change (low → medium) · ratio 0.45 · buffer 576×360 · quality floor 0.6 · pixel ratio floor 0.85"
+      "detail": "log 9 entries · last tier-change (low → medium) · ratio 0.45 · buffer 576×360 · quality floor 0.6 · pixel ratio floor 0.85"
     },
     {
       "name": "desktop-1280x800: every tier reports its own quality floor, High the highest",
@@ -136,17 +136,17 @@
     {
       "name": "desktop-1280x800: the static shadow map is redrawn at most once per the High tier interval",
       "status": "PASS",
-      "detail": "shadow redraws 5 in 3000 ms at most 26 (interval 120 ms) · shadow map true"
+      "detail": "shadow redraws 6 in 3000 ms at most 26 (interval 120 ms) · shadow map true"
     },
     {
       "name": "npc: Recast WASM builds the navigation mesh from the real scene, never the waypoint fallback",
-      "status": "FAIL",
+      "status": "PASS",
       "detail": "status ready · mode recast/ready · 10 scene meshes · 11 crowd agents · 0 failures"
     },
     {
-      "name": "npc: every agent is on the real floor (y 0) and inside the HQ",
-      "status": "FAIL",
-      "detail": "11 agents · y 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098 · z -1.048, -6.5, -7.09, -5.907, -5.91, -5.907, -6.5, 6.5, 5.996, -6.5, -5.9"
+      "name": "npc: every agent is on the real floor and inside the HQ, and its body stands on the floor",
+      "status": "PASS",
+      "detail": "11 agents · navmesh y 0.098, 0.098, 0.098, 0.098, 0.098, 0, 0.098, 0.098, 0.098, 0.098, 0 (floor ≤ 0.16 = one 0.1 m voxel) · body y 0"
     },
     {
       "name": "npc: every NPC has a persistent home anchor inside the HQ, at its own workstation",
@@ -171,12 +171,12 @@
     {
       "name": "npc: no two NPCs stand inside one another (the crowd keeps them apart)",
       "status": "PASS",
-      "detail": "closest two 1.187249341966547 m then 1.1873600970219604 m · 11 agents"
+      "detail": "closest two 0.8976998384760907 m then 0.8976998384760907 m · 11 agents"
     },
     {
       "name": "npc: every agent with an active move request really walks the mesh (moves or turns)",
       "status": "FAIL",
-      "detail": "11 moving · one stood still with a live target"
+      "detail": "9 moving · one stood still with a live target"
     },
     {
       "name": "npc: no NPC walks faster than its tier’s real walking speed",
@@ -191,7 +191,7 @@
     {
       "name": "desktop-1280x800: the department monitors show each room's real activity",
       "status": "PASS",
-      "detail": "paints 37 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
+      "detail": "paints 35 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
     },
     {
       "name": "desktop-1280x800: the founder's monitors show the founder's real activity",
@@ -211,7 +211,7 @@
     {
       "name": "memory: a one-minute watch does not grow the heap without control",
       "status": "PASS",
-      "detail": "29.75 MB → 29.75 MB (peak 29.75 MB)"
+      "detail": "26.32 MB → 26.32 MB (peak 26.32 MB)"
     },
     {
       "name": "desktop-1280x800: no horizontal overflow and the world fills the screen",
@@ -251,7 +251,7 @@
     {
       "name": "desktop-1920x1080: Follow follows the employee in third person, clear of walls",
       "status": "PASS",
-      "detail": "follow → follow · camera 0.69, 1.86, -7.25"
+      "detail": "follow → follow · camera 0.62, 1.86, -7.25"
     },
     {
       "name": "desktop-1920x1080: the Camera control cycles Cinematic / Wide / Third person",
@@ -266,7 +266,7 @@
     {
       "name": "desktop-1920x1080: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":1111,\"y\":537,\"ndc\":[0.157,0.006,0.982],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":1132,\"y\":549,\"ndc\":[0.179,-0.017,0.981],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "desktop-1920x1080: the founder's sheet shows real missions and approvals",
@@ -286,17 +286,17 @@
     {
       "name": "desktop-1920x1080: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "8 frames / 7450 ms · median 1000 ms (1 fps) · P95 3083.2 ms · P99 3083.2 ms · work median 4.9 ms (JS 1.3 + draw 3.7) · P95 work 10.9 ms · 169 calls / 267244 tris / 82 programs · pixel ratio 0.45 · buffer 864×486"
+      "detail": "9 frames / 5850 ms · median 233.3 ms (4.3 fps) · P95 2550 ms · P99 2550 ms · work median 4.7 ms (JS 1.1 + draw 3.6) · P95 work 10.3 ms · 169 calls / 267244 tris / 82 programs · pixel ratio 0.45 · buffer 864×486"
     },
     {
       "name": "desktop-1920x1080: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 3083.2 ms · low 0.3 fps · inside target 13% of frames (work 100%) · target 30 fps"
+      "detail": "P99 2550 ms · low 0.4 fps · inside target 22% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "desktop-1920x1080: the GPU timer is reported as measured or unavailable, never as a CPU time",
       "status": "PASS",
-      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 9"
+      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 10"
     },
     {
       "name": "desktop-1920x1080: long tasks and the memory estimates are real measurements",
@@ -311,12 +311,12 @@
     {
       "name": "desktop-1920x1080: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 5.21 layers/screen · average 5.21 · max 21 · ≥2 89% · ≥3 79% · ≥5 53% · probe 20161.7 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 5.22 layers/screen · average 5.22 · max 20 · ≥2 89% · ≥3 79% · ≥5 53% · probe 12769.9 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "desktop-1920x1080: the adaptive render scale stays inside its floor and held steps",
       "status": "PASS",
-      "detail": "scale 1 → 1 (ratio 1) · pixel ratio 0.45 → 0.45 · buffer 864×486 → 864×486"
+      "detail": "scale 1 → 0.85 (ratio 0.85) · pixel ratio 0.45 → 0.3825 · buffer 864×486 → 734×413"
     },
     {
       "name": "desktop-1920x1080: the department monitors show each room's real activity",
@@ -366,7 +366,7 @@
     {
       "name": "iphone-393x852: Follow follows the employee in third person, clear of walls",
       "status": "PASS",
-      "detail": "follow → follow · camera 0.668, 1.86, -7.25"
+      "detail": "follow → follow · camera 0.62, 1.86, -7.25"
     },
     {
       "name": "iphone-393x852: the Camera control cycles Cinematic / Wide / Third person",
@@ -381,7 +381,7 @@
     {
       "name": "iphone-393x852: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":245,\"y\":466,\"ndc\":[0.249,-0.093,0.974],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":251,\"y\":481,\"ndc\":[0.276,-0.128,0.974],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "iphone-393x852: the founder's sheet shows real missions and approvals",
@@ -401,22 +401,22 @@
     {
       "name": "iphone-393x852: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "9 frames / 1317 ms · median 183.3 ms (5.5 fps) · P95 200 ms · P99 200 ms · work median 4.1 ms (JS 1.3 + draw 2.7) · P95 work 7.1 ms · 113 calls / 162980 tris / 71 programs · pixel ratio 0.3825 · buffer 150×325"
+      "detail": "12 frames / 1117 ms · median 33.3 ms (30 fps) · P95 266.7 ms · P99 266.7 ms · work median 3.2 ms (JS 0.8 + draw 2.2) · P95 work 6.2 ms · 113 calls / 162980 tris / 73 programs · pixel ratio 0.3825 · buffer 150×325"
     },
     {
       "name": "iphone-393x852: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 200 ms · low 5 fps · inside target 11% of frames (work 100%) · target 30 fps"
+      "detail": "P99 266.7 ms · low 3.7 fps · inside target 50% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "iphone-393x852: the GPU timer is reported as measured or unavailable, never as a CPU time",
       "status": "PASS",
-      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 10"
+      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 13"
     },
     {
       "name": "iphone-393x852: long tasks and the memory estimates are real measurements",
       "status": "PASS",
-      "detail": "long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers"
+      "detail": "long tasks observed true · count 1 · max 267 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers"
     },
     {
       "name": "iphone-393x852: the reported render pixels match the real drawing buffer",
@@ -426,7 +426,7 @@
     {
       "name": "iphone-393x852: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 3.95 layers/screen · average 3.95 · max 20 · ≥2 78% · ≥3 56% · ≥5 34% · probe 3376.2 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 3.95 layers/screen · average 3.95 · max 20 · ≥2 77% · ≥3 56% · ≥5 34% · probe 2098.8 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "iphone-393x852: the adaptive render scale stays inside its floor and held steps",
@@ -436,7 +436,7 @@
     {
       "name": "iphone-393x852: the department monitors show each room's real activity",
       "status": "PASS",
-      "detail": "paints 3 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
+      "detail": "paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
     },
     {
       "name": "iphone-393x852: the founder's monitors show the founder's real activity",
@@ -481,7 +481,7 @@
     {
       "name": "iphone-se-375x667: Follow follows the employee in third person, clear of walls",
       "status": "PASS",
-      "detail": "follow → follow · camera 0.665, 1.86, -7.25"
+      "detail": "follow → follow · camera 0.62, 1.86, -7.25"
     },
     {
       "name": "iphone-se-375x667: the Camera control cycles Cinematic / Wide / Third person",
@@ -496,7 +496,7 @@
     {
       "name": "iphone-se-375x667: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":228,\"y\":370,\"ndc\":[0.216,-0.11,0.974],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":229,\"y\":372,\"ndc\":[0.221,-0.117,0.974],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "iphone-se-375x667: the founder's sheet shows real missions and approvals",
@@ -516,37 +516,37 @@
     {
       "name": "iphone-se-375x667: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "9 frames / 1333 ms · median 166.6 ms (6 fps) · P95 283.3 ms · P99 283.3 ms · work median 5.2 ms (JS 1.3 + draw 3.9) · P95 work 7.2 ms · 119 calls / 169596 tris / 76 programs · pixel ratio 0.45 · buffer 168×300"
+      "detail": "13 frames / 1367 ms · median 100 ms (10 fps) · P95 266.7 ms · P99 266.7 ms · work median 3.6 ms (JS 1 + draw 2.5) · P95 work 5.7 ms · 119 calls / 169596 tris / 76 programs · pixel ratio 0.3825 · buffer 143×255"
     },
     {
       "name": "iphone-se-375x667: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 283.3 ms · low 3.5 fps · inside target 11% of frames (work 100%) · target 30 fps"
+      "detail": "P99 266.7 ms · low 3.7 fps · inside target 38% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "iphone-se-375x667: the GPU timer is reported as measured or unavailable, never as a CPU time",
       "status": "PASS",
-      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 10"
+      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 14"
     },
     {
       "name": "iphone-se-375x667: long tasks and the memory estimates are real measurements",
       "status": "PASS",
-      "detail": "long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers"
+      "detail": "long tasks observed true · count 1 · max 249 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers"
     },
     {
       "name": "iphone-se-375x667: the reported render pixels match the real drawing buffer",
       "status": "PASS",
-      "detail": "CSS 250125 px · render 168×300 px at ratio 0.45 · drawing buffer 168×300 · render scale 1"
+      "detail": "CSS 250125 px · render 143×255 px at ratio 0.3825 · drawing buffer 143×255 · render scale 0.85"
     },
     {
       "name": "iphone-se-375x667: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 4.15 layers/screen · average 4.15 · max 20 · ≥2 77% · ≥3 57% · ≥5 37% · probe 2583.1 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 4.15 layers/screen · average 4.15 · max 20 · ≥2 77% · ≥3 57% · ≥5 37% · probe 2201.9 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "iphone-se-375x667: the adaptive render scale stays inside its floor and held steps",
       "status": "PASS",
-      "detail": "scale 1 → 0.722 (ratio 0.722) · pixel ratio 0.45 → 0.3249 · buffer 168×300 → 121×216"
+      "detail": "scale 0.85 → 0.722 (ratio 0.849) · pixel ratio 0.3825 → 0.3249 · buffer 143×255 → 121×216"
     },
     {
       "name": "iphone-se-375x667: the department monitors show each room's real activity",
@@ -596,7 +596,7 @@
     {
       "name": "android-360x800: Follow follows the employee in third person, clear of walls",
       "status": "PASS",
-      "detail": "follow → follow · camera 0.665, 1.86, -7.25"
+      "detail": "follow → follow · camera 0.62, 1.86, -7.25"
     },
     {
       "name": "android-360x800: the Camera control cycles Cinematic / Wide / Third person",
@@ -611,7 +611,7 @@
     {
       "name": "android-360x800: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":227,\"y\":440,\"ndc\":[0.263,-0.101,0.974],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":230,\"y\":450,\"ndc\":[0.28,-0.125,0.974],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "android-360x800: the founder's sheet shows real missions and approvals",
@@ -631,22 +631,22 @@
     {
       "name": "android-360x800: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "12 frames / 1400 ms · median 16.8 ms (59.5 fps) · P95 483.2 ms · P99 483.2 ms · work median 4.4 ms (JS 1.3 + draw 3) · P95 work 7.9 ms · 113 calls / 162980 tris / 73 programs · pixel ratio 0.3825 · buffer 137×306"
+      "detail": "11 frames / 1483 ms · median 133.3 ms (7.5 fps) · P95 366.6 ms · P99 366.6 ms · work median 3.6 ms (JS 1 + draw 2.6) · P95 work 5 ms · 113 calls / 162980 tris / 73 programs · pixel ratio 0.3825 · buffer 137×306"
     },
     {
       "name": "android-360x800: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 483.2 ms · low 2.1 fps · inside target 50% of frames (work 100%) · target 30 fps"
+      "detail": "P99 366.6 ms · low 2.7 fps · inside target 18% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "android-360x800: the GPU timer is reported as measured or unavailable, never as a CPU time",
       "status": "PASS",
-      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 13"
+      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 12"
     },
     {
       "name": "android-360x800: long tasks and the memory estimates are real measurements",
       "status": "PASS",
-      "detail": "long tasks observed true · count 1 · max 497 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers"
+      "detail": "long tasks observed true · count 1 · max 368 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers"
     },
     {
       "name": "android-360x800: the reported render pixels match the real drawing buffer",
@@ -656,7 +656,7 @@
     {
       "name": "android-360x800: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 3.92 layers/screen · average 3.92 · max 20 · ≥2 78% · ≥3 56% · ≥5 34% · probe 3088.1 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 3.92 layers/screen · average 3.92 · max 20 · ≥2 78% · ≥3 55% · ≥5 34% · probe 2141.5 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "android-360x800: the adaptive render scale stays inside its floor and held steps",
@@ -666,7 +666,7 @@
     {
       "name": "android-360x800: the department monitors show each room's real activity",
       "status": "PASS",
-      "detail": "paints 3 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
+      "detail": "paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
     },
     {
       "name": "android-360x800: the founder's monitors show the founder's real activity",
@@ -711,7 +711,7 @@
     {
       "name": "tablet-820x1180: Follow follows the employee in third person, clear of walls",
       "status": "PASS",
-      "detail": "follow → follow · camera 0.675, 1.86, -7.25"
+      "detail": "follow → follow · camera 0.62, 1.86, -7.25"
     },
     {
       "name": "tablet-820x1180: the Camera control cycles Cinematic / Wide / Third person",
@@ -726,7 +726,7 @@
     {
       "name": "tablet-820x1180: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":471,\"y\":632,\"ndc\":[0.15,-0.071,0.974],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":481,\"y\":652,\"ndc\":[0.173,-0.106,0.974],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "tablet-820x1180: the founder's sheet shows real missions and approvals",
@@ -746,17 +746,17 @@
     {
       "name": "tablet-820x1180: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "12 frames / 2517 ms · median 100 ms (10 fps) · P95 583.2 ms · P99 583.2 ms · work median 5 ms (JS 1.3 + draw 3.6) · P95 work 10.7 ms · 127 calls / 184684 tris / 78 programs · pixel ratio 0.45 · buffer 369×531"
+      "detail": "13 frames / 2983 ms · median 216.7 ms (4.6 fps) · P95 583.4 ms · P99 583.4 ms · work median 4.4 ms (JS 1.1 + draw 3.4) · P95 work 8.8 ms · 127 calls / 184684 tris / 78 programs · pixel ratio 0.45 · buffer 369×531"
     },
     {
       "name": "tablet-820x1180: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 583.2 ms · low 1.7 fps · inside target 17% of frames (work 100%) · target 30 fps"
+      "detail": "P99 583.4 ms · low 1.7 fps · inside target 23% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "tablet-820x1180: the GPU timer is reported as measured or unavailable, never as a CPU time",
       "status": "PASS",
-      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 13"
+      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 14"
     },
     {
       "name": "tablet-820x1180: long tasks and the memory estimates are real measurements",
@@ -771,7 +771,7 @@
     {
       "name": "tablet-820x1180: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 4.38 layers/screen · average 4.38 · max 20 · ≥2 78% · ≥3 59% · ≥5 40% · probe 7883.8 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 4.38 layers/screen · average 4.38 · max 20 · ≥2 78% · ≥3 59% · ≥5 40% · probe 6091.8 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "tablet-820x1180: the adaptive render scale stays inside its floor and held steps",
@@ -814,8 +814,8 @@
       "detail": "{\"console\":[],\"page\":[],\"failed\":[]}"
     }
   ],
-  "passed": 157,
-  "failed": 4,
+  "passed": 159,
+  "failed": 2,
   "devices": [
     {
       "device": "desktop-1280x800",
@@ -842,13 +842,13 @@
         "geometries": 60,
         "textures": 46,
         "programs": 38,
-        "heapMB": 29.8,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 29.8,
-          "totalMB": 33.5,
+          "usedMB": 26.3,
+          "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 1252,
+        "loadMs": 828,
         "lights": 22,
         "meshes": 64,
         "actors": 1,
@@ -903,21 +903,21 @@
         "idle": false
       },
       "timings": {
-        "domContentLoadedMs": 618,
-        "worldBuiltMs": 8759,
-        "peopleLoadedMs": 9288,
-        "worldLoadMs": 1252
+        "domContentLoadedMs": 489,
+        "worldBuiltMs": 4953,
+        "peopleLoadedMs": 6913,
+        "worldLoadMs": 828
       },
       "navigation": {
         "responseStartMs": 4,
-        "domContentLoadedMs": 374,
-        "loadMs": 522,
+        "domContentLoadedMs": 346,
+        "loadMs": 449,
         "transferBytes": 5520
       },
       "fpsLow": {
-        "fps": 1,
-        "frames": 3,
-        "ms": 3041
+        "fps": 1.5,
+        "frames": 4,
+        "ms": 2592
       },
       "low": {
         "quality": "low",
@@ -933,13 +933,13 @@
         "geometries": 60,
         "textures": 46,
         "programs": 67,
-        "heapMB": 29.8,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 29.8,
-          "totalMB": 33.5,
+          "usedMB": 26.3,
+          "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 1252,
+        "loadMs": 828,
         "lights": 22,
         "meshes": 64,
         "actors": 1,
@@ -994,9 +994,9 @@
         "idle": false
       },
       "fpsMedium": {
-        "fps": 3.1,
-        "frames": 6,
-        "ms": 1906
+        "fps": 3.5,
+        "frames": 7,
+        "ms": 2013
       },
       "medium": {
         "quality": "medium",
@@ -1005,20 +1005,20 @@
         "connected": true,
         "measuredFps": null,
         "frameMs": null,
-        "drawCalls": 120,
-        "triangles": 169480,
+        "drawCalls": 138,
+        "triangles": 229668,
         "points": 0,
         "lines": 0,
         "geometries": 60,
-        "textures": 48,
-        "programs": 95,
-        "heapMB": 29.8,
+        "textures": 49,
+        "programs": 97,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 29.8,
-          "totalMB": 33.5,
+          "usedMB": 26.3,
+          "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 1252,
+        "loadMs": 828,
         "lights": 22,
         "meshes": 64,
         "actors": 1,
@@ -1041,7 +1041,7 @@
           "aspect": 1.6
         },
         "founderActivity": "discussion",
-        "screenPaints": 7,
+        "screenPaints": 9,
         "screenAnimating": true,
         "selected": null,
         "inspector": {
@@ -1063,11 +1063,11 @@
             "staff-female",
             "founder"
           ],
-          "screenPaints": 7,
-          "drawCalls": 120,
-          "triangles": 169480,
+          "screenPaints": 9,
+          "drawCalls": 138,
+          "triangles": 229668,
           "geometries": 60,
-          "textures": 48,
+          "textures": 49,
           "characters": true
         },
         "idle": false
@@ -1075,14 +1075,14 @@
       "follow": {
         "mode": "follow",
         "position": [
-          0.681,
+          0.62,
           1.86,
           -7.25
         ],
         "target": [
-          0.004,
+          0,
           1.246,
-          -3.891
+          -3.797
         ],
         "focus": false,
         "aspect": 1.6
@@ -1119,37 +1119,37 @@
         "language": "en-US"
       },
       "profile": {
-        "frames": 8,
-        "windowMs": 3583,
-        "frameMedianMs": 483.3,
-        "frameP95Ms": 1450,
-        "frameP99Ms": 1450,
-        "frameMaxMs": 1450,
-        "fpsMedian": 2.1,
-        "fpsLow": 0.7,
-        "withinTargetPct": 0,
+        "frames": 12,
+        "windowMs": 4466,
+        "frameMedianMs": 366.6,
+        "frameP95Ms": 983.3,
+        "frameP99Ms": 983.3,
+        "frameMaxMs": 983.3,
+        "fpsMedian": 2.7,
+        "fpsLow": 1,
+        "withinTargetPct": 8,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1.3,
-        "jsP95Ms": 1.4,
-        "jsP99Ms": 1.4,
-        "drawMedianMs": 5.4,
-        "drawP95Ms": 8.1,
-        "drawP99Ms": 8.1,
-        "workMedianMs": 6.8,
-        "workP95Ms": 9.5,
-        "workP99Ms": 9.5,
+        "jsMedianMs": 1.1,
+        "jsP95Ms": 1.5,
+        "jsP99Ms": 1.5,
+        "drawMedianMs": 4,
+        "drawP95Ms": 7.9,
+        "drawP99Ms": 7.9,
+        "workMedianMs": 4.9,
+        "workP95Ms": 9.4,
+        "workP99Ms": 9.4,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 1450,
+        "p95Ms": 983.3,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 9,
+          "dropped": 13,
           "samples": 0
         },
         "longTasks": {
@@ -1184,20 +1184,20 @@
         "triangles": 241682,
         "geometries": 87,
         "textures": 85,
-        "programs": 133,
+        "programs": 135,
         "meshes": 114,
         "skinned": 36,
         "sprites": 8,
         "lightsVisible": 4,
         "shadowCasters": 0,
         "shadowMap": false,
-        "shadowUpdates": 0,
+        "shadowUpdates": 5,
         "shadowIntervalMs": 0,
         "qualityFloor": 0.6,
         "pixelRatioFloor": 0.6,
         "qualityLog": [
           {
-            "at": 371,
+            "at": 343,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1212,7 +1212,7 @@
             ]
           },
           {
-            "at": 1142,
+            "at": 548,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1227,7 +1227,7 @@
             ]
           },
           {
-            "at": 9324,
+            "at": 6968,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1242,7 +1242,7 @@
             ]
           },
           {
-            "at": 14184,
+            "at": 10566,
             "tier": "medium",
             "tierFrom": "low",
             "reason": "tier-change",
@@ -1257,7 +1257,7 @@
             ]
           },
           {
-            "at": 21225,
+            "at": 17108,
             "tier": "low",
             "tierFrom": "medium",
             "reason": "tier-change",
@@ -1272,7 +1272,7 @@
             ]
           },
           {
-            "at": 59343,
+            "at": 42780,
             "tier": "low",
             "tierFrom": null,
             "reason": "low-step",
@@ -1287,7 +1287,7 @@
             ]
           },
           {
-            "at": 74052,
+            "at": 53132,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1304,7 +1304,7 @@
         ],
         "scaleReason": "tier-change",
         "atQualityFloor": false,
-        "heapMB": 29.8,
+        "heapMB": 26.3,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -1369,12 +1369,12 @@
         ]
       },
       "overdraw": {
-        "probeMs": 10427.4,
+        "probeMs": 7325.9,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
-        "layersPerScreen": 5.19,
-        "averageLayers": 5.19,
+        "layersPerScreen": 5.18,
+        "averageLayers": 5.18,
         "maxLayers": 21,
         "over2Pct": 88,
         "over3Pct": 77,
@@ -1382,61 +1382,61 @@
       },
       "adaptiveScale": {
         "before": 1,
-        "after": 1,
+        "after": 0.85,
         "beforePixelRatio": 0.45,
-        "afterPixelRatio": 0.45,
+        "afterPixelRatio": 0.3825,
         "beforeBuffer": [
           576,
           360
         ],
         "afterBuffer": [
-          576,
-          360
+          489,
+          306
         ]
       },
       "mediumProfile": {
-        "frames": 10,
-        "windowMs": 5433,
-        "frameMedianMs": 566.6,
-        "frameP95Ms": 1166.7,
-        "frameP99Ms": 1166.7,
-        "frameMaxMs": 1166.7,
-        "fpsMedian": 1.8,
-        "fpsLow": 0.9,
-        "withinTargetPct": 0,
+        "frames": 9,
+        "windowMs": 2667,
+        "frameMedianMs": 333.4,
+        "frameP95Ms": 683.3,
+        "frameP99Ms": 683.3,
+        "frameMaxMs": 683.3,
+        "fpsMedian": 3,
+        "fpsLow": 1.5,
+        "withinTargetPct": 11,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1.3,
-        "jsP95Ms": 2.5,
-        "jsP99Ms": 2.5,
-        "drawMedianMs": 4.4,
-        "drawP95Ms": 6.8,
-        "drawP99Ms": 6.8,
-        "workMedianMs": 5.7,
-        "workP95Ms": 8,
-        "workP99Ms": 8,
+        "jsMedianMs": 1.1,
+        "jsP95Ms": 1.3,
+        "jsP99Ms": 1.3,
+        "drawMedianMs": 5.3,
+        "drawP95Ms": 6.7,
+        "drawP99Ms": 6.7,
+        "workMedianMs": 6.2,
+        "workP95Ms": 7.7,
+        "workP99Ms": 7.7,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 1166.7,
+        "p95Ms": 683.3,
         "targetFps": 45,
         "targetMs": 22.2,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 11,
+          "dropped": 10,
           "samples": 0
         },
         "longTasks": {
           "count": 1,
-          "totalMs": 2493,
-          "maxMs": 2493,
-          "medianMs": 2493,
+          "totalMs": 550,
+          "maxMs": 550,
+          "medianMs": 550,
           "recent": [
             {
-              "startMs": 99851,
-              "durationMs": 2493
+              "startMs": 75642,
+              "durationMs": 550
             }
           ],
           "observed": true
@@ -1472,13 +1472,13 @@
         "lightsVisible": 6,
         "shadowCasters": 18,
         "shadowMap": true,
-        "shadowUpdates": 10,
+        "shadowUpdates": 14,
         "shadowIntervalMs": 170,
         "qualityFloor": 0.6,
         "pixelRatioFloor": 0.85,
         "qualityLog": [
           {
-            "at": 371,
+            "at": 343,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1493,7 +1493,7 @@
             ]
           },
           {
-            "at": 1142,
+            "at": 548,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1508,7 +1508,7 @@
             ]
           },
           {
-            "at": 9324,
+            "at": 6968,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1523,7 +1523,7 @@
             ]
           },
           {
-            "at": 14184,
+            "at": 10566,
             "tier": "medium",
             "tierFrom": "low",
             "reason": "tier-change",
@@ -1538,7 +1538,7 @@
             ]
           },
           {
-            "at": 21225,
+            "at": 17108,
             "tier": "low",
             "tierFrom": "medium",
             "reason": "tier-change",
@@ -1553,7 +1553,7 @@
             ]
           },
           {
-            "at": 59343,
+            "at": 42780,
             "tier": "low",
             "tierFrom": null,
             "reason": "low-step",
@@ -1568,7 +1568,7 @@
             ]
           },
           {
-            "at": 74052,
+            "at": 53132,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1583,7 +1583,22 @@
             ]
           },
           {
-            "at": 99587,
+            "at": 68046,
+            "tier": "low",
+            "tierFrom": null,
+            "reason": "low-step",
+            "from": 1,
+            "to": 0.85,
+            "renderScale": 0.85,
+            "scaleFloor": 0.6,
+            "pixelRatio": 0.383,
+            "buffer": [
+              489,
+              306
+            ]
+          },
+          {
+            "at": 75642,
             "tier": "medium",
             "tierFrom": "low",
             "reason": "tier-change",
@@ -1600,7 +1615,7 @@
         ],
         "scaleReason": "tier-change",
         "atQualityFloor": false,
-        "heapMB": 29.8,
+        "heapMB": 26.3,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -1665,37 +1680,37 @@
         ]
       },
       "highProfile": {
-        "frames": 8,
-        "windowMs": 4100,
-        "frameMedianMs": 616.7,
-        "frameP95Ms": 1733.2,
-        "frameP99Ms": 1733.2,
-        "frameMaxMs": 1733.2,
-        "fpsMedian": 1.6,
-        "fpsLow": 0.6,
+        "frames": 9,
+        "windowMs": 3450,
+        "frameMedianMs": 400,
+        "frameP95Ms": 1000,
+        "frameP99Ms": 1000,
+        "frameMaxMs": 1000,
+        "fpsMedian": 2.5,
+        "fpsLow": 1,
         "withinTargetPct": 0,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1.3,
-        "jsP95Ms": 3.9,
-        "jsP99Ms": 3.9,
-        "drawMedianMs": 7,
-        "drawP95Ms": 13.9,
-        "drawP99Ms": 13.9,
-        "workMedianMs": 8.5,
-        "workP95Ms": 17.8,
-        "workP99Ms": 17.8,
+        "jsMedianMs": 1.1,
+        "jsP95Ms": 2.7,
+        "jsP99Ms": 2.7,
+        "drawMedianMs": 4.6,
+        "drawP95Ms": 8.7,
+        "drawP99Ms": 8.7,
+        "workMedianMs": 5.9,
+        "workP95Ms": 9.8,
+        "workP99Ms": 9.8,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 1733.2,
+        "p95Ms": 1000,
         "targetFps": 55,
         "targetMs": 18.2,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 9,
+          "dropped": 10,
           "samples": 0
         },
         "longTasks": {
@@ -1726,8 +1741,8 @@
           576,
           360
         ],
-        "calls": 179,
-        "triangles": 301730,
+        "calls": 161,
+        "triangles": 241542,
         "geometries": 87,
         "textures": 88,
         "programs": 142,
@@ -1737,13 +1752,13 @@
         "lightsVisible": 6,
         "shadowCasters": 18,
         "shadowMap": true,
-        "shadowUpdates": 18,
+        "shadowUpdates": 22,
         "shadowIntervalMs": 120,
         "qualityFloor": 0.6,
         "pixelRatioFloor": 1,
         "qualityLog": [
           {
-            "at": 371,
+            "at": 343,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1758,7 +1773,7 @@
             ]
           },
           {
-            "at": 1142,
+            "at": 548,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1773,7 +1788,7 @@
             ]
           },
           {
-            "at": 9324,
+            "at": 6968,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1788,7 +1803,7 @@
             ]
           },
           {
-            "at": 14184,
+            "at": 10566,
             "tier": "medium",
             "tierFrom": "low",
             "reason": "tier-change",
@@ -1803,7 +1818,7 @@
             ]
           },
           {
-            "at": 21225,
+            "at": 17108,
             "tier": "low",
             "tierFrom": "medium",
             "reason": "tier-change",
@@ -1818,7 +1833,7 @@
             ]
           },
           {
-            "at": 59343,
+            "at": 42780,
             "tier": "low",
             "tierFrom": null,
             "reason": "low-step",
@@ -1833,7 +1848,7 @@
             ]
           },
           {
-            "at": 74052,
+            "at": 53132,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -1848,7 +1863,22 @@
             ]
           },
           {
-            "at": 99587,
+            "at": 68046,
+            "tier": "low",
+            "tierFrom": null,
+            "reason": "low-step",
+            "from": 1,
+            "to": 0.85,
+            "renderScale": 0.85,
+            "scaleFloor": 0.6,
+            "pixelRatio": 0.383,
+            "buffer": [
+              489,
+              306
+            ]
+          },
+          {
+            "at": 75642,
             "tier": "medium",
             "tierFrom": "low",
             "reason": "tier-change",
@@ -1863,7 +1893,7 @@
             ]
           },
           {
-            "at": 108398,
+            "at": 79218,
             "tier": "high",
             "tierFrom": "medium",
             "reason": "tier-change",
@@ -1880,7 +1910,7 @@
         ],
         "scaleReason": "tier-change",
         "atQualityFloor": false,
-        "heapMB": 29.8,
+        "heapMB": 26.3,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -1955,7 +1985,7 @@
         },
         "error": null,
         "sources": 10,
-        "builtAt": 8990,
+        "builtAt": 6384,
         "debug": false,
         "failures": [],
         "params": {
@@ -2086,13 +2116,13 @@
             "id": "chief_strategy",
             "dept": "strategy",
             "state": 1,
-            "x": -14.323,
+            "x": -15.334,
             "y": 0.098,
-            "z": -1.048,
-            "groupX": -0.862,
+            "z": -1.19,
+            "groupX": -2.501,
             "groupY": 0,
-            "groupZ": 1.101,
-            "yaw": -1.976,
+            "groupZ": 0.804,
+            "yaw": 4.286,
             "speed": 1.3,
             "radius": 0.28,
             "anchor": {
@@ -2136,32 +2166,32 @@
               "yaw": 0
             },
             "target": {
-              "x": -6.2,
-              "z": -6.5
+              "x": 0,
+              "z": 0
             },
             "goal": {
               "x": -6.2,
               "z": -6.5
             },
             "seated": false,
-            "moving": false,
+            "moving": true,
             "corners": 0,
-            "behavior": "standing",
+            "behavior": "walking",
             "failure": null,
-            "clip": "wave"
+            "clip": "walk"
           },
           {
             "id": "chief_engineering",
             "dept": "engineering",
             "state": 1,
-            "x": -0.024,
+            "x": 0,
             "y": 0.098,
-            "z": -7.09,
-            "groupX": 0.008,
+            "z": -6.547,
+            "groupX": 0,
             "groupY": 0,
-            "groupZ": -6.726,
-            "yaw": -0.037,
-            "speed": 0.003,
+            "groupZ": -6.547,
+            "yaw": 0,
+            "speed": 0,
             "radius": 0.28,
             "anchor": {
               "x": 0,
@@ -2171,7 +2201,7 @@
             },
             "target": {
               "x": 0,
-              "z": -6.5
+              "z": 0
             },
             "goal": {
               "x": 0,
@@ -2188,14 +2218,14 @@
             "id": "emp_T-foundation",
             "dept": "engineering",
             "state": 1,
-            "x": -1.743,
+            "x": -1.965,
             "y": 0.098,
-            "z": -5.907,
-            "groupX": -1.696,
+            "z": -5.91,
+            "groupX": -2.096,
             "groupY": 0,
-            "groupZ": -5.9,
-            "yaw": 0.45,
-            "speed": 0,
+            "groupZ": -5.91,
+            "yaw": 1.542,
+            "speed": 0.001,
             "radius": 0.28,
             "anchor": {
               "x": -1.75,
@@ -2212,24 +2242,24 @@
               "z": -5.02
             },
             "seated": false,
-            "moving": false,
-            "corners": 0,
-            "behavior": "standing",
+            "moving": true,
+            "corners": 1,
+            "behavior": "walking",
             "failure": null,
-            "clip": "wave"
+            "clip": "walk"
           },
           {
             "id": "emp_T-summary",
             "dept": "engineering",
             "state": 1,
-            "x": 0.107,
+            "x": -0.616,
             "y": 0.098,
-            "z": -5.91,
-            "groupX": 0.039,
+            "z": -5.894,
+            "groupX": -0.709,
             "groupY": 0,
-            "groupZ": -5.91,
-            "yaw": 0.45,
-            "speed": 0.003,
+            "groupZ": -5.903,
+            "yaw": 1.567,
+            "speed": 0,
             "radius": 0.28,
             "anchor": {
               "x": 0,
@@ -2246,23 +2276,23 @@
               "z": -5.02
             },
             "seated": false,
-            "moving": false,
-            "corners": 1,
-            "behavior": "standing",
+            "moving": true,
+            "corners": 2,
+            "behavior": "walking",
             "failure": null,
-            "clip": "wave"
+            "clip": "walk"
           },
           {
             "id": "emp_T-workouts",
             "dept": "engineering",
             "state": 1,
-            "x": 1.743,
-            "y": 0.098,
-            "z": -5.907,
-            "groupX": 1.696,
+            "x": 1.75,
+            "y": 0,
+            "z": -5.9,
+            "groupX": 1.75,
             "groupY": 0,
             "groupZ": -5.9,
-            "yaw": -0.45,
+            "yaw": 0,
             "speed": 0,
             "radius": 0.28,
             "anchor": {
@@ -2272,19 +2302,19 @@
               "yaw": 0
             },
             "target": {
-              "x": 1.75,
-              "z": -5.9
+              "x": 0,
+              "z": 0
             },
             "goal": {
               "x": 1.75,
               "z": -5.02
             },
-            "seated": false,
-            "moving": false,
+            "seated": true,
+            "moving": true,
             "corners": 0,
-            "behavior": "standing",
+            "behavior": "walking",
             "failure": null,
-            "clip": "wave"
+            "clip": "walk"
           },
           {
             "id": "chief_research",
@@ -2306,19 +2336,19 @@
               "yaw": 0
             },
             "target": {
-              "x": -12.4,
-              "z": -6.5
+              "x": 0,
+              "z": 0
             },
             "goal": {
               "x": -12.4,
               "z": -6.5
             },
             "seated": false,
-            "moving": false,
+            "moving": true,
             "corners": 0,
-            "behavior": "standing",
+            "behavior": "walking",
             "failure": null,
-            "clip": "wave"
+            "clip": "walk"
           },
           {
             "id": "chief_operations",
@@ -2340,19 +2370,19 @@
               "yaw": 3.142
             },
             "target": {
-              "x": 3.1,
-              "z": 6.5
+              "x": 0,
+              "z": 0
             },
             "goal": {
               "x": 3.1,
               "z": 6.5
             },
             "seated": false,
-            "moving": false,
+            "moving": true,
             "corners": 0,
-            "behavior": "standing",
+            "behavior": "walking",
             "failure": null,
-            "clip": "wave"
+            "clip": "walk"
           },
           {
             "id": "emp_T-delivery",
@@ -2408,26 +2438,26 @@
               "yaw": 0
             },
             "target": {
-              "x": 6.2,
-              "z": -6.5
+              "x": 0,
+              "z": 0
             },
             "goal": {
               "x": 6.2,
               "z": -6.5
             },
             "seated": false,
-            "moving": false,
+            "moving": true,
             "corners": 0,
-            "behavior": "standing",
+            "behavior": "walking",
             "failure": null,
-            "clip": "wave"
+            "clip": "walk"
           },
           {
             "id": "emp_T-interface",
             "dept": "design",
             "state": 1,
             "x": 4.45,
-            "y": 0.098,
+            "y": 0,
             "z": -5.9,
             "groupX": 4.45,
             "groupY": 0,
@@ -2442,19 +2472,19 @@
               "yaw": 0
             },
             "target": {
-              "x": 4.45,
-              "z": -5.9
+              "x": 0,
+              "z": 0
             },
             "goal": {
               "x": 4.45,
               "z": -5.02
             },
-            "seated": false,
-            "moving": false,
+            "seated": true,
+            "moving": true,
             "corners": 0,
-            "behavior": "standing",
+            "behavior": "walking",
             "failure": null,
-            "clip": "wave"
+            "clip": "walk"
           }
         ]
       },
@@ -2470,7 +2500,7 @@
           },
           "error": null,
           "sources": 10,
-          "builtAt": 8990,
+          "builtAt": 6384,
           "debug": false,
           "failures": [],
           "params": {
@@ -2601,13 +2631,13 @@
               "id": "chief_strategy",
               "dept": "strategy",
               "state": 1,
-              "x": -14.323,
+              "x": -15.334,
               "y": 0.098,
-              "z": -1.048,
-              "groupX": -0.862,
+              "z": -1.19,
+              "groupX": -2.501,
               "groupY": 0,
-              "groupZ": 1.101,
-              "yaw": -1.976,
+              "groupZ": 0.804,
+              "yaw": 4.286,
               "speed": 1.3,
               "radius": 0.28,
               "anchor": {
@@ -2651,32 +2681,32 @@
                 "yaw": 0
               },
               "target": {
-                "x": -6.2,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": -6.2,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_engineering",
               "dept": "engineering",
               "state": 1,
-              "x": -0.024,
+              "x": 0,
               "y": 0.098,
-              "z": -7.09,
-              "groupX": 0.008,
+              "z": -6.547,
+              "groupX": 0,
               "groupY": 0,
-              "groupZ": -6.726,
-              "yaw": -0.037,
-              "speed": 0.003,
+              "groupZ": -6.547,
+              "yaw": 0,
+              "speed": 0,
               "radius": 0.28,
               "anchor": {
                 "x": 0,
@@ -2686,7 +2716,7 @@
               },
               "target": {
                 "x": 0,
-                "z": -6.5
+                "z": 0
               },
               "goal": {
                 "x": 0,
@@ -2703,14 +2733,14 @@
               "id": "emp_T-foundation",
               "dept": "engineering",
               "state": 1,
-              "x": -1.743,
+              "x": -1.965,
               "y": 0.098,
-              "z": -5.907,
-              "groupX": -1.696,
+              "z": -5.91,
+              "groupX": -2.096,
               "groupY": 0,
-              "groupZ": -5.9,
-              "yaw": 0.45,
-              "speed": 0,
+              "groupZ": -5.91,
+              "yaw": 1.542,
+              "speed": 0.001,
               "radius": 0.28,
               "anchor": {
                 "x": -1.75,
@@ -2727,24 +2757,24 @@
                 "z": -5.02
               },
               "seated": false,
-              "moving": false,
-              "corners": 0,
-              "behavior": "standing",
+              "moving": true,
+              "corners": 1,
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-summary",
               "dept": "engineering",
               "state": 1,
-              "x": 0.107,
+              "x": -0.616,
               "y": 0.098,
-              "z": -5.91,
-              "groupX": 0.039,
+              "z": -5.894,
+              "groupX": -0.709,
               "groupY": 0,
-              "groupZ": -5.91,
-              "yaw": 0.45,
-              "speed": 0.003,
+              "groupZ": -5.903,
+              "yaw": 1.567,
+              "speed": 0,
               "radius": 0.28,
               "anchor": {
                 "x": 0,
@@ -2761,23 +2791,23 @@
                 "z": -5.02
               },
               "seated": false,
-              "moving": false,
-              "corners": 1,
-              "behavior": "standing",
+              "moving": true,
+              "corners": 2,
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-workouts",
               "dept": "engineering",
               "state": 1,
-              "x": 1.743,
-              "y": 0.098,
-              "z": -5.907,
-              "groupX": 1.696,
+              "x": 1.75,
+              "y": 0,
+              "z": -5.9,
+              "groupX": 1.75,
               "groupY": 0,
               "groupZ": -5.9,
-              "yaw": -0.45,
+              "yaw": 0,
               "speed": 0,
               "radius": 0.28,
               "anchor": {
@@ -2787,19 +2817,19 @@
                 "yaw": 0
               },
               "target": {
-                "x": 1.75,
-                "z": -5.9
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 1.75,
                 "z": -5.02
               },
-              "seated": false,
-              "moving": false,
+              "seated": true,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_research",
@@ -2821,19 +2851,19 @@
                 "yaw": 0
               },
               "target": {
-                "x": -12.4,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": -12.4,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_operations",
@@ -2855,19 +2885,19 @@
                 "yaw": 3.142
               },
               "target": {
-                "x": 3.1,
-                "z": 6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 3.1,
                 "z": 6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-delivery",
@@ -2923,26 +2953,26 @@
                 "yaw": 0
               },
               "target": {
-                "x": 6.2,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 6.2,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-interface",
               "dept": "design",
               "state": 1,
               "x": 4.45,
-              "y": 0.098,
+              "y": 0,
               "z": -5.9,
               "groupX": 4.45,
               "groupY": 0,
@@ -2957,19 +2987,19 @@
                 "yaw": 0
               },
               "target": {
-                "x": 4.45,
-                "z": -5.9
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 4.45,
                 "z": -5.02
               },
-              "seated": false,
-              "moving": false,
+              "seated": true,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             }
           ]
         },
@@ -2984,7 +3014,7 @@
           },
           "error": null,
           "sources": 10,
-          "builtAt": 8990,
+          "builtAt": 6384,
           "debug": false,
           "failures": [],
           "params": {
@@ -3115,13 +3145,13 @@
               "id": "chief_strategy",
               "dept": "strategy",
               "state": 1,
-              "x": -14.43,
+              "x": -15.334,
               "y": 0.098,
-              "z": -1.064,
-              "groupX": -0.862,
+              "z": -1.19,
+              "groupX": -2.501,
               "groupY": 0,
-              "groupZ": 1.101,
-              "yaw": -1.976,
+              "groupZ": 0.804,
+              "yaw": 4.286,
               "speed": 1.3,
               "radius": 0.28,
               "anchor": {
@@ -3165,32 +3195,32 @@
                 "yaw": 0
               },
               "target": {
-                "x": -6.2,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": -6.2,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_engineering",
               "dept": "engineering",
               "state": 1,
-              "x": -0.025,
+              "x": 0,
               "y": 0.098,
-              "z": -7.09,
-              "groupX": 0.008,
+              "z": -6.547,
+              "groupX": 0,
               "groupY": 0,
-              "groupZ": -6.726,
-              "yaw": -0.037,
-              "speed": 0.003,
+              "groupZ": -6.547,
+              "yaw": 0,
+              "speed": 0,
               "radius": 0.28,
               "anchor": {
                 "x": 0,
@@ -3200,7 +3230,7 @@
               },
               "target": {
                 "x": 0,
-                "z": -6.5
+                "z": 0
               },
               "goal": {
                 "x": 0,
@@ -3217,14 +3247,14 @@
               "id": "emp_T-foundation",
               "dept": "engineering",
               "state": 1,
-              "x": -1.743,
+              "x": -1.965,
               "y": 0.098,
-              "z": -5.907,
-              "groupX": -1.696,
+              "z": -5.91,
+              "groupX": -2.096,
               "groupY": 0,
-              "groupZ": -5.9,
-              "yaw": 0.45,
-              "speed": 0,
+              "groupZ": -5.91,
+              "yaw": 1.542,
+              "speed": 0.001,
               "radius": 0.28,
               "anchor": {
                 "x": -1.75,
@@ -3241,24 +3271,24 @@
                 "z": -5.02
               },
               "seated": false,
-              "moving": false,
-              "corners": 0,
-              "behavior": "standing",
+              "moving": true,
+              "corners": 1,
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-summary",
               "dept": "engineering",
               "state": 1,
-              "x": 0.107,
+              "x": -0.616,
               "y": 0.098,
-              "z": -5.91,
-              "groupX": 0.039,
+              "z": -5.894,
+              "groupX": -0.709,
               "groupY": 0,
-              "groupZ": -5.91,
-              "yaw": 0.45,
-              "speed": 0.003,
+              "groupZ": -5.903,
+              "yaw": 1.567,
+              "speed": 0,
               "radius": 0.28,
               "anchor": {
                 "x": 0,
@@ -3275,23 +3305,23 @@
                 "z": -5.02
               },
               "seated": false,
-              "moving": false,
-              "corners": 1,
-              "behavior": "standing",
+              "moving": true,
+              "corners": 2,
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-workouts",
               "dept": "engineering",
               "state": 1,
-              "x": 1.743,
-              "y": 0.098,
-              "z": -5.907,
-              "groupX": 1.696,
+              "x": 1.75,
+              "y": 0,
+              "z": -5.9,
+              "groupX": 1.75,
               "groupY": 0,
               "groupZ": -5.9,
-              "yaw": -0.45,
+              "yaw": 0,
               "speed": 0,
               "radius": 0.28,
               "anchor": {
@@ -3301,19 +3331,19 @@
                 "yaw": 0
               },
               "target": {
-                "x": 1.75,
-                "z": -5.9
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 1.75,
                 "z": -5.02
               },
-              "seated": false,
-              "moving": false,
+              "seated": true,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_research",
@@ -3335,19 +3365,19 @@
                 "yaw": 0
               },
               "target": {
-                "x": -12.4,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": -12.4,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_operations",
@@ -3369,19 +3399,19 @@
                 "yaw": 3.142
               },
               "target": {
-                "x": 3.1,
-                "z": 6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 3.1,
                 "z": 6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-delivery",
@@ -3437,26 +3467,26 @@
                 "yaw": 0
               },
               "target": {
-                "x": 6.2,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 6.2,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-interface",
               "dept": "design",
               "state": 1,
               "x": 4.45,
-              "y": 0.098,
+              "y": 0,
               "z": -5.9,
               "groupX": 4.45,
               "groupY": 0,
@@ -3471,19 +3501,19 @@
                 "yaw": 0
               },
               "target": {
-                "x": 4.45,
-                "z": -5.9
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 4.45,
                 "z": -5.02
               },
-              "seated": false,
-              "moving": false,
+              "seated": true,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             }
           ]
         },
@@ -3498,7 +3528,7 @@
           },
           "error": null,
           "sources": 10,
-          "builtAt": 8990,
+          "builtAt": 6384,
           "debug": true,
           "failures": [],
           "params": {
@@ -3629,13 +3659,13 @@
               "id": "chief_strategy",
               "dept": "strategy",
               "state": 1,
-              "x": -14.43,
+              "x": -15.334,
               "y": 0.098,
-              "z": -1.064,
-              "groupX": -0.862,
+              "z": -1.19,
+              "groupX": -2.501,
               "groupY": 0,
-              "groupZ": 1.101,
-              "yaw": -1.976,
+              "groupZ": 0.804,
+              "yaw": 4.286,
               "speed": 1.3,
               "radius": 0.28,
               "anchor": {
@@ -3679,32 +3709,32 @@
                 "yaw": 0
               },
               "target": {
-                "x": -6.2,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": -6.2,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_engineering",
               "dept": "engineering",
               "state": 1,
-              "x": -0.025,
+              "x": 0,
               "y": 0.098,
-              "z": -7.09,
-              "groupX": 0.008,
+              "z": -6.547,
+              "groupX": 0,
               "groupY": 0,
-              "groupZ": -6.726,
-              "yaw": -0.037,
-              "speed": 0.003,
+              "groupZ": -6.547,
+              "yaw": 0,
+              "speed": 0,
               "radius": 0.28,
               "anchor": {
                 "x": 0,
@@ -3714,7 +3744,7 @@
               },
               "target": {
                 "x": 0,
-                "z": -6.5
+                "z": 0
               },
               "goal": {
                 "x": 0,
@@ -3731,14 +3761,14 @@
               "id": "emp_T-foundation",
               "dept": "engineering",
               "state": 1,
-              "x": -1.743,
+              "x": -1.965,
               "y": 0.098,
-              "z": -5.907,
-              "groupX": -1.696,
+              "z": -5.91,
+              "groupX": -2.096,
               "groupY": 0,
-              "groupZ": -5.9,
-              "yaw": 0.45,
-              "speed": 0,
+              "groupZ": -5.91,
+              "yaw": 1.542,
+              "speed": 0.001,
               "radius": 0.28,
               "anchor": {
                 "x": -1.75,
@@ -3755,24 +3785,24 @@
                 "z": -5.02
               },
               "seated": false,
-              "moving": false,
-              "corners": 0,
-              "behavior": "standing",
+              "moving": true,
+              "corners": 1,
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-summary",
               "dept": "engineering",
               "state": 1,
-              "x": 0.107,
+              "x": -0.616,
               "y": 0.098,
-              "z": -5.91,
-              "groupX": 0.039,
+              "z": -5.894,
+              "groupX": -0.709,
               "groupY": 0,
-              "groupZ": -5.91,
-              "yaw": 0.45,
-              "speed": 0.003,
+              "groupZ": -5.903,
+              "yaw": 1.567,
+              "speed": 0,
               "radius": 0.28,
               "anchor": {
                 "x": 0,
@@ -3789,23 +3819,23 @@
                 "z": -5.02
               },
               "seated": false,
-              "moving": false,
-              "corners": 1,
-              "behavior": "standing",
+              "moving": true,
+              "corners": 2,
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-workouts",
               "dept": "engineering",
               "state": 1,
-              "x": 1.743,
-              "y": 0.098,
-              "z": -5.907,
-              "groupX": 1.696,
+              "x": 1.75,
+              "y": 0,
+              "z": -5.9,
+              "groupX": 1.75,
               "groupY": 0,
               "groupZ": -5.9,
-              "yaw": -0.45,
+              "yaw": 0,
               "speed": 0,
               "radius": 0.28,
               "anchor": {
@@ -3815,19 +3845,19 @@
                 "yaw": 0
               },
               "target": {
-                "x": 1.75,
-                "z": -5.9
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 1.75,
                 "z": -5.02
               },
-              "seated": false,
-              "moving": false,
+              "seated": true,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_research",
@@ -3849,19 +3879,19 @@
                 "yaw": 0
               },
               "target": {
-                "x": -12.4,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": -12.4,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_operations",
@@ -3883,19 +3913,19 @@
                 "yaw": 3.142
               },
               "target": {
-                "x": 3.1,
-                "z": 6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 3.1,
                 "z": 6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-delivery",
@@ -3951,26 +3981,26 @@
                 "yaw": 0
               },
               "target": {
-                "x": 6.2,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 6.2,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-interface",
               "dept": "design",
               "state": 1,
               "x": 4.45,
-              "y": 0.098,
+              "y": 0,
               "z": -5.9,
               "groupX": 4.45,
               "groupY": 0,
@@ -3985,19 +4015,19 @@
                 "yaw": 0
               },
               "target": {
-                "x": 4.45,
-                "z": -5.9
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 4.45,
                 "z": -5.02
               },
-              "seated": false,
-              "moving": false,
+              "seated": true,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             }
           ]
         },
@@ -4012,7 +4042,7 @@
           },
           "error": null,
           "sources": 10,
-          "builtAt": 8990,
+          "builtAt": 6384,
           "debug": false,
           "failures": [],
           "params": {
@@ -4143,13 +4173,13 @@
               "id": "chief_strategy",
               "dept": "strategy",
               "state": 1,
-              "x": -14.43,
+              "x": -15.334,
               "y": 0.098,
-              "z": -1.064,
-              "groupX": -0.862,
+              "z": -1.19,
+              "groupX": -2.501,
               "groupY": 0,
-              "groupZ": 1.101,
-              "yaw": -1.976,
+              "groupZ": 0.804,
+              "yaw": 4.286,
               "speed": 1.3,
               "radius": 0.28,
               "anchor": {
@@ -4193,32 +4223,32 @@
                 "yaw": 0
               },
               "target": {
-                "x": -6.2,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": -6.2,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_engineering",
               "dept": "engineering",
               "state": 1,
-              "x": -0.025,
+              "x": 0,
               "y": 0.098,
-              "z": -7.09,
-              "groupX": 0.008,
+              "z": -6.547,
+              "groupX": 0,
               "groupY": 0,
-              "groupZ": -6.726,
-              "yaw": -0.037,
-              "speed": 0.003,
+              "groupZ": -6.547,
+              "yaw": 0,
+              "speed": 0,
               "radius": 0.28,
               "anchor": {
                 "x": 0,
@@ -4228,7 +4258,7 @@
               },
               "target": {
                 "x": 0,
-                "z": -6.5
+                "z": 0
               },
               "goal": {
                 "x": 0,
@@ -4245,14 +4275,14 @@
               "id": "emp_T-foundation",
               "dept": "engineering",
               "state": 1,
-              "x": -1.743,
+              "x": -1.965,
               "y": 0.098,
-              "z": -5.907,
-              "groupX": -1.696,
+              "z": -5.91,
+              "groupX": -2.096,
               "groupY": 0,
-              "groupZ": -5.9,
-              "yaw": 0.45,
-              "speed": 0,
+              "groupZ": -5.91,
+              "yaw": 1.542,
+              "speed": 0.001,
               "radius": 0.28,
               "anchor": {
                 "x": -1.75,
@@ -4269,24 +4299,24 @@
                 "z": -5.02
               },
               "seated": false,
-              "moving": false,
-              "corners": 0,
-              "behavior": "standing",
+              "moving": true,
+              "corners": 1,
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-summary",
               "dept": "engineering",
               "state": 1,
-              "x": 0.107,
+              "x": -0.616,
               "y": 0.098,
-              "z": -5.91,
-              "groupX": 0.039,
+              "z": -5.894,
+              "groupX": -0.709,
               "groupY": 0,
-              "groupZ": -5.91,
-              "yaw": 0.45,
-              "speed": 0.003,
+              "groupZ": -5.903,
+              "yaw": 1.567,
+              "speed": 0,
               "radius": 0.28,
               "anchor": {
                 "x": 0,
@@ -4303,23 +4333,23 @@
                 "z": -5.02
               },
               "seated": false,
-              "moving": false,
-              "corners": 1,
-              "behavior": "standing",
+              "moving": true,
+              "corners": 2,
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-workouts",
               "dept": "engineering",
               "state": 1,
-              "x": 1.743,
-              "y": 0.098,
-              "z": -5.907,
-              "groupX": 1.696,
+              "x": 1.75,
+              "y": 0,
+              "z": -5.9,
+              "groupX": 1.75,
               "groupY": 0,
               "groupZ": -5.9,
-              "yaw": -0.45,
+              "yaw": 0,
               "speed": 0,
               "radius": 0.28,
               "anchor": {
@@ -4329,19 +4359,19 @@
                 "yaw": 0
               },
               "target": {
-                "x": 1.75,
-                "z": -5.9
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 1.75,
                 "z": -5.02
               },
-              "seated": false,
-              "moving": false,
+              "seated": true,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_research",
@@ -4363,19 +4393,19 @@
                 "yaw": 0
               },
               "target": {
-                "x": -12.4,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": -12.4,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "chief_operations",
@@ -4397,19 +4427,19 @@
                 "yaw": 3.142
               },
               "target": {
-                "x": 3.1,
-                "z": 6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 3.1,
                 "z": 6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-delivery",
@@ -4465,26 +4495,26 @@
                 "yaw": 0
               },
               "target": {
-                "x": 6.2,
-                "z": -6.5
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 6.2,
                 "z": -6.5
               },
               "seated": false,
-              "moving": false,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             },
             {
               "id": "emp_T-interface",
               "dept": "design",
               "state": 1,
               "x": 4.45,
-              "y": 0.098,
+              "y": 0,
               "z": -5.9,
               "groupX": 4.45,
               "groupY": 0,
@@ -4499,26 +4529,26 @@
                 "yaw": 0
               },
               "target": {
-                "x": 4.45,
-                "z": -5.9
+                "x": 0,
+                "z": 0
               },
               "goal": {
                 "x": 4.45,
                 "z": -5.02
               },
-              "seated": false,
-              "moving": false,
+              "seated": true,
+              "moving": true,
               "corners": 0,
-              "behavior": "standing",
+              "behavior": "walking",
               "failure": null,
-              "clip": "wave"
+              "clip": "walk"
             }
           ]
         },
         "gapMs": 300
       },
       "screens": {
-        "paints": 37,
+        "paints": 35,
         "summary": {
           "lang": "en",
           "online": true,
@@ -4721,9 +4751,9 @@
           "staff-female",
           "founder"
         ],
-        "screenPaints": 37,
-        "drawCalls": 179,
-        "triangles": 301730,
+        "screenPaints": 35,
+        "drawCalls": 162,
+        "triangles": 241682,
         "geometries": 87,
         "textures": 86,
         "characters": true
@@ -4816,13 +4846,13 @@
         "geometries": 70,
         "textures": 69,
         "programs": 42,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 24.8,
+          "usedMB": 26.3,
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 718,
+        "loadMs": 655,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -4877,21 +4907,21 @@
         "idle": false
       },
       "timings": {
-        "domContentLoadedMs": 430,
-        "worldBuiltMs": 7560,
-        "peopleLoadedMs": 8558,
-        "worldLoadMs": 718
+        "domContentLoadedMs": 309,
+        "worldBuiltMs": 2963,
+        "peopleLoadedMs": 6256,
+        "worldLoadMs": 655
       },
       "navigation": {
-        "responseStartMs": 4,
-        "domContentLoadedMs": 157,
-        "loadMs": 231,
+        "responseStartMs": 3,
+        "domContentLoadedMs": 122,
+        "loadMs": 172,
         "transferBytes": 5520
       },
       "fpsLow": {
-        "fps": 1.9,
-        "frames": 5,
-        "ms": 2615
+        "fps": 0.5,
+        "frames": 1,
+        "ms": 2217
       },
       "low": {
         "quality": "low",
@@ -4907,13 +4937,13 @@
         "geometries": 70,
         "textures": 69,
         "programs": 75,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 24.8,
+          "usedMB": 26.3,
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 718,
+        "loadMs": 655,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -4970,14 +5000,14 @@
       "follow": {
         "mode": "follow",
         "position": [
-          0.69,
+          0.62,
           1.86,
           -7.25
         ],
         "target": [
-          0.005,
+          0,
           1.246,
-          -3.891
+          -3.797
         ],
         "focus": false,
         "aspect": 1.778
@@ -5014,37 +5044,37 @@
         "language": "en-US"
       },
       "profile": {
-        "frames": 8,
-        "windowMs": 7450,
-        "frameMedianMs": 1000,
-        "frameP95Ms": 3083.2,
-        "frameP99Ms": 3083.2,
-        "frameMaxMs": 3083.2,
-        "fpsMedian": 1,
-        "fpsLow": 0.3,
-        "withinTargetPct": 13,
+        "frames": 9,
+        "windowMs": 5850,
+        "frameMedianMs": 233.3,
+        "frameP95Ms": 2550,
+        "frameP99Ms": 2550,
+        "frameMaxMs": 2550,
+        "fpsMedian": 4.3,
+        "fpsLow": 0.4,
+        "withinTargetPct": 22,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1.3,
-        "jsP95Ms": 3.5,
-        "jsP99Ms": 3.5,
-        "drawMedianMs": 3.7,
-        "drawP95Ms": 9.6,
-        "drawP99Ms": 9.6,
-        "workMedianMs": 4.9,
-        "workP95Ms": 10.9,
-        "workP99Ms": 10.9,
+        "jsMedianMs": 1.1,
+        "jsP95Ms": 1.2,
+        "jsP99Ms": 1.2,
+        "drawMedianMs": 3.6,
+        "drawP95Ms": 9.2,
+        "drawP99Ms": 9.2,
+        "workMedianMs": 4.7,
+        "workP95Ms": 10.3,
+        "workP99Ms": 10.3,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 3083.2,
+        "p95Ms": 2550,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 9,
+          "dropped": 10,
           "samples": 0
         },
         "longTasks": {
@@ -5092,7 +5122,7 @@
         "pixelRatioFloor": 0.6,
         "qualityLog": [
           {
-            "at": 152,
+            "at": 119,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -5107,7 +5137,7 @@
             ]
           },
           {
-            "at": 585,
+            "at": 398,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -5122,7 +5152,7 @@
             ]
           },
           {
-            "at": 8644,
+            "at": 6294,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -5137,7 +5167,7 @@
             ]
           },
           {
-            "at": 14314,
+            "at": 9700,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -5152,7 +5182,7 @@
             ]
           },
           {
-            "at": 45812,
+            "at": 31812,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -5169,7 +5199,7 @@
         ],
         "scaleReason": "tier-change",
         "atQualityFloor": false,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -5234,29 +5264,29 @@
         ]
       },
       "overdraw": {
-        "probeMs": 20161.7,
+        "probeMs": 12769.9,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
-        "layersPerScreen": 5.21,
-        "averageLayers": 5.21,
-        "maxLayers": 21,
+        "layersPerScreen": 5.22,
+        "averageLayers": 5.22,
+        "maxLayers": 20,
         "over2Pct": 89,
         "over3Pct": 79,
         "over5Pct": 53
       },
       "adaptiveScale": {
         "before": 1,
-        "after": 1,
+        "after": 0.85,
         "beforePixelRatio": 0.45,
-        "afterPixelRatio": 0.45,
+        "afterPixelRatio": 0.3825,
         "beforeBuffer": [
           864,
           486
         ],
         "afterBuffer": [
-          864,
-          486
+          734,
+          413
         ]
       },
       "screens": {
@@ -5464,8 +5494,8 @@
           "founder"
         ],
         "screenPaints": 1,
-        "drawCalls": 167,
-        "triangles": 266808,
+        "drawCalls": 169,
+        "triangles": 267244,
         "geometries": 78,
         "textures": 86,
         "characters": true
@@ -5553,14 +5583,14 @@
         "lines": 0,
         "geometries": 56,
         "textures": 41,
-        "programs": 62,
-        "heapMB": 24.8,
+        "programs": 35,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 24.8,
-          "totalMB": 29.8,
+          "usedMB": 26.3,
+          "totalMB": 31.6,
           "limitMB": 3585.8
         },
-        "loadMs": 664,
+        "loadMs": 470,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -5583,7 +5613,7 @@
           "aspect": 0.461
         },
         "founderActivity": "completed",
-        "screenPaints": 3,
+        "screenPaints": 1,
         "screenAnimating": false,
         "selected": null,
         "inspector": {
@@ -5605,7 +5635,7 @@
             "staff-female",
             "founder"
           ],
-          "screenPaints": 3,
+          "screenPaints": 1,
           "drawCalls": 113,
           "triangles": 162980,
           "geometries": 56,
@@ -5615,21 +5645,21 @@
         "idle": false
       },
       "timings": {
-        "domContentLoadedMs": 350,
-        "worldBuiltMs": 5377,
-        "peopleLoadedMs": 6158,
-        "worldLoadMs": 664
+        "domContentLoadedMs": 246,
+        "worldBuiltMs": 1747,
+        "peopleLoadedMs": 4402,
+        "worldLoadMs": 470
       },
       "navigation": {
-        "responseStartMs": 4,
-        "domContentLoadedMs": 171,
-        "loadMs": 228,
+        "responseStartMs": 2,
+        "domContentLoadedMs": 113,
+        "loadMs": 145,
         "transferBytes": 5520
       },
       "fpsLow": {
-        "fps": 2.9,
-        "frames": 7,
-        "ms": 2428
+        "fps": 5.5,
+        "frames": 13,
+        "ms": 2366
       },
       "low": {
         "quality": "low",
@@ -5645,13 +5675,13 @@
         "geometries": 56,
         "textures": 42,
         "programs": 64,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 24.8,
-          "totalMB": 29.8,
+          "usedMB": 26.3,
+          "totalMB": 31.6,
           "limitMB": 3585.8
         },
-        "loadMs": 664,
+        "loadMs": 470,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -5674,7 +5704,7 @@
           "aspect": 0.461
         },
         "founderActivity": "completed",
-        "screenPaints": 3,
+        "screenPaints": 1,
         "screenAnimating": false,
         "selected": null,
         "inspector": {
@@ -5696,7 +5726,7 @@
             "staff-female",
             "founder"
           ],
-          "screenPaints": 3,
+          "screenPaints": 1,
           "drawCalls": 113,
           "triangles": 162980,
           "geometries": 56,
@@ -5708,14 +5738,14 @@
       "follow": {
         "mode": "follow",
         "position": [
-          0.668,
+          0.62,
           1.86,
           -7.25
         ],
         "target": [
-          0.011,
-          1.268,
-          -6.089
+          0,
+          1.266,
+          -5.59
         ],
         "focus": false,
         "aspect": 0.461
@@ -5752,45 +5782,50 @@
         "language": "en-US"
       },
       "profile": {
-        "frames": 9,
-        "windowMs": 1317,
-        "frameMedianMs": 183.3,
-        "frameP95Ms": 200,
-        "frameP99Ms": 200,
-        "frameMaxMs": 200,
-        "fpsMedian": 5.5,
-        "fpsLow": 5,
-        "withinTargetPct": 11,
+        "frames": 12,
+        "windowMs": 1117,
+        "frameMedianMs": 33.3,
+        "frameP95Ms": 266.7,
+        "frameP99Ms": 266.7,
+        "frameMaxMs": 266.7,
+        "fpsMedian": 30,
+        "fpsLow": 3.7,
+        "withinTargetPct": 50,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1.3,
-        "jsP95Ms": 4.5,
-        "jsP99Ms": 4.5,
-        "drawMedianMs": 2.7,
-        "drawP95Ms": 5.8,
-        "drawP99Ms": 5.8,
-        "workMedianMs": 4.1,
-        "workP95Ms": 7.1,
-        "workP99Ms": 7.1,
+        "jsMedianMs": 0.8,
+        "jsP95Ms": 1.2,
+        "jsP99Ms": 1.2,
+        "drawMedianMs": 2.2,
+        "drawP95Ms": 5.4,
+        "drawP99Ms": 5.4,
+        "workMedianMs": 3.2,
+        "workP95Ms": 6.2,
+        "workP99Ms": 6.2,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 200,
+        "p95Ms": 266.7,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 10,
+          "dropped": 13,
           "samples": 0
         },
         "longTasks": {
-          "count": 0,
-          "totalMs": 0,
-          "maxMs": 0,
-          "medianMs": null,
-          "recent": [],
+          "count": 1,
+          "totalMs": 267,
+          "maxMs": 267,
+          "medianMs": 267,
+          "recent": [
+            {
+              "startMs": 24372,
+              "durationMs": 267
+            }
+          ],
           "observed": true
         },
         "memoryEstimate": {
@@ -5817,7 +5852,7 @@
         "triangles": 162980,
         "geometries": 72,
         "textures": 70,
-        "programs": 71,
+        "programs": 73,
         "meshes": 104,
         "skinned": 36,
         "sprites": 8,
@@ -5830,7 +5865,7 @@
         "pixelRatioFloor": 0.6,
         "qualityLog": [
           {
-            "at": 165,
+            "at": 109,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -5845,7 +5880,7 @@
             ]
           },
           {
-            "at": 2472,
+            "at": 298,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -5860,7 +5895,7 @@
             ]
           },
           {
-            "at": 6195,
+            "at": 4421,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -5875,22 +5910,7 @@
             ]
           },
           {
-            "at": 9322,
-            "tier": "low",
-            "tierFrom": null,
-            "reason": "tier-reapply",
-            "from": 1,
-            "to": 1,
-            "renderScale": 1,
-            "scaleFloor": 0.6,
-            "pixelRatio": 0.45,
-            "buffer": [
-              176,
-              383
-            ]
-          },
-          {
-            "at": 13560,
+            "at": 7452,
             "tier": "low",
             "tierFrom": null,
             "reason": "low-step",
@@ -5905,22 +5925,7 @@
             ]
           },
           {
-            "at": 22526,
-            "tier": "low",
-            "tierFrom": null,
-            "reason": "low-step",
-            "from": 0.85,
-            "to": 0.722,
-            "renderScale": 0.722,
-            "scaleFloor": 0.6,
-            "pixelRatio": 0.325,
-            "buffer": [
-              127,
-              276
-            ]
-          },
-          {
-            "at": 28531,
+            "at": 7774,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -5935,7 +5940,52 @@
             ]
           },
           {
-            "at": 30709,
+            "at": 10719,
+            "tier": "low",
+            "tierFrom": null,
+            "reason": "low-step",
+            "from": 1,
+            "to": 0.85,
+            "renderScale": 0.85,
+            "scaleFloor": 0.6,
+            "pixelRatio": 0.383,
+            "buffer": [
+              150,
+              325
+            ]
+          },
+          {
+            "at": 17652,
+            "tier": "low",
+            "tierFrom": null,
+            "reason": "low-step",
+            "from": 0.85,
+            "to": 0.722,
+            "renderScale": 0.722,
+            "scaleFloor": 0.6,
+            "pixelRatio": 0.325,
+            "buffer": [
+              127,
+              276
+            ]
+          },
+          {
+            "at": 22988,
+            "tier": "low",
+            "tierFrom": null,
+            "reason": "tier-reapply",
+            "from": 1,
+            "to": 1,
+            "renderScale": 1,
+            "scaleFloor": 0.6,
+            "pixelRatio": 0.45,
+            "buffer": [
+              176,
+              383
+            ]
+          },
+          {
+            "at": 24368,
             "tier": "low",
             "tierFrom": null,
             "reason": "low-step",
@@ -5952,7 +6002,7 @@
         ],
         "scaleReason": "low-step",
         "atQualityFloor": false,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -6017,14 +6067,14 @@
         ]
       },
       "overdraw": {
-        "probeMs": 3376.2,
+        "probeMs": 2098.8,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
         "layersPerScreen": 3.95,
         "averageLayers": 3.95,
         "maxLayers": 20,
-        "over2Pct": 78,
+        "over2Pct": 77,
         "over3Pct": 56,
         "over5Pct": 34
       },
@@ -6043,7 +6093,7 @@
         ]
       },
       "screens": {
-        "paints": 3,
+        "paints": 1,
         "summary": {
           "lang": "en",
           "online": true,
@@ -6246,7 +6296,7 @@
           "staff-female",
           "founder"
         ],
-        "screenPaints": 3,
+        "screenPaints": 1,
         "drawCalls": 113,
         "triangles": 162980,
         "geometries": 72,
@@ -6337,13 +6387,13 @@
         "geometries": 59,
         "textures": 46,
         "programs": 38,
-        "heapMB": 26.3,
+        "heapMB": 24.8,
         "heap": {
-          "usedMB": 26.3,
+          "usedMB": 24.8,
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 704,
+        "loadMs": 451,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -6398,21 +6448,21 @@
         "idle": false
       },
       "timings": {
-        "domContentLoadedMs": 314,
-        "worldBuiltMs": 2520,
-        "peopleLoadedMs": 5831,
-        "worldLoadMs": 704
+        "domContentLoadedMs": 238,
+        "worldBuiltMs": 3902,
+        "peopleLoadedMs": 4551,
+        "worldLoadMs": 451
       },
       "navigation": {
-        "responseStartMs": 2,
-        "domContentLoadedMs": 167,
-        "loadMs": 277,
+        "responseStartMs": 4,
+        "domContentLoadedMs": 127,
+        "loadMs": 212,
         "transferBytes": 5520
       },
       "fpsLow": {
-        "fps": 2.2,
-        "frames": 6,
-        "ms": 2699
+        "fps": 3.9,
+        "frames": 9,
+        "ms": 2286
       },
       "low": {
         "quality": "low",
@@ -6428,13 +6478,13 @@
         "geometries": 59,
         "textures": 48,
         "programs": 69,
-        "heapMB": 26.3,
+        "heapMB": 24.8,
         "heap": {
-          "usedMB": 26.3,
+          "usedMB": 24.8,
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 704,
+        "loadMs": 451,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -6491,14 +6541,14 @@
       "follow": {
         "mode": "follow",
         "position": [
-          0.665,
+          0.62,
           1.86,
           -7.25
         ],
         "target": [
-          0.008,
-          1.258,
-          -5.369
+          0,
+          1.264,
+          -5.434
         ],
         "focus": false,
         "aspect": 0.562
@@ -6535,45 +6585,50 @@
         "language": "en-US"
       },
       "profile": {
-        "frames": 9,
-        "windowMs": 1333,
-        "frameMedianMs": 166.6,
-        "frameP95Ms": 283.3,
-        "frameP99Ms": 283.3,
-        "frameMaxMs": 283.3,
-        "fpsMedian": 6,
-        "fpsLow": 3.5,
-        "withinTargetPct": 11,
+        "frames": 13,
+        "windowMs": 1367,
+        "frameMedianMs": 100,
+        "frameP95Ms": 266.7,
+        "frameP99Ms": 266.7,
+        "frameMaxMs": 266.7,
+        "fpsMedian": 10,
+        "fpsLow": 3.7,
+        "withinTargetPct": 38,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1.3,
-        "jsP95Ms": 1.4,
-        "jsP99Ms": 1.4,
-        "drawMedianMs": 3.9,
-        "drawP95Ms": 6,
-        "drawP99Ms": 6,
-        "workMedianMs": 5.2,
-        "workP95Ms": 7.2,
-        "workP99Ms": 7.2,
+        "jsMedianMs": 1,
+        "jsP95Ms": 1.9,
+        "jsP99Ms": 1.9,
+        "drawMedianMs": 2.5,
+        "drawP95Ms": 4.6,
+        "drawP99Ms": 4.6,
+        "workMedianMs": 3.6,
+        "workP95Ms": 5.7,
+        "workP99Ms": 5.7,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 283.3,
+        "p95Ms": 266.7,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 10,
+          "dropped": 14,
           "samples": 0
         },
         "longTasks": {
-          "count": 0,
-          "totalMs": 0,
-          "maxMs": 0,
-          "medianMs": null,
-          "recent": [],
+          "count": 1,
+          "totalMs": 249,
+          "maxMs": 249,
+          "medianMs": 249,
+          "recent": [
+            {
+              "startMs": 20641,
+              "durationMs": 249
+            }
+          ],
           "observed": true
         },
         "memoryEstimate": {
@@ -6584,17 +6639,17 @@
         },
         "renderPixels": {
           "css": 250125,
-          "width": 168,
-          "height": 300,
-          "pixels": 50400,
-          "pixelRatio": 0.45
+          "width": 143,
+          "height": 255,
+          "pixels": 36465,
+          "pixelRatio": 0.3825
         },
         "quality": "low",
-        "renderScale": 1,
-        "pixelRatio": 0.45,
+        "renderScale": 0.85,
+        "pixelRatio": 0.3825,
         "drawingBuffer": [
-          168,
-          300
+          143,
+          255
         ],
         "calls": 119,
         "triangles": 169596,
@@ -6613,7 +6668,7 @@
         "pixelRatioFloor": 0.6,
         "qualityLog": [
           {
-            "at": 159,
+            "at": 124,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -6628,7 +6683,7 @@
             ]
           },
           {
-            "at": 399,
+            "at": 300,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -6643,7 +6698,7 @@
             ]
           },
           {
-            "at": 5862,
+            "at": 4570,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -6658,7 +6713,7 @@
             ]
           },
           {
-            "at": 9248,
+            "at": 7706,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -6673,7 +6728,7 @@
             ]
           },
           {
-            "at": 13494,
+            "at": 10736,
             "tier": "low",
             "tierFrom": null,
             "reason": "low-step",
@@ -6688,22 +6743,7 @@
             ]
           },
           {
-            "at": 21461,
-            "tier": "low",
-            "tierFrom": null,
-            "reason": "low-step",
-            "from": 0.85,
-            "to": 0.722,
-            "renderScale": 0.722,
-            "scaleFloor": 0.6,
-            "pixelRatio": 0.325,
-            "buffer": [
-              121,
-              216
-            ]
-          },
-          {
-            "at": 23474,
+            "at": 18177,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -6716,11 +6756,26 @@
               168,
               300
             ]
+          },
+          {
+            "at": 20636,
+            "tier": "low",
+            "tierFrom": null,
+            "reason": "low-step",
+            "from": 1,
+            "to": 0.85,
+            "renderScale": 0.85,
+            "scaleFloor": 0.6,
+            "pixelRatio": 0.383,
+            "buffer": [
+              143,
+              255
+            ]
           }
         ],
-        "scaleReason": "tier-change",
+        "scaleReason": "low-step",
         "atQualityFloor": false,
-        "heapMB": 26.3,
+        "heapMB": 24.8,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -6785,7 +6840,7 @@
         ]
       },
       "overdraw": {
-        "probeMs": 2583.1,
+        "probeMs": 2201.9,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
@@ -6797,13 +6852,13 @@
         "over5Pct": 37
       },
       "adaptiveScale": {
-        "before": 1,
+        "before": 0.85,
         "after": 0.722,
-        "beforePixelRatio": 0.45,
+        "beforePixelRatio": 0.3825,
         "afterPixelRatio": 0.3249,
         "beforeBuffer": [
-          168,
-          300
+          143,
+          255
         ],
         "afterBuffer": [
           121,
@@ -7015,8 +7070,8 @@
           "founder"
         ],
         "screenPaints": 1,
-        "drawCalls": 121,
-        "triangles": 178068,
+        "drawCalls": 119,
+        "triangles": 169596,
         "geometries": 76,
         "textures": 81,
         "characters": true
@@ -7105,13 +7160,13 @@
         "geometries": 56,
         "textures": 41,
         "programs": 35,
-        "heapMB": 26.3,
+        "heapMB": 24.8,
         "heap": {
-          "usedMB": 26.3,
+          "usedMB": 24.8,
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 571,
+        "loadMs": 495,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -7134,7 +7189,7 @@
           "aspect": 0.45
         },
         "founderActivity": "completed",
-        "screenPaints": 3,
+        "screenPaints": 1,
         "screenAnimating": false,
         "selected": null,
         "inspector": {
@@ -7156,7 +7211,7 @@
             "staff-female",
             "founder"
           ],
-          "screenPaints": 3,
+          "screenPaints": 1,
           "drawCalls": 113,
           "triangles": 162980,
           "geometries": 56,
@@ -7166,21 +7221,21 @@
         "idle": false
       },
       "timings": {
-        "domContentLoadedMs": 333,
-        "worldBuiltMs": 5269,
-        "peopleLoadedMs": 6066,
-        "worldLoadMs": 571
+        "domContentLoadedMs": 259,
+        "worldBuiltMs": 1738,
+        "peopleLoadedMs": 4525,
+        "worldLoadMs": 495
       },
       "navigation": {
-        "responseStartMs": 3,
-        "domContentLoadedMs": 157,
-        "loadMs": 218,
+        "responseStartMs": 2,
+        "domContentLoadedMs": 132,
+        "loadMs": 146,
         "transferBytes": 5520
       },
       "fpsLow": {
-        "fps": 3.4,
-        "frames": 8,
-        "ms": 2382
+        "fps": 4.5,
+        "frames": 10,
+        "ms": 2224
       },
       "low": {
         "quality": "low",
@@ -7196,13 +7251,13 @@
         "geometries": 56,
         "textures": 42,
         "programs": 64,
-        "heapMB": 26.3,
+        "heapMB": 24.8,
         "heap": {
-          "usedMB": 26.3,
+          "usedMB": 24.8,
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 571,
+        "loadMs": 495,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -7225,7 +7280,7 @@
           "aspect": 0.45
         },
         "founderActivity": "completed",
-        "screenPaints": 3,
+        "screenPaints": 1,
         "screenAnimating": false,
         "selected": null,
         "inspector": {
@@ -7247,7 +7302,7 @@
             "staff-female",
             "founder"
           ],
-          "screenPaints": 3,
+          "screenPaints": 1,
           "drawCalls": 113,
           "triangles": 162980,
           "geometries": 56,
@@ -7259,14 +7314,14 @@
       "follow": {
         "mode": "follow",
         "position": [
-          0.665,
+          0.62,
           1.86,
           -7.25
         ],
         "target": [
-          0.008,
-          1.261,
-          -5.573
+          0,
+          1.27,
+          -5.839
         ],
         "focus": false,
         "aspect": 0.45
@@ -7303,48 +7358,48 @@
         "language": "en-US"
       },
       "profile": {
-        "frames": 12,
-        "windowMs": 1400,
-        "frameMedianMs": 16.8,
-        "frameP95Ms": 483.2,
-        "frameP99Ms": 483.2,
-        "frameMaxMs": 483.2,
-        "fpsMedian": 59.5,
-        "fpsLow": 2.1,
-        "withinTargetPct": 50,
+        "frames": 11,
+        "windowMs": 1483,
+        "frameMedianMs": 133.3,
+        "frameP95Ms": 366.6,
+        "frameP99Ms": 366.6,
+        "frameMaxMs": 366.6,
+        "fpsMedian": 7.5,
+        "fpsLow": 2.7,
+        "withinTargetPct": 18,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1.3,
-        "jsP95Ms": 2.5,
-        "jsP99Ms": 2.5,
-        "drawMedianMs": 3,
-        "drawP95Ms": 5.4,
-        "drawP99Ms": 5.4,
-        "workMedianMs": 4.4,
-        "workP95Ms": 7.9,
-        "workP99Ms": 7.9,
+        "jsMedianMs": 1,
+        "jsP95Ms": 1.1,
+        "jsP99Ms": 1.1,
+        "drawMedianMs": 2.6,
+        "drawP95Ms": 3.9,
+        "drawP99Ms": 3.9,
+        "workMedianMs": 3.6,
+        "workP95Ms": 5,
+        "workP99Ms": 5,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 483.2,
+        "p95Ms": 366.6,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 13,
+          "dropped": 12,
           "samples": 0
         },
         "longTasks": {
           "count": 1,
-          "totalMs": 497,
-          "maxMs": 497,
-          "medianMs": 497,
+          "totalMs": 368,
+          "maxMs": 368,
+          "medianMs": 368,
           "recent": [
             {
-              "startMs": 29201,
-              "durationMs": 497
+              "startMs": 23989,
+              "durationMs": 368
             }
           ],
           "observed": true
@@ -7372,7 +7427,7 @@
         "calls": 113,
         "triangles": 162980,
         "geometries": 72,
-        "textures": 68,
+        "textures": 69,
         "programs": 73,
         "meshes": 104,
         "skinned": 36,
@@ -7386,7 +7441,7 @@
         "pixelRatioFloor": 0.6,
         "qualityLog": [
           {
-            "at": 153,
+            "at": 129,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -7401,7 +7456,7 @@
             ]
           },
           {
-            "at": 398,
+            "at": 312,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -7416,7 +7471,7 @@
             ]
           },
           {
-            "at": 6109,
+            "at": 4545,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -7431,7 +7486,7 @@
             ]
           },
           {
-            "at": 9492,
+            "at": 7525,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -7446,7 +7501,7 @@
             ]
           },
           {
-            "at": 14117,
+            "at": 10579,
             "tier": "low",
             "tierFrom": null,
             "reason": "low-step",
@@ -7461,7 +7516,7 @@
             ]
           },
           {
-            "at": 21967,
+            "at": 18946,
             "tier": "low",
             "tierFrom": null,
             "reason": "low-step",
@@ -7476,7 +7531,7 @@
             ]
           },
           {
-            "at": 27439,
+            "at": 22720,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -7491,7 +7546,7 @@
             ]
           },
           {
-            "at": 29200,
+            "at": 23979,
             "tier": "low",
             "tierFrom": null,
             "reason": "low-step",
@@ -7508,7 +7563,7 @@
         ],
         "scaleReason": "low-step",
         "atQualityFloor": false,
-        "heapMB": 26.3,
+        "heapMB": 24.8,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -7573,7 +7628,7 @@
         ]
       },
       "overdraw": {
-        "probeMs": 3088.1,
+        "probeMs": 2141.5,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
@@ -7581,7 +7636,7 @@
         "averageLayers": 3.92,
         "maxLayers": 20,
         "over2Pct": 78,
-        "over3Pct": 56,
+        "over3Pct": 55,
         "over5Pct": 34
       },
       "adaptiveScale": {
@@ -7599,7 +7654,7 @@
         ]
       },
       "screens": {
-        "paints": 3,
+        "paints": 1,
         "summary": {
           "lang": "en",
           "online": true,
@@ -7802,11 +7857,11 @@
           "staff-female",
           "founder"
         ],
-        "screenPaints": 3,
+        "screenPaints": 1,
         "drawCalls": 113,
         "triangles": 162980,
         "geometries": 72,
-        "textures": 69,
+        "textures": 70,
         "characters": true
       },
       "layout": {
@@ -7891,7 +7946,7 @@
         "points": 0,
         "lines": 0,
         "geometries": 60,
-        "textures": 49,
+        "textures": 47,
         "programs": 38,
         "heapMB": 26.3,
         "heap": {
@@ -7899,7 +7954,7 @@
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 696,
+        "loadMs": 554,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -7948,27 +8003,27 @@
           "drawCalls": 127,
           "triangles": 184684,
           "geometries": 60,
-          "textures": 49,
+          "textures": 47,
           "characters": true
         },
         "idle": false
       },
       "timings": {
-        "domContentLoadedMs": 360,
-        "worldBuiltMs": 2824,
-        "peopleLoadedMs": 6457,
-        "worldLoadMs": 696
+        "domContentLoadedMs": 277,
+        "worldBuiltMs": 2150,
+        "peopleLoadedMs": 5260,
+        "worldLoadMs": 554
       },
       "navigation": {
-        "responseStartMs": 4,
-        "domContentLoadedMs": 159,
-        "loadMs": 219,
+        "responseStartMs": 2,
+        "domContentLoadedMs": 113,
+        "loadMs": 178,
         "transferBytes": 5520
       },
       "fpsLow": {
-        "fps": 1,
-        "frames": 3,
-        "ms": 2899
+        "fps": 1.4,
+        "frames": 4,
+        "ms": 2793
       },
       "low": {
         "quality": "low",
@@ -7990,7 +8045,7 @@
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 696,
+        "loadMs": 554,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -8047,14 +8102,14 @@
       "follow": {
         "mode": "follow",
         "position": [
-          0.675,
+          0.62,
           1.86,
           -7.25
         ],
         "target": [
-          0.006,
-          1.257,
-          -5.136
+          0,
+          1.253,
+          -4.709
         ],
         "focus": false,
         "aspect": 0.695
@@ -8091,37 +8146,37 @@
         "language": "en-US"
       },
       "profile": {
-        "frames": 12,
-        "windowMs": 2517,
-        "frameMedianMs": 100,
-        "frameP95Ms": 583.2,
-        "frameP99Ms": 583.2,
-        "frameMaxMs": 583.2,
-        "fpsMedian": 10,
+        "frames": 13,
+        "windowMs": 2983,
+        "frameMedianMs": 216.7,
+        "frameP95Ms": 583.4,
+        "frameP99Ms": 583.4,
+        "frameMaxMs": 583.4,
+        "fpsMedian": 4.6,
         "fpsLow": 1.7,
-        "withinTargetPct": 17,
+        "withinTargetPct": 23,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1.3,
-        "jsP95Ms": 1.6,
-        "jsP99Ms": 1.6,
-        "drawMedianMs": 3.6,
-        "drawP95Ms": 9.2,
-        "drawP99Ms": 9.2,
-        "workMedianMs": 5,
-        "workP95Ms": 10.7,
-        "workP99Ms": 10.7,
+        "jsMedianMs": 1.1,
+        "jsP95Ms": 1.3,
+        "jsP99Ms": 1.3,
+        "drawMedianMs": 3.4,
+        "drawP95Ms": 7.7,
+        "drawP99Ms": 7.7,
+        "workMedianMs": 4.4,
+        "workP95Ms": 8.8,
+        "workP99Ms": 8.8,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 583.2,
+        "p95Ms": 583.4,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 13,
+          "dropped": 14,
           "samples": 0
         },
         "longTasks": {
@@ -8169,7 +8224,7 @@
         "pixelRatioFloor": 0.6,
         "qualityLog": [
           {
-            "at": 151,
+            "at": 109,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -8184,7 +8239,7 @@
             ]
           },
           {
-            "at": 420,
+            "at": 335,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -8199,7 +8254,7 @@
             ]
           },
           {
-            "at": 6496,
+            "at": 5286,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -8214,7 +8269,7 @@
             ]
           },
           {
-            "at": 11281,
+            "at": 9064,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -8229,7 +8284,7 @@
             ]
           },
           {
-            "at": 27292,
+            "at": 19178,
             "tier": "low",
             "tierFrom": null,
             "reason": "low-step",
@@ -8244,7 +8299,7 @@
             ]
           },
           {
-            "at": 38675,
+            "at": 26845,
             "tier": "low",
             "tierFrom": null,
             "reason": "low-step",
@@ -8259,7 +8314,7 @@
             ]
           },
           {
-            "at": 42579,
+            "at": 30993,
             "tier": "low",
             "tierFrom": null,
             "reason": "tier-reapply",
@@ -8341,7 +8396,7 @@
         ]
       },
       "overdraw": {
-        "probeMs": 7883.8,
+        "probeMs": 6091.8,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
@@ -8640,91 +8695,91 @@
   "memory": [
     {
       "atSeconds": 0,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 5,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 10,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 15,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 20,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 25,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 30,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 35,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 40,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 45,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 50,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 55,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
     },
     {
       "atSeconds": 60,
-      "heapMB": 29.75,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
       "programs": 142
