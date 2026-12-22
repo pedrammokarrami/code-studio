@@ -24,6 +24,7 @@ import {
   pixelRatioFor,
   renderPixels,
   scaleFloorFor,
+  shadowUpdateDue,
   summarizeFrames,
   summarizeLongTasks,
   sustainedTrend,
@@ -404,6 +405,10 @@ const view = {
   missScaleWindows: 0,
   goodScaleWindows: 0,
   lastScaleChangeAt: 0,
+  // Mission 03 shadows: when the static sun shadow map was last redrawn and
+  // how many times it was redrawn for a moving caster since the page loaded.
+  shadowUpdatedAt: 0,
+  shadowUpdates: 0,
 };
 
 function hasWebGL() {
@@ -1187,6 +1192,7 @@ function setQuality(level) {
   view.lastAdapt = 0;
   view.scaleHoldUntil = 0;
   view.shadowDirty = false;
+  view.shadowUpdatedAt = 0;
   view.missScaleWindows = 0;
   view.goodScaleWindows = 0;
   view.lastScaleChangeAt = performance.now();
@@ -1462,12 +1468,18 @@ function frame(now) {
   animateLamp(now);
   if (view.world) view.world.update(frameDelta, now);
 
-  // The shadow map of the high tier is kept static like medium's: it is only
-  // redrawn on the frames where a shadow caster really changed silhouette.
-  if (state.quality === 'high' && view.renderer.shadowMap) {
-    if (view.shadowDirty) {
+  // The shadow map is static on medium and high: it is redrawn on the frames
+  // where a shadow caster really changed silhouette, and at most once per the
+  // tier's shadow interval (Mission 03: 120 ms on high, 170 ms on medium), so
+  // a walking person never pays a full shadow pass on every frame. Low has no
+  // shadow map at all.
+  if (state.quality !== 'low' && view.renderer.shadowMap) {
+    const tier = tierRenderProfile(state.quality);
+    if (shadowUpdateDue(view.shadowDirty, now, view.shadowUpdatedAt, tier)) {
       view.renderer.shadowMap.needsUpdate = true;
       view.shadowDirty = false;
+      view.shadowUpdatedAt = now;
+      view.shadowUpdates = (view.shadowUpdates || 0) + 1;
     }
   }
 
@@ -1628,7 +1640,7 @@ function animateActors(now) {
     built.seated = !walking && Boolean(built.place?.seated);
     // Only a moving shadow caster makes the static shadow map stale; a
     // seated person's breathing or typing does not change the silhouette.
-    if (state.quality === 'high' && (walking || repositioned)) view.shadowDirty = true;
+    if (state.quality !== 'low' && (walking || repositioned)) view.shadowDirty = true;
 
     if (built.character) {
       const clip = clipFor(activity, { moving: walking, seated: built.seated });
@@ -3105,6 +3117,10 @@ function installDiagnostics() {
         lightsVisible,
         shadowCasters,
         shadowMap: Boolean(view.renderer?.shadowMap?.enabled),
+        // Mission 03 shadows: how often the static sun shadow map was really
+        // redrawn for a moving caster, and the tier's fastest redraw rate.
+        shadowUpdates: view.shadowUpdates || 0,
+        shadowIntervalMs: tierProfile.shadowIntervalMs || 0,
         // Mission 03 adaptive quality: the floor the tier may never go under,
         // the scale and reason in use, and the log of every adjustment.
         qualityFloor,

@@ -13,6 +13,7 @@ import {
   quantile,
   renderPixels,
   scaleFloorFor,
+  shadowUpdateDue,
   summarizeFrames,
   summarizeLongTasks,
   sustainedTrend,
@@ -397,4 +398,29 @@ test('the resolution comes back only after the whole restore window, never oscil
   assert.equal(low.scaleHoldMs, 6000);
   assert.equal(low.missWindows, 1, 'Low reacts to the first window, as it did before');
   assert.equal(scaleFloorFor('low', 2), low.scaleFloor);
+});
+
+test('the static shadow map is redrawn only for a moved caster and at the tier interval', () => {
+  const low = tierRenderProfile('low');
+  const medium = tierRenderProfile('medium');
+  const high = tierRenderProfile('high');
+  assert.equal(low.shadowIntervalMs, 0, 'Low has no shadow map to redraw');
+  assert.equal(medium.shadowIntervalMs, 170);
+  assert.equal(high.shadowIntervalMs, 120);
+  assert.ok(high.shadowIntervalMs < medium.shadowIntervalMs, 'High redraws its shadow more often than Medium');
+
+  // Idle frames with no moved caster never redraw the map.
+  assert.equal(shadowUpdateDue(false, 1000, 0, high), false);
+  assert.equal(shadowUpdateDue(false, 100000, 0, low), false);
+  // A moved caster redraws at most once per the tier interval.
+  assert.equal(shadowUpdateDue(true, 100, 0, high), false, 'the 120 ms interval has not passed yet');
+  assert.equal(shadowUpdateDue(true, 119, 0, high), false);
+  assert.equal(shadowUpdateDue(true, 120, 0, high), true);
+  assert.equal(shadowUpdateDue(true, 239, 120, high), false);
+  assert.equal(shadowUpdateDue(true, 240, 120, high), true);
+  assert.equal(shadowUpdateDue(true, 169, 0, medium), false);
+  assert.equal(shadowUpdateDue(true, 170, 0, medium), true);
+  assert.equal(shadowUpdateDue(true, 1000, 0, low), false, 'Low has no shadow map to redraw');
+  assert.equal(shadowUpdateDue(true, Number.NaN, 0, high), false);
+  assert.equal(shadowUpdateDue(true, 500, Number.NaN, high), true, 'the first moved caster draws at once');
 });
