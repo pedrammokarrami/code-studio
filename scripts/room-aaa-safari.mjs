@@ -175,7 +175,7 @@ async function pointerClick(x, y) {
 async function centerOf(selector) {
   return s.exec(
     `
-      const element = document.querySelector(args[0]);
+      const element = document.querySelector(arguments[0]);
       if (!element) return { found: false, why: "no element" };
       let scroller = element.parentElement;
       while (scroller && scroller !== document.body) {
@@ -885,7 +885,7 @@ try {
     const modes = [];
     for (const mode of ['wide', 'follow', 'cinematic']) {
       const answer = await s.exec(
-        'window.oneRoom.setCamera(args[0]); const st = window.oneRoom.stats(); return { mode: st.camera, state: st.cameraState };',
+        'window.oneRoom.setCamera(arguments[0]); const st = window.oneRoom.stats(); return { mode: st.camera, state: st.cameraState };',
         [mode],
       );
       modes.push({ requested: mode, ...answer });
@@ -1025,7 +1025,7 @@ try {
   const tiers = {};
   for (const tier of ['low', 'medium', 'high']) {
     try {
-      await s.exec('window.oneRoom.setCamera("cinematic"); window.oneRoom.setQuality(args[0]); return true;', [tier]);
+      await s.exec('window.oneRoom.setCamera("cinematic"); window.oneRoom.setQuality(arguments[0]); return true;', [tier]);
       await settleCamera(6000);
       await wait(400);
       const profile = await measureWindow({ minMs: 2000, maxMs: 15000, minFrames: 30 });
