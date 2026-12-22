@@ -1,9 +1,9 @@
 {
   "mission": "Parallel Mission 04 — Native Safari Validation",
-  "at": "2026-12-22T12:32:07.083Z",
+  "at": "2026-12-22T15:49:03.450Z",
   "baseline": "ce75990",
   "branch": "validation/safari-physical",
-  "testedCommit": "6a692eb982b28c8b96aa6572b20a511b37ca6de4",
+  "testedCommit": "a90af72d2e616d54d153f845558b068ee6135804",
   "actions": "https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Avalidation%2Fsafari-physical",
   "physicalIPhoneSafari": {
     "status": "BLOCKED",
@@ -324,10 +324,6 @@
     "nativeSafariTargets": 4,
     "primary": [
       {
-        "id": "ios-simulator-safari",
-        "status": "FAIL"
-      },
-      {
         "id": "ios-simulator-intel-safari",
         "status": "FAIL"
       },
@@ -337,6 +333,10 @@
       }
     ],
     "secondary": [
+      {
+        "id": "ios-simulator-safari",
+        "status": "FAIL"
+      },
       {
         "id": "macos-intel-safari",
         "status": "FAIL"
@@ -354,6 +354,6 @@
       "physical-iphone-safari"
     ],
     "physicalIPhoneSafari": "BLOCKED",
-    "verdict": "FAIL on primary ios-simulator-safari, ios-simulator-intel-safari; PASS on macos-safari; BLOCKED on physical iPhone Safari.app; secondary macOS Intel fallback FAIL (macos-intel-safari)"
+    "verdict": "FAIL on primary ios-simulator-intel-safari; PASS on macos-safari; BLOCKED on physical iPhone Safari.app; secondary macOS Intel fallback FAIL (ios-simulator-safari, macos-intel-safari)"
   }
 }

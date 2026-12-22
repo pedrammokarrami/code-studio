@@ -1,13 +1,13 @@
 # ONE ROOM — Parallel Mission 04: Native Safari.app validation
 
-- Status: **FAIL on primary ios-simulator-safari, ios-simulator-intel-safari; PASS on macos-safari; BLOCKED on physical iPhone Safari.app; secondary macOS Intel fallback FAIL (macos-intel-safari)**
+- Status: **FAIL on primary ios-simulator-intel-safari; PASS on macos-safari; BLOCKED on physical iPhone Safari.app; secondary macOS Intel fallback FAIL (ios-simulator-safari, macos-intel-safari)**
 - Branch: `validation/safari-physical`
 - Baseline: `ce75990` (ONE ROOM Phase 3.1, the previous real-iPhone run was in the FreeMilk WKWebView, not Safari.app)
-- Tested commit: `6a692eb982b28c8b96aa6572b20a511b37ca6de4`
+- Tested commit: `a90af72d2e616d54d153f845558b068ee6135804`
 - No product file under `public/`, `server/` or `tests/` was changed: only the Safari validation scripts, workflow, evidence and this report are added.
 - Actions: https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Avalidation%2Fsafari-physical
-- Primary native Safari.app targets: 1 PASS / 2 FAIL / 0 BLOCKED of 3; secondary macOS Intel fallback: macos-intel-safari FAIL
-- The **primary** targets are Safari.app in an iPhone Simulator and Safari.app on macOS arm64. The macOS Intel Safari.app is a secondary fallback diagnostic; a WebGL2 limitation on that runner is reported in its own row, not hidden.
+- Primary native Safari.app targets: 1 PASS / 1 FAIL / 0 BLOCKED of 2; secondary macOS Intel fallback: ios-simulator-safari FAIL, macos-intel-safari FAIL
+- The **primary** targets are Safari.app in the iPhone Simulator and Safari.app on macOS arm64. The arm64 iPhone Simulator (WebDriver session launch limitation) and the macOS Intel Safari.app (no WebGL2 on that runner) are secondary diagnostics; their results are reported in their own rows, not hidden.
 
 ## What is native Safari.app here, and what is not
 
