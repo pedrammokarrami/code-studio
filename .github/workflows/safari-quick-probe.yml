@@ -1,0 +1,57 @@
+name: Safari.app quick probe
+
+# Fast diagnostics for the native Safari.app runner: does safaridriver create
+# a session and run JS on macOS Intel, and which iOS simulator runtimes are
+# available? No product file is changed.
+
+on:
+  push:
+    branches: ['validation/safari-physical']
+    paths:
+      - '.github/workflows/safari-quick-probe.yml'
+      - 'scripts/safari-webdriver-probe.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-intel-safari:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start safaridriver
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 > /tmp/quick-safaridriver.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4444/status > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -sS http://127.0.0.1:4444/status || true
+          cat /tmp/quick-safaridriver.log || true
+      - name: Probe Safari.app
+        env:
+          SAFARI_TARGET: macos
+          SAFARIDRIVER_URL: http://127.0.0.1:4444
+          PROBE_TIMEOUT_MS: '45000'
+        run: node scripts/safari-webdriver-probe.mjs https://example.com/ /tmp/quick-safari.png
+      - name: Show safaridriver log
+        if: always()
+        run: cat /tmp/quick-safaridriver.log || true
+
+  simulator-list:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - name: List available simulator runtimes and iPhones
+        run: |
+          xcodebuild -version || true
+          xcrun simctl list runtimes || true
+          xcrun simctl list devices available || true
