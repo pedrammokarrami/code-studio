@@ -671,6 +671,11 @@ async function runViewport(browser, profile, rooms) {
           { timeout: 5000 },
         );
         await press(page.locator('#inspector-body [data-action="artifact"]').first(), profile.touch);
+        await page.waitForFunction(
+          () => window.oneRoom.stats().inspector.text && window.oneRoom.stats().inspector.text.length >= 4,
+          null,
+          { timeout: 8000 },
+        ).catch(() => {});
         const artifactPanel = await page.evaluate(() => {
           const stats = window.oneRoom.stats();
           return { title: stats.inspector.title, text: stats.inspector.text, hidden: stats.inspector.hidden };
