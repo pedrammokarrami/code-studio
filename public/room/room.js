@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { buildAaaWorld } from './world.js';
+import { buildVisualIdentity } from './visual.js';
 import { activityOf, founderActivityOf, roomActivity, activityWord, clipFor, ringFor, waitingActors } from './activity.js';
 import {
   estimateGeometryBytes,
@@ -395,6 +396,8 @@ const view = {
   lastScreenPaint: 0,
   loadStartedAt: 0,
   loadMs: null,
+  identityLayer: null,
+  identityQuality: null,
 };
 
 function hasWebGL() {
@@ -514,6 +517,7 @@ function initStage() {
         return;
       }
       view.world.requestFounder();
+      syncVisualIdentity();
       if (state.world) {
         syncRooms(state.world.rooms);
         syncActors(state.world.actors || []);
@@ -532,6 +536,32 @@ function initStage() {
   bindPointer();
   requestAnimationFrame(frame);
   return undefined;
+}
+
+/**
+ * The department visual identity plaque (the missing branding the visual
+ * design proposes): one smoked-glass plate, accent edge and badge ring per
+ * room, on the outer wall beside the window. It is an isolated layer added
+ * beside the existing world; lighting, shadows and performance budgets are
+ * not changed, and the plaque is rebuilt only when the quality tier changes.
+ */
+function syncVisualIdentity() {
+  if (!THREE || !view.scene || !view.world || !view.world.built) return;
+  const rooms = view.world.rooms || [];
+  if (!rooms.length) return;
+  if (view.identityLayer && view.identityQuality === state.quality) return;
+  if (view.identityLayer) {
+    view.identityLayer.dispose?.();
+    view.identityLayer = null;
+  }
+  view.identityLayer = buildVisualIdentity({
+    THREE,
+    scene: view.scene,
+    rooms,
+    quality: state.quality,
+  });
+  view.identityQuality = state.quality;
+  view.dirty = true;
 }
 
 function hideLoading() {
@@ -1141,6 +1171,7 @@ function setQuality(level) {
     view.scene.fog.density = level === 'low' ? 0.0035 : 0.006;
   }
   if (view.world) view.world.setQuality(level);
+  syncVisualIdentity();
   // A tier the founder or a check chose by hand is held for a while: the
   // adaptive step never undoes the choice a moment after it was made.
   view.holdQualityUntil = performance.now() + 15000;

@@ -1,0 +1,90 @@
+/* Startup Campus — restrained visual identity and liquid-glass consistency.
+ *
+ * This file is loaded after room.css. It does not change the night-city
+ * lighting, the scene or the performance tiers; it only finishes the room
+ * sheets, station panels and focus states so every department reads the same.
+ */
+
+/* The real station panel (workstation, meeting, equipment, display). */
+.sheet-body .station-note {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: var(--paper);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* The panel's rows are readable, and its real actions are big enough to tap. */
+.sheet-body .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sheet-body button.item,
+.sheet-body a.item,
+.sheet-body .options .option {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.sheet-body button.item {
+  justify-content: center;
+  transition: background 160ms ease, border-color 160ms ease, transform 120ms ease;
+}
+
+.sheet-body button.item:active,
+.sheet-body .options .option:active {
+  transform: scale(0.98);
+}
+
+.sheet-body .tag {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+/* One visible focus ring for every real control, mouse, touch or keyboard. */
+.rail button:focus-visible,
+.bar button:focus-visible,
+.bar a:focus-visible,
+.approvals button:focus-visible,
+.sheet-body button:focus-visible,
+.sheet-body a:focus-visible,
+.composer textarea:focus-visible,
+.composer button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .sheet-body .station-note {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .sheet-body .options {
+    gap: 6px;
+  }
+
+  .sheet-body .options .option {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+}
+
+/* Motion never removes information; it only stops when the founder asks. */
+@media (prefers-reduced-motion: reduce) {
+  .sheet-body button.item,
+  .sheet-body a.item,
+  .sheet-body .options .option,
+  .sheet-body .station-note,
+  .tag,
+  .card {
+    transition: none !important;
+    animation: none !important;
+  }
+}
