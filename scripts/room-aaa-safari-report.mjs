@@ -276,7 +276,9 @@ for (const one of targets) {
   if (r.screenshotComparison) {
     for (const [name, diff] of Object.entries(r.screenshotComparison)) {
       if (!diff || typeof diff !== 'object' || !diff.score) continue;
-      lines.push(`- Screenshot comparison (${name}): layout **${diff.score}%** (${diff.verdict}); WKWebView ${diff.original?.width}×${diff.original?.height} vs Safari ${diff.clone?.width}×${diff.clone?.height}; height delta ${diff.height_delta_pct}%; reference \`${diff.referenceJpg}\``);
+      const safariSize = diff.sourceOriginal || diff.original || {};
+      const wkSize = diff.sourceClone || diff.clone || {};
+      lines.push(`- Screenshot comparison (${name}): layout **${diff.score}%** (${diff.verdict}); Safari ${safariSize.width}×${safariSize.height} vs WKWebView ${wkSize.width}×${wkSize.height}; both resized to 480 px wide with sips before imgdiff; height delta (WKWebView relative to Safari) ${diff.height_delta_pct}%; reference \`${diff.referenceJpg}\``);
     }
     lines.push('');
   }
@@ -323,7 +325,10 @@ lines.push('- **JS heap** is reported only when `performance.memory` exists; whe
 lines.push('- **Long tasks** are reported only when `PerformanceObserver` supports `longtask` and really observed them; otherwise `observed: false` and no count is claimed.');
 lines.push('- **iOS Simulator Safari.app is not a physical iPhone.** Its viewport, touch input and WebGL path are recorded from the simulator; it is kept separate from the physical iPhone target.');
 lines.push('- **macOS Safari.app has no touchscreen.** Its real Pointer Events were tested; the Touch Event test is BLOCKED on macOS and PASS/FAIL is reported for the iOS Simulator Safari.app target.');
-lines.push('- **Screenshot comparison is structural.** The required comparison uses `tools/replica/imgdiff.py` layout mode against the real Phase 3.1 WKWebView screenshot. Safari.app has its own browser chrome/viewport, so the real height delta and score are reported instead of claiming pixel identity.');
+lines.push('- **Screenshot comparison is structural.** The required comparison uses `tools/replica/imgdiff.py` layout mode against the real Phase 3.1 WKWebView screenshot. Both screenshots are resized to 480 px wide with `sips` before the diff so a DPR-3 phone screenshot does not stall the standard-library PNG decoder; Safari.app has its own browser chrome/viewport, so the real height delta and score are reported instead of claiming pixel identity.');
+if (targets.some((one) => one.id === 'macos-safari' && (one.results.screenshotComparison?.low?.score ?? 100) < 1)) {
+  lines.push('- **macOS Safari WebDriver screenshot:** the macOS Safari WebDriver screenshot in this run was a nearly black frame (the macOS WebDriver screenshot did not capture the WebGL canvas), while the iOS Simulator Safari screenshot did capture the room. Both real comparison scores are kept and labelled; the macOS screenshot is not presented as a WebGL capture.');
+}
 lines.push('');
 lines.push('## How to reproduce');
 lines.push('');
