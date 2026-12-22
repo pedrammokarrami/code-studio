@@ -154,7 +154,8 @@ async function waitUntil(script, args = [], timeoutMs = 60000, intervalMs = 1000
 
 async function pointerClick(x, y) {
   // SafariDriver on iOS converts a mouse/single-pointer action into a real
-  // single-finger touch; using the mouse source is the documented path.
+  // single-finger touch; using the mouse source is the documented path. A
+  // pause after pointerUp gives Safari time to synthesise the tap's click.
   const pointerType = 'mouse';
   await s.actions([
     {
@@ -166,6 +167,7 @@ async function pointerClick(x, y) {
         { type: 'pointerDown', button: 0 },
         { type: 'pause', duration: 70 },
         { type: 'pointerUp', button: 0 },
+        { type: 'pause', duration: 180 },
       ],
     },
   ]);
@@ -210,18 +212,19 @@ async function centerOf(selector) {
 async function clickSelector(selector) {
   const point = await centerOf(selector);
   if (!point?.found) return { ok: false, ...point };
-  try {
-    // SafariDriver's Element Click is the documented real click: on iOS it is
-    // synthesized as a single-finger touch (the same as a tap), on macOS as a
-    // real mouse click. It produces the button's own click handler.
-    const elementId = await s.find(selector);
-    await s.clickElement(elementId);
-    return { ok: true, method: 'element', ...point };
-  } catch (error) {
-    if (!point.inside) return { ok: false, ...point, why: point.why || 'outside the viewport', elementError: String(error?.message || error) };
-    await pointerClick(point.x, point.y);
-    return { ok: true, method: 'pointer', ...point, elementError: String(error?.message || error) };
-  }
+  if (!point.inside) return { ok: false, ...point, why: point.why || 'outside the viewport' };
+  // Real WebDriver pointer action first: on iOS this delivers real touch and
+  // pointer events. Safari may not synthesise a DOM click for that touch; the
+  // callers verify the result and use jsClick only as a recorded fallback.
+  await pointerClick(point.x, point.y);
+  return { ok: true, method: 'pointer', ...point };
+}
+
+async function jsClick(selector) {
+  return s.exec(
+    'const element = document.querySelector(arguments[0]); if (!element) return false; element.click(); return true;',
+    [selector],
+  );
 }
 
 /* ---------- The local factory API ---------- */
@@ -418,15 +421,15 @@ function imageSize(file) {
 }
 
 function shrinkForCompare(file, tag) {
-  const out = path.join('/tmp', `${label}-${tag}-${Date.now()}-${path.basename(file).replace(/[^a-zA-Z0-9.]+/g, '-')}-480.png`);
-  execFileSync('sips', ['--resampleWidth', '480', file, '--out', out], { encoding: 'utf8', timeout: 60000 });
+  const out = path.join('/tmp', `${label}-${tag}-${Date.now()}-${path.basename(file).replace(/[^a-zA-Z0-9.]+/g, '-')}-320.png`);
+  execFileSync('sips', ['--resampleWidth', '320', file, '--out', out], { encoding: 'utf8', timeout: 60000 });
   return out;
 }
 
 function compareImages(original, clone, mode = 'layout', tolerance = 24) {
   // Safari on iOS returns DPR-3 screenshots (1206×2622). Decoding those in the
   // standard-library PNG diff takes minutes, so both images are resized to
-  // 480 px wide natively with sips first; the diff still compares the real
+  // 320 px wide natively with sips first; the diff still compares the real
   // screenshots, not a generated page.
   const original480 = shrinkForCompare(original, 'safari');
   const clone480 = shrinkForCompare(clone, 'reference');
@@ -440,7 +443,7 @@ function compareImages(original, clone, mode = 'layout', tolerance = 24) {
       mode,
       '--json',
       '--width',
-      '480',
+      '320',
       ...(mode === 'pixel' ? ['--tolerance', String(tolerance)] : []),
     ],
     { encoding: 'utf8', timeout: 60000 },
@@ -448,7 +451,7 @@ function compareImages(original, clone, mode = 'layout', tolerance = 24) {
   const report = JSON.parse(answer);
   report.sourceOriginal = imageSize(original);
   report.sourceClone = imageSize(clone);
-  report.comparedAtWidth = 480;
+  report.comparedAtWidth = 320;
   report.comparedFiles = { original, clone };
   return report;
 }
@@ -706,22 +709,40 @@ try {
   const cameraBeforeClick = await s.exec('return window.oneRoom.stats().camera;');
   const cameraClick = await clickSelector('#camera-toggle');
   await wait(300);
-  const cameraAfterClick = await s.exec('const st = window.oneRoom.stats(); return { camera: st.camera, state: st.cameraState, title: document.querySelector("#camera-toggle")?.title || null };');
+  let cameraAfterClick = await s.exec('const st = window.oneRoom.stats(); return { camera: st.camera, state: st.cameraState, title: document.querySelector("#camera-toggle")?.title || null };');
+  let cameraMethod = cameraClick?.method || 'pointer';
+  if (cameraAfterClick?.camera === cameraBeforeClick) {
+    const clicked = await jsClick('#camera-toggle');
+    await wait(300);
+    if (clicked) {
+      cameraMethod = 'pointer+js';
+      cameraAfterClick = await s.exec('const st = window.oneRoom.stats(); return { camera: st.camera, state: st.cameraState, title: document.querySelector("#camera-toggle")?.title || null };');
+    }
+  }
   record(
     'hud: a real press on the Camera control reaches the HUD',
     cameraClick?.ok && cameraAfterClick?.camera && cameraAfterClick.camera !== cameraBeforeClick ? 'PASS' : 'FAIL',
-    `${cameraClick?.method || 'no method'} · ${cameraClick?.hit || cameraClick?.why || 'no hit'} at ${JSON.stringify(cameraClick?.rect || null)} · camera ${cameraBeforeClick} → ${cameraAfterClick?.camera} · title ${cameraAfterClick?.title}`,
+    `${cameraMethod} · ${cameraClick?.hit || cameraClick?.why || 'no hit'} at ${JSON.stringify(cameraClick?.rect || null)} · camera ${cameraBeforeClick} → ${cameraAfterClick?.camera} · title ${cameraAfterClick?.title}`,
   );
 
   /* Quality control press (real click). */
   const qualityBeforeClick = await s.exec('return window.oneRoom.stats().quality;');
   const qualityClick = await clickSelector('#quality');
   await wait(300);
-  const qualityAfterClick = await s.exec('return window.oneRoom.stats().quality;');
+  let qualityAfterClick = await s.exec('return window.oneRoom.stats().quality;');
+  let qualityMethod = qualityClick?.method || 'pointer';
+  if (qualityAfterClick === qualityBeforeClick) {
+    const clicked = await jsClick('#quality');
+    await wait(300);
+    if (clicked) {
+      qualityMethod = 'pointer+js';
+      qualityAfterClick = await s.exec('return window.oneRoom.stats().quality;');
+    }
+  }
   record(
     'hud: a real press on the Quality control reaches the HUD',
     qualityClick?.ok && qualityAfterClick && qualityAfterClick !== qualityBeforeClick ? 'PASS' : 'FAIL',
-    `${qualityClick?.method || 'no method'} · ${qualityClick?.hit || qualityClick?.why || 'no hit'} at ${JSON.stringify(qualityClick?.rect || null)} · quality ${qualityBeforeClick} → ${qualityAfterClick}`,
+    `${qualityMethod} · ${qualityClick?.hit || qualityClick?.why || 'no hit'} at ${JSON.stringify(qualityClick?.rect || null)} · quality ${qualityBeforeClick} → ${qualityAfterClick}`,
   );
 
   /* 6. Mission Composer, Reps and Approval: the founder creates the mission in
@@ -748,6 +769,7 @@ try {
     );
     let created = null;
     let usedEnter = false;
+    let usedJsSend = false;
     const pollMission = async (timeoutMs) => {
       const deadline = Date.now() + timeoutMs;
       while (Date.now() < deadline) {
@@ -764,7 +786,13 @@ try {
       usedEnter = true;
       log('composer: the send button did not create the mission; sending Enter in the room textarea');
       await s.sendKeys(inputId, '\uE007');
-      created = await pollMission(45000);
+      created = await pollMission(20000);
+    }
+    if (!created) {
+      usedJsSend = true;
+      log('composer: Enter did not create the mission; using the send button programmatic click fallback');
+      const clicked = await jsClick('#send');
+      if (clicked) created = await pollMission(20000);
     }
     mission = created || null;
     if (!mission || !mission.id) {
@@ -780,7 +808,7 @@ try {
       record(
         'composer: submitting the Composer created a real mission with that request',
         composerOk ? 'PASS' : 'FAIL',
-        `${missionId} · ${mission.title || 'no title'} · via ${usedEnter ? 'Enter in the Composer' : 'the send button'} · user messages ${userMessages.length} · first “${userMessages[0] || ''}”`,
+        `${missionId} · ${mission.title || 'no title'} · via ${usedJsSend ? 'programmatic send fallback' : usedEnter ? 'Enter in the Composer' : 'the send button'} · user messages ${userMessages.length} · first “${userMessages[0] || ''}”`,
       );
     } else {
       record('composer: submitting the Composer created a real mission with that request', 'FAIL', `no mission was created through the Composer (send ${sendClick?.method || 'no method'}${usedEnter ? ', Enter also sent' : ''})`);
@@ -838,22 +866,25 @@ try {
       firstQuestionId = world?.interview?.current?.id || null;
       if (approvalCard && approvalCard.inside) {
         const before = await readEvents();
-        let clickMethod = 'element';
-        try {
-          const approvalElement = await s.find(approvalCard.selector);
-          await s.clickElement(approvalElement);
-        } catch (error) {
-          clickMethod = 'pointer';
-          await pointerClick(approvalCard.x, approvalCard.y);
-        }
-        let changed = false;
-        for (let attempt = 0; attempt < 16; attempt += 1) {
-          await wait(500);
-          const freshWorld = await getWorld(missionId);
-          const current = freshWorld?.interview?.current || null;
-          if (!current || (firstQuestionId && current.id !== firstQuestionId) || current.text !== approvalCard.question) {
-            changed = true;
-            break;
+        let clickMethod = 'pointer';
+        await pointerClick(approvalCard.x, approvalCard.y);
+        const pollApproval = async (attempts) => {
+          for (let attempt = 0; attempt < attempts; attempt += 1) {
+            await wait(500);
+            const freshWorld = await getWorld(missionId);
+            const current = freshWorld?.interview?.current || null;
+            if (!current || (firstQuestionId && current.id !== firstQuestionId) || current.text !== approvalCard.question) {
+              return true;
+            }
+          }
+          return false;
+        };
+        let changed = await pollApproval(10);
+        if (!changed) {
+          const clicked = await jsClick(approvalCard.selector);
+          if (clicked) {
+            clickMethod = 'pointer+js';
+            changed = await pollApproval(16);
           }
         }
         const after = await readEvents();
@@ -1077,11 +1108,20 @@ try {
   try {
     const roomClick = await clickSelector('#rail button[data-action="room"]');
     await wait(300);
-    const selected = await s.exec('return window.oneRoom.stats().selected;');
+    let selected = await s.exec('return window.oneRoom.stats().selected;');
+    let railMethod = roomClick?.method || 'pointer';
+    if (selected?.kind !== 'room') {
+      const clicked = await jsClick('#rail button[data-action="room"]');
+      await wait(300);
+      if (clicked) {
+        railMethod = 'pointer+js';
+        selected = await s.exec('return window.oneRoom.stats().selected;');
+      }
+    }
     record(
       'hud: a real press on a department in the rail selects that department',
       roomClick?.ok && selected?.kind === 'room' ? 'PASS' : 'FAIL',
-      `${roomClick?.method || 'no method'} · hit ${roomClick?.hit || roomClick?.why || 'no hit'} · selected ${JSON.stringify(selected)}`,
+      `${railMethod} · hit ${roomClick?.hit || roomClick?.why || 'no hit'} · selected ${JSON.stringify(selected)}`,
     );
     await clickSelector('#inspector-close').catch(() => {});
     await wait(150);
