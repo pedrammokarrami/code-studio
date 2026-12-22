@@ -2,11 +2,11 @@
   "mission": "Parallel Mission 04 — Native Safari Validation",
   "label": "ios-simulator-safari",
   "target": "ios",
-  "at": "2026-12-22T11:48:12.314Z",
+  "at": "2026-12-22T12:02:22.047Z",
   "baseUrl": "http://127.0.0.1:8099",
   "previewUrl": "https://code-studio-p3-84oq--preview.freemilk.app/",
   "branch": "validation/safari-physical",
-  "testedCommit": "c555c8355d09cc219c11f04edb9a60df5dcd7946",
+  "testedCommit": "6a692eb982b28c8b96aa6572b20a511b37ca6de4",
   "driver": "http://127.0.0.1:4445",
   "checks": [
     {
@@ -22,7 +22,7 @@
   "failed": 1,
   "blockedCount": 0,
   "checksRun": 1,
-  "finishedAt": "2026-12-22T11:48:47.687Z",
+  "finishedAt": "2026-12-22T12:03:05.445Z",
   "session": {
     "id": null,
     "capabilities": null

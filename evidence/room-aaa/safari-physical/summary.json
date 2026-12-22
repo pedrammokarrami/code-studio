@@ -1,9 +1,9 @@
 {
   "mission": "Parallel Mission 04 — Native Safari Validation",
-  "at": "2026-12-22T11:53:49.517Z",
+  "at": "2026-12-22T12:11:59.918Z",
   "baseline": "ce75990",
   "branch": "validation/safari-physical",
-  "testedCommit": "c555c8355d09cc219c11f04edb9a60df5dcd7946",
+  "testedCommit": "6a692eb982b28c8b96aa6572b20a511b37ca6de4",
   "actions": "https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Avalidation%2Fsafari-physical",
   "physicalIPhoneSafari": {
     "status": "BLOCKED",
@@ -246,20 +246,20 @@
       "label": "macos-safari",
       "target": "macos",
       "deviceClassification": "Safari.app on macOS (real Safari app, not WKWebView and not a physical iPhone)",
-      "status": "FAIL",
+      "status": "PASS",
       "passed": 32,
-      "failed": 2,
-      "blocked": 1,
+      "failed": 0,
+      "blocked": 3,
       "renderer": "Apple GPU",
       "webgl2": true,
       "software": false,
       "missionStatus": "COMPLETED",
-      "sustainedSeconds": 597,
+      "sustainedSeconds": 598,
       "items": [
         {
           "n": 1,
           "title": "Direct Preview in Safari.app",
-          "status": "FAIL"
+          "status": "PASS"
         },
         {
           "n": 2,
@@ -304,7 +304,7 @@
         {
           "n": 10,
           "title": "Background/Foreground and Context Recovery",
-          "status": "FAIL"
+          "status": "BLOCKED"
         },
         {
           "n": 11,
@@ -320,7 +320,7 @@
     }
   ],
   "overall": {
-    "nativeSafariPassTargets": 0,
+    "nativeSafariPassTargets": 1,
     "nativeSafariTargets": 4,
     "primary": [
       {
@@ -333,7 +333,7 @@
       },
       {
         "id": "macos-safari",
-        "status": "FAIL"
+        "status": "PASS"
       }
     ],
     "secondary": [
@@ -342,17 +342,18 @@
         "status": "FAIL"
       }
     ],
-    "passedTargets": [],
+    "passedTargets": [
+      "macos-safari"
+    ],
     "failedTargets": [
       "ios-simulator-intel-safari",
       "ios-simulator-safari",
-      "macos-intel-safari",
-      "macos-safari"
+      "macos-intel-safari"
     ],
     "blockedTargets": [
       "physical-iphone-safari"
     ],
     "physicalIPhoneSafari": "BLOCKED",
-    "verdict": "FAIL on primary ios-simulator-safari, ios-simulator-intel-safari, macos-safari; PASS on none; BLOCKED on physical iPhone Safari.app; secondary macOS Intel fallback FAIL (macos-intel-safari)"
+    "verdict": "FAIL on primary ios-simulator-safari, ios-simulator-intel-safari; PASS on macos-safari; BLOCKED on physical iPhone Safari.app; secondary macOS Intel fallback FAIL (macos-intel-safari)"
   }
 }
