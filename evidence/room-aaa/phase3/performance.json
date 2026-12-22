@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-22T15:03:52.921Z",
-  "classification": "PARTIAL",
-  "classificationReason": "all Phase 3 Chromium checks pass, but every run was software WebGL (SwiftShader) on the CI runner: no physical iPhone, Android or desktop GPU was reachable, so the real-device criteria stay PENDING",
+  "at": "2026-12-22T15:47:17.391Z",
+  "classification": "FAIL",
+  "classificationReason": "1 real checks failed in the Phase 3 run",
   "before": {
     "commit": "353ea03ead451af599ea6f9219bd3bb2670bf47b",
     "at": "2026-12-21T12:34:21.744Z",
@@ -17,13 +17,13 @@
     "total": 148
   },
   "after": {
-    "commit": "09832cc2593d807d698990dc2f88918cab826279",
-    "at": "2026-12-22T12:37:55.997Z",
+    "commit": "0812f150c4139ff3eefae48a268ff965cd53c548",
+    "at": "2026-12-22T15:47:16.995Z",
     "branch": "mission/render-performance",
-    "passed": 151,
-    "failed": 0,
-    "total": 151,
-    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    "passed": 1,
+    "failed": 1,
+    "total": 2,
+    "renderer": null
   },
   "realDeviceOnlySoftware": true,
   "sustained": {
