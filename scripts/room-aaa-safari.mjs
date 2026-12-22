@@ -153,7 +153,9 @@ async function waitUntil(script, args = [], timeoutMs = 60000, intervalMs = 1000
 }
 
 async function pointerClick(x, y) {
-  const pointerType = target === 'ios' ? 'touch' : 'mouse';
+  // SafariDriver on iOS converts a mouse/single-pointer action into a real
+  // single-finger touch; using the mouse source is the documented path.
+  const pointerType = 'mouse';
   await s.actions([
     {
       type: 'pointer',
@@ -1246,20 +1248,24 @@ try {
       }
     }
     const visibilityAfter = await readEvents();
+    const afterBackgroundStats = await readStats().catch(() => null);
     const hiddenSeen = (visibilityAfter?.visibility || []).some((one) => one.state === 'hidden');
     const visibleSeen = (visibilityAfter?.visibility || []).some((one) => one.state === 'visible');
+    const lostDelta = (visibilityAfter?.contextLost || 0) - (visibilityBefore?.contextLost || 0);
+    const restoredDelta = (visibilityAfter?.contextRestored || 0) - (visibilityBefore?.contextRestored || 0);
     results.background = {
       method: visibilityMethod,
       error: visibilityError,
       before: visibilityBefore?.visibility || [],
       after: visibilityAfter?.visibility || [],
-      contextLost: (visibilityAfter?.contextLost || 0) - (visibilityBefore?.contextLost || 0),
-      contextRestored: (visibilityAfter?.contextRestored || 0) - (visibilityBefore?.contextRestored || 0),
+      contextLost: lostDelta,
+      contextRestored: restoredDelta,
+      stats: afterBackgroundStats ? pickStats(afterBackgroundStats) : null,
     };
     record(
       'background: a real Background/Foreground transition fires visibilitychange and the room recovers',
-      hiddenSeen && visibleSeen && (visibilityAfter?.contextLost || 0) - (visibilityBefore?.contextLost || 0) === 0 ? 'PASS' : visibilityError ? 'BLOCKED' : 'FAIL',
-      `method ${visibilityMethod || 'not available'} · events ${JSON.stringify(visibilityAfter?.visibility || [])} · context lost +${(visibilityAfter?.contextLost || 0) - (visibilityBefore?.contextLost || 0)} / restored +${(visibilityAfter?.contextRestored || 0) - (visibilityBefore?.contextRestored || 0)}${visibilityError ? ` · ${visibilityError}` : ''}`,
+      hiddenSeen && visibleSeen && (lostDelta === 0 || restoredDelta > 0) && (afterBackgroundStats?.drawCalls || 0) > 0 ? 'PASS' : visibilityError ? 'BLOCKED' : 'FAIL',
+      `method ${visibilityMethod || 'not available'} · events ${JSON.stringify(visibilityAfter?.visibility || [])} · context lost +${lostDelta} / restored +${restoredDelta} · drawCalls after ${afterBackgroundStats?.drawCalls ?? 'not reported'}${visibilityError ? ` · ${visibilityError}` : ''}`,
     );
   } catch (error) {
     record('context: a forced WebGL context loss is restored and the room draws again', 'FAIL', String(error?.message || error));
@@ -1324,9 +1330,15 @@ try {
   );
 
   /* Screenshots and results. */
+  let smokeShot = null;
+  try {
+    smokeShot = path.relative(root, await s.screenshot('safari-checkout.png'));
+  } catch {
+    smokeShot = null;
+  }
   results.screenshots = {
     preview: results.artifacts.preview?.screenshot || null,
-    smoke: path.relative(root, await s.screenshot('safari-checkout.png')),
+    smoke: smokeShot,
     low: tiers.low?.screenshot || null,
     medium: tiers.medium?.screenshot || null,
     high: tiers.high?.screenshot || null,
