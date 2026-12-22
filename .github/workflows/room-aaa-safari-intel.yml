@@ -1,0 +1,231 @@
+name: ONE ROOM native Safari.app validation (Intel fallback)
+
+# The macOS arm64 runner pool can be capacity-constrained (a probe job was
+# cancelled after 15 minutes without being acquired). This workflow runs the
+# same native Safari.app validation on the available macos-15-intel runner so
+# real Safari.app evidence can still be produced. It is labelled as Intel and
+# never presented as an Apple GPU or a physical iPhone run.
+
+on:
+  push:
+    branches: ['validation/safari-physical']
+    paths:
+      - '.github/workflows/room-aaa-safari-intel.yml'
+      - 'scripts/room-aaa-safari.mjs'
+      - 'scripts/room-aaa-safari-report.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos-intel-safari:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      PREVIEW_URL: https://code-studio-p3-84oq--preview.freemilk.app/
+      SAFARI_SUSTAINED_SECONDS: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Boot the factory server
+        run: |
+          rm -rf /tmp/safari-intel-data
+          DATA_DIR=/tmp/safari-intel-data PORT=8099 nohup node server/index.js > /tmp/safari-intel-server.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8099/api/health > /dev/null
+      - name: Enable Safari Remote Automation and start safaridriver
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 > /tmp/safaridriver-intel.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4444/status > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -sS http://127.0.0.1:4444/status || true
+      - name: Run Safari.app on macOS Intel
+        continue-on-error: true
+        env:
+          SAFARI_TARGET: macos
+          SAFARIDRIVER_URL: http://127.0.0.1:4444
+        run: |
+          set -o pipefail
+          node scripts/room-aaa-safari.mjs http://127.0.0.1:8099 evidence/room-aaa/safari-physical/macos-intel-safari macos-intel-safari 2>&1 | tee /tmp/safari-intel-stdout.log
+      - name: Keep the real logs
+        if: always()
+        run: |
+          mkdir -p evidence/room-aaa/safari-physical/macos-intel-safari
+          cp /tmp/safari-intel-stdout.log evidence/room-aaa/safari-physical/macos-intel-safari/stdout.log 2>/dev/null || true
+          cp /tmp/safari-intel-server.log evidence/room-aaa/safari-physical/macos-intel-safari/server.log 2>/dev/null || true
+          cp /tmp/safaridriver-intel.log evidence/room-aaa/safari-physical/macos-intel-safari/safaridriver.log 2>/dev/null || true
+      - name: Upload the Intel macOS Safari.app evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-validation-macos-intel-safari
+          path: evidence/room-aaa/safari-physical/macos-intel-safari
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Stop the factory server
+        if: always()
+        run: pkill -f 'server/index.js' || true
+
+  ios-simulator-intel-safari:
+    runs-on: macos-15-intel
+    timeout-minutes: 70
+    env:
+      PREVIEW_URL: https://code-studio-p3-84oq--preview.freemilk.app/
+      SAFARI_SUSTAINED_SECONDS: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Boot the factory server for the simulator
+        run: |
+          rm -rf /tmp/safari-intel-ios-data
+          DATA_DIR=/tmp/safari-intel-ios-data PORT=8099 nohup node server/index.js > /tmp/safari-intel-ios-server.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8099/api/health > /dev/null
+      - name: Boot an available iPhone simulator
+        id: simulator
+        run: |
+          node -e "
+            const { execFileSync } = require('node:child_process');
+            const fs = require('node:fs');
+            const list = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
+            let picked = null;
+            for (const [runtime, devices] of Object.entries(list.devices || {})) {
+              if (!/iOS/i.test(runtime)) continue;
+              for (const device of devices) {
+                if (!device.isAvailable) continue;
+                if (!picked && /iPhone/i.test(device.name)) picked = device;
+              }
+            }
+            if (!picked) { console.error('No available iPhone simulator'); process.exit(1); }
+            console.log('SIMULATOR_UDID=' + picked.udid);
+            fs.writeFileSync('/tmp/simulator-udid', picked.udid);
+            fs.appendFileSync(process.env.GITHUB_ENV, 'SIMULATOR_UDID=' + picked.udid + '\n');
+          "
+          SIMULATOR_UDID="$(cat /tmp/simulator-udid)"
+          xcrun simctl boot "$SIMULATOR_UDID" || true
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+          xcrun simctl list devices | grep -i booted || true
+      - name: Enable Safari Remote Automation and start safaridriver
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4445 > /tmp/safaridriver-intel-ios.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4445/status > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -sS http://127.0.0.1:4445/status || true
+      - name: Run Safari.app in the iPhone Simulator on macOS Intel
+        continue-on-error: true
+        env:
+          SAFARI_TARGET: ios
+          SAFARIDRIVER_URL: http://127.0.0.1:4445
+        run: |
+          set -o pipefail
+          export SAFARI_UDID="$SIMULATOR_UDID"
+          node scripts/room-aaa-safari.mjs http://127.0.0.1:8099 evidence/room-aaa/safari-physical/ios-simulator-intel-safari ios-simulator-intel-safari 2>&1 | tee /tmp/safari-intel-ios-stdout.log
+      - name: Keep the real logs
+        if: always()
+        run: |
+          mkdir -p evidence/room-aaa/safari-physical/ios-simulator-intel-safari
+          cp /tmp/safari-intel-ios-stdout.log evidence/room-aaa/safari-physical/ios-simulator-intel-safari/stdout.log 2>/dev/null || true
+          cp /tmp/safari-intel-ios-server.log evidence/room-aaa/safari-physical/ios-simulator-intel-safari/server.log 2>/dev/null || true
+          cp /tmp/safaridriver-intel-ios.log evidence/room-aaa/safari-physical/ios-simulator-intel-safari/safaridriver.log 2>/dev/null || true
+      - name: Upload the Intel iOS Simulator Safari.app evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-validation-ios-simulator-intel-safari
+          path: evidence/room-aaa/safari-physical/ios-simulator-intel-safari
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Stop the factory server and simulator
+        if: always()
+        run: |
+          pkill -f 'server/index.js' || true
+          xcrun simctl shutdown "$SIMULATOR_UDID" 2>/dev/null || true
+
+  report:
+    needs: [macos-intel-safari, ios-simulator-intel-safari]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the Intel macOS Safari.app evidence
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: safari-validation-macos-intel-safari
+          path: /tmp/safari-artifacts/macos-intel
+      - name: Download the Intel iOS Simulator Safari.app evidence
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: safari-validation-ios-simulator-intel-safari
+          path: /tmp/safari-artifacts/ios-intel
+      - name: Put every artifact under its own target folder
+        run: |
+          mkdir -p evidence/room-aaa/safari-physical/macos-intel-safari evidence/room-aaa/safari-physical/ios-simulator-intel-safari
+          if [ -d /tmp/safari-artifacts/macos-intel ]; then cp -R /tmp/safari-artifacts/macos-intel/. evidence/room-aaa/safari-physical/macos-intel-safari/; fi
+          if [ -d /tmp/safari-artifacts/ios-intel ]; then cp -R /tmp/safari-artifacts/ios-intel/. evidence/room-aaa/safari-physical/ios-simulator-intel-safari/; fi
+          find evidence/room-aaa/safari-physical -maxdepth 2 -type f | sort || true
+      - name: Build the native Safari.app report from the real runs
+        run: node scripts/room-aaa-safari-report.mjs evidence/room-aaa/safari-physical
+      - name: Commit the evidence and the report on this branch
+        if: always() && github.actor != 'github-actions[bot]'
+        run: |
+          git config user.name "room-aaa-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add evidence/room-aaa/safari-physical docs/character-art/aaa/SAFARI_PHYSICAL_VALIDATION.md scripts/room-aaa-safari.mjs scripts/room-aaa-safari-report.mjs .github/workflows/room-aaa-safari-intel.yml
+          git add -f evidence/room-aaa/safari-physical/macos-intel-safari/*.log evidence/room-aaa/safari-physical/ios-simulator-intel-safari/*.log 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+          else
+            git commit -m "docs(room-aaa): the native Safari.app validation evidence and report on Intel [room-aaa-ci] [safari-physical]"
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+              echo "push rejected, rebasing on the branch and retrying ($attempt)"
+              if ! git pull --rebase -X ours origin "${GITHUB_REF_NAME}"; then
+                git rebase --abort || true
+                continue
+              fi
+              node scripts/room-aaa-safari-report.mjs evidence/room-aaa/safari-physical || true
+              git add evidence/room-aaa/safari-physical docs/character-art/aaa/SAFARI_PHYSICAL_VALIDATION.md || true
+              git add -f evidence/room-aaa/safari-physical/macos-intel-safari/*.log evidence/room-aaa/safari-physical/ios-simulator-intel-safari/*.log 2>/dev/null || true
+              git commit --amend --no-edit || true
+            done
+          fi
+      - name: Upload the built report and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-validation-report-intel
+          path: |
+            evidence/room-aaa/safari-physical
+            docs/character-art/aaa/SAFARI_PHYSICAL_VALIDATION.md
+          if-no-files-found: ignore
+          retention-days: 30
