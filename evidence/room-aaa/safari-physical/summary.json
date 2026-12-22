@@ -1,9 +1,9 @@
 {
   "mission": "Parallel Mission 04 — Native Safari Validation",
-  "at": "2026-12-22T10:26:07.013Z",
+  "at": "2026-12-22T10:39:50.565Z",
   "baseline": "ce75990",
   "branch": "validation/safari-physical",
-  "testedCommit": "82d0d1641c39d2ca6321fe26256b8154392f9717",
+  "testedCommit": "c6e7d04638367243755d92180a6fbc09212bab1a",
   "actions": "https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Avalidation%2Fsafari-physical",
   "physicalIPhoneSafari": {
     "status": "BLOCKED",
@@ -91,31 +91,31 @@
       "id": "ios-simulator-safari",
       "label": "ios-simulator-safari",
       "target": "ios",
-      "deviceClassification": "Safari.app in an iPhone Simulator (real Safari app, not a physical iPhone)",
+      "deviceClassification": null,
       "status": "FAIL",
-      "passed": 6,
-      "failed": 2,
+      "passed": 0,
+      "failed": 1,
       "blocked": 0,
-      "renderer": "Apple GPU",
-      "webgl2": true,
-      "software": false,
+      "renderer": null,
+      "webgl2": null,
+      "software": null,
       "missionStatus": null,
       "sustainedSeconds": null,
       "items": [
         {
           "n": 1,
           "title": "Direct Preview in Safari.app",
-          "status": "FAIL"
+          "status": "BLOCKED"
         },
         {
           "n": 2,
           "title": "WebGL2 and Apple GPU",
-          "status": "PASS"
+          "status": "BLOCKED"
         },
         {
           "n": 3,
           "title": "Shader and Texture",
-          "status": "PASS"
+          "status": "BLOCKED"
         },
         {
           "n": 4,

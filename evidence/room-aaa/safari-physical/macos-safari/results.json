@@ -1,6 +1,6 @@
 {
   "mission": {
-    "id": "msn_282a9a5aa77c",
+    "id": "msn_c56e37e6037d",
     "prompt": "Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.",
     "title": "Reps — Build a workout app with a training plan, progress charts and monthly…",
     "status": "COMPLETED",
@@ -14,11 +14,11 @@
   },
   "label": "macos-safari",
   "target": "macos",
-  "at": "2026-12-22T10:18:02.740Z",
+  "at": "2026-12-22T10:31:44.376Z",
   "baseUrl": "http://127.0.0.1:8099",
   "previewUrl": "https://code-studio-p3-84oq--preview.freemilk.app/",
   "branch": "validation/safari-physical",
-  "testedCommit": "82d0d1641c39d2ca6321fe26256b8154392f9717",
+  "testedCommit": "c6e7d04638367243755d92180a6fbc09212bab1a",
   "driver": "http://127.0.0.1:4444",
   "checks": [
     {
@@ -74,7 +74,7 @@
     {
       "name": "composer: submitting the Composer created a real mission with that request",
       "status": "PASS",
-      "detail": "msn_282a9a5aa77c · Build a workout app with a training plan, progress charts and monthly  · user messages 1 · first “Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.”"
+      "detail": "msn_c56e37e6037d · Build a workout app with a training plan, progress charts and monthly  · user messages 1 · first “Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.”"
     },
     {
       "name": "approval: the Reps question was answered by a real press on the HUD approval card",
@@ -134,37 +134,37 @@
     {
       "name": "tier low: the low tier is measured in a fixed window at the completed state",
       "status": "PASS",
-      "detail": "123 frames / 2036 ms · median 17 ms (58.8 fps) · P95 19 ms · P99 21 ms · inside target 100% · work median 4 ms (JS 1 + draw 3) · 119 calls / 313412 tris / 83 programs · shadowMap false · shadowCasters 36 · scale 1 · ratio 1 · buffer 430×880"
+      "detail": "122 frames / 2017 ms · median 17 ms (58.8 fps) · P95 18 ms · P99 19 ms · inside target 100% · work median 2 ms (JS 0 + draw 1) · 119 calls / 313412 tris / 83 programs · shadowMap false · shadowCasters 36 · scale 1 · ratio 1 · buffer 430×880"
     },
     {
       "name": "tier low: the overdraw probe measures the fixed low view",
       "status": "PASS",
-      "detail": "100% covered · 3.99 layers/screen · average 3.99 · max 20 · ≥2 77% · ≥3 55% · ≥5 35% · probe 500 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 3.99 layers/screen · average 3.99 · max 20 · ≥2 77% · ≥3 56% · ≥5 35% · probe 459 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "tier medium: the medium tier is measured in a fixed window at the completed state",
       "status": "PASS",
-      "detail": "122 frames / 2013 ms · median 17 ms (58.8 fps) · P95 19 ms · P99 19 ms · inside target 100% · work median 2 ms (JS 1 + draw 2) · 119 calls / 313412 tris / 86 programs · shadowMap true · shadowCasters 54 · scale 1 · ratio 1 · buffer 430×880"
+      "detail": "124 frames / 2049 ms · median 17 ms (58.8 fps) · P95 18 ms · P99 20 ms · inside target 100% · work median 2 ms (JS 1 + draw 2) · 119 calls / 313412 tris / 89 programs · shadowMap true · shadowCasters 54 · scale 0.85 · ratio 0.85 · buffer 365×748"
     },
     {
       "name": "tier medium: the overdraw probe measures the fixed medium view",
       "status": "PASS",
-      "detail": "100% covered · 3.99 layers/screen · average 3.99 · max 20 · ≥2 77% · ≥3 56% · ≥5 35% · probe 525 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 3.99 layers/screen · average 3.99 · max 20 · ≥2 77% · ≥3 56% · ≥5 35% · probe 519 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "tier high: the high tier is measured in a fixed window at the completed state",
       "status": "PASS",
-      "detail": "123 frames / 2034 ms · median 17 ms (58.8 fps) · P95 19 ms · P99 20 ms · inside target 94% · work median 3 ms (JS 1 + draw 2) · 173 calls / 533443 tris / 89 programs · shadowMap true · shadowCasters 54 · scale 1 · ratio 1 · buffer 430×880"
+      "detail": "123 frames / 2034 ms · median 17 ms (58.8 fps) · P95 18 ms · P99 19 ms · inside target 98% · work median 3 ms (JS 1 + draw 2) · 173 calls / 533443 tris / 92 programs · shadowMap true · shadowCasters 54 · scale 1 · ratio 1 · buffer 430×880"
     },
     {
       "name": "tier high: the overdraw probe measures the fixed high view",
       "status": "PASS",
-      "detail": "100% covered · 3.99 layers/screen · average 3.99 · max 20 · ≥2 77% · ≥3 56% · ≥5 35% · probe 12 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 3.99 layers/screen · average 3.99 · max 20 · ≥2 77% · ≥3 56% · ≥5 35% · probe 11 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "benchmark: every frame number came from the page in a declared measurement window",
       "status": "FAIL",
-      "detail": "tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows low:123f/—ms medium:122f/—ms high:123f/—ms"
+      "detail": "tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows low:122f/—ms medium:124f/—ms high:123f/—ms"
     },
     {
       "name": "screenshot: the completed low-tier Safari screenshot was compared with the real WKWebView screenshot",
@@ -172,9 +172,9 @@
       "detail": "vs WKWebView low: layout 0.3% (different) · height delta 5.9% · WKWebView 430×880 vs Safari 786×1704 · vs settled: 0.3% (different)"
     },
     {
-      "name": "sustained: the low tier ran for 2 minutes in fixed windows without a crash or a growing scene",
+      "name": "sustained: the low tier ran for 10 minutes in fixed windows without a crash or a growing scene",
       "status": "FAIL",
-      "detail": "POST /session/E79A06C9-97AE-4BF2-925E-E995FB90BB1B/execute/sync → HTTP 500 javascript error A JavaScript exception occured: undefined is not an object (evaluating 'window.__safariPhysical.contextLost')"
+      "detail": "POST /session/0F133021-3424-4833-A7E6-7CC9B7F27D42/execute/sync → HTTP 500 javascript error A JavaScript exception occured: undefined is not an object (evaluating 'window.__safariPhysical.contextLost')"
     },
     {
       "name": "context: a forced WebGL context loss is restored and the room draws again",
@@ -189,7 +189,7 @@
     {
       "name": "memory: Safari APIs are reported as measured or absent, never invented",
       "status": "PASS",
-      "detail": "performance.memory absent (no heap MB claimed) · navigator.deviceMemory absent · hardwareConcurrency 4 · renderer.info 77 geometries / 88 textures / 89 programs · decoded texture estimate 405.9 MB RGBA (estimate, not GPU memory)"
+      "detail": "performance.memory absent (no heap MB claimed) · navigator.deviceMemory absent · hardwareConcurrency 4 · renderer.info 77 geometries / 86 textures / 92 programs · decoded texture estimate 405.9 MB RGBA (estimate, not GPU memory)"
     },
     {
       "name": "performance: Safari long tasks and the GPU timer are reported as measured or unavailable",
@@ -328,19 +328,19 @@
     }
   },
   "completed": {
-    "quality": "medium",
+    "quality": "low",
     "renderer": "Apple GPU",
     "connected": true,
-    "measuredFps": 60,
-    "frameMs": 16.7,
+    "measuredFps": 30,
+    "frameMs": 33.4,
     "drawCalls": 119,
     "triangles": 313412,
     "geometries": 62,
-    "textures": 83,
-    "programs": 79,
+    "textures": 81,
+    "programs": 76,
     "heapMB": null,
     "heap": null,
-    "loadMs": 685,
+    "loadMs": 731,
     "lights": 22,
     "meshes": 104,
     "actors": 11,
@@ -371,12 +371,12 @@
         "founder"
       ],
       "drawCalls": 119,
-      "tier": "low",
+      "tier": "phone",
       "busy": 0,
       "geometries": 62,
       "screenPaints": 1,
-      "textures": 83,
-      "level": "medium",
+      "textures": 81,
+      "level": "low",
       "triangles": 313412,
       "roomStates": 13,
       "founderActivity": "completed",
@@ -535,230 +535,11 @@
     "low": {
       "profile": {
         "gpuMedianMs": null,
-        "workP99Ms": 7,
-        "gpuP95Ms": null,
-        "frameMaxMs": 23,
-        "drawMedianMs": 3,
-        "quality": "low",
-        "gpuP99Ms": null,
-        "skinned": 36,
-        "meshes": 104,
-        "fpsLow": 47.6,
-        "renderPixels": {
-          "pixelRatio": 1,
-          "css": 378400,
-          "width": 430,
-          "height": 880,
-          "pixels": 378400
-        },
-        "frameMedianMs": 17,
-        "triangles": 313412,
-        "sprites": 8,
-        "topMeshes": [
-          {
-            "name": "batch:black",
-            "kind": "Mesh",
-            "triangles": 45936
-          },
-          {
-            "name": "batch:steel",
-            "kind": "Mesh",
-            "triangles": 22604
-          },
-          {
-            "name": "batch:chair",
-            "kind": "Mesh",
-            "triangles": 14784
-          },
-          {
-            "name": "lamp",
-            "kind": "Mesh",
-            "triangles": 12082
-          },
-          {
-            "name": "batch:lampWarm",
-            "kind": "Mesh",
-            "triangles": 8776
-          },
-          {
-            "name": "batch:leaf",
-            "kind": "Mesh",
-            "triangles": 8048
-          },
-          {
-            "name": "batch:walnut",
-            "kind": "Mesh",
-            "triangles": 7708
-          },
-          {
-            "name": "lamp_transmission",
-            "kind": "Mesh",
-            "triangles": 5632
-          },
-          {
-            "name": "staff-female_body_mesh",
-            "kind": "SkinnedMesh",
-            "triangles": 5146
-          },
-          {
-            "name": "staff-female_body_mesh",
-            "kind": "SkinnedMesh",
-            "triangles": 5146
-          },
-          {
-            "name": "staff-female_body_mesh",
-            "kind": "SkinnedMesh",
-            "triangles": 5146
-          },
-          {
-            "name": "staff-female_body_mesh",
-            "kind": "SkinnedMesh",
-            "triangles": 5146
-          }
-        ],
-        "shadowCasters": 36,
-        "frames": 123,
-        "windowMs": 2036,
-        "jsP95Ms": 2,
-        "shadowMap": false,
-        "jsP99Ms": 2,
-        "pixelRatio": 1,
-        "geometries": 77,
-        "frameP95Ms": 19,
-        "workMedianMs": 4,
-        "targetFps": 30,
-        "renderScale": 1,
-        "programs": 83,
-        "longTasks": {
-          "observed": false,
-          "recent": [],
-          "maxMs": 0,
-          "count": 0,
-          "medianMs": null,
-          "totalMs": 0
-        },
-        "textures": 85,
-        "frameP99Ms": 21,
-        "targetMs": 33.3,
-        "drawingBuffer": [
-          430,
-          880
-        ],
-        "drawP95Ms": 4,
-        "withinTargetPct": 100,
-        "jsMedianMs": 1,
-        "workWithinTargetPct": 100,
-        "gpuTimer": {
-          "pending": 0,
-          "samples": 0,
-          "supported": false,
-          "extension": null,
-          "dropped": 0
-        },
-        "calls": 119,
-        "workP95Ms": 5,
-        "heapMB": null,
-        "p95Ms": 19,
-        "drawP99Ms": 5,
-        "memoryEstimate": {
-          "textures": 45,
-          "textureBytes": 425656320,
-          "geometryBytes": 18492530,
-          "geometries": 77
-        },
-        "lightsVisible": 4,
-        "gpuSamples": 0,
-        "fpsMedian": 58.8,
-        "measuredWindowMs": 2064,
-        "measurementWindow": {
-          "minMs": 2000,
-          "maxMs": 15000,
-          "minFrames": 30,
-          "reset": true
-        }
-      },
-      "stats": {
-        "quality": "low",
-        "renderer": "Apple GPU",
-        "connected": true,
-        "measuredFps": 60,
-        "frameMs": 16.8,
-        "drawCalls": 119,
-        "triangles": 313412,
-        "geometries": 77,
-        "textures": 85,
-        "programs": 83,
-        "heapMB": null,
-        "heap": null,
-        "loadMs": 685,
-        "lights": 22,
-        "meshes": 104,
-        "actors": 11,
-        "rooms": 13,
-        "camera": "cinematic",
-        "cameraState": {
-          "position": [
-            6.307,
-            2.288,
-            -0.945
-          ],
-          "aspect": 0.489,
-          "focus": false,
-          "target": [
-            0,
-            1.2,
-            -0.95
-          ],
-          "mode": "cinematic"
-        },
-        "founderActivity": "completed",
-        "screenPaints": 1,
-        "screenAnimating": false,
-        "world": {
-          "people": [
-            "staff-male",
-            "staff-female",
-            "founder"
-          ],
-          "drawCalls": 119,
-          "tier": "phone",
-          "busy": 0,
-          "geometries": 77,
-          "screenPaints": 1,
-          "textures": 85,
-          "level": "low",
-          "triangles": 313412,
-          "roomStates": 13,
-          "founderActivity": "completed",
-          "founder": true,
-          "rooms": 13,
-          "built": true,
-          "characters": true
-        },
-        "idle": false
-      },
-      "overdraw": {
-        "probeMs": 500,
-        "height": 90,
-        "layersPerScreen": 3.99,
-        "averageLayers": 3.99,
-        "maxLayers": 20,
-        "width": 160,
-        "over2Pct": 77,
-        "coveredPct": 100,
-        "over3Pct": 55,
-        "over5Pct": 35
-      },
-      "screenshot": "evidence/room-aaa/safari-physical/macos-safari/safari-low.png"
-    },
-    "medium": {
-      "profile": {
-        "gpuMedianMs": null,
-        "workP99Ms": 7,
+        "workP99Ms": 6,
         "gpuP95Ms": null,
         "frameMaxMs": 19,
-        "drawMedianMs": 2,
-        "quality": "medium",
+        "drawMedianMs": 1,
+        "quality": "low",
         "gpuP99Ms": null,
         "skinned": 36,
         "meshes": 104,
@@ -835,19 +616,238 @@
             "triangles": 5146
           }
         ],
-        "shadowCasters": 54,
+        "shadowCasters": 36,
         "frames": 122,
-        "windowMs": 2013,
+        "windowMs": 2017,
         "jsP95Ms": 2,
-        "shadowMap": true,
+        "shadowMap": false,
         "jsP99Ms": 2,
         "pixelRatio": 1,
         "geometries": 77,
-        "frameP95Ms": 19,
+        "frameP95Ms": 18,
+        "workMedianMs": 2,
+        "targetFps": 30,
+        "renderScale": 1,
+        "programs": 83,
+        "longTasks": {
+          "observed": false,
+          "recent": [],
+          "maxMs": 0,
+          "count": 0,
+          "medianMs": null,
+          "totalMs": 0
+        },
+        "textures": 85,
+        "frameP99Ms": 19,
+        "targetMs": 33.3,
+        "drawingBuffer": [
+          430,
+          880
+        ],
+        "drawP95Ms": 4,
+        "withinTargetPct": 100,
+        "jsMedianMs": 0,
+        "workWithinTargetPct": 100,
+        "gpuTimer": {
+          "pending": 0,
+          "samples": 0,
+          "supported": false,
+          "extension": null,
+          "dropped": 0
+        },
+        "calls": 119,
+        "workP95Ms": 5,
+        "heapMB": null,
+        "p95Ms": 18,
+        "drawP99Ms": 4,
+        "memoryEstimate": {
+          "textures": 45,
+          "textureBytes": 425656320,
+          "geometryBytes": 18492530,
+          "geometries": 77
+        },
+        "lightsVisible": 4,
+        "gpuSamples": 0,
+        "fpsMedian": 58.8,
+        "measuredWindowMs": 2050,
+        "measurementWindow": {
+          "minMs": 2000,
+          "maxMs": 15000,
+          "minFrames": 30,
+          "reset": true
+        }
+      },
+      "stats": {
+        "quality": "low",
+        "renderer": "Apple GPU",
+        "connected": true,
+        "measuredFps": 60,
+        "frameMs": 16.7,
+        "drawCalls": 119,
+        "triangles": 313412,
+        "geometries": 77,
+        "textures": 85,
+        "programs": 83,
+        "heapMB": null,
+        "heap": null,
+        "loadMs": 731,
+        "lights": 22,
+        "meshes": 104,
+        "actors": 11,
+        "rooms": 13,
+        "camera": "cinematic",
+        "cameraState": {
+          "position": [
+            6.307,
+            2.288,
+            -0.945
+          ],
+          "aspect": 0.489,
+          "focus": false,
+          "target": [
+            0,
+            1.2,
+            -0.95
+          ],
+          "mode": "cinematic"
+        },
+        "founderActivity": "completed",
+        "screenPaints": 1,
+        "screenAnimating": false,
+        "world": {
+          "people": [
+            "staff-male",
+            "staff-female",
+            "founder"
+          ],
+          "drawCalls": 119,
+          "tier": "phone",
+          "busy": 0,
+          "geometries": 77,
+          "screenPaints": 1,
+          "textures": 85,
+          "level": "low",
+          "triangles": 313412,
+          "roomStates": 13,
+          "founderActivity": "completed",
+          "founder": true,
+          "rooms": 13,
+          "built": true,
+          "characters": true
+        },
+        "idle": false
+      },
+      "overdraw": {
+        "probeMs": 459,
+        "height": 90,
+        "layersPerScreen": 3.99,
+        "averageLayers": 3.99,
+        "maxLayers": 20,
+        "width": 160,
+        "over2Pct": 77,
+        "coveredPct": 100,
+        "over3Pct": 56,
+        "over5Pct": 35
+      },
+      "screenshot": "evidence/room-aaa/safari-physical/macos-safari/safari-low.png"
+    },
+    "medium": {
+      "profile": {
+        "gpuMedianMs": null,
+        "workP99Ms": 8,
+        "gpuP95Ms": null,
+        "frameMaxMs": 20,
+        "drawMedianMs": 2,
+        "quality": "medium",
+        "gpuP99Ms": null,
+        "skinned": 36,
+        "meshes": 104,
+        "fpsLow": 50,
+        "renderPixels": {
+          "pixelRatio": 0.85,
+          "css": 378400,
+          "width": 365,
+          "height": 748,
+          "pixels": 273020
+        },
+        "frameMedianMs": 17,
+        "triangles": 313412,
+        "sprites": 8,
+        "topMeshes": [
+          {
+            "name": "batch:black",
+            "kind": "Mesh",
+            "triangles": 45936
+          },
+          {
+            "name": "batch:steel",
+            "kind": "Mesh",
+            "triangles": 22604
+          },
+          {
+            "name": "batch:chair",
+            "kind": "Mesh",
+            "triangles": 14784
+          },
+          {
+            "name": "lamp",
+            "kind": "Mesh",
+            "triangles": 12082
+          },
+          {
+            "name": "batch:lampWarm",
+            "kind": "Mesh",
+            "triangles": 8776
+          },
+          {
+            "name": "batch:leaf",
+            "kind": "Mesh",
+            "triangles": 8048
+          },
+          {
+            "name": "batch:walnut",
+            "kind": "Mesh",
+            "triangles": 7708
+          },
+          {
+            "name": "lamp_transmission",
+            "kind": "Mesh",
+            "triangles": 5632
+          },
+          {
+            "name": "staff-female_body_mesh",
+            "kind": "SkinnedMesh",
+            "triangles": 5146
+          },
+          {
+            "name": "staff-female_body_mesh",
+            "kind": "SkinnedMesh",
+            "triangles": 5146
+          },
+          {
+            "name": "staff-female_body_mesh",
+            "kind": "SkinnedMesh",
+            "triangles": 5146
+          },
+          {
+            "name": "staff-female_body_mesh",
+            "kind": "SkinnedMesh",
+            "triangles": 5146
+          }
+        ],
+        "shadowCasters": 54,
+        "frames": 124,
+        "windowMs": 2049,
+        "jsP95Ms": 2,
+        "shadowMap": true,
+        "jsP99Ms": 2,
+        "pixelRatio": 0.85,
+        "geometries": 77,
+        "frameP95Ms": 18,
         "workMedianMs": 2,
         "targetFps": 45,
-        "renderScale": 1,
-        "programs": 86,
+        "renderScale": 0.85,
+        "programs": 89,
         "longTasks": {
           "observed": false,
           "recent": [],
@@ -857,11 +857,11 @@
           "totalMs": 0
         },
         "textures": 88,
-        "frameP99Ms": 19,
+        "frameP99Ms": 20,
         "targetMs": 22.2,
         "drawingBuffer": [
-          430,
-          880
+          365,
+          748
         ],
         "drawP95Ms": 5,
         "withinTargetPct": 100,
@@ -877,8 +877,8 @@
         "calls": 119,
         "workP95Ms": 7,
         "heapMB": null,
-        "p95Ms": 19,
-        "drawP99Ms": 6,
+        "p95Ms": 18,
+        "drawP99Ms": 7,
         "memoryEstimate": {
           "textures": 45,
           "textureBytes": 425656320,
@@ -888,7 +888,7 @@
         "lightsVisible": 15,
         "gpuSamples": 0,
         "fpsMedian": 58.8,
-        "measuredWindowMs": 2052,
+        "measuredWindowMs": 2075,
         "measurementWindow": {
           "minMs": 2000,
           "maxMs": 15000,
@@ -900,16 +900,16 @@
         "quality": "medium",
         "renderer": "Apple GPU",
         "connected": true,
-        "measuredFps": 59,
-        "frameMs": 16.9,
+        "measuredFps": 34,
+        "frameMs": 29.5,
         "drawCalls": 119,
         "triangles": 313412,
         "geometries": 77,
         "textures": 88,
-        "programs": 86,
+        "programs": 89,
         "heapMB": null,
         "heap": null,
-        "loadMs": 685,
+        "loadMs": 731,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -957,7 +957,7 @@
         "idle": false
       },
       "overdraw": {
-        "probeMs": 525,
+        "probeMs": 519,
         "height": 90,
         "layersPerScreen": 3.99,
         "averageLayers": 3.99,
@@ -973,15 +973,15 @@
     "high": {
       "profile": {
         "gpuMedianMs": null,
-        "workP99Ms": 8,
+        "workP99Ms": 9,
         "gpuP95Ms": null,
-        "frameMaxMs": 20,
+        "frameMaxMs": 19,
         "drawMedianMs": 2,
         "quality": "high",
         "gpuP99Ms": null,
         "skinned": 36,
         "meshes": 104,
-        "fpsLow": 50,
+        "fpsLow": 52.6,
         "renderPixels": {
           "pixelRatio": 1,
           "css": 378400,
@@ -1062,11 +1062,11 @@
         "jsP99Ms": 2,
         "pixelRatio": 1,
         "geometries": 77,
-        "frameP95Ms": 19,
+        "frameP95Ms": 18,
         "workMedianMs": 3,
         "targetFps": 55,
         "renderScale": 1,
-        "programs": 89,
+        "programs": 92,
         "longTasks": {
           "observed": false,
           "recent": [],
@@ -1076,14 +1076,14 @@
           "totalMs": 0
         },
         "textures": 88,
-        "frameP99Ms": 20,
+        "frameP99Ms": 19,
         "targetMs": 18.2,
         "drawingBuffer": [
           430,
           880
         ],
         "drawP95Ms": 6,
-        "withinTargetPct": 94,
+        "withinTargetPct": 98,
         "jsMedianMs": 1,
         "workWithinTargetPct": 100,
         "gpuTimer": {
@@ -1094,10 +1094,10 @@
           "dropped": 0
         },
         "calls": 173,
-        "workP95Ms": 7,
+        "workP95Ms": 8,
         "heapMB": null,
-        "p95Ms": 19,
-        "drawP99Ms": 7,
+        "p95Ms": 18,
+        "drawP99Ms": 8,
         "memoryEstimate": {
           "textures": 45,
           "textureBytes": 425656320,
@@ -1107,7 +1107,7 @@
         "lightsVisible": 15,
         "gpuSamples": 0,
         "fpsMedian": 58.8,
-        "measuredWindowMs": 2062,
+        "measuredWindowMs": 2065,
         "measurementWindow": {
           "minMs": 2000,
           "maxMs": 15000,
@@ -1119,16 +1119,16 @@
         "quality": "high",
         "renderer": "Apple GPU",
         "connected": true,
-        "measuredFps": 60,
-        "frameMs": 16.8,
+        "measuredFps": 58,
+        "frameMs": 17.4,
         "drawCalls": 173,
         "triangles": 533443,
         "geometries": 77,
         "textures": 88,
-        "programs": 89,
+        "programs": 92,
         "heapMB": null,
         "heap": null,
-        "loadMs": 685,
+        "loadMs": 731,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -1176,7 +1176,7 @@
         "idle": false
       },
       "overdraw": {
-        "probeMs": 12,
+        "probeMs": 11,
         "height": 90,
         "layersPerScreen": 3.99,
         "averageLayers": 3.99,
@@ -1198,9 +1198,9 @@
       "minFrames": 30
     },
     "sustained": {
-      "windowSeconds": 6,
+      "windowSeconds": 30,
       "windows": 20,
-      "totalSeconds": 120
+      "totalSeconds": 600
     }
   },
   "screenshotComparison": {
@@ -1306,19 +1306,19 @@
     "stats": {
       "triangles": 313412,
       "drawCalls": 119,
-      "measuredFps": 60
+      "measuredFps": 30
     },
     "profile": {
       "gpuMedianMs": null,
-      "workP99Ms": 8,
+      "workP99Ms": 6,
       "gpuP95Ms": null,
-      "frameMaxMs": 23,
+      "frameMaxMs": 41,
       "drawMedianMs": 2,
-      "quality": "medium",
+      "quality": "low",
       "gpuP99Ms": null,
       "skinned": 36,
       "meshes": 104,
-      "fpsLow": 50,
+      "fpsLow": 28.6,
       "renderPixels": {
         "pixelRatio": 1,
         "css": 378400,
@@ -1326,7 +1326,7 @@
         "height": 880,
         "pixels": 378400
       },
-      "frameMedianMs": 17,
+      "frameMedianMs": 32,
       "triangles": 313412,
       "sprites": 8,
       "topMeshes": [
@@ -1391,19 +1391,19 @@
           "triangles": 5146
         }
       ],
-      "shadowCasters": 54,
+      "shadowCasters": 36,
       "frames": 240,
-      "windowMs": 3982,
-      "jsP95Ms": 2,
-      "shadowMap": true,
+      "windowMs": 6188,
+      "jsP95Ms": 1,
+      "shadowMap": false,
       "jsP99Ms": 2,
       "pixelRatio": 1,
       "geometries": 77,
-      "frameP95Ms": 19,
-      "workMedianMs": 3,
-      "targetFps": 45,
+      "frameP95Ms": 35,
+      "workMedianMs": 2,
+      "targetFps": 30,
       "renderScale": 1,
-      "programs": 89,
+      "programs": 92,
       "longTasks": {
         "observed": false,
         "recent": [],
@@ -1412,15 +1412,15 @@
         "medianMs": null,
         "totalMs": 0
       },
-      "textures": 88,
-      "frameP99Ms": 20,
-      "targetMs": 22.2,
+      "textures": 86,
+      "frameP99Ms": 35,
+      "targetMs": 33.3,
       "drawingBuffer": [
         430,
         880
       ],
-      "drawP95Ms": 5,
-      "withinTargetPct": 100,
+      "drawP95Ms": 4,
+      "withinTargetPct": 77,
       "jsMedianMs": 1,
       "workWithinTargetPct": 100,
       "gpuTimer": {
@@ -1431,19 +1431,19 @@
         "dropped": 0
       },
       "calls": 119,
-      "workP95Ms": 7,
+      "workP95Ms": 5,
       "heapMB": null,
-      "p95Ms": 19,
-      "drawP99Ms": 6,
+      "p95Ms": 35,
+      "drawP99Ms": 5,
       "memoryEstimate": {
         "textures": 45,
         "textureBytes": 425656320,
         "geometryBytes": 18492530,
         "geometries": 77
       },
-      "lightsVisible": 15,
+      "lightsVisible": 4,
       "gpuSamples": 0,
-      "fpsMedian": 58.8
+      "fpsMedian": 31.3
     }
   },
   "background": {
@@ -1454,7 +1454,7 @@
     "contextLost": 0,
     "contextRestored": 0,
     "stats": {
-      "quality": "medium",
+      "quality": "low",
       "renderer": "Apple GPU",
       "connected": true,
       "measuredFps": 60,
@@ -1462,11 +1462,11 @@
       "drawCalls": 119,
       "triangles": 313412,
       "geometries": 77,
-      "textures": 88,
-      "programs": 89,
+      "textures": 86,
+      "programs": 92,
       "heapMB": null,
       "heap": null,
-      "loadMs": 685,
+      "loadMs": 731,
       "lights": 22,
       "meshes": 104,
       "actors": 11,
@@ -1497,12 +1497,12 @@
           "founder"
         ],
         "drawCalls": 119,
-        "tier": "low",
+        "tier": "phone",
         "busy": 0,
         "geometries": 77,
         "screenPaints": 1,
-        "textures": 88,
-        "level": "medium",
+        "textures": 86,
+        "level": "low",
         "triangles": 313412,
         "roomStates": 13,
         "founderActivity": "completed",
@@ -1530,9 +1530,9 @@
     },
     "longTasksCount": 0,
     "rendererMemory": {
-      "programs": 89,
+      "programs": 92,
       "geometries": 77,
-      "textures": 88
+      "textures": 86
     },
     "performanceMemory": null,
     "gpuTimerSamples": 0,
@@ -1552,9 +1552,9 @@
   "failed": 8,
   "blockedCount": 1,
   "checksRun": 35,
-  "finishedAt": "2026-12-22T10:25:34.456Z",
+  "finishedAt": "2026-12-22T10:39:25.228Z",
   "session": {
-    "id": "E79A06C9-97AE-4BF2-925E-E995FB90BB1B",
+    "id": "0F133021-3424-4833-A7E6-7CC9B7F27D42",
     "capabilities": {
       "safari:platformVersion": "26.7.3",
       "safari:automaticInspection": false,
