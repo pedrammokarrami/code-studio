@@ -1,0 +1,17 @@
+
+=== server launch (initial) 2026-12-22T10:04:31.146Z ===
+Autonomous software factory listening on http://0.0.0.0:8099
+Data directory: /tmp/one-room-qa-3834 · recovered 0 in-flight task(s)
+[telegram] no TELEGRAM_BOT_TOKEN is set, so the bot is not started.
+[preview] msn_95f087fed4f6 is live on :38419
+[preview] msn_5bfb45aa35e8 is live on :40439
+[preview] msn_5b99ff1f7d28 is live on :40195
+=== server exit code=null signal=SIGKILL 2026-12-22T10:13:25.358Z ===
+
+=== server launch (restart after SIGKILL) 2026-12-22T10:13:26.061Z ===
+Autonomous software factory listening on http://0.0.0.0:8099
+Data directory: /tmp/one-room-qa-3834 · recovered 0 in-flight task(s)
+[telegram] no TELEGRAM_BOT_TOKEN is set, so the bot is not started.
+[preview] msn_bd8616d9944c is live on :38891
+[preview] msn_b23809298e6b is live on :37579
+=== server exit code=null signal=SIGKILL 2026-12-22T10:14:36.911Z ===

@@ -1,0 +1,3 @@
+room 0 tests/room.test.js tests/performance.test.js
+hq 0 tests/hq.test.js tests/interview.test.js
+mission 0 tests/mission.test.js

@@ -1,0 +1,1087 @@
+{
+  "title": "ONE ROOM — independent end-to-end acceptance QA",
+  "generatedAt": "2026-12-22T10:14:32.875Z",
+  "startedAt": "2026-12-22T10:04:31.124Z",
+  "durationMs": 601751,
+  "baseUrl": "http://127.0.0.1:8099",
+  "baseline": "ce75990a02f2fbf743349f0053ced8a151593e6d",
+  "branch": "validation/e2e-acceptance",
+  "commit": "f207c25b370cb57797d43ccf89adc7a027897afb",
+  "baselineLog": "branch: validation/e2e-acceptance\ncommit: f207c25b370cb57797d43ccf89adc7a027897afb\nbaseline: ce75990a02f2fbf743349f0053ced8a151593e6d\ncommitted_at: 2026-12-22T12:48:04+03:30\ncommitted_subject: docs(room-aaa): keep the Phase 3.1 sustained log as a .txt so it is tracked\nproduct_diff:\nproduct_diff_exit: 0\n",
+  "productCodeUnchanged": true,
+  "environment": {
+    "node": "v22.24.0",
+    "playwright": "1.66.0",
+    "browserVersion": "160.0.8195.19",
+    "headless": false,
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "summary": {
+    "total": 103,
+    "pass": 82,
+    "fail": 20,
+    "blocked": 1,
+    "bySeverity": {
+      "Critical": 1,
+      "High": 13,
+      "Medium": 5,
+      "Low": 1
+    }
+  },
+  "results": [
+    {
+      "id": "A0.1",
+      "section": "A. Room",
+      "title": "the baseline server boots and answers /api/health",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"status\":\"ok\",\"service\":\"autonomous-software-factory\",\"missions\":0,\"recovered\":0,\"uptimeSeconds\":1}",
+      "at": "2026-12-22T10:04:31.673Z"
+    },
+    {
+      "id": "A0.2",
+      "section": "A. Room",
+      "title": "the baseline server accepts the QA settings (offline research, 3 agents, 1 retry, builtin driver)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"concurrency\":3,\"maxRetries\":1,\"agentDriver\":\"builtin\",\"researchOffline\":true,\"provider\":{\"label\":\"OpenAI-compatible endpoint\",\"baseUrl\":\"\",\"model\":\"\",\"hasApiKey\":false},\"hasGithubToken\":false,\"remote\":{\"host\":\"\",\"port\":22,\"user\":\"\",\"keyPath\":\"\",\"hasKey\":false,\"hasPassword\":false}}",
+      "at": "2026-12-22T10:04:31.682Z"
+    },
+    {
+      "id": "A0.3",
+      "section": "A. Room",
+      "title": "before any mission: the API returns no invented world",
+      "status": "PASS",
+      "severity": null,
+      "detail": "null",
+      "at": "2026-12-22T10:04:31.684Z"
+    },
+    {
+      "id": "U-room",
+      "section": "Baseline unit suites",
+      "title": "node --test tests/room.test.js tests/performance.test.js on the unchanged baseline",
+      "status": "PASS",
+      "severity": null,
+      "detail": "exit 0 · ... | 1..23 | # tests 23 | # suites 0 | # pass 23 | # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 198.565549",
+      "at": "2026-12-22T10:04:31.686Z"
+    },
+    {
+      "id": "U-hq",
+      "section": "Baseline unit suites",
+      "title": "node --test tests/hq.test.js tests/interview.test.js on the unchanged baseline",
+      "status": "PASS",
+      "severity": null,
+      "detail": "exit 0 · ... | 1..17 | # tests 17 | # suites 0 | # pass 17 | # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 145.881294",
+      "at": "2026-12-22T10:04:31.686Z"
+    },
+    {
+      "id": "U-mission",
+      "section": "Baseline unit suites",
+      "title": "node --test tests/mission.test.js on the unchanged baseline",
+      "status": "PASS",
+      "severity": null,
+      "detail": "exit 0 · ... | 1..2 | # tests 2 | # suites 0 | # pass 2 | # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 4405.637043",
+      "at": "2026-12-22T10:04:31.686Z"
+    },
+    {
+      "id": "A1.1",
+      "section": "A. Room",
+      "title": "entering / loads the real HQ world: 13 department rooms, 3 real people, no work invented",
+      "status": "PASS",
+      "severity": null,
+      "detail": "load 13260 ms · {\"world\":{\"built\":true,\"level\":\"low\",\"tier\":\"phone\",\"roomStates\":13,\"rooms\":13,\"busy\":0,\"founder\":true,\"founderActivity\":\"unknown\",\"people\":[\"staff-male\",\"staff-female\",\"founder\"],\"screenPaints\":1,\"drawCalls\":107,\"triangles\":139662,\"geometries\":53,\"textures\":27,\"characters\":true},\"rail\":0,\"actors\":0,\"stage\":\"ایده\"}",
+      "at": "2026-12-22T10:04:46.014Z"
+    },
+    {
+      "id": "A1.2",
+      "section": "A. Room",
+      "title": "the room is usable on entry: composer, HUD and department rail are present, no error banner, no loading overlay",
+      "status": "PASS",
+      "severity": null,
+      "detail": "loadingHidden=true stoppedHidden=true rail=0 overflow=false",
+      "at": "2026-12-22T10:04:46.042Z"
+    },
+    {
+      "id": "A1.3",
+      "section": "A. Room",
+      "title": "leaving to /chat and coming back to / re-enters the room and reloads the same HQ",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "chat=/chat body=219 back=ایده rail=0 pageErrors=0",
+      "at": "2026-12-22T10:04:58.860Z"
+    },
+    {
+      "id": "A1.4",
+      "section": "A. Room",
+      "title": "the Startup HQ link opens /room/hq.html and its Back link returns to ONE ROOM",
+      "status": "PASS",
+      "severity": null,
+      "detail": "path=/room/hq.html title=ONE ROOM — Startup HQ backClicked=true returned=http://127.0.0.1:8099/",
+      "at": "2026-12-22T10:05:23.925Z"
+    },
+    {
+      "id": "A1.5",
+      "section": "A. Room",
+      "title": "the Startup HQ page loads without script errors of its own",
+      "status": "FAIL",
+      "severity": "Low",
+      "detail": "{\"page\":[],\"console\":[],\"failed\":[\"http://127.0.0.1:8099/room/characters/aaa/textures/founder/body-normal-1024.webp · net::ERR_ABORTED\",\"http://127.0.0.1:8099/room/characters/aaa/textures/staff-male/body-normal-1024.webp · net::ERR_ABORTED\",\"http://127.0.0.1:8099/room/characters/aaa/textures/staff-female/body-albedo-1024.jpg · net::ERR_ABORTED\",\"http://127.0.0.1:8099/room/assets/models/GlamVelvetSofa.glb · net::ERR_A",
+      "at": "2026-12-22T10:05:23.925Z"
+    },
+    {
+      "id": "A2.1",
+      "section": "A. Room",
+      "title": "the Camera control cycles Cinematic / Wide / Third person",
+      "status": "PASS",
+      "severity": null,
+      "detail": "wide → follow → cinematic",
+      "at": "2026-12-22T10:05:30.425Z"
+    },
+    {
+      "id": "A2.2",
+      "section": "A. Room",
+      "title": "real pointer drag orbits the camera and the wheel zooms it",
+      "status": "PASS",
+      "severity": null,
+      "detail": "drag Δ=3.20 · wheel Δ=1.08 · position [4.715,3.291,2.2]",
+      "at": "2026-12-22T10:05:35.498Z"
+    },
+    {
+      "id": "B1.1",
+      "section": "B. Mission",
+      "title": "the composer creates a real mission through the UI",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"msn_95f087fed4f6\",\"title\":\"Build a workout app with a training plan, progress charts and monthly \",\"prompt\":\"Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.\",\"status\":\"CLARIFYING\",\"phase\":\"clarify\",\"createdAt\":\"2026-12-22T10:05:37.187Z\",\"updatedAt\":\"2026-12-22T10:05:37.202Z\",\"progress\":{\"total\":0,\"completed\":0,\"failed\":0,\"running\":0,\"queued\":0,\"counts\":{},\"percent\":0},\"reportReady\":false,\"error\":null,\"running\":false,\"blueprint\":null}",
+      "at": "2026-12-22T10:05:37.488Z"
+    },
+    {
+      "id": "B1.2",
+      "section": "B. Mission",
+      "title": "the room follows the newly created mission without a reload and shows its real approval",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"brand\":\"Build a workout app with a training plan, progress charts and monthly \",\"stage\":\"Interview\",\"buttons\":[{\"action\":\"answer\",\"option\":\"Reps\",\"question\":\"What should the app be called?\",\"text\":\"Reps\"},{\"action\":\"answer\",\"option\":\"Workout\",\"question\":\"What should the app be called?\",\"text\":\"Workout\"},{\"action\":\"answer\",\"option\":\"Workouts\",\"question\":\"What should the app be called?\",\"text\":\"Workouts\"},{\"action\":\"",
+      "at": "2026-12-22T10:05:38.439Z"
+    },
+    {
+      "id": "B2.1",
+      "section": "B. Mission",
+      "title": "the real interview approval is shown in the HUD approval card with its options (Reps among them)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"interview:name\",\"kind\":\"question\",\"question\":\"What should the app be called?\",\"options\":[\"Reps\",\"Workout\",\"Workouts\",\"I don’t know — suggest one\"],\"detail\":\"\",\"brandStage\":\"Interview\",\"pendingText\":\"1 Waiting for you\",\"cardText\":\"Level 2 · your approval\\nCEO & Strategy\\n\\nWhat should the app be called?\\n\\nReps\\nWorkout\\nWorkouts\\nI don’t know — suggest one\\nLater\",\"buttons\":[{\"action\":\"answer\",\"option\":\"Reps\",",
+      "at": "2026-12-22T10:05:47.395Z"
+    },
+    {
+      "id": "B2.2",
+      "section": "B. Mission",
+      "title": "answering the approval from the room HUD advances the mission (real click on the HUD option)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"interview:name\",\"kind\":\"question\",\"question\":\"What should the app be called?\",\"option\":\"Reps\",\"click\":{\"ok\":true,\"found\":true,\"x\":482.25,\"y\":649,\"rect\":[453,632,58.5,34],\"inside\":true,\"hit\":\"button[answer]\",\"isTarget\":true,\"option\":\"Reps\",\"text\":\"Reps\"},\"at\":\"2026-12-22T10:05:42.832Z\",\"gone\":true}",
+      "at": "2026-12-22T10:05:47.395Z"
+    },
+    {
+      "id": "B2.3",
+      "section": "B. Mission",
+      "title": "an answered approval disappears from the HUD immediately (no stale approval card)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"approvalId\":\"interview:name\",\"cardStillInDom\":false,\"approvalCards\":[],\"approvalCardText\":\"\",\"approvalButtons\":[]}",
+      "at": "2026-12-22T10:05:47.395Z"
+    },
+    {
+      "id": "B3.1",
+      "section": "B. Mission",
+      "title": "the answer \"Reps\" is carried into the real mission (title/spec), not dropped",
+      "status": "PASS",
+      "severity": null,
+      "detail": "title=Reps — Build a workout app with a training plan, progress charts and monthly… · feedTail=[{\"id\":\"msg_2649dd2e0bdb\",\"role\":\"factory\",\"text\":\"The independent auditor (it built nothing here) scored it: engineering quality 95/100, product quality 76/100 — passed. • Engineering 95/100 and product 76/100 clear the bar (75 and 55). • Tests: 16/16 test(s) passed. Accessibility: 1 page(s) scanned · public/index.html: 2 input(s) without a label. • Product: 5/5 promised part(s) delivered and verified; usability: 1 ",
+      "at": "2026-12-22T10:05:47.395Z"
+    },
+    {
+      "id": "B4.1",
+      "section": "B. Mission",
+      "title": "actors really execute the mission: a working employee is shown at their desk while the build runs",
+      "status": "FAIL",
+      "severity": "Critical",
+      "detail": "null",
+      "at": "2026-12-22T10:05:47.395Z"
+    },
+    {
+      "id": "B4.2",
+      "section": "B. Mission",
+      "title": "the live monitors repaint while the real work animates (never a frozen work state)",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "{\"paints\":{\"first\":5,\"max\":19,\"animatingSeen\":true,\"atWorking\":null}}",
+      "at": "2026-12-22T10:05:47.395Z"
+    },
+    {
+      "id": "B4.3",
+      "section": "B. Mission",
+      "title": "opening the working department during the build shows its working employee and real activity",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "null",
+      "at": "2026-12-22T10:05:47.395Z"
+    },
+    {
+      "id": "B5.1",
+      "section": "B. Mission",
+      "title": "the mission reaches COMPLETED with every planned task really completed",
+      "status": "PASS",
+      "severity": null,
+      "detail": "status=COMPLETED tasks=5 completed=5 error=",
+      "at": "2026-12-22T10:05:48.896Z"
+    },
+    {
+      "id": "B5.2",
+      "section": "B. Mission",
+      "title": "the mission report is written and names the real numbers",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"status\":200,\"numbers\":{\"tasks\":5,\"completed\":5,\"failed\":0,\"blocked\":0,\"retries\":0,\"agents\":1,\"agentRuns\":5,\"filesWritten\":19,\"taskTests\":{\"files\":5,\"tests\":16,\"passed\":16,\"failed\":0},\"projectTests\":{\"total\":16,\"passed\":16,\"failed\":0},\"reusedComponents\":2,\"candidatesEvaluated\":0,\"commits\":11,\"checks\":5,\"failingChecks\":0},\"hasMarkdown\":true}",
+      "at": "2026-12-22T10:05:48.896Z"
+    },
+    {
+      "id": "B5.3",
+      "section": "B. Mission",
+      "title": "the built project preview is live and answers 200 on /preview/<id>/",
+      "status": "PASS",
+      "severity": null,
+      "detail": "preview={\"missionId\":\"msn_95f087fed4f6\",\"state\":\"live\",\"kind\":\"server\",\"url\":\"/preview/msn_95f087fed4f6/\",\"port\":38419,\"origin\":null,\"note\":\"npm start (node src/server.js) · :38419 answered 200\",\"error\":null,\"output\":\"\\n> reps@1.0.0 start\\n> node src/server.js\\n\\nReps listening on http://0.0.0.0:38419\\n\",\"startedAt\":\"2026-12-22T10:05:45.485Z\"} · GET /preview/msn_95f087fed4f6/ → 200 (2489 bytes)",
+      "at": "2026-12-22T10:05:48.896Z"
+    },
+    {
+      "id": "B5.4",
+      "section": "B. Mission",
+      "title": "the HUD shows the built-project preview card when the preview is live",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "{\"apiState\":\"live\",\"previewCard\":{\"exists\":true,\"text\":\"Level 2 · your approval\\nOperations & PM\\n\\nThe project is built. Open its preview?\\n\\nPreview\",\"openPreview\":false,\"cards\":[\"preview\"]}}",
+      "at": "2026-12-22T10:05:48.900Z"
+    },
+    {
+      "id": "B5.5",
+      "section": "B. Mission",
+      "title": "clicking the HUD Preview control opens the built project preview (no dead button)",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "{\"previewClick\":{\"ok\":true,\"x\":493.1328125,\"y\":689,\"selector\":\"#approvals button[data-action=\\\"preview\\\"]\",\"hit\":\"button[preview]\",\"isTarget\":true},\"afterPreviewClick\":{\"inspectorHidden\":true,\"title\":\"\",\"frames\":0,\"text\":\"\"}}",
+      "at": "2026-12-22T10:05:51.210Z"
+    },
+    {
+      "id": "B5.6",
+      "section": "B. Mission",
+      "title": "the preview sheet embeds the live built project (an iframe), not a status note",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "{\"hidden\":false,\"title\":\"Preview\",\"frames\":0,\"text\":\"npm start (node src/server.js) · :38419 answered 200\"}",
+      "at": "2026-12-22T10:05:54.339Z"
+    },
+    {
+      "id": "B5.7",
+      "section": "B. Mission",
+      "title": "the mission report output opens from its room with the real report text",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"reportOpened\":true,\"sheet\":{\"hidden\":false,\"title\":\"Mission report\",\"text\":\"# Mission report — Reps — Build a workout app with a training plan, progress charts and monthly…\\n\\nGenerated 2026-12-22T10:05:46.301Z · status **COMPLETED**\\n\\n## Original request\\n\\n> Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.\\n\\n## Venture analysis\\n\\n- G",
+      "at": "2026-12-22T10:06:01.474Z"
+    },
+    {
+      "id": "A4.1",
+      "section": "A. Room",
+      "title": "room strategy (CEO & Strategy) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"strategy\",\"state\":\"idle\",\"title\":\"CEO & Strategy\",\"selected\":{\"kind\":\"room\",\"id\":\"strategy\"},\"head\":\" idleCompleted0 Tasks4 Outputs Holds the goal, the decisions and the budget Employees CEO & Strategy lead Completed · Ho\",\"hit\":\"svg\"}",
+      "at": "2026-12-22T10:06:03.735Z"
+    },
+    {
+      "id": "A4.2",
+      "section": "A. Room",
+      "title": "room research (Research & Market) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"research\",\"state\":\"idle\",\"title\":\"Research & Market\",\"selected\":{\"kind\":\"room\",\"id\":\"research\"},\"head\":\" idleCompleted0 Tasks1 Outputs Reads the market and the competitors with sources Employees Research & Market lead Comple\",\"hit\":\"svg\"}",
+      "at": "2026-12-22T10:06:06.507Z"
+    },
+    {
+      "id": "A4.3",
+      "section": "A. Room",
+      "title": "room product (Product & R&D) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"product\",\"state\":\"idle\",\"title\":\"Product & R&D\",\"selected\":{\"kind\":\"room\",\"id\":\"product\"},\"head\":\" idleCompleted0 Tasks1 Outputs Writes the specification, journeys and scope Employees Product & R&D lead Completed · Wri\",\"hit\":\"svg\"}",
+      "at": "2026-12-22T10:06:08.053Z"
+    },
+    {
+      "id": "A4.4",
+      "section": "A. Room",
+      "title": "room engineering (Software Engineering) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"engineering\",\"state\":\"idle\",\"title\":\"Software Engineering\",\"selected\":{\"kind\":\"room\",\"id\":\"engineering\"},\"head\":\" idleCompleted3 Tasks12 Outputs Builds the code and proves it with real tests Employees Software Engineering lead Comple\",\"hit\":\"svg\"}",
+      "at": "2026-12-22T10:06:09.916Z"
+    },
+    {
+      "id": "A4.5",
+      "section": "A. Room",
+      "title": "room design (UI/UX & Design) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"design\",\"state\":\"idle\",\"title\":\"UI/UX & Design\",\"selected\":{\"kind\":\"room\",\"id\":\"design\"},\"head\":\" idleCompleted1 Tasks4 Outputs Owns the interface, the design system and accessibility Employees UI/UX & Design lead Com\",\"hit\":\"svg\"}",
+      "at": "2026-12-22T10:06:12.217Z"
+    },
+    {
+      "id": "A4.6",
+      "section": "A. Room",
+      "title": "room marketing (Marketing & Growth) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"marketing\",\"state\":\"locked\",\"title\":\"Marketing & Growth\",\"selected\":{\"kind\":\"room\",\"id\":\"marketing\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Owns the message, the landing page and the campaigns Employees Nothing recorded Outputs N\",\"hit\":\"svg\"}",
+      "at": "2026-12-22T10:06:14.676Z"
+    },
+    {
+      "id": "A4.7",
+      "section": "A. Room",
+      "title": "room sales (Sales & BD) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"sales\",\"state\":\"locked\",\"title\":\"Sales & BD\",\"selected\":{\"kind\":\"room\",\"id\":\"sales\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Owns the leads, the quotes and the pipeline Employees Nothing recorded Outputs No real ou\",\"hit\":\"svg\"}",
+      "at": "2026-12-22T10:06:16.367Z"
+    },
+    {
+      "id": "A4.8",
+      "section": "A. Room",
+      "title": "room finance (Finance & Accounting) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"finance\",\"state\":\"locked\",\"title\":\"Finance & Accounting\",\"selected\":{\"kind\":\"room\",\"id\":\"finance\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Owns the financial model, pricing and unit economics Employees Nothing recorded Outputs N\",\"hit\":\"path\"}",
+      "at": "2026-12-22T10:06:18.265Z"
+    },
+    {
+      "id": "A4.9",
+      "section": "A. Room",
+      "title": "room legal (Legal & Compliance) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"legal\",\"state\":\"locked\",\"title\":\"Legal & Compliance\",\"selected\":{\"kind\":\"room\",\"id\":\"legal\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Drafts the terms, the privacy policy and the licences Employees Nothing recorded Outputs \",\"hit\":\"svg\"}",
+      "at": "2026-12-22T10:06:21.082Z"
+    },
+    {
+      "id": "A4.10",
+      "section": "A. Room",
+      "title": "room support (Customer Support) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"support\",\"state\":\"locked\",\"title\":\"Customer Support\",\"selected\":{\"kind\":\"room\",\"id\":\"support\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Owns the help centre, the answers and the triage Employees Nothing recorded Outputs No re\",\"hit\":\"svg\"}",
+      "at": "2026-12-22T10:06:22.629Z"
+    },
+    {
+      "id": "A4.11",
+      "section": "A. Room",
+      "title": "room operations (Operations & PM) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"operations\",\"state\":\"idle\",\"title\":\"Operations & PM\",\"selected\":{\"kind\":\"room\",\"id\":\"operations\"},\"head\":\" idleCompleted1 Tasks6 Outputs Keeps the schedule, the delivery and the risks The project is built. Open its preview? Em\",\"hit\":\"path\"}",
+      "at": "2026-12-22T10:06:24.155Z"
+    },
+    {
+      "id": "A4.12",
+      "section": "A. Room",
+      "title": "room creative (Creative Studio) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"creative\",\"state\":\"locked\",\"title\":\"Creative Studio\",\"selected\":{\"kind\":\"room\",\"id\":\"creative\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Produces images, video, logos and presentations Employees Nothing recorded Outputs No rea\",\"hit\":\"svg\"}",
+      "at": "2026-12-22T10:06:25.639Z"
+    },
+    {
+      "id": "A4.13",
+      "section": "A. Room",
+      "title": "room data (Data & Analytics) opens its own department sheet",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"data\",\"state\":\"locked\",\"title\":\"Data & Analytics\",\"selected\":{\"kind\":\"room\",\"id\":\"data\"},\"head\":\" lockedWaiting0 Tasks0 Outputs Owns the event schema, the metrics and the dashboards Employees Nothing recorded Outputs \",\"hit\":\"path\"}",
+      "at": "2026-12-22T10:06:27.183Z"
+    },
+    {
+      "id": "A4.0",
+      "section": "A. Room",
+      "title": "all 13 department rooms were opened one by one from the room rail",
+      "status": "PASS",
+      "severity": null,
+      "detail": "13/13 rooms opened · [\"A4.1:PASS\",\"A4.2:PASS\",\"A4.3:PASS\",\"A4.4:PASS\",\"A4.5:PASS\",\"A4.6:PASS\",\"A4.7:PASS\",\"A4.8:PASS\",\"A4.9:PASS\",\"A4.10:PASS\",\"A4.11:PASS\",\"A4.12:PASS\",\"A4.13:PASS\"]",
+      "at": "2026-12-22T10:06:27.183Z"
+    },
+    {
+      "id": "A3.1",
+      "section": "A. Room",
+      "title": "a real pointer click on a room in the 3D world selects that room",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"strategy\",\"x\":744,\"y\":338}",
+      "at": "2026-12-22T10:06:28.982Z"
+    },
+    {
+      "id": "A3.2",
+      "section": "A. Room",
+      "title": "a real pointer click on the CEO in 3D opens the founder’s desk",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"x\":752,\"y\":398,\"ndc\":[0.175,0.006,0.982],\"inside\":true,\"canvas\":true}",
+      "at": "2026-12-22T10:06:31.051Z"
+    },
+    {
+      "id": "A3.2b",
+      "section": "A. Room",
+      "title": "the founder’s sheet shows the real mission progress and approvals",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"hidden\":false,\"title\":\"Founder\",\"text\":\"\\n CompletedCOMPLETEDLAUNCH\\n Reps — Build a workout app with a training plan, progress charts and monthly…\\n Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.\\n Progress: 100% · 0 tasks running\\n \\n \\n Follow with camera\\n \\n Active meetings and discussions\\n No request is waiting.\\n \\n Missions in ",
+      "at": "2026-12-22T10:06:31.740Z"
+    },
+    {
+      "id": "A3.3",
+      "section": "A. Room",
+      "title": "a real pointer click on an employee in 3D opens that person",
+      "status": "PASS",
+      "severity": null,
+      "detail": "chief_strategy",
+      "at": "2026-12-22T10:06:33.302Z"
+    },
+    {
+      "id": "A3.4",
+      "section": "A. Room",
+      "title": "an employee’s own sheet opens with their real activity and Follow control",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"hidden\":false,\"title\":\"CEO & Strategy lead\",\"text\":\"\\n idleCompletedCEO & Strategy\\n Holds the goal, the decisions and the budget\\n \\n \\n Follow with camera\\n Go to the room\\n \\n \\n \\n \\n \\n State: Ready\"}",
+      "at": "2026-12-22T10:06:33.996Z"
+    },
+    {
+      "id": "A3.5",
+      "section": "A. Room",
+      "title": "Follow follows the employee in third person, clear of walls",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"click\":true,\"camera\":\"follow\",\"position\":[-17.98,1.86,-7.25],\"inWall\":false,\"selected\":{\"kind\":\"actor\",\"id\":\"chief_strategy\"}}",
+      "at": "2026-12-22T10:06:36.923Z"
+    },
+    {
+      "id": "B5.8",
+      "section": "B. Mission",
+      "title": "a real task file artifact opens in the room with its real contents (no fake empty sheet)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"artifact\":{\"id\":\"T-foundation:package.json\",\"path\":\"package.json\",\"dept\":\"engineering\"},\"sheet\":{\"title\":\"package.json\",\"text\":\"{\\n \\\"name\\\": \\\"reps\\\",\\n \\\"version\\\": \\\"1.0.0\\\",\\n \\\"private\\\": true,\\n \\\"type\\\": \\\"module\\\",\\n \\\"description\\\": \\\"Reps — generated by the Autonomous Software Factory\\\",\\n \\\"scripts\\\": {\\n \\\"start\\\":\"}}",
+      "at": "2026-12-22T10:06:41.079Z"
+    },
+    {
+      "id": "A5.2",
+      "section": "A. Room",
+      "title": "the Labels control really toggles the room labels on and off",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"on\":{\"inner\":[1280,800],\"canvasAttr\":[358,224],\"canvasRect\":[1280,800],\"canvasHidden\":false,\"aspect\":1.6,\"overflowX\":false,\"scrollWidth\":1280,\"bar\":[8,8,1264,44],\"rail\":[10,162,45,477],\"approvals\":[440,612,400,104],\"composer\":[10,742,1260,48],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":false,\"labelsCount\":13,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,1",
+      "at": "2026-12-22T10:06:43.482Z"
+    },
+    {
+      "id": "A5.3",
+      "section": "A. Room",
+      "title": "the Plan control switches between the 3D world and the flat plan canvas without breaking the page",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"on\":{\"inner\":[1280,800],\"canvasAttr\":[358,224],\"canvasRect\":[0,0],\"canvasHidden\":true,\"aspect\":1.6,\"overflowX\":false,\"scrollWidth\":1280,\"bar\":[8,8,1264,44],\"rail\":[10,162,45,477],\"approvals\":[440,612,400,104],\"composer\":[10,742,1260,48],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":13,\"stageHidden\":true,\"planHidden\":false,\"planSize\":[1280,800],\"f",
+      "at": "2026-12-22T10:06:45.096Z"
+    },
+    {
+      "id": "A5.4",
+      "section": "A. Room",
+      "title": "the Feed control opens the company feed with the real mission list and closes again",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"companies\":1,\"open\":false,\"closed\":true}",
+      "at": "2026-12-22T10:06:46.856Z"
+    },
+    {
+      "id": "A5.1",
+      "section": "A. Room",
+      "title": "desktop 1280x800: the world fills the screen, no horizontal overflow, HUD tools stay inside the viewport",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"layout\":{\"inner\":[1280,800],\"canvasAttr\":[576,360],\"canvasRect\":[1280,800],\"canvasHidden\":false,\"aspect\":1.6,\"overflowX\":false,\"scrollWidth\":1280,\"bar\":[8,8,1264,44],\"rail\":[1256,393,14,14],\"approvals\":[440,716,400,0],\"composer\":[10,742,1260,48],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":0,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,",
+      "at": "2026-12-22T10:06:46.856Z"
+    },
+    {
+      "id": "A5.5",
+      "section": "A. Room",
+      "title": "phone 393x852: the HUD fits without horizontal overflow and all 13 department buttons are in the scrollable rail",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"layout\":{\"inner\":[393,852],\"canvasAttr\":[176,383],\"canvasRect\":[393,852],\"canvasHidden\":false,\"aspect\":0.461,\"overflowX\":false,\"scrollWidth\":393,\"bar\":[6,6,381,68],\"rail\":[8,749,377,41],\"approvals\":[8,681,377,70],\"composer\":[8,800,377,44],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":0,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,150],\"f",
+      "at": "2026-12-22T10:07:34.486Z"
+    },
+    {
+      "id": "A5.6",
+      "section": "A. Room",
+      "title": "phone touch: a tapped department button opens its own room sheet, which stays inside the viewport",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"tap\":{\"ok\":true,\"hit\":\"svg\"},\"sheet\":{\"title\":\"Creative Studio\",\"layout\":{\"rect\":[10,589,373,253],\"inner\":[393,852]}}}",
+      "at": "2026-12-22T10:07:41.216Z"
+    },
+    {
+      "id": "C2.1",
+      "section": "C. Rendering",
+      "title": "phone rotation to landscape 852x393 resizes the canvas and camera aspect, no overflow and HUD in viewport",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"inner\":[852,393],\"canvasAttr\":[325,150],\"canvasRect\":[852,393],\"canvasHidden\":false,\"aspect\":2.168,\"overflowX\":false,\"scrollWidth\":852,\"bar\":[8,8,836,44],\"rail\":[10,85,45,223],\"approvals\":[226,205,400,104],\"composer\":[10,335,832,48],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":0,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,150],\"feedHid",
+      "at": "2026-12-22T10:07:46.425Z"
+    },
+    {
+      "id": "C2.2",
+      "section": "C. Rendering",
+      "title": "phone rotation back to portrait 393x852 restores the canvas and camera aspect without overflow",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"inner\":[393,852],\"canvasAttr\":[150,325],\"canvasRect\":[393,852],\"canvasHidden\":false,\"aspect\":0.461,\"overflowX\":false,\"scrollWidth\":393,\"bar\":[6,6,381,68],\"rail\":[8,749,377,41],\"approvals\":[8,681,377,70],\"composer\":[8,800,377,44],\"inspector\":[0,0,0,0],\"inspectorHidden\":true,\"quality\":\"low\",\"camera\":\"cinematic\",\"labelsHidden\":true,\"labelsCount\":0,\"stageHidden\":false,\"planHidden\":true,\"planSize\":[300,150],\"feedHidden\"",
+      "at": "2026-12-22T10:07:49.044Z"
+    },
+    {
+      "id": "C1.1",
+      "section": "C. Rendering",
+      "title": "Low / Medium / High are really selectable and change the renderer tier (shadow pass and quality state)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "[{\"level\":\"low\",\"quality\":\"low\",\"shadowMap\":false,\"pixelRatio\":0.45,\"buffer\":[576,360],\"frames\":2,\"button\":\"Quality · 3\",\"stats\":{\"quality\":\"low\",\"drawCalls\":66,\"triangles\":89274,\"fps\":4,\"frameMs\":232.6}},{\"level\":\"medium\",\"quality\":\"medium\",\"shadowMap\":true,\"pixelRatio\":0.45,\"buffer\":[576,360],\"frames\":2,\"button\":\"Quality · 2\",\"stats\":{\"quality\":\"medium\",\"drawCalls\":66,\"triangles\":89274,\"fps\":4,\"frameMs\":232.6}},{\"l",
+      "at": "2026-12-22T10:08:02.075Z"
+    },
+    {
+      "id": "C1.2",
+      "section": "C. Rendering",
+      "title": "all three tiers draw real frames with the real scene (no blank or dropped tier)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "[{\"level\":\"low\",\"frames\":2,\"calls\":66,\"triangles\":89274,\"frameMs\":16.7},{\"level\":\"medium\",\"frames\":2,\"calls\":66,\"triangles\":89274,\"frameMs\":33.3},{\"level\":\"high\",\"frames\":1,\"calls\":84,\"triangles\":149462,\"frameMs\":566.6}]",
+      "at": "2026-12-22T10:08:02.075Z"
+    },
+    {
+      "id": "C1.3",
+      "section": "C. Rendering",
+      "title": "Low and High render visibly different images (shadows on High, not an identical stub)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "pixel similarity 95.4% · changed 6626 px",
+      "at": "2026-12-22T10:08:05.038Z"
+    },
+    {
+      "id": "C4.1",
+      "section": "C. Rendering",
+      "title": "the real HDRI, models, textures and shader programs load with no failed or 4xx/5xx asset request",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"assets\":{\"hdr\":6,\"glb\":25,\"texture\":114,\"three\":10},\"total\":155,\"bad\":[],\"failed\":[],\"shaderConsoleProblems\":[]}",
+      "at": "2026-12-22T10:08:05.558Z"
+    },
+    {
+      "id": "C4.2",
+      "section": "C. Rendering",
+      "title": "the rendered scene really holds its textures, geometries, shader programs and skinned people",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"textures\":85,\"geometries\":89,\"programs\":71,\"meshes\":115,\"skinned\":36,\"topMeshes\":[{\"name\":\"batch:steel\",\"kind\":\"Mesh\",\"triangles\":15212},{\"name\":\"lamp\",\"kind\":\"Mesh\",\"triangles\":12082},{\"name\":\"batch:black\",\"kind\":\"Mesh\",\"triangles\":11216}]}",
+      "at": "2026-12-22T10:08:05.560Z"
+    },
+    {
+      "id": "C3.1",
+      "section": "C. Rendering",
+      "title": "a real WebGL context loss is detected and does not crash the page",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"start\":{\"ok\":true,\"isLost\":true},\"during\":{\"events\":[\"lost\"],\"lost\":true,\"stoppedHidden\":true,\"stoppedText\":\"\",\"connected\":true,\"drawCalls\":66,\"frameMs\":23.6},\"pageErrors\":[],\"consoleErrors\":[]}",
+      "at": "2026-12-22T10:08:10.707Z"
+    },
+    {
+      "id": "C3.2",
+      "section": "C. Rendering",
+      "title": "after the real context restore the room renders again with no uncaught exception",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"restoredProfile\":{\"frames\":2,\"drawCalls\":66,\"programs\":18,\"textures\":47},\"after\":{\"events\":[\"lost\",\"restored\"],\"lost\":false,\"stoppedHidden\":true,\"stoppedText\":\"\",\"connected\":true,\"drawCalls\":66,\"triangles\":89274,\"frameMs\":23.6,\"fps\":42},\"pageErrors\":[]}",
+      "at": "2026-12-22T10:08:10.708Z"
+    },
+    {
+      "id": "C3.3",
+      "section": "C. Rendering",
+      "title": "no raw script-error banner is left on screen after the context is restored",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"stoppedHidden\":true,\"stoppedText\":\"\",\"pageErrors\":[]}",
+      "at": "2026-12-22T10:08:10.708Z"
+    },
+    {
+      "id": "C5.1",
+      "section": "C. Rendering",
+      "title": "visual regression against the baseline screenshot keeps its structure (imgdiff layout)",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "{\"brandBefore\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"brandAfter\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"layoutScore\":59.5,\"pixelScore\":40.5,\"verdict\":\"partly\"}",
+      "at": "2026-12-22T10:08:23.638Z"
+    },
+    {
+      "id": "D1.2",
+      "section": "D. Reliability",
+      "title": "a real page reload restores the current server state and only its current approvals",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"bootBrand\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"serverTitle\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"apiApprovals\":[\"preview\"],\"domApprovals\":[\"preview\"]}",
+      "at": "2026-12-22T10:08:44.967Z"
+    },
+    {
+      "id": "C5.2",
+      "section": "C. Rendering",
+      "title": "the same fixed state renders the same after a real page reload (no visual regression)",
+      "status": "FAIL",
+      "severity": "Medium",
+      "detail": "{\"brand\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"layoutScore\":75.5,\"pixelScore\":51.7,\"verdict\":\"close\"}",
+      "at": "2026-12-22T10:08:59.060Z"
+    },
+    {
+      "id": "B6.1",
+      "section": "B. Mission",
+      "title": "a mission that stops on a server/provider error shows a clear error and a Retry (Continue) card in the room",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "{\"card\":null,\"buttons\":[{\"action\":\"answer\",\"option\":\"Build the differentiated option\",\"question\":\"How should I continue?\",\"text\":\"Build the differentiated option\"},{\"action\":\"answer\",\"option\":\"Build my idea as it is\",\"question\":\"How should I continue?\",\"text\":\"Build my idea as it is\"},{\"action\":\"later\",\"option\":null,\"question\":null,\"text\":\"Later\"}],\"settings\":{\"label\":\"QA fake endpoint\",\"baseUrl\":\"http://127.0.0.1:80",
+      "at": "2026-12-22T10:10:50.101Z"
+    },
+    {
+      "id": "B6.2",
+      "section": "B. Mission",
+      "title": "the Retry / Continue control retries the stopped mission from its persisted state",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "{\"resumeClick\":{\"ok\":false,\"found\":false,\"why\":\"no approval card in HUD\",\"cards\":[\"approval\"]},\"resumeApplied\":false}",
+      "at": "2026-12-22T10:11:00.194Z"
+    },
+    {
+      "id": "B6.3",
+      "section": "B. Mission",
+      "title": "after the provider is fixed, the retried mission recovers and completes (error + Retry path passes)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"status\":\"COMPLETED\",\"error\":\"\",\"approvals\":[{\"id\":\"approval\",\"kind\":\"approval\",\"question\":\"How should I continue?\",\"option\":\"Build the differentiated option\",\"click\":{\"ok\":true,\"found\":true,\"x\":572.5546875,\"y\":649,\"rect\":[453,632,239.109375,34],\"inside\":true,\"hit\":\"button[answer]\",\"isTarget\":true,\"option\":\"Build the differentiated option\",\"text\":\"Build the differentiated option\"},\"at\":\"2026-12-22T10:11:05.354Z\",\"go",
+      "at": "2026-12-22T10:11:15.322Z"
+    },
+    {
+      "id": "B7.1",
+      "section": "B. Mission",
+      "title": "a second mission can be started from the same room without a reload",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"id\":\"msn_5b99ff1f7d28\",\"title\":\"Curate a bespoke field ledger for botanical explorers\",\"prompt\":\"Curate a bespoke field ledger for botanical explorers\",\"status\":\"VENTURING\",\"phase\":\"venture\",\"createdAt\":\"2026-12-22T10:11:17.997Z\",\"updatedAt\":\"2026-12-22T10:11:18.002Z\",\"progress\":{\"total\":0,\"completed\":0,\"failed\":0,\"running\":0,\"queued\":0,\"counts\":{},\"percent\":0},\"reportReady\":false,\"error\":null,\"running\":false,\"blueprint\":null}",
+      "at": "2026-12-22T10:11:18.301Z"
+    },
+    {
+      "id": "B7.2",
+      "section": "B. Mission",
+      "title": "the room switches to the second mission and shows its own state, not the previous mission",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"brand\":\"Curate a bespoke field ledger for botanical explorers\",\"stage\":\"Research\",\"cards\":[{\"id\":\"approval\",\"text\":\"Level 2 · your approval\\nCEO & Strategy\\n\\nHow should I continue?\\n\\nTarget one real user and one clear problem\\n\\nBuild the differentiated option\\nBuild my idea as it is\\nLater\"}]}",
+      "at": "2026-12-22T10:11:18.627Z"
+    },
+    {
+      "id": "B7.3",
+      "section": "B. Mission",
+      "title": "the second consecutive mission completes end to end",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"status\":\"COMPLETED\",\"error\":\"\",\"title\":\"Tracker — Curate a bespoke field ledger for botanical explorers\"}",
+      "at": "2026-12-22T10:11:28.732Z"
+    },
+    {
+      "id": "B7.4",
+      "section": "B. Mission",
+      "title": "both missions are kept; the first mission state is not overwritten by the second",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"missions\":[{\"id\":\"msn_5b99ff1f7d28\",\"title\":\"Tracker — Curate a bespoke field ledger for botanical explorers\",\"status\":\"COMPLETED\"},{\"id\":\"msn_5bfb45aa35e8\",\"title\":\"Tracker — Curate a bespoke star ledger for observatory volunteers\",\"status\":\"COMPLETED\"},{\"id\":\"msn_95f087fed4f6\",\"title\":\"Reps — Build a workout app with a training plan, progress charts and monthly…\",\"status\":\"COMPLETED\"}],\"firstStatus\":\"COMPLETED\"}",
+      "at": "2026-12-22T10:11:28.735Z"
+    },
+    {
+      "id": "B7.5",
+      "section": "B. Mission",
+      "title": "the feed switches back to the first mission and shows only that mission’s approvals",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "{\"brand\":\"Tracker — Curate a bespoke field ledger for botanical explorers\",\"feedOpen\":true,\"curApiIds\":[\"preview\"],\"prevApiIds\":[\"preview\"],\"domIds\":[\"preview\"]}",
+      "at": "2026-12-22T10:11:38.010Z"
+    },
+    {
+      "id": "B7.6",
+      "section": "B. Mission",
+      "title": "when the shown mission is finished, the room follows the newer mission by itself (no stale selection)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "brand after 8 s tick: Tracker — Curate a bespoke field ledger for botanical explorers",
+      "at": "2026-12-22T10:11:38.014Z"
+    },
+    {
+      "id": "D1.1",
+      "section": "D. Reliability",
+      "title": "refreshing the page in the middle of a running mission restores that mission and its current approvals",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"missionC\":\"msn_b23809298e6b\",\"apiMission\":\"msn_b23809298e6b\",\"status\":\"CLARIFYING\",\"brand\":\"Taskboard QA\",\"apiApprovals\":[\"interview:name\"],\"domApprovals\":[\"interview:name\"]}",
+      "at": "2026-12-22T10:11:56.118Z"
+    },
+    {
+      "id": "D2.1",
+      "section": "D. Reliability",
+      "title": "closing and re-entering the room loads the same mission and approvals from the server (re-entry)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"brand\":\"Taskboard QA\",\"server\":\"Taskboard QA\",\"cards\":[{\"id\":\"interview:name\",\"text\":\"Level 2 · your approval\\nCEO & Strategy\\n\\nWhat should the app be called?\\n\\nTaskFlow\\nTask Management\\nTask Manager\\nI don’t know — suggest one\\nLater\"}]}",
+      "at": "2026-12-22T10:12:09.908Z"
+    },
+    {
+      "id": "D3.1",
+      "section": "D. Reliability",
+      "title": "a real background/foreground switch pauses and resumes the room rendering without errors",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "{\"hiddenState\":\"visible\",\"visibleState\":\"visible\",\"frames\":1,\"drawCalls\":121,\"pageErrors\":[]}",
+      "at": "2026-12-22T10:12:16.112Z"
+    },
+    {
+      "id": "D3.1b",
+      "section": "D. Reliability",
+      "title": "the browser reported the room page as hidden while another tab was frontmost",
+      "status": "BLOCKED",
+      "severity": null,
+      "detail": "visibilityState stayed visible under headed Chromium",
+      "at": "2026-12-22T10:12:16.112Z"
+    },
+    {
+      "id": "D3.2",
+      "section": "D. Reliability",
+      "title": "while the room is in the background its journal connection stays current (no stale world on return)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"backgroundConnected\":true,\"foregroundConnected\":true,\"backgroundMission\":\"msn_b23809298e6b\",\"brand\":\"Taskboard QA\"}",
+      "at": "2026-12-22T10:12:16.116Z"
+    },
+    {
+      "id": "D4.1",
+      "section": "D. Reliability",
+      "title": "a real network cut shows an understandable connection-lost state instead of pretending the room is live",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"offlineUi\":{\"stopped\":\"\",\"banner\":false,\"connected\":false,\"stage\":\"Interview\"},\"offlineActivity\":{\"connected\":false,\"founderActivity\":\"offline\",\"worldFounder\":\"offline\",\"screenPaints\":9,\"actors\":0}}",
+      "at": "2026-12-22T10:12:23.619Z"
+    },
+    {
+      "id": "D4.2",
+      "section": "D. Reliability",
+      "title": "while offline every screen/person says Offline (no stale working state)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"room\":\"strategy\",\"sheet\":\" waitingOffline0 Tasks1 Outputs Holds the goal, the decisions and the budget What should the app be called? Employees CEO & Strategy lead Offline · Holds the goal, the decisions and the budget Outputs Idea and market analysis idea analysis \"}",
+      "at": "2026-12-22T10:12:23.619Z"
+    },
+    {
+      "id": "D4.3",
+      "section": "D. Reliability",
+      "title": "when the network returns the journal reconnects by itself and replaces the offline world with the current server state",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "{\"offlineStale\":\"discussion\",\"online\":{\"connected\":true,\"founder\":\"discussion\"},\"server\":\"CLARIFYING\"}",
+      "at": "2026-12-22T10:12:25.331Z"
+    },
+    {
+      "id": "D5.1",
+      "section": "D. Reliability",
+      "title": "after a real server crash (SIGKILL) and restart the mission data is recovered from disk, not lost",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"downHealth\":{\"ok\":false,\"error\":\"fetch failed\"},\"health\":{\"status\":\"ok\",\"recovered\":0},\"taskBefore\":0,\"taskAfter\":0,\"statusBefore\":\"VENTURING\",\"statusAfter\":\"PAUSED\"}",
+      "at": "2026-12-22T10:13:26.580Z"
+    },
+    {
+      "id": "D5.2",
+      "section": "D. Reliability",
+      "title": "the room reconnects to the restarted server by itself (no reload needed, no stale offline banner)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"connected\":true,\"stoppedHidden\":true,\"stopText\":\"Connection lost. Reconnecting…\"}",
+      "at": "2026-12-22T10:13:28.619Z"
+    },
+    {
+      "id": "D5.3",
+      "section": "D. Reliability",
+      "title": "the auto-resumed mission completes after the server restart and the room reflects its real final state",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"status\":\"COMPLETED\",\"error\":\"\",\"approvals\":[{\"id\":\"approval\",\"kind\":\"approval\",\"question\":\"How should I continue?\",\"option\":\"Build the differentiated option\",\"click\":{\"ok\":false,\"found\":false,\"why\":\"no approval card in HUD\",\"cards\":[\"interview:name\"]},\"at\":\"2026-12-22T10:14:04.145Z\"},{\"id\":\"interview:name\",\"kind\":\"question\",\"question\":\"What should the app be called?\",\"option\":\"Tracker\",\"click\":{\"ok\":false,\"found\":f",
+      "at": "2026-12-22T10:14:09.332Z"
+    },
+    {
+      "id": "D6.1",
+      "section": "D. Reliability",
+      "title": "server validation errors are real, explicit and understandable (400/404 with a clear reason)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"badPrompt\":{\"error\":\"Describe the software you want in a sentence or two.\"},\"badAnswer\":{\"error\":\"Choose an option.\"},\"badCommand\":{\"error\":\"Unknown command\"},\"missingMission\":{\"error\":\"Mission not found\"}}",
+      "at": "2026-12-22T10:14:09.346Z"
+    },
+    {
+      "id": "D6.2",
+      "section": "D. Reliability",
+      "title": "a failed client request shows an error message and causes no uncaught exception",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"toast\":{\"hidden\":false,\"text\":\"Recorded as a note; the mission is already running.\",\"connected\":true,\"founderActivity\":\"coding\",\"stoppedHidden\":true,\"stoppedText\":\"Connection lost. Reconnecting…\"},\"clientErrorsAfter\":{\"page\":[],\"console\":[]}}",
+      "at": "2026-12-22T10:14:12.688Z"
+    },
+    {
+      "id": "D6.3",
+      "section": "D. Reliability",
+      "title": "a single failed request does not mark the room offline while the journal stream is still connected",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"connected\":true,\"founderActivity\":\"coding\",\"stoppedHidden\":true,\"toast\":\"Recorded as a note; the mission is already running.\"}",
+      "at": "2026-12-22T10:14:12.688Z"
+    },
+    {
+      "id": "D6.4",
+      "section": "D. Reliability",
+      "title": "the room recovers after the failed request with the current server state",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"connected\":true,\"stoppedHidden\":true}",
+      "at": "2026-12-22T10:14:32.864Z"
+    },
+    {
+      "id": "D6.5",
+      "section": "D. Reliability",
+      "title": "the server log has no unhandled exception or port clash during the QA run",
+      "status": "PASS",
+      "severity": null,
+      "detail": "no unhandled rejection / uncaught error lines in server.log",
+      "at": "2026-12-22T10:14:32.865Z"
+    },
+    {
+      "id": "E1.1",
+      "section": "E. UX",
+      "title": "before any mission the room says Idea and shows no approval or waiting chip",
+      "status": "FAIL",
+      "severity": "Medium",
+      "detail": "stage=ایده pendingHidden=true approvals=0",
+      "at": "2026-12-22T10:14:32.865Z"
+    },
+    {
+      "id": "E1.2",
+      "section": "E. UX",
+      "title": "while a real interview question waits, the room says Interview and marks “Waiting for you”",
+      "status": "PASS",
+      "severity": null,
+      "detail": "stage=Interview pending=1 Waiting for you",
+      "at": "2026-12-22T10:14:32.865Z"
+    },
+    {
+      "id": "E1.3",
+      "section": "E. UX",
+      "title": "while the factory is really building, the room says Build and the founder/actors show the real work state",
+      "status": "FAIL",
+      "severity": "Medium",
+      "detail": "{}",
+      "at": "2026-12-22T10:14:32.865Z"
+    },
+    {
+      "id": "E1.4",
+      "section": "E. UX",
+      "title": "when the mission completes, the room says Launch and shows Completed (never running work)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "stage=Launch founder=completed worldFounder=completed",
+      "at": "2026-12-22T10:14:32.865Z"
+    },
+    {
+      "id": "E1.5",
+      "section": "E. UX",
+      "title": "when a mission stops on an error, the room says Stopped, shows Needs attention and the error card",
+      "status": "FAIL",
+      "severity": "Medium",
+      "detail": "{\"brandStage\":\"Research\",\"founder\":\"discussion\",\"errorMission\":{\"id\":\"msn_5bfb45aa35e8\",\"status\":null,\"error\":\"\",\"card\":\"\",\"retriedStatus\":\"COMPLETED\"}}",
+      "at": "2026-12-22T10:14:32.865Z"
+    },
+    {
+      "id": "E1.6",
+      "section": "E. UX",
+      "title": "while the network is cut, every person/screen says Offline and the banner names the connection loss",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"offlineUi\":{\"stopped\":\"\",\"banner\":false,\"connected\":false,\"stage\":\"Interview\"},\"offlineActivity\":{\"connected\":false,\"founderActivity\":\"offline\",\"worldFounder\":\"offline\",\"screenPaints\":9,\"actors\":0}}",
+      "at": "2026-12-22T10:14:32.865Z"
+    },
+    {
+      "id": "E1.7",
+      "section": "E. UX",
+      "title": "a cancelled mission shows Stopped / Needs attention after reconnect, not a stale running state",
+      "status": "FAIL",
+      "severity": "Medium",
+      "detail": "{\"founder\":\"discussion\",\"stage\":\"Interview\",\"server\":\"CLARIFYING\"}",
+      "at": "2026-12-22T10:14:32.865Z"
+    },
+    {
+      "id": "E2.1",
+      "section": "E. UX",
+      "title": "an answered approval is never left in the HUD or API (no stale approval)",
+      "status": "PASS",
+      "severity": null,
+      "detail": "{\"approvalId\":\"interview:name\",\"cardStillInDom\":false,\"approvalCards\":[],\"approvalCardText\":\"\",\"approvalButtons\":[]}",
+      "at": "2026-12-22T10:14:32.865Z"
+    },
+    {
+      "id": "RUN",
+      "section": "Run",
+      "title": "the QA script completed without an internal error",
+      "status": "FAIL",
+      "severity": "High",
+      "detail": "page.evaluate: Target page, context or browser has been closed at uiState (/home/runner/work/code-studio/code-studio/scripts/qa/one-room-e2e-qa.mjs:219:15) at main (/home/runner/work/code-studio/code-studio/scripts/qa/one-room-e2e-qa.mjs:2628:31) at async file:///home/runner/work/code-studio/code-studio/scripts/qa/one-room-e2e-qa.mjs:2799:26",
+      "at": "2026-12-22T10:14:32.873Z"
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "B2-approval-reps",
+      "path": "screenshots/B2-approval-reps.jpg",
+      "at": "2026-12-22T10:05:42.378Z"
+    },
+    {
+      "name": "B5-preview-sheet",
+      "path": "screenshots/B5-preview-sheet.jpg",
+      "at": "2026-12-22T10:05:54.339Z"
+    },
+    {
+      "name": "A5-plan-view",
+      "path": "screenshots/A5-plan-view.jpg",
+      "at": "2026-12-22T10:06:44.468Z"
+    },
+    {
+      "name": "A5-phone-completed",
+      "path": "screenshots/A5-phone-completed.jpg",
+      "at": "2026-12-22T10:07:34.486Z"
+    },
+    {
+      "name": "A5-phone-room-sheet",
+      "path": "screenshots/A5-phone-room-sheet.jpg",
+      "at": "2026-12-22T10:07:41.216Z"
+    },
+    {
+      "name": "C2-phone-landscape",
+      "path": "screenshots/C2-phone-landscape.jpg",
+      "at": "2026-12-22T10:07:46.425Z"
+    },
+    {
+      "name": "C2-phone-portrait-again",
+      "path": "screenshots/C2-phone-portrait-again.jpg",
+      "at": "2026-12-22T10:07:49.044Z"
+    },
+    {
+      "name": "C1-low",
+      "path": "screenshots/C1-low.png",
+      "at": "2026-12-22T10:07:52.656Z"
+    },
+    {
+      "name": "C1-medium",
+      "path": "screenshots/C1-medium.jpg",
+      "at": "2026-12-22T10:07:57.677Z"
+    },
+    {
+      "name": "C1-high",
+      "path": "screenshots/C1-high.png",
+      "at": "2026-12-22T10:08:02.074Z"
+    },
+    {
+      "name": "C3-context-lost",
+      "path": "screenshots/C3-context-lost.jpg",
+      "at": "2026-12-22T10:08:07.715Z"
+    },
+    {
+      "name": "C3-context-restored",
+      "path": "screenshots/C3-context-restored.jpg",
+      "at": "2026-12-22T10:08:10.707Z"
+    },
+    {
+      "name": "C5-current",
+      "path": "screenshots/C5-current.png",
+      "at": "2026-12-22T10:08:18.518Z"
+    },
+    {
+      "name": "C5-reload",
+      "path": "screenshots/C5-reload.png",
+      "at": "2026-12-22T10:08:54.043Z"
+    },
+    {
+      "name": "B6-error-resume-card",
+      "path": "screenshots/B6-error-resume-card.jpg",
+      "at": "2026-12-22T10:10:50.101Z"
+    },
+    {
+      "name": "B6-retried-interview",
+      "path": "screenshots/B6-retried-interview.jpg",
+      "at": "2026-12-22T10:11:04.901Z"
+    },
+    {
+      "name": "B7-feed-switch",
+      "path": "screenshots/B7-feed-switch.jpg",
+      "at": "2026-12-22T10:11:36.535Z"
+    },
+    {
+      "name": "D4-offline",
+      "path": "screenshots/D4-offline.jpg",
+      "at": "2026-12-22T10:12:19.675Z"
+    },
+    {
+      "name": "D6-client-error",
+      "path": "screenshots/D6-client-error.jpg",
+      "at": "2026-12-22T10:14:12.685Z"
+    }
+  ],
+  "rootCauses": {
+    "B5.4": "public/room/room.js renderApprovals(): previewReady = world.preview.state === \"ready\"; server/preview.js only ever emits \"closed\", \"starting\", \"live\" or \"failed\" (search: preview.state = \"live\"), so the preview card is never rendered.",
+    "B5.5": "runAction(\"preview\") only sends POST /api/room/command {type:\"preview\"}; it never selects the preview sheet, and its only other entry (open-preview) is on the preview card that never renders.",
+    "B5.6": "renderPreviewSheet() checks preview.state === \"ready\"; with the preview really live it falls to the note paragraph instead of the iframe.",
+    "C3.2": "No webglcontextlost / webglcontextrestored handler exists in public/room/room.js. The page-global error listener writes the raw exception into #stopped and never clears it. On a real iPhone preview the restore path threw gl.getShaderPrecisionFormat is null (three.module.js getMaxPrecision).",
+    "C3.3": "The shared #stopped banner is used both for the connection loss text and for raw script errors; a script error stays visible after the page recovers.",
+    "D6.3": "public/room/room.js api(): any fetch failure sets state.connected = false even when the EventSource journal is still open, and no SSE message arrives to set it back until the mission changes.",
+    "E4.4": "startVenture / reply / answer show error.message directly; a failed fetch shows the browser text \"Failed to fetch\" with no context.",
+    "A1.5": "Legacy /room/hq.html (Startup HQ vertical slice) is still linked from the ONE ROOM bar and loads its own r128 scripts."
+  },
+  "notes": {},
+  "unit": [
+    {
+      "name": "room",
+      "exitCode": 0,
+      "files": "tests/room.test.js tests/performance.test.js"
+    },
+    {
+      "name": "hq",
+      "exitCode": 0,
+      "files": "tests/hq.test.js tests/interview.test.js"
+    },
+    {
+      "name": "mission",
+      "exitCode": 0,
+      "files": "tests/mission.test.js"
+    }
+  ],
+  "observations": {}
+}
