@@ -1,0 +1,300 @@
+{
+  "phase": "3.1",
+  "at": "2026-12-21T18:05:00.000Z",
+  "status": "PARTIAL",
+  "reason": "A real physical iPhone (Apple GPU, WebKit on iOS 18.6, in FreeMilk's in-app browser WKWebView, not Safari.app) ran ONE ROOM end to end: the Reps mission was created, answered and COMPLETED with 11 actors, and the default low tier met the mobile target (median 16-17 ms, P95 19-21 ms, 58.8 fps, 100% of frames inside 30 fps). Android Chrome and a desktop hardware GPU were not reachable and are BLOCKED; the optional medium and high tiers were measured on the iPhone and did not meet the 33.3 ms P95 target.",
+  "branch": "phase3/real-device-performance",
+  "headCommit": "6b70a4a",
+  "preview": {
+    "url": "https://code-studio-p3-84oq--preview.freemilk.app/",
+    "slug": "code-studio-p3-84oq",
+    "publishedFrom": "the working tree of code-studio-p3 on phase3/real-device-performance at 6b70a4a",
+    "publishSizeNote": "The first publish attempt reported 104.9 MB (>100 MB) because the evidence screenshots are counted although .dockerignore excludes evidence/. The six phase3/before and six phase3/instrumented PNGs were moved out of the repository during the publish and moved back afterwards; the working tree is clean and unmodified. The app code published is the Phase 3 code (window.oneRoom has profileReset/profile/overdraw/benchmark)."
+  },
+  "deviceUnderTest": {
+    "target": "iPhone Safari (real device)",
+    "device": "Apple iPhone (physical hardware)",
+    "os": "iPhone OS 18.6",
+    "browser": "FreeMilk in-app browser (WKWebView, Apple WebKit 605.1.15), not Safari.app",
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+    "platform": "MacIntel",
+    "viewport": { "width": 393, "height": 852 },
+    "devicePixelRatio": 2,
+    "touch": true,
+    "hardwareConcurrency": 4,
+    "deviceMemoryGB": null,
+    "renderer": "Apple GPU",
+    "vendor": "Apple Inc.",
+    "webgl": "WebGL 2.0 (WebGL GLSL ES 3.00)",
+    "software": false,
+    "maxTextureSize": 16384,
+    "textureUnits": 16,
+    "vertexTextureUnits": 16,
+    "maxSamples": 4,
+    "gpuTimer": false
+  },
+  "mission": {
+    "id": "msn_d24ca846db5e",
+    "prompt": "Reps — a workout app for gym members with a training plan, progress charts and monthly membership payments, on iPhone and Android",
+    "createdThrough": "the room's own chat composer in the WKWebView",
+    "answerThrough": "the room's own approval card (clicked Reps) and the mission API for the server-side questions",
+    "status": "COMPLETED",
+    "actors": 11,
+    "world": {
+      "built": true,
+      "level": "low",
+      "tier": "phone",
+      "rooms": 13,
+      "roomStates": 13,
+      "people": ["staff-male", "staff-female", "founder"],
+      "characters": true
+    }
+  },
+  "tiers": {
+    "low": {
+      "requested": "low",
+      "targetFps": 30,
+      "targetMs": 33.3,
+      "quality": "low",
+      "runs": 7,
+      "profile": {
+        "frames": 240,
+        "windowMs": 3981,
+        "frameMedianMs": 17,
+        "frameP95Ms": [18, 19, 21],
+        "frameP99Ms": [22, 23, 24, 25],
+        "frameMaxMs": 23,
+        "fpsMedian": 58.8,
+        "fpsLow": [40, 41.7, 43.5, 45.5],
+        "withinTargetPct": 100,
+        "workMedianMs": 2,
+        "drawMedianMs": 1,
+        "workWithinTargetPct": 100
+      },
+      "renderScale": 1,
+      "pixelRatio": 1,
+      "drawingBuffer": [393, 852],
+      "calls": 113,
+      "triangles": 162980,
+      "programs": 129,
+      "geometries": 59,
+      "textures": 49,
+      "meshes": 114,
+      "skinned": 36,
+      "sprites": 8,
+      "lightsVisible": 4,
+      "shadowCasters": 0,
+      "shadowMap": false,
+      "gpuTimer": { "supported": false, "samples": 0 },
+      "longTasks": { "observed": false, "count": 0 },
+      "contextLost": 0,
+      "contextRestored": 0,
+      "verdict": "PASS: 16–17 ms median, P95 19–21 ms (<= 33.3 ms), 58.8–60 fps, 100% of frames inside the 30 fps budget"
+    },
+    "medium": {
+      "requested": "medium",
+      "targetFps": 45,
+      "targetMs": 22.2,
+      "quality": "medium",
+      "profile": {
+        "frames": 148,
+        "windowMs": 4929,
+        "frameMedianMs": 33,
+        "frameP95Ms": 48,
+        "frameP99Ms": 72,
+        "frameMaxMs": 90,
+        "fpsMedian": 30.3,
+        "fpsLow": 13.9,
+        "withinTargetPct": 0,
+        "workMedianMs": 3,
+        "drawMedianMs": 2,
+        "workP99Ms": 31
+      },
+      "renderScale": 0.85,
+      "renderScaleStep": "1 -> 0.85 within the first seconds (adaptive step down; held 6 s)",
+      "pixelRatio": 1.275,
+      "drawingBuffer": [501, 1086],
+      "calls": 113,
+      "triangles": 162980,
+      "programs": 126,
+      "geometries": 59,
+      "textures": 51,
+      "lightsVisible": 15,
+      "shadowCasters": 18,
+      "shadowMap": true,
+      "overdraw": { "probeMs": 2757, "coveredPct": 100, "layersPerScreen": 3.93, "averageLayers": 3.93, "maxLayers": 20, "over2Pct": 77, "over3Pct": 56, "over5Pct": 34 },
+      "gpuTimer": { "supported": false, "samples": 0 },
+      "longTasks": { "observed": false, "count": 0 },
+      "contextLost": 0,
+      "verdict": "P95 48 ms > 33.3 ms and median 33 ms > 22.2 ms budget; 30.3 fps median. The shadow pass is not paid per frame: calls 113 / triangles 162980 equal the low tier while shadowMap is true and shadowCasters is 18 (the Phase 3 static medium shadow map), whereas high pays 131 calls / 223168 triangles."
+    },
+    "high": {
+      "requested": "high",
+      "targetFps": 55,
+      "targetMs": 18.2,
+      "quality": "high",
+      "profile": {
+        "frames": 71,
+        "windowMs": 4835,
+        "frameMedianMs": 67,
+        "frameP95Ms": 85,
+        "frameP99Ms": 108,
+        "frameMaxMs": 108,
+        "fpsMedian": 14.9,
+        "fpsLow": 9.3,
+        "withinTargetPct": 0,
+        "workMedianMs": 5,
+        "drawMedianMs": 3,
+        "workP99Ms": 7
+      },
+      "renderScale": 0.85,
+      "renderScaleStep": "1 -> 0.85 within the first seconds (adaptive step down; held 6 s)",
+      "pixelRatio": 1.7,
+      "drawingBuffer": [668, 1448],
+      "calls": 131,
+      "triangles": 223168,
+      "triangleDifferenceVsMedium": 60188,
+      "callDifferenceVsMedium": 18,
+      "shadowPassEvidence": "High draws 18 more calls (shadowCasters 18) and 60,188 more triangles per frame than medium at the same fixed state: the shadow pass is per-frame on high and static on medium.",
+      "programs": 129,
+      "geometries": 59,
+      "textures": 51,
+      "lightsVisible": 15,
+      "shadowCasters": 18,
+      "shadowMap": true,
+      "overdraw": { "probeMs": 5, "coveredPct": 100, "layersPerScreen": 3.93, "averageLayers": 3.93, "maxLayers": 20, "over2Pct": 77, "over3Pct": 55, "over5Pct": 35 },
+      "gpuTimer": { "supported": false, "samples": 0 },
+      "longTasks": { "observed": false, "count": 0 },
+      "contextLost": 0,
+      "verdict": "Measured: median 67 ms (14.9 fps), P95 85 ms. The high tier is heavier than the phone target on this iPhone; it was not hidden or skipped."
+    }
+  },
+  "gpuTimer": {
+    "extension": "EXT_disjoint_timer_query_webgl2",
+    "supported": false,
+    "samples": 0,
+    "consequence": "No GPU millisecond is reported. The CPU part is the page's own JS and render() submission: workMedianMs 2 (low) / 3 (medium) / 5 (high), drawMedianMs 1 / 2 / 3."
+  },
+  "overdraw": {
+    "probe": "160x90 additive RGBA readback (no depth test, sprites hidden, shadows and renderer state restored)",
+    "countsRasterisedLayers": true,
+    "low": { "probeMs": 3, "coveredPct": 100, "layersPerScreen": 3.93, "averageLayers": 3.93, "maxLayers": 20, "over2Pct": 77, "over3Pct": 55, "over5Pct": 34 },
+    "medium": { "probeMs": 2757, "note": "first call on the real GPU created the probe target and compiled the override material", "coveredPct": 100, "layersPerScreen": 3.93, "averageLayers": 3.93, "maxLayers": 20, "over2Pct": 77, "over3Pct": 56, "over5Pct": 34 },
+    "high": { "probeMs": 5, "coveredPct": 100, "layersPerScreen": 3.93, "averageLayers": 3.93, "maxLayers": 20, "over2Pct": 77, "over3Pct": 55, "over5Pct": 35 }
+  },
+  "sustained10min": {
+    "device": "iPhone (Apple GPU) in WKWebView",
+    "quality": "low",
+    "continuousSamplerSeconds": 630.3,
+    "windows": [
+      { "win": 1, "atSeconds": 83.3, "frames": 240, "windowMs": 3978, "medianMs": 17, "p95Ms": 19, "p99Ms": 24, "fpsMedian": 58.8, "fpsLow": 41.7, "withinTargetPct": 100, "workMedianMs": 2, "drawMedianMs": 1, "renderScale": 1, "programs": 129, "geometries": 59, "textures": 49, "calls": 113, "triangles": 162980, "contextLost": 0, "longTasks": 0, "taskObserver": false, "rafMedianMs": 17, "rafP95Ms": 21, "rafP99Ms": 22, "rafMaxMs": 100 },
+      { "win": 2, "atSeconds": 170.4, "frames": 240, "windowMs": 3982, "medianMs": 17, "p95Ms": 19, "p99Ms": 25, "fpsMedian": 58.8, "fpsLow": 40, "withinTargetPct": 100, "workMedianMs": 2, "drawMedianMs": 1, "renderScale": 1, "programs": 129, "geometries": 59, "textures": 49, "calls": 113, "triangles": 162980, "contextLost": 0, "longTasks": 0, "taskObserver": false, "rafMedianMs": 17, "rafP95Ms": 21, "rafP99Ms": 23, "rafMaxMs": 38 },
+      { "win": 3, "atSeconds": 280.7, "frames": 240, "windowMs": 3982, "medianMs": 17, "p95Ms": 19, "p99Ms": 24, "fpsMedian": 58.8, "fpsLow": 41.7, "withinTargetPct": 100, "workMedianMs": 2, "drawMedianMs": 1, "renderScale": 1, "programs": 129, "geometries": 59, "textures": 49, "calls": 113, "triangles": 162980, "contextLost": 0, "longTasks": 0, "taskObserver": false, "rafMedianMs": 17, "rafP95Ms": 20, "rafP99Ms": 24, "rafMaxMs": 56 },
+      { "win": 4, "atSeconds": 411.6, "frames": 240, "windowMs": 3981, "medianMs": 17, "p95Ms": 19, "p99Ms": 24, "fpsMedian": 58.8, "fpsLow": 41.7, "withinTargetPct": 100, "workMedianMs": 2, "drawMedianMs": 1, "renderScale": 1, "programs": 129, "geometries": 59, "textures": 49, "calls": 113, "triangles": 162980, "contextLost": 0, "longTasks": 0, "taskObserver": false, "rafMedianMs": 17, "rafP95Ms": 21, "rafP99Ms": 28, "rafMaxMs": 54 },
+      { "win": 5, "atSeconds": 522.4, "frames": 240, "windowMs": 3985, "medianMs": 17, "p95Ms": 21, "p99Ms": 24, "fpsMedian": 58.8, "fpsLow": 41.7, "withinTargetPct": 100, "workMedianMs": 2, "drawMedianMs": 1, "renderScale": 1, "programs": 129, "geometries": 59, "textures": 49, "calls": 113, "triangles": 162980, "contextLost": 0, "longTasks": 0, "taskObserver": false, "rafMedianMs": 17, "rafP95Ms": 21, "rafP99Ms": 24, "rafMaxMs": 66 },
+      { "win": 6, "atSeconds": 630.3, "frames": 240, "windowMs": 3982, "medianMs": 17, "p95Ms": 18, "p99Ms": 23, "fpsMedian": 58.8, "fpsLow": 43.5, "withinTargetPct": 100, "workMedianMs": 2, "drawMedianMs": 1, "renderScale": 1, "programs": 129, "geometries": 59, "textures": 49, "calls": 113, "triangles": 162980, "contextLost": 0, "longTasks": 0, "taskObserver": false, "rafMedianMs": 17, "rafP95Ms": 19, "rafP99Ms": 24, "rafMaxMs": 26 }
+    ],
+    "rAFNote": "An independent requestAnimationFrame sampler ran beside the room's own profile. Two sampler chains were running (one left from the first measurement call), so the sampler's sample counts are not used; its median/P95/P99 values are reported and matched the room's own profile.",
+    "memory": {
+      "jsHeap": null,
+      "jsHeapNote": "performance.memory is not exposed in WKWebView on iOS; no JS heap number is claimed.",
+      "rendererCountsStable": true,
+      "programs": "68 right after mission completion, 129 from the first sustained window on, then 129 for the next 10 minutes (one-time shader compiles for the completed clip and actors, then flat)",
+      "geometries": 59,
+      "textures": 49,
+      "calls": 113,
+      "triangles": 162980
+    },
+    "renderScaleChanges": "Stayed 1 at low for the whole 630.3 s (pixel ratio 1, buffer 393×852). At medium and high setQuality resets it to 1 and the adaptive step lowered it to 0.85 within the first seconds.",
+    "contextLost": 0,
+    "contextRestored": 0,
+    "verdict": "PASS for a sustained low-tier run on the real iPhone: 58.8 fps median, 17 ms median, P95 18-21 ms, 100% within the 30 fps budget, stable renderer counts and no context loss for 10.5 minutes."
+  },
+  "memory": {
+    "jsHeap": null,
+    "jsHeapNote": "No performance.memory in iOS WKWebView.",
+    "rendererCountsOver10min": "129 programs / 59 geometries / 49 textures / 113 calls / 162980 triangles stayed flat from window 1 to window 6 (630.3 s); the initial post-mission rise 68 -> 129 programs happened in the first sustained window.",
+    "stable": true
+  },
+  "contextLoss": { "lost": 0, "restored": 0, "verdict": "PASS: no WebGL context lost or restored during the session" },
+  "visualRegression": {
+    "realDeviceScreenshots": [
+      "evidence/room-aaa/phase3-1/iphone-wkwebview-low.jpg",
+      "evidence/room-aaa/phase3-1/iphone-wkwebview-low-settled.jpg",
+      "evidence/room-aaa/phase3-1/iphone-wkwebview-medium.jpg",
+      "evidence/room-aaa/phase3-1/iphone-wkwebview-high.jpg"
+    ],
+    "comparedWith": "evidence/room-aaa/phase3/after/*.png (CI Chromium SwiftShader, Phase 3 after run 12e9179)",
+    "same": [
+      "the same corridor, 13 rooms with glass fronts, signs, ceiling panels, lights, plants, desk, monitors, chair, lounge sofa and the night city",
+      "the same HUD (bar, quality button, rail, composer, approval card 'The project is built. Open its preview?')",
+      "the same 13 room monitors and founder's monitors painted from the mission state",
+      "no character, light, shadow or feature is missing; the low tier has lightsVisible 4, medium/high lightsVisible 15 with shadowCasters 18 and shadowMap true"
+    ],
+    "different": [
+      "the real iPhone draws at full pixel ratio (buffer 393×852 at low, 501×1086 at medium 1.275, 668×1448 at high 1.7); the CI SwiftShader phones drew at 0.45 (176×383) and desktop 1280 at 0.45 (576×360)",
+      "medium/high on the real GPU draw shadows (shadowMap true, shadowCasters 18); the low tier and the SwiftShader low runs have shadowMap false",
+      "the founder's pose differs between screenshots because the completed-state wave clip is time-based and the screenshots were not captured at the same animation time",
+      "the approval card was still shown in the HUD after the server mission was COMPLETED; the page did not refetch the world after the approval was answered outside its button"
+    ],
+    "verdict": "No visual regression in the room, HUD or lighting; resolution and shadows differ as tiers and hardware require."
+  },
+  "acceptance": {
+    "mobile": {
+      "target": "30-60 FPS, P95 frame time <= 33.3 ms",
+      "iPhone default low": "PASS: 58.8 fps median (60 fps in measuredFps), P95 18-21 ms, 100% inside budget",
+      "iPhone medium (optional)": "FAIL P95: 30.3 fps median, P95 48 ms (median 33 ms > 22.2 ms budget)",
+      "iPhone high (optional)": "FAIL: 14.9 fps median, P95 85 ms"
+    },
+    "desktop": {
+      "target": "60 FPS, P95 frame time <= 16.7 ms",
+      "status": "BLOCKED: no desktop hardware GPU reachable"
+    },
+    "noCrash": true,
+    "noSustainedMemoryLeak": "PASS for renderer counts (stable 129 programs / 59 geometries / 49 textures for 10 min); JS heap not exposed",
+    "noContextLost": true,
+    "noRemovedCharacterLightShadowOrFeature": true,
+    "noUnacceptableQualityLoss": "PASS at low (default); medium/high are heavier optional tiers on this iPhone"
+  },
+  "swiftshaderReference": {
+    "label": "Software WebGL (ANGLE SwiftShader on the CI runner); NOT a real device and NOT counted for Phase 3.1",
+    "phase3AfterRun": {
+      "commit": "12e917932d84e6c73b7567d694eedf9b13f77b70",
+      "checks": "148 PASS / 0 FAIL",
+      "desktop1280Low": { "medianMs": 150, "p95Ms": 1266.7, "calls": 176, "triangles": 267258, "programs": 133 },
+      "mediumDesktop1280": { "medianMs": 16.8, "p95Ms": 400, "calls": 180, "triangles": 273682, "programs": 169 },
+      "iphone393Low": { "medianMs": 100.1, "p95Ms": 400, "calls": 114, "triangles": 162982, "programs": 73 },
+      "gpuTimer": "EXT_disjoint_timer_query_webgl2 offered but all reads disjoint (0 samples); no GPU ms claimed"
+    },
+    "sustained": "10 min on the same application code as the after run (sustained commit 37bb572, after 12e9179; only test/evidence/workflow changed); heap 24.8 MB flat"
+  },
+  "blockedTests": [
+    "Android Chrome real device: all 14 mandatory tests BLOCKED (no physical Android reachable)",
+    "Desktop Chromium with a hardware GPU: all 14 mandatory tests BLOCKED (no desktop GPU reachable; the CI Chromium is SwiftShader software)",
+    "iPhone Safari.app itself: BLOCKED (the ONE ROOM page was run in FreeMilk's in-app browser WKWebView on the physical iPhone, not in Safari.app); the iPhone hardware, Apple GPU and WebKit were tested"
+  ],
+  "limitations": [
+    "Only one physical device (an iPhone, Apple GPU, iPhone OS 18.6, WebKit 605.1.15, viewport 393×852, DPR 2) was reachable; iOS WKWebView is not Safari.app.",
+    "EXT_disjoint_timer_query_webgl2 is not offered in WKWebView: gpuTimer false, no GPU millisecond; CPU submission (workMedianMs 2-5, drawMedianMs 1-3) is what was measured.",
+    "performance.memory is not exposed and PerformanceObserver longtask is not supported (longObserved false): no JS heap and no long-task count; renderer.info programs/geometries/textures/calls/triangles were tracked instead.",
+    "The real iPhone had 4 reported hardwareConcurrency cores and deviceMemoryGB null.",
+    "Medium and high are optional manual tiers on this iPhone; the default low tier met the mobile target, medium/high did not meet P95 <= 33.3 ms without hiding features.",
+    "The preview publish size (104.9 MB because evidence screenshots are counted) was met by holding the duplicated before/instrumented screenshots out only during the publish; they were moved back and the working tree is clean.",
+    "The founder's completed wave clip is time-based, so the real-device screenshots differ in animation phase from the CI screenshots; the static scene and HUD match.",
+    "The approval card for opening the preview stayed in the HUD after the server mission was COMPLETED because the page did not refetch after the approval was answered outside its button."
+  ],
+  "screenshots": [
+    { "file": "evidence/room-aaa/phase3-1/iphone-wkwebview-low.jpg", "device": "iPhone (Apple GPU), WKWebView", "tier": "low (Quality · 3)", "state": "completed Reps mission, cinematic camera, 393×852" },
+    { "file": "evidence/room-aaa/phase3-1/iphone-wkwebview-low-settled.jpg", "device": "iPhone (Apple GPU), WKWebView", "tier": "low (Quality · 3)", "state": "same, a few seconds later (founder wave clip phase changed)" },
+    { "file": "evidence/room-aaa/phase3-1/iphone-wkwebview-medium.jpg", "device": "iPhone (Apple GPU), WKWebView", "tier": "medium (Quality · 2)", "state": "completed Reps mission, cinematic camera, 393×852" },
+    { "file": "evidence/room-aaa/phase3-1/iphone-wkwebview-high.jpg", "device": "iPhone (Apple GPU), WKWebView", "tier": "high (Quality · 1)", "state": "completed Reps mission, cinematic camera, 393×852" }
+  ],
+  "links": {
+    "actionsBranch": "https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Aphase3%2Freal-device-performance",
+    "preview": "https://code-studio-p3-84oq--preview.freemilk.app/",
+    "report": "docs/character-art/aaa/PHASE3_1_REAL_DEVICE_REPORT.md",
+    "sustainedLog": "evidence/room-aaa/phase3-1/sustained-10min.log",
+    "phase3Report": "docs/character-art/aaa/PHASE3_PERFORMANCE_REPORT.md",
+    "phase3AfterEvidence": "evidence/room-aaa/phase3/after/report.json"
+  }
+}
