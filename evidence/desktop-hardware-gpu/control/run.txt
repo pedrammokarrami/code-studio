@@ -1,0 +1,21 @@
+[desktop-gpu] PASS    server: the preview container answers on this host — HTTP 200 · ok
+[desktop-gpu] probe: control: ANGLE SwiftShader (the software negative control) — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · webgl2 true · software true · hardware false · chromium 160.0.8195.19
+[desktop-gpu] PASS    control: the desktop Chromium renderer is ANGLE SwiftShader, not a hardware GPU — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · vendor Google Inc. (Google) · WebGL WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · drawn {"pixel":[64,128,191,255],"glError":0}
+[desktop-gpu] PASS    control: the detector calls SwiftShader software and never hardware — software true · hardware false · ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)
+[desktop-gpu] PASS    control: the renderer is not claimed as a hardware GPU (the validation is BLOCKED here) — SwiftShader → software → BLOCKED
+[desktop-gpu] PASS    control: the room page itself detects SwiftShader and starts on the low tier — page quality low · software true · renderer ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · tier low · pixel ratio 0.45
+node:internal/fs/promises:639
+  return new FileHandle(await PromisePrototypeThen(
+                        ^
+
+Error: ENOENT: no such file or directory, open '/home/runner/work/code-studio/code-studio/evidence/desktop-hardware-gpu/control/report.json'
+    at async open (node:internal/fs/promises:639:25)
+    at async Object.writeFile (node:internal/fs/promises:1222:14)
+    at async file:///home/runner/work/code-studio/code-studio/scripts/desktop-hardware-gpu.mjs:888:3 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/home/runner/work/code-studio/code-studio/evidence/desktop-hardware-gpu/control/report.json'
+}
+
+Node.js v22.24.0
