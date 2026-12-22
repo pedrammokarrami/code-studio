@@ -12,7 +12,8 @@ function table(headers, rows) {
  * task evidence, executed commands, check exit codes and git history. Nothing is
  * claimed as verified unless a command exited 0.
  */
-export function buildReport({ mission, verification, gitLog, stats }) {
+export function buildReport({ mission, verification, gitLog, stats, status = null }) {
+  const reportedStatus = status || mission.status;
   const tasks = Object.values(mission.tasks || {});
   const completed = tasks.filter((task) => task.status === 'COMPLETED');
   const failed = tasks.filter((task) => task.status === 'FAILED');
@@ -314,7 +315,7 @@ export function buildReport({ mission, verification, gitLog, stats }) {
   const markdown = [
     `# Mission report — ${mission.title}`,
     '',
-    `Generated ${now()} · status **${mission.status}**`,
+    `Generated ${now()} · status **${reportedStatus}**`,
     '',
     '## Original request',
     '',
@@ -405,7 +406,7 @@ export function buildReport({ mission, verification, gitLog, stats }) {
 
   return {
     generatedAt: now(),
-    status: mission.status,
+    status: reportedStatus,
     numbers,
     architecture: mission.blueprint || null,
     modules: mission.modules || [],

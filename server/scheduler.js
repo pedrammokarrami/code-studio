@@ -722,30 +722,36 @@ export class Factory {
   }
 
   async reportPhase(mission, verification) {
-    const failedTasks = Object.values(mission.tasks).filter((task) => task.status === 'FAILED' || task.status === 'BLOCKED');
+    const tasks = Object.values(mission.tasks || {});
+    const incomplete = tasks.filter((task) => task.status !== 'COMPLETED');
+    const failedOrBlocked = tasks.filter((task) => task.status === 'FAILED' || task.status === 'BLOCKED');
     const auditRejected = mission.audit?.verdict === 'rejected';
-    const complete = failedTasks.length === 0 && verification.verified && !auditRejected;
-    mission.status = complete ? 'COMPLETED' : failedTasks.some((task) => task.status === 'BLOCKED') ? 'BLOCKED' : 'FAILED';
-    mission.error = complete
+    const complete = incomplete.length === 0 && verification.verified && !auditRejected;
+    const finalStatus = complete ? 'COMPLETED' : tasks.some((task) => task.status === 'BLOCKED') ? 'BLOCKED' : 'FAILED';
+    const error = complete
       ? null
-      : auditRejected && !failedTasks.length
+      : auditRejected && !failedOrBlocked.length
         ? `The independent auditor rejected the product (engineering ${mission.audit.scores.engineering}/100, product ${mission.audit.scores.product}/100): ${mission.audit.reasons?.[0] || 'see the report'}`
-        : failedTasks.length
-          ? `${failedTasks.length} task(s) did not complete.`
+        : incomplete.length
+          ? `${incomplete.length} task(s) did not complete.`
           : 'The verification phase found failing checks.';
-    mission.phase = 'report';
-    await this.store.save(mission);
 
+    // The report is built while the mission is still VERIFYING, and COMPLETED is
+    // persisted in one snapshot together with its report: a reader never sees a
+    // finished mission without the evidence that closed it, and a crash leaves it
+    // resumable instead of falsely complete.
     const stats = progress(mission);
     const gitLog = await this.workspaces.log(mission);
-    const report = buildReport({ mission, verification, gitLog, stats });
+    const report = buildReport({ mission, verification, gitLog, stats, status: finalStatus });
 
+    mission.status = finalStatus;
+    mission.error = error;
     mission.report = report;
     mission.phase = 'done';
     this.store.addMessage(
       mission,
       'factory',
-      mission.status === 'COMPLETED'
+      finalStatus === 'COMPLETED'
         ? 'The mission is complete. The report lists every task, the tests that ran, the commits and the remaining limitations.'
         : 'The mission finished with open items. The report records exactly what passed, what failed and why.',
       { reportReady: true },

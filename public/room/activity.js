@@ -176,6 +176,11 @@ export function clipFor(activity, { moving = false, seated = false } = {}) {
   }
 }
 
+/** Which mocap clip the seated founder plays in the mission's real state. */
+export function founderClipFor(activity) {
+  return activity === 'completed' ? 'wave' : 'sit';
+}
+
 /** The finger layer the AAA pack plays for an activity. */
 export function fingerFor(activity) {
   if (activity === 'coding') return 'typing';

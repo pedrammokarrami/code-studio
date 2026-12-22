@@ -21,7 +21,7 @@ import * as SkeletonUtils from '/room/characters/vendor/three/utils/SkeletonUtil
 import { mergeGeometries } from '/room/characters/vendor/three/utils/BufferGeometryUtils.js';
 import { loadAaaCharacter, loadGlb } from '/room/characters/aaa/src/index.js';
 import { FINGER_BONES, fingerLayer } from '/room/characters/aaa/src/motion.js';
-import { activityWord, fingerFor } from './activity.js';
+import { activityWord, founderClipFor, fingerFor } from './activity.js';
 
 const HALL = { x0: -22.4, x1: 22.4, z0: -7.8, z1: 7.8, wall: 8.0, height: 3.55, corridor: 2.4 };
 const TIER_OF = { high: 'high', medium: 'low', low: 'phone' };
@@ -1985,9 +1985,9 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
         if (geometry.boundingSphere) geometry.boundingSphere.radius *= 1.4;
       }
     });
-    person.setExpression('focused');
-    person.setFinger('typing');
-    person.play('sit', 0.4);
+    person.setExpression(world.founderActivity === 'completed' ? 'smile' : 'focused');
+    person.setFinger(world.founderActivity === 'coding' || world.founderActivity === 'planning' ? 'typing' : fingerFor(world.founderActivity));
+    person.play(founderClipFor(world.founderActivity), 0.4);
     world.founder = person;
   }
 
@@ -2230,8 +2230,13 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
   }
 
   function setFounderActivity(activity, lookTarget = null) {
-    world.founderActivity = activity || 'unknown';
+    const next = activity || 'unknown';
+    const changed = world.founderActivity !== next;
+    world.founderActivity = next;
     world.lookTarget = lookTarget || null;
+    // The founder waves only when the mission really reached COMPLETED, and
+    // settles back to the desk when the activity is no longer completed.
+    if (changed && world.founder) world.founder.play(founderClipFor(next), 0.35);
   }
 
   function update(dt, now) {

@@ -91,6 +91,84 @@ test('a mission is planned, built, integrated, verified and reported', async (t)
 });
 
 
+test('COMPLETED is saved once, with its report, and only when every task is done', async () => {
+  const mission = {
+    id: 'msn_report_state',
+    title: 'Report state',
+    prompt: 'Build a small application',
+    status: 'VERIFYING',
+    phase: 'verify',
+    tasks: { 'T-one': { id: 'T-one', title: 'One task', status: 'COMPLETED' } },
+    chat: [],
+    stats: {},
+    checks: [],
+    modules: [],
+    planning: { providerUsed: true },
+    research: { selected: [], findings: [], errors: [] },
+  };
+  const saves = [];
+  const store = {
+    async save(value) {
+      saves.push({ status: value.status, hasReport: Boolean(value.report), phase: value.phase, error: value.error });
+      return value;
+    },
+    addMessage(value, role, text) {
+      value.chat.push({ id: `msg_${value.chat.length + 1}`, role, text });
+      return value.chat[value.chat.length - 1];
+    },
+  };
+  const factory = new Factory({
+    store,
+    config: { dataDir: path.join(os.tmpdir(), 'factory-report-state'), provider: {}, aiFree: false, concurrency: 1, maxRetries: 0 },
+  });
+  factory.workspaces = { async log() { return { commits: [] }; } };
+  factory.learning = { async learnFrom() { return []; } };
+
+  await factory.reportPhase(mission, { verified: true, tests: { total: 1, passed: 1, failed: 0 }, checks: [] });
+  assert.equal(mission.status, 'COMPLETED');
+  assert.equal(saves.length, 1, 'the finished status and its report are one snapshot');
+  assert.deepEqual(saves[0], { status: 'COMPLETED', hasReport: true, phase: 'done', error: null });
+
+  const incomplete = {
+    ...mission,
+    id: 'msn_report_incomplete',
+    status: 'VERIFYING',
+    phase: 'verify',
+    report: null,
+    chat: [],
+    tasks: {
+      ...mission.tasks,
+      'T-two': { id: 'T-two', title: 'Two task', status: 'PLANNED' },
+    },
+  };
+  saves.length = 0;
+  await factory.reportPhase(incomplete, { verified: true, tests: { total: 1, passed: 1, failed: 0 }, checks: [] });
+  assert.equal(incomplete.status, 'FAILED', 'one unfinished task keeps the mission from COMPLETED');
+  assert.equal(saves.length, 1);
+  assert.equal(saves[0].status, 'FAILED');
+  assert.equal(saves[0].hasReport, true, 'even the open-items report is saved with its status');
+
+  const interrupted = {
+    ...mission,
+    id: 'msn_report_interrupted',
+    status: 'VERIFYING',
+    phase: 'verify',
+    report: null,
+    chat: [],
+  };
+  saves.length = 0;
+  factory.workspaces = {
+    async log() {
+      throw new Error('git history is unavailable');
+    },
+  };
+  await assert.rejects(() => factory.reportPhase(interrupted, { verified: true, tests: { total: 1, passed: 1, failed: 0 }, checks: [] }), /git history is unavailable/);
+  assert.equal(interrupted.status, 'VERIFYING', 'a report that was not built never marks the mission COMPLETED');
+  assert.equal(interrupted.report, null);
+  assert.equal(saves.length, 0, 'nothing is persisted until the report really exists');
+});
+
+
 test('two tasks of one mission never merge at the same moment', async () => {
   const factory = new Factory({ store: {}, config: loadConfig({ FACTORY_CONCURRENCY: '3' }) });
   const order = [];

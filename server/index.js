@@ -355,9 +355,16 @@ async function handleApi(req, res, url) {
   // the chat already has, so there is never a second way to change a mission.
   // The built project's preview is the one thing the world reads live, so a
   // finished venture is opened from the room itself.
+  // Every world carries the server's own monotonic order, so a late response
+  // from a slower request can never overwrite a newer mission state in the room.
+  let roomRevision = 0;
   const roomWorld = (mission) => {
     const world = buildWorld(mission);
-    if (world) world.preview = preview.status(mission);
+    if (world) {
+      world.preview = preview.status(mission);
+      world.revision = (roomRevision += 1);
+      world.generatedAt = Date.now();
+    }
     return world;
   };
 

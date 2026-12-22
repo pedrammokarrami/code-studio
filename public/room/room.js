@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { buildAaaWorld } from './world.js';
 import { activityOf, founderActivityOf, roomActivity, activityWord, clipFor, ringFor, waitingActors } from './activity.js';
+import { approvalCards, isOlderWorld, missionChanged, previewCard } from './mission-state.js';
 import {
   estimateGeometryBytes,
   estimateTextureBytes,
@@ -92,6 +93,12 @@ const STRINGS = {
     resume: 'ادامه',
     stop: 'توقف',
     preview: 'پیش‌نمایش',
+    builtProject: 'پروژهٔ ساخته‌شده',
+    openProject: 'باز کردن پروژه',
+    previewStarting: 'پروژه در حال بالا آمدن است…',
+    previewClosed: 'پروژه هنوز باز نشده.',
+    previewFailed: 'پروژه بالا نیامد.',
+    previewLive: 'پروژهٔ ساخته‌شده آمادهٔ دیدن است.',
     openRoom: 'رفتن به اتاق',
     openActor: 'برگهٔ کار',
     openFile: 'باز کردن',
@@ -175,6 +182,12 @@ const STRINGS = {
     resume: 'Continue',
     stop: 'Stop',
     preview: 'Preview',
+    builtProject: 'Built project',
+    openProject: 'Open the built project',
+    previewStarting: 'The project is starting…',
+    previewClosed: 'The built project is not open yet.',
+    previewFailed: 'The built project did not start.',
+    previewLive: 'The built project is ready to open.',
     openRoom: 'Go to the room',
     openActor: 'Work card',
     openFile: 'Open',
@@ -263,6 +276,7 @@ function iconOf(glyph) {
 const state = {
   world: null,
   missionId: null,
+  openToken: 0,
   missions: [],
   selected: null,
   file: null,
@@ -316,6 +330,27 @@ function toast(message) {
   }, 3600);
 }
 
+/** One place for the online/offline truth every screen and the HUD share. */
+function setConnected(connected) {
+  if (state.connected === connected) return;
+  state.connected = connected;
+  if (connected) {
+    el.stopped.hidden = true;
+  } else {
+    el.stopped.hidden = false;
+    el.stopped.textContent = t('disconnected');
+    view.founderActivity = 'offline';
+    if (view.world) {
+      view.world.setFounderActivity('offline', null);
+      view.world.update(0, performance.now());
+    }
+  }
+  state.signatures = {};
+  view.dirty = true;
+  refreshScreens(true);
+  renderAll();
+}
+
 async function api(path, options = {}) {
   let response;
   try {
@@ -324,15 +359,12 @@ async function api(path, options = {}) {
       headers: { 'content-type': 'application/json' },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
-    state.connected = true;
+    // The server answered: the connection is real again, never left offline.
+    setConnected(true);
   } catch (error) {
     // Fetch itself failed: the server is unreachable, so nobody is shown working
     // on a state that may already be stale.
-    if (state.connected) {
-      state.connected = false;
-      view.dirty = true;
-      refreshScreens(true);
-    }
+    setConnected(false);
     throw new Error(error?.message || 'The server is unreachable.');
   }
   const text = await response.text();
@@ -1884,7 +1916,21 @@ function setLanguage(lang) {
 
 function renderBar() {
   const world = state.world;
-  const signature = JSON.stringify([world?.mission?.title, world?.mission?.stage, world?.mission?.running, world?.cost?.usd, world?.cost?.tokens, world?.approvals?.length, state.connected]);
+  const online = state.connected !== false;
+  const closed = world?.mission?.status === 'COMPLETED';
+  const pending = online && world && !closed ? (world.approvals || []).filter((item) => item.blocking) : [];
+  const signature = JSON.stringify([
+    world?.mission?.id,
+    world?.mission?.title,
+    world?.mission?.status,
+    world?.mission?.stage,
+    world?.mission?.running,
+    world?.cost?.usd,
+    world?.cost?.tokens,
+    pending.map((item) => item.id),
+    online,
+    state.lang,
+  ]);
   if (state.signatures.bar === signature) return;
   state.signatures.bar = signature;
 
@@ -1899,8 +1945,8 @@ function renderBar() {
   const stage = (STRINGS[state.lang]?.stages || STRINGS.en.stages)[world.stage] || world.stage;
   el.brandStage.textContent = stage;
 
-  const waiting = world.approvals.filter((item) => item.blocking).length;
-  el.liveDot.className = `dot ${waiting ? 'waiting' : world.mission.running ? 'live' : world.mission.status === 'COMPLETED' ? 'live' : 'stopped'}`;
+  const waiting = pending.length;
+  el.liveDot.className = `dot ${!online ? 'stopped' : waiting ? 'waiting' : world.mission.running ? 'live' : world.mission.status === 'COMPLETED' ? 'live' : 'stopped'}`;
   el.pending.hidden = !waiting;
   if (waiting) el.pending.textContent = `${waiting} ${t('waiting')}`;
 
@@ -1935,9 +1981,16 @@ function renderApprovals() {
   for (const id of [...state.dismissed]) {
     if (!all.some((item) => item.id === id)) state.dismissed.delete(id);
   }
-  const approvals = all.filter((item) => !state.dismissed.has(item.id));
-  const previewReady = world?.preview?.state === 'ready';
-  const signature = JSON.stringify([approvals, [...state.dismissed], previewReady, state.lang]);
+  const approvals = approvalCards(world, state.dismissed);
+  const project = previewCard(world);
+  const signature = JSON.stringify([
+    world?.mission?.id,
+    world?.mission?.status,
+    approvals,
+    [...state.dismissed],
+    project,
+    state.lang,
+  ]);
   if (state.signatures.approvals === signature) return;
   state.signatures.approvals = signature;
 
@@ -1953,9 +2006,7 @@ function renderApprovals() {
             .join('')
         : approval.kind === 'resume'
           ? `<button class="option primary" type="button" data-action="resume">${escapeHtml(t('resume'))}</button>`
-          : approval.kind === 'preview'
-            ? `<button class="option primary" type="button" data-action="preview">${escapeHtml(t('preview'))}</button>`
-            : '';
+          : '';
       const later = approval.blocking ? `<button class="option" type="button" data-action="later">${escapeHtml(t('later'))}</button>` : '';
       const stop = approval.kind === 'resume' ? `<button class="option" type="button" data-action="stop">${escapeHtml(t('stop'))}</button>` : '';
       return `
@@ -1971,16 +2022,18 @@ function renderApprovals() {
     })
     .join('');
 
-  const previewCard = previewReady
+  // A finished mission has no approval card; its built project is a result,
+  // shown only while the preview is really live.
+  const projectCard = project.show
     ? `
-      <article class="card soft">
+      <article class="card soft" data-result="preview">
         <header class="card-head"><span>${escapeHtml(t('preview'))}</span></header>
-        <p>${escapeHtml(state.lang === 'fa' ? 'پروژهٔ ساخته‌شده آمادهٔ دیدن است.' : 'The built project is ready to open.')}</p>
+        <p>${escapeHtml(t('previewLive'))}</p>
         <div class="options"><button class="option primary" type="button" data-action="open-preview">${escapeHtml(t('preview'))}</button></div>
       </article>`
     : '';
 
-  el.approvals.innerHTML = cards + previewCard;
+  el.approvals.innerHTML = cards + projectCard;
 }
 
 function roomName(id) {
@@ -2050,6 +2103,9 @@ function renderInspector() {
     state.connected,
     world.preview?.state || null,
     world.preview?.url || null,
+    world.preview?.error || null,
+    world.preview?.note || null,
+    (world.artifacts || []).some((artifact) => artifact.id === 'report' || artifact.kind === 'report'),
     state.lang,
   ]);
   if (state.signatures.inspector === signature) return;
@@ -2067,11 +2123,19 @@ function renderPreviewSheet(world) {
   const preview = world.preview || {};
   el.inspectorTitle.textContent = t('preview');
   const url = preview.url || `/preview/${world.mission.id}/`;
-  const ready = preview.state === 'ready';
+  const ready = preview.state === 'live';
+  const note =
+    preview.error ||
+    preview.note ||
+    (preview.state === 'starting'
+      ? t('previewStarting')
+      : preview.state === 'failed'
+        ? t('previewFailed')
+        : t('previewClosed'));
   el.inspectorBody.innerHTML = ready
     ? `<iframe class="frame" src="${escapeHtml(url)}" title="${escapeHtml(t('preview'))}" loading="lazy"></iframe>
        <a class="item" href="${escapeHtml(url)}" target="_blank" rel="noopener"><strong>${escapeHtml(url)}</strong><span>${escapeHtml(state.lang === 'fa' ? 'در زبانهٔ دیگر باز شود' : 'Open in another tab')}</span></a>`
-    : `<p class="muted">${escapeHtml(preview.error || preview.note || (state.lang === 'fa' ? 'پروژه هنوز بالا نیامده.' : 'The project is not up yet.'))}</p>`;
+    : `<p class="muted">${escapeHtml(note)}</p>`;
 }
 
 function stateTag(value) {
@@ -2207,8 +2271,9 @@ function renderFounderSheet(world) {
   const online = state.connected !== false;
   const activity = founderActivityOf(world, { connected: online });
   const mission = world?.mission || {};
-  const approvals = world?.approvals || [];
+  const approvals = approvalCards(world);
   const waiting = approvals.filter((item) => item.blocking);
+  const project = previewCard(world);
   const running = (world?.actors || []).filter((actor) => actor.role !== 'chief' && actor.state === 'working');
   el.inspectorTitle.textContent = fa ? 'بنیان‌گذار' : 'Founder';
   el.inspectorBody.innerHTML = `
@@ -2220,6 +2285,21 @@ function renderFounderSheet(world) {
     <div class="options">
       <button class="option primary" type="button" data-action="follow" data-founder="founder">${escapeHtml(fa ? 'دنبال کردن با دوربین' : 'Follow with camera')}</button>
     </div>
+    ${
+      project.canOpen
+        ? `<h3>${escapeHtml(t('builtProject'))}</h3>
+    <p class="muted">${escapeHtml(
+      project.live
+        ? t('previewLive')
+        : project.busy
+          ? t('previewStarting')
+          : project.error || t(project.completed ? 'previewClosed' : 'previewFailed'),
+    )}</p>
+    <div class="options">
+      <button class="option primary" type="button" data-action="${escapeHtml(project.action)}"${project.busy ? ' disabled' : ''}>${escapeHtml(project.live ? t('preview') : t('openProject'))}</button>
+    </div>`
+        : ''
+    }
     <h3>${escapeHtml(fa ? 'جلسه‌ها و گفت‌وگوهای فعال' : 'Active meetings and discussions')}</h3>
     ${
       waiting.length
@@ -2250,8 +2330,8 @@ function renderFounderSheet(world) {
     }
     <h3>${escapeHtml(fa ? 'در انتظار تأیید' : 'Waiting for approval')}</h3>
     ${
-      approvals.length
-        ? approvals
+      waiting.length
+        ? waiting
             .slice(0, 4)
             .map(
               (approval) => `<p class="muted">• ${escapeHtml(approval.question)}</p>`,
@@ -2309,9 +2389,12 @@ function select(selection) {
 }
 
 async function sendCommand(body) {
-  const world = await api('/api/room/command', { method: 'POST', body: { mission: state.missionId, ...body } });
-  if (world.world) applyWorld(world.world);
-  return world;
+  const missionId = state.missionId;
+  const answer = await api('/api/room/command', { method: 'POST', body: { mission: missionId, ...body } });
+  if (answer.world && state.missionId === missionId) {
+    applyWorld(answer.world, { expectedMission: missionId });
+  }
+  return answer;
 }
 
 async function answer(question, option) {
@@ -2329,7 +2412,7 @@ async function reply(text) {
     // A running mission records the message as a note; a mission that waits on
     // an answer takes it as the answer. Both go through the chat's own path.
     await sendCommand({ type: 'reply', text });
-    if (world.mission.running) toast(t('note'));
+    if (state.world?.mission?.running) toast(t('note'));
   } catch (error) {
     toast(error.message);
   }
@@ -2555,11 +2638,33 @@ async function runAction(action, target) {
 
 /* ---------- the world's life: from the mission stream ---------- */
 
-function applyWorld(world) {
+function applyWorld(world, { expectedMission = null } = {}) {
+  if (world && expectedMission && world.mission?.id !== expectedMission) return false;
+  if (world && isOlderWorld(state.world, world)) return false;
+
+  const nextMission = world ? world.mission.id : null;
+  const changed = missionChanged(state.missionId, nextMission);
+  if (changed) {
+    // State that belongs to one mission never leaks into the next one.
+    if (state.source) {
+      const previous = state.source;
+      state.source = null;
+      previous.close();
+    }
+    state.missionId = nextMission;
+    state.dismissed.clear();
+    state.selected = null;
+    state.file = null;
+    state.signatures = {};
+    el.inspector.hidden = true;
+  }
+
   state.world = world;
-  if (world) state.connected = true;
+  if (world) {
+    state.connected = true;
+    el.stopped.hidden = true;
+  }
   if (!world) {
-    state.missionId = null;
     if (view.world) {
       const activity = state.connected === false ? 'offline' : 'unknown';
       view.founderActivity = activity;
@@ -2569,9 +2674,9 @@ function applyWorld(world) {
     refreshScreens(true);
     renderAll();
     drawFlat();
-    return;
+    return true;
   }
-  if (state.missionId !== world.mission.id) state.missionId = world.mission.id;
+
   if (state.lang !== world.lang) setLanguage(world.lang);
 
   if (
@@ -2605,16 +2710,19 @@ function applyWorld(world) {
   renderAll();
   if (!view.roomList.length) view.roomList = world.rooms;
   drawFlat();
+  return true;
 }
 
 function connectJournal(missionId) {
   if (state.source) {
-    state.source.close();
+    const previous = state.source;
     state.source = null;
+    previous.close();
   }
   const source = new EventSource(`/api/room/journal?mission=${encodeURIComponent(missionId)}`);
   state.source = source;
   source.onopen = () => {
+    if (state.source !== source || state.missionId !== missionId) return;
     state.connected = true;
     el.stopped.hidden = true;
     state.signatures = {};
@@ -2623,50 +2731,47 @@ function connectJournal(missionId) {
     renderAll();
   };
   source.onmessage = (event) => {
+    if (state.source !== source || state.missionId !== missionId) return;
     try {
       const payload = JSON.parse(event.data);
-      if (payload.world) applyWorld(payload.world);
+      if (payload.world) applyWorld(payload.world, { expectedMission: missionId });
     } catch {
       /* a broken frame must never stop the room */
     }
   };
   source.onerror = () => {
+    if (state.source !== source) return;
     // The journal is down: the last world may be stale, so every screen and
     // every person says offline until a real state comes back.
-    state.connected = false;
-    el.stopped.hidden = false;
-    el.stopped.textContent = t('disconnected');
-    view.founderActivity = 'offline';
-    if (view.world) {
-      view.world.setFounderActivity('offline', null);
-      view.world.update(0, performance.now());
-    }
-    refreshScreens(true);
-    state.signatures = {};
-    view.dirty = true;
-    renderAll();
+    setConnected(false);
   };
 }
 
 async function refetch() {
-  if (!state.missionId) return;
+  const missionId = state.missionId;
+  const token = state.openToken;
+  if (!missionId) return;
   try {
-    const payload = await api(`/api/room/world?mission=${encodeURIComponent(state.missionId)}`);
-    if (payload.world) applyWorld(payload.world);
+    const payload = await api(`/api/room/world?mission=${encodeURIComponent(missionId)}`);
+    if (state.missionId !== missionId || state.openToken !== token) return;
+    if (payload.world) applyWorld(payload.world, { expectedMission: missionId });
+    if (!state.source || state.source.readyState === 2) connectJournal(missionId);
   } catch {
     /* the stream keeps trying; a failed refetch changes nothing */
   }
 }
 
 async function openMission(id, refocus) {
+  const token = (state.openToken += 1);
   const payload = await api(`/api/room/world?mission=${encodeURIComponent(id)}`);
-  if (!payload.world) {
+  if (token !== state.openToken) return;
+  if (!payload.world || payload.world.mission?.id !== id) {
     applyWorld(null);
+    if (refocus) focusOn('overview');
     return;
   }
-  applyWorld(payload.world);
+  applyWorld(payload.world, { expectedMission: id });
   if (refocus) focusOn('overview');
-  if (state.source) state.source.close();
   connectJournal(id);
   try {
     const list = await api('/api/missions');
@@ -3153,20 +3258,14 @@ function installDiagnostics() {
 }
 
 function bindNetwork() {
-  window.addEventListener('offline', () => {
-    state.connected = false;
-    view.dirty = true;
-    view.founderActivity = 'offline';
-    if (view.world) {
-      view.world.setFounderActivity('offline', null);
-      view.world.update(0, performance.now());
-    }
-    refreshScreens(true);
-    state.signatures = {};
-    renderAll();
-  });
+  window.addEventListener('offline', () => setConnected(false));
   window.addEventListener('online', () => {
     if (state.missionId) refetch();
+  });
+  // Returning to the room asks the server for the current state, never trusting
+  // the last world a background tab happened to keep.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && state.missionId) refetch();
   });
 }
 

@@ -305,8 +305,14 @@ function fileName(file) {
 /** What the mission waits on: the approvals and questions the founder answers. */
 export function pendingApprovals(mission, { fa = false } = {}) {
   const out = [];
+  // A closed mission has nothing left to approve: a stale question or preview
+  // card from an earlier state is never shown once the mission is COMPLETED.
+  if (['COMPLETED', 'CANCELLED', 'ANSWERED'].includes(mission.status)) return out;
+  // A stopped mission shows only the way to try again; a paused one still
+  // keeps the question it was really waiting on when it stopped.
+  const stopped = ['BLOCKED', 'FAILED'].includes(mission.status);
   const ventureApproval = mission.venture?.approval;
-  if (ventureApproval?.required && ventureApproval.decision == null) {
+  if (!stopped && ventureApproval?.required && ventureApproval.decision == null) {
     out.push({
       id: 'approval',
       level: 2,
@@ -319,7 +325,7 @@ export function pendingApprovals(mission, { fa = false } = {}) {
     });
   }
   const current = mission.interview?.current;
-  if (current?.text) {
+  if (!stopped && current?.text) {
     out.push({
       id: `interview:${current.id || 'question'}`,
       level: 2,
@@ -331,7 +337,7 @@ export function pendingApprovals(mission, { fa = false } = {}) {
       options: Array.isArray(current.options) ? current.options : [],
     });
   }
-  if (mission.status === 'CLARIFYING' && Array.isArray(mission.clarify?.questions)) {
+  if (!stopped && mission.status === 'CLARIFYING' && Array.isArray(mission.clarify?.questions)) {
     for (const question of mission.clarify.questions.slice(0, 3)) {
       out.push({
         id: `clarify:${question.id}`,
@@ -361,18 +367,6 @@ export function pendingApprovals(mission, { fa = false } = {}) {
             ? 'مأموریت متوقف شد. دوباره تلاش کنم؟'
             : 'The mission stopped. Try again?',
       detail: clip(mission.error || '', 260),
-      options: [],
-    });
-  }
-  if (mission.status === 'COMPLETED' && mission.report) {
-    out.push({
-      id: 'preview',
-      level: 2,
-      kind: 'preview',
-      blocking: false,
-      dept: 'operations',
-      question: fa ? 'پروژه ساخته شد. پیش‌نمایش باز شود؟' : 'The project is built. Open its preview?',
-      detail: '',
       options: [],
     });
   }

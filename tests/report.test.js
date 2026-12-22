@@ -63,6 +63,15 @@ test('the report lists every command a task ran on the server', () => {
   assert.equal(report.tasks[0].serverCommands[0].command, 'curl -s https://aigameria.com/api/v1/arena/matches');
 });
 
+test('the report carries the final status the scheduler is about to persist', () => {
+  const mission = siteMission();
+  mission.status = 'VERIFYING';
+  const report = buildReport({ mission, verification: null, gitLog: null, stats: null, status: 'COMPLETED' });
+  assert.equal(report.status, 'COMPLETED');
+  assert.match(report.markdown, /status \*\*COMPLETED\*\*/);
+  assert.equal(mission.status, 'VERIFYING', 'building the report does not finish the mission by itself');
+});
+
 test('a missed server session is named as a limitation', () => {
   const mission = siteMission();
   mission.tasks['T-site-arena'].evidence.serverCommands[0].exitCode = null;
