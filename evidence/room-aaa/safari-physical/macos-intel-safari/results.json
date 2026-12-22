@@ -2,11 +2,11 @@
   "mission": "Parallel Mission 04 — Native Safari Validation",
   "label": "macos-intel-safari",
   "target": "macos",
-  "at": "2026-12-22T09:58:37.132Z",
+  "at": "2026-12-22T10:11:25.544Z",
   "baseUrl": "http://127.0.0.1:8099",
   "previewUrl": "https://code-studio-p3-84oq--preview.freemilk.app/",
   "branch": "validation/safari-physical",
-  "testedCommit": "e943dc9c7b1bc1eb59e08c4424e889bec3c0e16a",
+  "testedCommit": "b69078fbb838a05dd35546e2636d4b1f3c33121d",
   "driver": "http://127.0.0.1:4444",
   "checks": [
     {
@@ -37,7 +37,7 @@
     {
       "name": "run: the Safari.app validation reached its end",
       "status": "FAIL",
-      "detail": "Error: POST /session/0EB6E3CB-6D59-485E-B148-8056D6BF9D70/execute/sync → HTTP 200 37442 {\"value\":{\"ok\":false,\"linked\":null,\"linkLog\":null,\"pixels\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"vsCompiled\":null,\"fsCompiled\":null,\"vsLog\":null,\"fsLog\":null,\"readbackMatch\":false,\"error\":37442}}\n    at wd (file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:78:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:578:22"
+      "detail": "Error: POST /session/E30D8D59-55A9-4CD1-9B64-34BD475BEF7D/execute/sync → HTTP 200 37442 {\"value\":{\"ok\":false,\"linked\":null,\"linkLog\":null,\"pixels\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"vsCompiled\":null,\"fsCompiled\":null,\"vsLog\":null,\"fsLog\":null,\"readbackMatch\":false,\"error\":37442}}\n    at wd (file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:78:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:578:22"
     }
   ],
   "artifacts": {
@@ -121,9 +121,9 @@
   "failed": 4,
   "blockedCount": 0,
   "checksRun": 6,
-  "finishedAt": "2026-12-22T10:04:31.445Z",
+  "finishedAt": "2026-12-22T10:17:14.569Z",
   "session": {
-    "id": "0EB6E3CB-6D59-485E-B148-8056D6BF9D70",
+    "id": "E30D8D59-55A9-4CD1-9B64-34BD475BEF7D",
     "capabilities": {
       "safari:platformVersion": "15.8.3",
       "safari:automaticInspection": false,
