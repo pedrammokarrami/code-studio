@@ -74,9 +74,8 @@ jobs:
         run: |
           if [ -f /tmp/campus-tests.out ]; then
             awk '
-              /^not ok/ { print "::error title=Campus test failed::" $0; detail=10; next }
-              detail > 0 && (/location:/ || /error:/ || /code:/ || /expected:/ || /actual:/ || /operator:/ || /stack:/) { print "::error title=Campus test detail::" $0 }
-              detail > 0 { detail -= 1 }
+              /^not ok/ { print "::error title=Campus test failed::" $0; detail=14; next }
+              detail > 0 { print "::error title=Campus test detail::" $0; detail -= 1 }
             ' /tmp/campus-tests.out
           fi
 
