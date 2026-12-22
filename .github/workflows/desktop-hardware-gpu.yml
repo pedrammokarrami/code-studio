@@ -1,0 +1,239 @@
+name: ONE ROOM desktop hardware GPU validation
+
+# ONE ROOM — Parallel Mission 05: Desktop Hardware GPU Validation.
+#
+# hardware : a macOS arm64 runner (Apple Silicon, ANGLE Metal) — a desktop
+#            host whose Chromium can draw on a real (virtualised, Metal)
+#            hardware GPU. The run looks for a real hardware GPU behind
+#            Chromium, proves hardware acceleration and the WebGL2 renderer,
+#            refuses SwiftShader as one (BLOCKED when no real GPU is there)
+#            and, on a real GPU, drives all thirteen rooms, the scenes, the
+#            low/medium/high tiers, a real mission, a 10-minute sustained
+#            session, a context loss, a GPU process crash, six resolutions
+#            and the visual regression. The evidence and the report are
+#            committed back to this branch.
+# control  : the same script on ubuntu-latest with ANGLE SwiftShader — the
+#            negative control that proves the detector calls SwiftShader
+#            software, refuses it as a hardware GPU and that the room page
+#            itself starts on the low tier for it.
+#
+# No product code is changed by this workflow: only the validation script,
+# evidence/desktop-hardware-gpu/ and docs/validation/ are written.
+
+on:
+  push:
+    branches: ['validation/desktop-hardware-gpu']
+    paths:
+      - '.github/workflows/desktop-hardware-gpu.yml'
+      - 'scripts/desktop-hardware-gpu.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-hardware-gpu-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  hardware:
+    runs-on: macos-14
+    timeout-minutes: 90
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright Chromium (not saved to package.json)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.0
+          npx playwright install chromium
+
+      - name: Check the script parses
+        run: node --check scripts/desktop-hardware-gpu.mjs
+
+      - name: The room's own suite (recorded, not the gate)
+        continue-on-error: true
+        run: |
+          mkdir -p evidence/desktop-hardware-gpu
+          node --test tests/room.test.js 2>&1 | tee evidence/desktop-hardware-gpu/room-suite.txt
+
+      - name: Boot the preview container's server
+        run: |
+          rm -rf /tmp/room-gpu-data
+          DATA_DIR=/tmp/room-gpu-data PORT=8099 nohup node server/index.js > /tmp/desktop-gpu-server.log 2>&1 &
+          ready=''
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then ready=yes; break; fi
+            sleep 1
+          done
+          if [ -z "$ready" ]; then
+            echo 'the server did not answer' >&2
+            cat /tmp/desktop-gpu-server.log >&2
+            exit 1
+          fi
+
+      - name: Record the host hardware identity
+        run: |
+          mkdir -p evidence/desktop-hardware-gpu
+          {
+            echo "== uname =="
+            uname -a || true
+            echo "== sw_vers =="
+            sw_vers || true
+            echo "== displays =="
+            system_profiler SPDisplaysDataType 2>/dev/null | head -n 80 || true
+            echo "== hardware =="
+            system_profiler SPHardwareDataType 2>/dev/null | head -n 40 || true
+            echo "== cpu =="
+            sysctl -n machdep.cpu.brand_string 2>/dev/null || true
+            echo "== memory =="
+            sysctl -n hw.memsize 2>/dev/null || true
+          } > evidence/desktop-hardware-gpu/host.txt 2>&1 || true
+          cat evidence/desktop-hardware-gpu/host.txt
+
+      - name: Run the desktop hardware GPU validation
+        id: validation
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/desktop-hardware-gpu.mjs http://127.0.0.1:8099 evidence/desktop-hardware-gpu 2>&1 | tee /tmp/desktop-gpu-run.log
+
+      - name: Keep the logs with the evidence
+        if: always()
+        run: |
+          cp /tmp/desktop-gpu-run.log evidence/desktop-hardware-gpu/run.txt 2>/dev/null || true
+          cp /tmp/desktop-gpu-server.log evidence/desktop-hardware-gpu/server.txt 2>/dev/null || true
+
+      - name: Commit the evidence and the report
+        if: always() && github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[desktop-gpu-ci]')
+        run: |
+          git config user.name "desktop-gpu-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add evidence/desktop-hardware-gpu docs/validation/ONE_ROOM_DESKTOP_HARDWARE_GPU.md
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+          else
+            git commit -m "chore(desktop-gpu): the real desktop hardware GPU validation run, evidence and report [desktop-gpu-ci]"
+            for attempt in 1 2 3 4; do
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+              echo "push rejected, rebasing on the branch and retrying ($attempt)"
+              git pull --rebase -X ours origin "${GITHUB_REF_NAME}" || git rebase --abort || true
+            done
+          fi
+
+      - name: Upload the validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-hardware-gpu-${{ github.run_id }}
+          path: |
+            evidence/desktop-hardware-gpu
+            docs/validation/ONE_ROOM_DESKTOP_HARDWARE_GPU.md
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Show the server log when the run failed
+        if: failure() || steps.validation.outcome == 'failure'
+        run: tail -n 80 /tmp/desktop-gpu-server.log || true
+
+      - name: Stop the server
+        if: always()
+        run: pkill -f 'server/index.js' || true
+
+      - name: Fail the job if a validation check failed
+        if: steps.validation.outcome == 'failure'
+        run: exit 1
+
+  control:
+    needs: hardware
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright Chromium (not saved to package.json)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.0
+          npx playwright install --with-deps chromium
+
+      - name: Check the script parses
+        run: node --check scripts/desktop-hardware-gpu.mjs
+
+      - name: Boot the preview container's server
+        run: |
+          rm -rf /tmp/room-gpu-control-data
+          DATA_DIR=/tmp/room-gpu-control-data PORT=8099 nohup node server/index.js > /tmp/desktop-gpu-control-server.log 2>&1 &
+          ready=''
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8099/api/health > /dev/null; then ready=yes; break; fi
+            sleep 1
+          done
+          if [ -z "$ready" ]; then
+            echo 'the server did not answer' >&2
+            cat /tmp/desktop-gpu-control-server.log >&2
+            exit 1
+          fi
+
+      - name: Run the SwiftShader negative control
+        id: control
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/desktop-hardware-gpu.mjs http://127.0.0.1:8099 evidence/desktop-hardware-gpu/control --control 2>&1 | tee /tmp/desktop-gpu-control-run.log
+
+      - name: Keep the control logs with the evidence
+        if: always()
+        run: |
+          mkdir -p evidence/desktop-hardware-gpu/control
+          cp /tmp/desktop-gpu-control-run.log evidence/desktop-hardware-gpu/control/run.txt 2>/dev/null || true
+          cp /tmp/desktop-gpu-control-server.log evidence/desktop-hardware-gpu/control/server.txt 2>/dev/null || true
+
+      - name: Commit the control evidence
+        if: always() && github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message || '', '[desktop-gpu-ci]')
+        run: |
+          git config user.name "desktop-gpu-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add evidence/desktop-hardware-gpu/control
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+          else
+            git commit -m "chore(desktop-gpu): the SwiftShader negative control evidence [desktop-gpu-ci]"
+            for attempt in 1 2 3 4; do
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+              echo "push rejected, rebasing on the branch and retrying ($attempt)"
+              git pull --rebase -X ours origin "${GITHUB_REF_NAME}" || git rebase --abort || true
+            done
+          fi
+
+      - name: Upload the control evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-hardware-gpu-control-${{ github.run_id }}
+          path: evidence/desktop-hardware-gpu/control
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Stop the server
+        if: always()
+        run: pkill -f 'server/index.js' || true
+
+      - name: Fail the job if the control failed
+        if: steps.control.outcome == 'failure'
+        run: exit 1
