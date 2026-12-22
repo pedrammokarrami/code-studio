@@ -988,20 +988,22 @@ async function buildNavigation() {
     }
     if (!sources.length) throw new Error('no floor or wall geometry in the scene');
     const built = threeToSoloNavMesh(sources, {
-      cellSize: params.cellSize,
-      cellHeight: params.cellHeight,
-      agentHeight: params.agentHeight,
-      agentRadius: params.agentRadius,
-      agentMaxClimb: params.agentMaxClimb,
-      agentMaxSlope: params.agentMaxSlope,
-      regionMinSize: 4,
-      regionMergedSize: 8,
-      edgeMaxLen: 12,
-      edgeMaxError: 1,
-      vertsPerPoly: 6,
-      detailMeshSampleDistance: 6,
-      detailMeshMaxError: 1,
-      tileSize: 48,
+      // Recast's own config keys: the tier's real sizes, converted to the
+      // voxel cells Recast counts in (18 cells of 0.1 m = the 1.8 m person).
+      cs: params.cellSize,
+      ch: params.cellHeight,
+      walkableSlopeAngle: params.agentMaxSlope,
+      walkableHeight: Math.ceil(params.agentHeight / params.cellHeight),
+      walkableClimb: Math.max(1, Math.floor(params.agentMaxClimb / params.cellHeight)),
+      walkableRadius: Math.ceil(params.agentRadius / params.cellSize),
+      maxEdgeLen: 12,
+      maxSimplificationError: 1.3,
+      minRegionArea: 4,
+      mergeRegionArea: 8,
+      maxVertsPerPoly: 6,
+      detailSampleDist: 6,
+      detailSampleMaxError: 1,
+      tileSize: 0,
       buildBvTree: true,
     });
     if (!built.success || !built.navMesh) throw new Error(built.error || 'the navigation mesh did not build');
