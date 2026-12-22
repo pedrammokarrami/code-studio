@@ -133,19 +133,19 @@ Each room exposes the same four station families through different equipment:
 
 | Room | Workstations | Meeting | Equipment | Information display |
 | --- | --- | --- | --- | --- |
-| strategy | leadership desks | decision table | strategy board | sign above door |
-| research | research desks | source bench | market board | sign above door |
-| product | product desks | prototype bench | specification board | sign above door |
-| engineering | engineering desks | test bench | build rack | sign above door |
-| design | design desks | drafting table | design system board | sign above door |
-| marketing | marketing desks | campaign camera | campaign board | sign above door |
-| sales | sales desks | CRM terminal | pipeline board | sign above door |
-| finance | finance desks | ledger cabinet | finance board | sign above door |
-| legal | legal desks | filing cabinet | compliance board | sign above door |
-| support | support desks | headset station | triage board | sign above door |
-| operations | operations desks | planning stand | operations board | sign above door |
-| creative | creative desks | studio softbox | creative board | sign above door |
-| data | data desks | data rack | metrics board | sign above door |
+| `strategy` | leadership desks | decision table | strategy board | sign above door |
+| `research` | research desks | source bench | market board | sign above door |
+| `product` | product desks | prototype bench | specification board | sign above door |
+| `engineering` | engineering desks | test bench | build rack | sign above door |
+| `design` | design desks | drafting table | design system board | sign above door |
+| `marketing` | marketing desks | campaign camera | campaign board | sign above door |
+| `sales` | sales desks | CRM terminal | pipeline board | sign above door |
+| `finance` | finance desks | ledger cabinet | finance board | sign above door |
+| `legal` | legal desks | filing cabinet | compliance board | sign above door |
+| `support` | support desks | headset station | triage board | sign above door |
+| `operations` | operations desks | planning stand | operations board | sign above door |
+| `creative` | creative desks | studio softbox | creative board | sign above door |
+| `data` | data desks | data rack | metrics board | sign above door |
 
 Every station opens a real panel built from the mission's own room, actor,
 artifact, approval and activity records. No station has a decorative-only
