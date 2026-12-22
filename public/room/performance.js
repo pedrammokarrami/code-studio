@@ -81,7 +81,9 @@ export function summarizeLongTasks(entries) {
 }
 
 /**
- * The render budget of one quality tier (Mission 02 rendering performance).
+ * The render budget of one quality tier (Mission 02 rendering performance,
+ * Mission 03 quality-preserving performance).
+ *
  * Low is the reference and keeps the Phase 3 behaviour exactly (pixel ratio 1,
  * 15 % down, 8 % up, floor 0.6, held 6 s, transmission target at 0.5).
  * Medium and high cap the pixel ratio lower, draw the transmission target at a
@@ -89,34 +91,61 @@ export function summarizeLongTasks(entries) {
  * and adapt faster, so a phone that cannot hold the tier steps its internal
  * resolution down in seconds instead of minutes. No feature is removed: the
  * same scene, lights, shadows, textures and viewports stay on every tier.
+ *
+ * Mission 03 adds a **quality floor** to every tier: `pixelRatioFloor` is the
+ * device pixels per CSS pixel the adaptive step may never go under, so high
+ * can no longer silently degrade into a visibly blurry canvas. On the iPhone
+ * 393×852 at DPR 2 the high tier's cap is 1.3 and its floor is 1.0, so the
+ * adaptive scale stops at 1 / 1.3 = 0.769 (a 393×852 buffer) instead of the
+ * 0.6 (306×664) of Mission 02. `restoreWindows` and `restoreMs` are the
+ * hysteresis of the way back up, and `missWindows` is how many measured
+ * windows in a row have to miss before a tier steps down at all.
  */
 export const RENDER_TIERS = Object.freeze({
   low: Object.freeze({
+    targetFps: 30,
     pixelRatioCap: 1,
+    pixelRatioFloor: 0.6,
     scaleFloor: 0.6,
     scaleDown: 0.15,
     scaleUp: 0.08,
     scaleHoldMs: 6000,
     adaptMs: 2500,
     transmissionScale: 0.5,
+    p95MissRatio: 1.05,
+    missWindows: 1,
+    restoreWindows: 6,
+    restoreMs: 12000,
   }),
   medium: Object.freeze({
+    targetFps: 45,
     pixelRatioCap: 1.2,
+    pixelRatioFloor: 0.85,
     scaleFloor: 0.6,
     scaleDown: 0.25,
-    scaleUp: 0.08,
+    scaleUp: 0.12,
     scaleHoldMs: 1000,
     adaptMs: 1000,
     transmissionScale: 0.3,
+    p95MissRatio: 1.05,
+    missWindows: 2,
+    restoreWindows: 4,
+    restoreMs: 4000,
   }),
   high: Object.freeze({
+    targetFps: 55,
     pixelRatioCap: 1.3,
+    pixelRatioFloor: 1,
     scaleFloor: 0.6,
     scaleDown: 0.25,
-    scaleUp: 0.08,
+    scaleUp: 0.12,
     scaleHoldMs: 1000,
     adaptMs: 1000,
     transmissionScale: 0.4,
+    p95MissRatio: 1.05,
+    missWindows: 2,
+    restoreWindows: 4,
+    restoreMs: 5000,
   }),
 });
 
@@ -137,6 +166,33 @@ export function pixelRatioFor(level, devicePixelRatio, renderScale = 1, software
   const scale = Number.isFinite(renderScale) && renderScale > 0 ? renderScale : 1;
   const scaled = Math.min(dpr, tier.pixelRatioCap) * scale;
   return software ? Math.max(0.28, scaled * 0.45) : scaled;
+}
+
+/**
+ * The lowest adaptive render scale a tier may step down to on a real device
+ * (Mission 03). The tier's quality floor is stated in the renderer's pixel
+ * ratio — device pixels per CSS pixel — and the adaptive scale multiplies the
+ * capped device pixel ratio, so the scale floor that really matters is
+ * `pixelRatioFloor / min(devicePixelRatio, pixelRatioCap)`.
+ *
+ *   high   DPR 2: floor 1.0 → scale floor 1 / 1.3 = 0.77 (buffer 394×852)
+ *   medium DPR 2: floor 0.85 → scale floor 0.85 / 1.2 = 0.709
+ *   low    DPR 2: floor 0.6 → scale floor 0.6 / 1 = 0.6 (Phase 3, unchanged)
+ *
+ * Never above 1 (a scale above 1 is never asked for) and never below the
+ * tier's own `scaleFloor`. A software renderer (SwiftShader, llvmpipe) keeps
+ * its own scaled-down rule, exactly as before: it draws at 0.45 of the pixels
+ * and its floor stays the tier's `scaleFloor`.
+ */
+export function scaleFloorFor(level, devicePixelRatio, software = false) {
+  const tier = tierRenderProfile(level);
+  if (software) return tier.scaleFloor;
+  const dpr = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  const base = Math.min(dpr, tier.pixelRatioCap);
+  // Rounded up, so the renderer's pixel ratio on the floor is never under the
+  // tier's quality floor: 0.77 × 1.3 = 1.001, not 0.769 × 1.3 = 0.9997.
+  const floor = Math.ceil((tier.pixelRatioFloor / base) * 1000) / 1000;
+  return Math.min(1, Math.max(tier.scaleFloor, floor));
 }
 
 /**
@@ -162,6 +218,92 @@ export function nextRenderScale(fps, target, scale, { floor = 0.6, down = 0.15, 
     return Math.min(1, Math.round(current * (1 + up) * 1000) / 1000);
   }
   return current;
+}
+
+/**
+ * The next render scale of a tier with its quality floor and hysteresis
+ * (Mission 03 quality-preserving performance).
+ *
+ *   sample:  { fps, p95Ms }  what the tier's measured window really saw
+ *   state:   { scale, missWindows, goodWindows, sinceChangeMs }
+ *            the scale in use, the consecutive windows that already missed or
+ *            held above target, and how long the last adjustment has held
+ *   profile: one entry of RENDER_TIERS (its target fps, quality floor, steps
+ *            and holds)
+ *
+ * Returns { scale, changed, reason, atFloor, missWindows, goodWindows }.
+ * The reason is what the page records in its quality log:
+ *
+ *   'p95-miss'        stepped down: the real P95 frame time missed the tier's
+ *                     frame budget by more than 5 %, twice in a row
+ *   'fps-miss'        stepped down: the median fps missed the 85 % band
+ *   'quality-floor'   a miss while the scale is already at the tier's quality
+ *                     floor — nothing is lowered, the floor holds
+ *   'hold'            a miss inside the tier's hold window of its last step
+ *   'restore'         stepped back up after the device held inside the budget
+ *                     for `restoreWindows` windows and `restoreMs`
+ *   'restore-wait'    inside the budget, but the restore window is not reached
+ *   'inside-budget'   between the down and the restore thresholds: no change
+ *
+ * Two rules keep it from oscillating: a step down needs `missWindows`
+ * consecutive windows that miss (a single jittery window is not a miss), and
+ * a step up needs `restoreWindows` consecutive windows above the target and
+ * at least `restoreMs` since the last change, which is much longer than the
+ * `scaleHoldMs` of a step down. A scale is never lowered below the tier's
+ * quality floor, and a step down always happens before a step up.
+ */
+export function nextQualityScale(sample, state, profile) {
+  const tier = profile || RENDER_TIERS.high;
+  const target = Number.isFinite(tier.targetFps) && tier.targetFps > 0 ? tier.targetFps : 55;
+  const rawFloor = Number.isFinite(tier.scaleFloor) ? tier.scaleFloor : 0.6;
+  const floor = Math.max(0.1, Math.min(1, rawFloor));
+  const current = Math.max(floor, Math.min(1, Number.isFinite(state?.scale) && state.scale > 0 ? state.scale : 1));
+  const atFloor = current <= floor + 1e-9;
+  const sinceChange = Number.isFinite(state?.sinceChangeMs) ? state.sinceChangeMs : Infinity;
+  const hadMisses = Math.max(0, Math.floor(Number(state?.missWindows) || 0));
+  const hadGood = Math.max(0, Math.floor(Number(state?.goodWindows) || 0));
+  const rawFps = sample?.fps;
+  const fps = rawFps === null || rawFps === undefined || !Number.isFinite(Number(rawFps)) ? null : Number(rawFps);
+  const p95Ms = sample?.p95Ms === null || sample?.p95Ms === undefined ? null : Number(sample.p95Ms);
+  const budget = 1000 / target;
+  const p95Miss = Number.isFinite(p95Ms) && p95Ms > budget * (tier.p95MissRatio || 1.05);
+  const fpsMiss = fps !== null && fps < target * 0.85;
+  const needMisses = Math.max(1, Math.floor(tier.missWindows || 1));
+  const holdMs = Math.max(0, Number.isFinite(tier.scaleHoldMs) ? tier.scaleHoldMs : 0);
+  const restoreWindows = Math.max(1, Math.floor(tier.restoreWindows || 1));
+  const restoreMs = Math.max(0, Number.isFinite(tier.restoreMs) ? tier.restoreMs : 0);
+  const step = (value, ratio) => Math.round(value * ratio * 1000) / 1000;
+  const keep = (reason, misses, good) => ({ scale: current, changed: false, reason, atFloor, missWindows: misses, goodWindows: good });
+
+  if (p95Miss || fpsMiss) {
+    const misses = hadMisses + 1;
+    if (atFloor) return keep('quality-floor', misses, 0);
+    if (misses < needMisses || sinceChange < holdMs) return keep('hold', misses, 0);
+    const next = Math.max(floor, step(current, 1 - (tier.scaleDown || 0.15)));
+    return {
+      scale: next,
+      changed: next < current,
+      reason: p95Miss ? 'p95-miss' : 'fps-miss',
+      atFloor: next <= floor + 1e-9,
+      missWindows: 0,
+      goodWindows: 0,
+    };
+  }
+
+  const good = fps !== null && fps >= target;
+  if (!good) return keep('inside-budget', 0, 0);
+  const held = hadGood + 1;
+  if (current >= 1) return keep('inside-budget', 0, held);
+  if (held < restoreWindows || sinceChange < restoreMs) return keep('restore-wait', 0, held);
+  const next = Math.min(1, step(current, 1 + (tier.scaleUp || 0.08)));
+  return {
+    scale: next,
+    changed: next > current,
+    reason: 'restore',
+    atFloor: next <= floor + 1e-9,
+    missWindows: 0,
+    goodWindows: 0,
+  };
 }
 
 /**

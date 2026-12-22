@@ -18,10 +18,12 @@ import {
   estimateTextureBytes,
   gpuSampleMs,
   gpuTimerSupported,
+  nextQualityScale,
   nextRenderScale,
   overdrawSummary,
   pixelRatioFor,
   renderPixels,
+  scaleFloorFor,
   summarizeFrames,
   summarizeLongTasks,
   sustainedTrend,
@@ -395,6 +397,13 @@ const view = {
   lastScreenPaint: 0,
   loadStartedAt: 0,
   loadMs: null,
+  // Mission 03: every tier or resolution adjustment and its reason, the scale
+  // in use and how long it has held (the hysteresis of the restore).
+  qualityLog: [],
+  scaleReason: null,
+  missScaleWindows: 0,
+  goodScaleWindows: 0,
+  lastScaleChangeAt: 0,
 };
 
 function hasWebGL() {
@@ -429,6 +438,64 @@ function softwareRenderer() {
 /** The renderer's own pixel ratio for one tier, with the dynamic render scale. */
 function pixelRatio(level) {
   return pixelRatioFor(level, window.devicePixelRatio || 1, view.renderScale || 1, Boolean(view.software));
+}
+
+/**
+ * Every quality adjustment — a tier change, a step down, a restore — is
+ * recorded with the reason it happened and the real pixel ratio and drawing
+ * buffer it left behind, so the founder, a check or the report can read when
+ * the picture changed and why (Mission 03). Nothing is recorded that was not
+ * applied: the log is written after the renderer really took the new scale.
+ */
+function recordQualityChange(entry) {
+  view.qualityLog = view.qualityLog || [];
+  const ratio = view.renderer?.getPixelRatio?.();
+  let buffer = null;
+  try {
+    buffer = view.renderer ? view.renderer.getDrawingBufferSize(new THREE.Vector2()).toArray() : null;
+  } catch {
+    buffer = null;
+  }
+  view.qualityLog.push({
+    at: Math.round(entry.at),
+    tier: entry.tier,
+    tierFrom: entry.tierFrom ?? null,
+    reason: entry.reason,
+    from: entry.from ?? null,
+    to: entry.to ?? null,
+    renderScale: view.renderScale ?? 1,
+    scaleFloor: entry.floor ?? null,
+    pixelRatio: Number.isFinite(ratio) ? Math.round(ratio * 1000) / 1000 : null,
+    buffer,
+  });
+  if (view.qualityLog.length > 60) view.qualityLog.splice(0, view.qualityLog.length - 60);
+}
+
+/**
+ * Takes one adaptive render scale: the renderer's pixel ratio and size follow
+ * it, the hold window restarts, the hysteresis counters are cleared and the
+ * adjustment is written into the quality log with its reason. A step never
+ * crosses the tier's quality floor (`scaleFloorFor`), so high cannot silently
+ * degrade below 1 device pixel per CSS pixel on a real device.
+ */
+function applyRenderScale(scale, now, reason) {
+  const from = view.renderScale || 1;
+  const profile = tierRenderProfile(state.quality);
+  const floor = scaleFloorFor(state.quality, window.devicePixelRatio || 1, Boolean(view.software));
+  const next = Math.min(1, Math.max(floor, Number.isFinite(scale) ? scale : from));
+  if (next === from) return false;
+  view.renderScale = next;
+  view.scaleReason = reason;
+  view.lastScaleChangeAt = now;
+  view.scaleHoldUntil = now + profile.scaleHoldMs;
+  view.missScaleWindows = 0;
+  view.goodScaleWindows = 0;
+  if (view.renderer) {
+    view.renderer.setPixelRatio(pixelRatio(state.quality));
+    view.renderer.setSize(window.innerWidth, window.innerHeight, false);
+  }
+  recordQualityChange({ at: now, tier: state.quality, reason, from, to: next, floor });
+  return true;
 }
 
 const LINEAR_COLOURS = new Map();
@@ -1110,6 +1177,7 @@ function bindResize() {
  */
 function setQuality(level) {
   if (!['high', 'medium', 'low'].includes(level)) return;
+  const previous = state.quality;
   state.quality = level;
   const tier = tierRenderProfile(level);
   // A tier chosen here starts at its own render scale, and the frames from
@@ -1119,6 +1187,9 @@ function setQuality(level) {
   view.lastAdapt = 0;
   view.scaleHoldUntil = 0;
   view.shadowDirty = false;
+  view.missScaleWindows = 0;
+  view.goodScaleWindows = 0;
+  view.lastScaleChangeAt = performance.now();
   el.qualityBtn.textContent = `${t('qualityButton')} · ${level === 'high' ? '1' : level === 'medium' ? '2' : '3'}`;
   el.qualityBtn.classList.toggle('on', level !== 'high');
   if (!view.renderer) return;
@@ -1144,6 +1215,18 @@ function setQuality(level) {
   // A tier the founder or a check chose by hand is held for a while: the
   // adaptive step never undoes the choice a moment after it was made.
   view.holdQualityUntil = performance.now() + 15000;
+  // The tier choice is an adjustment like any other: it is written into the
+  // quality log with its reason and the real buffer it draws at.
+  view.scaleReason = 'tier-change';
+  recordQualityChange({
+    at: performance.now(),
+    tier: level,
+    tierFrom: previous === level ? null : previous,
+    reason: previous === level ? 'tier-reapply' : 'tier-change',
+    from: view.renderScale,
+    to: view.renderScale,
+    floor: scaleFloorFor(level, window.devicePixelRatio || 1, Boolean(view.software)),
+  });
   view.dirty = true;
 }
 
@@ -1432,23 +1515,40 @@ function adaptQuality(now) {
   view.measuredFps = Math.round(fps);
   view.measuredFrameMs = Math.round(average * 10) / 10;
   // Dynamic render scale: a device that cannot hold its tier's target lowers
-  // the internal resolution in small held steps, and raises it back when it can.
-  // The rule itself (band, floor, step) is the tested nextRenderScale.
+  // the internal resolution in small held steps, and raises it back when it
+  // can. Mission 03 keeps this from destroying the picture: the floor is the
+  // tier's quality floor in device pixels per CSS pixel (`scaleFloorFor`), a
+  // step down needs the tier's consecutive misses, and a restore needs its
+  // whole restore window of windows inside the budget (`nextQualityScale`).
+  // Low keeps the exact Phase 3 rule (no P95, 15 % down, 8 % up, 6 s hold).
   const profile = tierRenderProfile(state.quality);
-  const target = state.quality === 'high' ? 55 : state.quality === 'medium' ? 45 : 30;
+  const target = profile.targetFps;
   const current = view.renderScale || 1;
-  const next = nextRenderScale(fps, target, current, {
-    floor: profile.scaleFloor,
-    down: profile.scaleDown,
-    up: profile.scaleUp,
-  }, p95);
-  if (next !== current && now >= (view.scaleHoldUntil || 0)) {
-    view.renderScale = next;
-    view.scaleHoldUntil = now + profile.scaleHoldMs;
-    if (view.renderer) {
-      view.renderer.setPixelRatio(pixelRatio(state.quality));
-      view.renderer.setSize(window.innerWidth, window.innerHeight, false);
+  const floor = scaleFloorFor(state.quality, window.devicePixelRatio || 1, Boolean(view.software));
+  if (state.quality === 'low') {
+    const next = nextRenderScale(fps, target, current, {
+      floor,
+      down: profile.scaleDown,
+      up: profile.scaleUp,
+    }, p95);
+    if (next !== current && now >= (view.scaleHoldUntil || 0)) {
+      applyRenderScale(next, now, next > current ? 'restore' : 'low-step');
     }
+  } else {
+    const step = nextQualityScale(
+      { fps, p95Ms: p95 },
+      {
+        scale: current,
+        missWindows: view.missScaleWindows || 0,
+        goodWindows: view.goodScaleWindows || 0,
+        sinceChangeMs: now - (view.lastScaleChangeAt || 0),
+      },
+      { ...profile, scaleFloor: floor },
+    );
+    view.missScaleWindows = step.missWindows;
+    view.goodScaleWindows = step.goodWindows;
+    view.scaleReason = step.reason;
+    if (step.changed) applyRenderScale(step.scale, now, step.reason);
   }
   if (now < (view.holdQualityUntil || 0)) return;
   if (fps < 42 && state.quality !== 'low') {
@@ -2884,7 +2984,7 @@ function installDiagnostics() {
      */
     profile() {
       const samples = (view.frameProfile?.frames || []).slice();
-      const targetFps = state.quality === 'high' ? 55 : state.quality === 'medium' ? 45 : 30;
+      const targetFps = tierRenderProfile(state.quality).targetFps;
       const targetMs = 1000 / targetFps;
       // The same summary the tests check: median/P95/P99, the share of frames
       // inside the tier's budget and the work time split in JS and render().
@@ -2958,6 +3058,10 @@ function installDiagnostics() {
         buffer = null;
       }
       const pixelRatio = view.renderer?.getPixelRatio?.() ?? null;
+      // Mission 03: the tier's quality floor (device pixels per CSS pixel it
+      // never goes under) and the lowest adaptive scale that reaches it.
+      const qualityFloor = scaleFloorFor(state.quality, window.devicePixelRatio || 1, Boolean(view.software));
+      const tierProfile = tierRenderProfile(state.quality);
       return {
         ...summary,
         // The Phase 2 name of the frame P95, kept for the checks that read it.
@@ -3001,6 +3105,13 @@ function installDiagnostics() {
         lightsVisible,
         shadowCasters,
         shadowMap: Boolean(view.renderer?.shadowMap?.enabled),
+        // Mission 03 adaptive quality: the floor the tier may never go under,
+        // the scale and reason in use, and the log of every adjustment.
+        qualityFloor,
+        pixelRatioFloor: tierProfile.pixelRatioFloor,
+        qualityLog: (view.qualityLog || []).slice(),
+        scaleReason: view.scaleReason || null,
+        atQualityFloor: (view.renderScale ?? 1) <= qualityFloor + 1e-9,
         heapMB: window.performance?.memory ? Number((performance.memory.usedJSHeapSize / 1048576).toFixed(1)) : null,
         topMeshes: list.slice(0, 12).map((one) => ({ name: one.name, kind: one.kind, triangles: one.triangles })),
       };

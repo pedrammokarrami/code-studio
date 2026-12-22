@@ -6,11 +6,13 @@ import {
   gpuSampleMs,
   gpuTimerSupported,
   heapTrend,
+  nextQualityScale,
   nextRenderScale,
   overdrawSummary,
   pixelRatioFor,
   quantile,
   renderPixels,
+  scaleFloorFor,
   summarizeFrames,
   summarizeLongTasks,
   sustainedTrend,
@@ -281,4 +283,118 @@ test('the GPU timer is only claimed when the context really has the extension', 
   assert.equal(gpuSampleMs(true, true, 2500000), null, 'a disjoint timer result is dropped');
   assert.equal(gpuSampleMs(true, false, -1), null);
   assert.equal(gpuSampleMs(true, false, Number.NaN), null);
+});
+
+test('every tier has a quality floor in real device pixels per CSS pixel', () => {
+  const low = tierRenderProfile('low');
+  const medium = tierRenderProfile('medium');
+  const high = tierRenderProfile('high');
+  assert.equal(low.pixelRatioFloor, 0.6);
+  assert.equal(medium.pixelRatioFloor, 0.85);
+  assert.equal(high.pixelRatioFloor, 1);
+  assert.ok(medium.pixelRatioFloor > low.pixelRatioFloor && high.pixelRatioFloor > medium.pixelRatioFloor);
+  assert.ok(high.pixelRatioFloor <= high.pixelRatioCap, 'the floor never asks for more pixels than the cap');
+  assert.equal(low.targetFps, 30);
+  assert.equal(medium.targetFps, 45);
+  assert.equal(high.targetFps, 55);
+
+  // The scale floor that reaches the quality floor on a real device.
+  assert.equal(scaleFloorFor('low', 2), 0.6, 'Low keeps its Phase 3 floor exactly');
+  assert.equal(scaleFloorFor('low', 1), 0.6);
+  assert.equal(scaleFloorFor('high', 2), 0.77, 'High keeps 1.0 device px per CSS px: 0.77 × 1.3 = 1.001');
+  assert.equal(scaleFloorFor('high', 1), 1, 'on a DPR 1 device High stays at 1:1 and steps the tier down instead');
+  assert.equal(scaleFloorFor('medium', 2), 0.709);
+  assert.equal(scaleFloorFor('medium', 1), 0.85);
+  assert.equal(scaleFloorFor('high', 3), 0.77, 'the cap holds above DPR 2 as well');
+  assert.equal(scaleFloorFor('high', 2, true), 0.6, 'a software renderer keeps its own 0.6 floor');
+
+  // The floor is a real pixel ratio: at it the renderer is never under its
+  // quality floor, which is exactly what Mission 02 lost at 0.78.
+  assert.ok(pixelRatioFor('high', 2, scaleFloorFor('high', 2)) >= high.pixelRatioFloor);
+  assert.ok(pixelRatioFor('medium', 2, scaleFloorFor('medium', 2)) >= medium.pixelRatioFloor);
+  assert.ok(pixelRatioFor('low', 2, scaleFloorFor('low', 2)) >= low.pixelRatioFloor);
+  const buffer = renderPixels(393, 852, pixelRatioFor('high', 2, scaleFloorFor('high', 2)));
+  assert.ok(buffer.height >= 852, 'the High buffer at the floor is at least the CSS height, never 664');
+});
+
+test('the tier scale steps down only on a sustained miss and never under its floor', () => {
+  const floor = scaleFloorFor('high', 2);
+  const high = { ...tierRenderProfile('high'), scaleFloor: floor };
+  // 55 fps budget is 18.2 ms: a P95 of 24 ms misses it by more than 5 %.
+  const first = nextQualityScale({ fps: 60, p95Ms: 24 }, { scale: 1 }, high);
+  assert.equal(first.changed, false, 'one jittery window is not a miss on medium/high');
+  assert.equal(first.reason, 'hold');
+  assert.equal(first.missWindows, 1);
+  assert.equal(first.scale, 1);
+
+  const second = nextQualityScale({ fps: 60, p95Ms: 24 }, { scale: 1, missWindows: 1, sinceChangeMs: 5000 }, high);
+  assert.equal(second.changed, true);
+  assert.equal(second.reason, 'p95-miss');
+  assert.equal(second.scale, 0.75, 'the tier steps down by its own 25 %');
+  assert.equal(second.missWindows, 0);
+
+  const held = nextQualityScale({ fps: 20, p95Ms: 40 }, { scale: 0.9, missWindows: 1, sinceChangeMs: 200 }, high);
+  assert.equal(held.changed, false, 'a miss inside the hold window keeps the scale');
+  assert.equal(held.reason, 'hold');
+
+  const fpsMiss = nextQualityScale({ fps: 40, p95Ms: 16 }, { scale: 1, missWindows: 1, sinceChangeMs: 5000 }, { ...high, p95MissRatio: 2 });
+  assert.equal(fpsMiss.changed, true);
+  assert.equal(fpsMiss.reason, 'fps-miss', 'a median fps under the 85 % band is a miss of its own');
+
+  // At the floor a miss lowers nothing: the picture keeps its quality.
+  const atFloor = nextQualityScale({ fps: 60, p95Ms: 24 }, { scale: floor, missWindows: 1, sinceChangeMs: 5000 }, high);
+  assert.equal(atFloor.changed, false);
+  assert.equal(atFloor.reason, 'quality-floor');
+  assert.equal(atFloor.scale, floor);
+  assert.equal(atFloor.atFloor, true);
+
+  // A step that would cross the floor stops on it.
+  const under = nextQualityScale({ fps: 20, p95Ms: 40 }, { scale: 0.8, missWindows: 1, sinceChangeMs: 5000 }, high);
+  assert.equal(under.scale, floor);
+  assert.equal(under.atFloor, true);
+  assert.equal(under.changed, true);
+  assert.equal(pixelRatioFor('high', 2, under.scale) >= 1, true);
+});
+
+test('the resolution comes back only after the whole restore window, never oscillating', () => {
+  const floor = scaleFloorFor('high', 2);
+  const high = { ...tierRenderProfile('high'), scaleFloor: floor };
+  const good = { fps: 60, p95Ms: 16 };
+
+  const firstGood = nextQualityScale(good, { scale: 0.75, goodWindows: 0, sinceChangeMs: 9000 }, high);
+  assert.equal(firstGood.changed, false);
+  assert.equal(firstGood.reason, 'restore-wait');
+  assert.equal(firstGood.goodWindows, 1);
+
+  const notHeld = nextQualityScale(good, { scale: 0.75, goodWindows: 2, sinceChangeMs: 1000 }, high);
+  assert.equal(notHeld.changed, false, 'the time since the last step still holds the restore');
+  assert.equal(notHeld.reason, 'restore-wait');
+  assert.equal(notHeld.goodWindows, 3);
+
+  const restored = nextQualityScale(good, { scale: 0.75, goodWindows: 3, sinceChangeMs: 6000 }, high);
+  assert.equal(restored.changed, true);
+  assert.equal(restored.reason, 'restore');
+  assert.equal(restored.scale, 0.84, 'the restore steps up by the tier 12 %');
+  assert.equal(restored.goodWindows, 0);
+
+  const top = nextQualityScale(good, { scale: 1, goodWindows: 3, sinceChangeMs: 6000 }, high);
+  assert.equal(top.changed, false, 'the scale never goes above 1');
+  assert.equal(top.reason, 'inside-budget');
+
+  // Between the down threshold (85 % of target) and the restore threshold
+  // (the target itself) nothing moves: the band that keeps it steady.
+  const band = nextQualityScale({ fps: 50, p95Ms: 17 }, { scale: 0.75, goodWindows: 3, sinceChangeMs: 9000 }, high);
+  assert.equal(band.changed, false, 'a tier that is only just inside its budget is not restored');
+  assert.equal(band.reason, 'inside-budget');
+
+  // Low keeps its Phase 3 rule: the room itself calls nextRenderScale there,
+  // and the tier profile still carries that rule unchanged.
+  const low = tierRenderProfile('low');
+  assert.equal(low.targetFps, 30);
+  assert.equal(low.scaleFloor, 0.6);
+  assert.equal(low.scaleDown, 0.15);
+  assert.equal(low.scaleUp, 0.08);
+  assert.equal(low.scaleHoldMs, 6000);
+  assert.equal(low.missWindows, 1, 'Low reacts to the first window, as it did before');
+  assert.equal(scaleFloorFor('low', 2), low.scaleFloor);
 });
