@@ -106,6 +106,7 @@ test('each tier keeps its own pixel ratio cap and transmission scale, and Low is
   assert.equal(low.scaleDown, 0.15);
   assert.equal(low.scaleUp, 0.08);
   assert.equal(low.scaleHoldMs, 6000);
+  assert.equal(low.adaptMs, 2500);
   assert.equal(low.transmissionScale, 0.5);
   assert.deepEqual(tierRenderProfile('unknown'), low, 'an unknown tier falls back to Low');
 
@@ -116,6 +117,7 @@ test('each tier keeps its own pixel ratio cap and transmission scale, and Low is
   assert.ok(medium.transmissionScale < 0.75, 'the medium transmission target is smaller than Phase 3');
   assert.ok(high.transmissionScale < 1, 'the high transmission target is smaller than Phase 3');
   assert.ok(medium.scaleHoldMs < 6000 && high.scaleHoldMs < 6000, 'medium and high adapt faster than Low');
+  assert.ok(medium.adaptMs < low.adaptMs && high.adaptMs < low.adaptMs, 'medium and high measure the adaptive step sooner');
   assert.ok(medium.scaleDown > low.scaleDown && high.scaleDown > low.scaleDown);
   assert.equal(medium.scaleFloor, low.scaleFloor, 'the adaptive floor stays 0.6 on every tier');
 

@@ -1423,7 +1423,7 @@ function adaptQuality(now) {
     view.frameTimes = view.frameTimes || [];
     view.frameTimes.push(delta);
   }
-  if (!view.frameTimes || view.frameTimes.length < 24 || now - (view.lastAdapt || 0) < 2500) return;
+  if (!view.frameTimes || view.frameTimes.length < 24 || now - (view.lastAdapt || 0) < (tierRenderProfile(state.quality).adaptMs || 2500)) return;
   const average = view.frameTimes.reduce((total, value) => total + value, 0) / view.frameTimes.length;
   const fps = 1000 / average;
   view.frameTimes = [];

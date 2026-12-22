@@ -1807,9 +1807,11 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       if (x === -12.4 || x === 0 || x === 12.4) {
         const light = new THREE.PointLight(0xffd9ad, 38, 10, 2);
         light.position.set(x, 2.8, 0);
-        light.visible = world.level !== 'low';
+        // Mission 02: one point light per corridor pendant was 3 of the 15
+        // per-pixel lights of medium/high; the pendant, halo and cone stay,
+        // and the sun, studio HDRI and key light keep the corridor lit.
+        light.visible = false;
         parent.add(light);
-        practical.push(light);
       }
       cones.push(x);
     }
@@ -2177,8 +2179,10 @@ export function buildAaaWorld({ scene, renderer, quality = 'high', onNote = () =
       const bright = room.state === 'locked' ? 0.18 : room.state === 'idle' ? 0.5 : 1;
       handle.strip.color.copy(colour).multiplyScalar(bright * 2.2);
       if (handle.light) {
-        const on = world.level !== 'low' && room.state !== 'locked';
-        handle.light.visible = on;
+        // The 13 room point lights made medium/high 15 per-pixel lights each;
+        // the room's warm ceiling panels, LED strip and desk lamp stay, so the
+        // room is still lit without a point light evaluated on every pixel.
+        handle.light.visible = false;
         handle.light.intensity = room.state === 'active' || room.state === 'waiting' ? 17 : 9;
         handle.light.color.setHex(room.state === 'blocked' ? 0xe5484d : 0xffdcb4);
       }
