@@ -1,9 +1,9 @@
 {
   "mission": "Parallel Mission 04 — Native Safari Validation",
-  "at": "2026-12-22T10:17:44.479Z",
+  "at": "2026-12-22T10:26:07.013Z",
   "baseline": "ce75990",
   "branch": "validation/safari-physical",
-  "testedCommit": "b69078fbb838a05dd35546e2636d4b1f3c33121d",
+  "testedCommit": "82d0d1641c39d2ca6321fe26256b8154392f9717",
   "actions": "https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Avalidation%2Fsafari-physical",
   "physicalIPhoneSafari": {
     "status": "BLOCKED",
@@ -247,13 +247,13 @@
       "target": "macos",
       "deviceClassification": "Safari.app on macOS (real Safari app, not WKWebView and not a physical iPhone)",
       "status": "FAIL",
-      "passed": 6,
-      "failed": 2,
-      "blocked": 0,
+      "passed": 21,
+      "failed": 8,
+      "blocked": 1,
       "renderer": "Apple GPU",
       "webgl2": true,
       "software": false,
-      "missionStatus": null,
+      "missionStatus": "COMPLETED",
       "sustainedSeconds": null,
       "items": [
         {
@@ -274,47 +274,47 @@
         {
           "n": 4,
           "title": "Camera and Animation",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 5,
           "title": "HUD, Touch and Pointer Events",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 6,
           "title": "Mission Composer, Reps and Approval",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 7,
           "title": "Low, Medium and High",
-          "status": "BLOCKED"
+          "status": "PASS"
         },
         {
           "n": 8,
           "title": "Benchmark with defined measurement windows",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 9,
           "title": "10-minute Low tier run",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 10,
           "title": "Background/Foreground and Context Recovery",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 11,
           "title": "Screenshot comparison with WKWebView",
-          "status": "BLOCKED"
+          "status": "PASS"
         },
         {
           "n": 12,
           "title": "Safari Memory and Performance API limits",
-          "status": "BLOCKED"
+          "status": "PASS"
         }
       ]
     }
