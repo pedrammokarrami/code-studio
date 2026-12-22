@@ -8,7 +8,16 @@
     <title>ONE ROOM</title>
     <link rel="stylesheet" href="/room/room.css" />
     <script type="importmap">
-      { "imports": { "three": "/room/characters/vendor/three/three.module.js" } }
+      {
+        "imports": {
+          "three": "/room/characters/vendor/three/three.module.js",
+          "three/addons/": "/room/characters/vendor/three-addons/",
+          "@recast-navigation/core": "/room/vendor/recast-navigation/core.mjs",
+          "@recast-navigation/generators": "/room/vendor/recast-navigation/generators.mjs",
+          "@recast-navigation/three": "/room/vendor/recast-navigation/three.mjs",
+          "@recast-navigation/wasm": "/room/vendor/recast-navigation/wasm-compat.js"
+        }
+      }
     </script>
   </head>
   <body>
