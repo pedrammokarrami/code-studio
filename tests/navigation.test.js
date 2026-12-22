@@ -5,6 +5,7 @@ import {
   anchorOf,
   angleBetween,
   arriveFactor,
+  atStand,
   behaviorOf,
   debugEnabled,
   headingFactor,
@@ -222,4 +223,24 @@ test('the behavior state is read from the real state, and debug changes nothing 
   const state = { online: true, moving: true };
   assert.equal(behaviorOf({ ...state, debug: true }), behaviorOf(state));
   assert.equal(behaviorOf({ ...state, debug: false }), behaviorOf(state));
+});
+
+
+test('arrival is read from the real position, so an agent already at its chair is seated', () => {
+  const seat = { x: 6.2, z: -5.02, yaw: 0, seated: true };
+  // The stand point of that seat is (6.2, -5.57): a Detour agent there has
+  // arrived even while it still reports WALKING.
+  assert.equal(atStand(seat, { x: 6.2, z: -5.57 }), true);
+  assert.equal(atStand(seat, { x: 6.2, z: -5.4 }), true, 'inside the 0.4 m reach');
+  assert.equal(atStand(seat, { x: 6.2, z: -5.02 }), false, 'at the chair itself is 0.55 m from the stand point');
+  assert.equal(atStand(seat, { x: 6.2, z: -6.5 }), false, 'an agent not yet at its chair is not seated');
+  assert.equal(atStand(seat, { x: 6.2, z: -5.57 }, 0.05), true);
+  assert.equal(atStand(seat, { x: 6.2, z: -5.4 }, 0.1), false);
+  // A standing place (a head or the founder's desk) is its own anchor.
+  const standing = { x: 0, z: 1.5, yaw: 0, seated: false };
+  assert.equal(atStand(standing, { x: 0.2, z: 1.5 }), true);
+  assert.equal(atStand(standing, { x: 3, z: 1.5 }), false);
+  assert.equal(atStand(null, { x: 0, z: 0 }), false);
+  assert.equal(atStand(seat, null), false);
+  assert.equal(atStand({ seated: true }, { x: 0, z: 0 }), false, 'an anchor with no position is never arrived at');
 });

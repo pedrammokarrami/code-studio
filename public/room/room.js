@@ -19,6 +19,7 @@ import {
   anchorOf,
   angleBetween,
   arriveFactor,
+  atStand,
   behaviorOf,
   debugEnabled,
   headingFactor,
@@ -1934,7 +1935,8 @@ function animateActors(now) {
         const distance = Math.hypot(dx, dz);
         const anchorDistance = place.x !== undefined ? Math.hypot(place.x - position.x, place.z - position.z) : Infinity;
         const moving = agent.state() === 1;
-        built.seated = false;
+        // A resting agent stays seated at its chair until the state moves it.
+        built.seated = built.navResting ? Boolean(place.seated) : false;
         // Turn toward the next corner, and only walk once the body faces it:
         // the speed factor is 0 while it has to turn more than 70°.
         if (moving && distance > 0.12 && !built.navResting) {
@@ -1955,7 +1957,9 @@ function animateActors(now) {
         walking = moving && (speed > 0.12 || distance > 0.12);
         built.moving = walking;
         built.target = new THREE.Vector3(next.x, 0, next.z);
-        if (!moving && !built.navResting && anchorDistance <= nav.params.arrivalRadius + 0.3) {
+        // Arrival is read from the real position (atStand), not from Detour's
+        // state flag: an agent already at its target can still report WALKING.
+        if (!built.navResting && place.x !== undefined && atStand(place, position, 0.4)) {
           // Arrived at the anchor: the seat is taken exactly (its position
           // and facing), and the crowd rests there until the state moves the
           // person again.

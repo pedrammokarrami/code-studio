@@ -172,7 +172,27 @@ export function standPoint(anchor, radius = 0.55) {
   };
 }
 
-/** The anchor an actor keeps: its desk seat (or its waiting spot) for its room. */
+/**
+ * Whether an agent has reached the place it was sent to: on the floor at the
+ * stand point of a seat (0.55 m in front of the chair), or at the anchor
+ * itself when it is not a seat. It is read from the real position, never from
+ * one state flag: a Detour agent that already reached its target can still
+ * report WALKING, and one that is turning on the spot reports WALKING too.
+ */
+export function atStand(anchor, position, tolerance = 0.4) {
+  if (!anchor || !position) return false;
+  const x = Number(anchor.x);
+  const z = Number(anchor.z);
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+  const target = anchor.seated ? standPoint(anchor) : { x, z };
+  const distance = Math.hypot(target.x - (Number(position.x) || 0), target.z - (Number(position.z) || 0));
+  const reach = Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : 0.4;
+  return distance <= reach;
+}
+
+/**
+ * The anchor an actor keeps: its desk seat (or its waiting spot) for its room.
+ */
 export function anchorOf(actor, place, fallback = { x: 0, z: 0 }) {
   const x = Number(place?.x);
   const z = Number(place?.z);

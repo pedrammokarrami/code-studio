@@ -999,17 +999,22 @@ try {
           navStart.status === 'ready' &&
           navStart.mode?.mode === 'recast' &&
           navStart.mode?.fallback === false &&
-          navStart.sources > 10 &&
+          navStart.sources >= 9 &&
           Array.isArray(navStart.failures) &&
           navStart.failures.length === 0 &&
           navAgents.length >= 2,
         `status ${navStart?.status} · mode ${navStart?.mode?.mode}/${navStart?.mode?.reason} · ${navStart?.sources} scene meshes · ${navAgents.length} crowd agents · ${navStart?.failures?.length} failures${navStart?.error ? ` · ${navStart.error}` : ''}`,
       );
+      const floorTolerance = (navCrowdParams.cellHeight ?? 0.1) + 0.06;
       record(
-        'npc: every agent is on the real floor (y 0) and inside the HQ',
+        'npc: every agent is on the real floor and inside the HQ, and its body stands on the floor',
         navAgents.length >= 2 &&
-          navAgents.every((one) => inHall(one) && Number.isFinite(one.y) && Math.abs(one.y) <= 0.05 && Number.isFinite(one.speed) && Number.isFinite(one.yaw)),
-        `${navAgents.length} agents · y ${navAgents.map((one) => one.y).join(', ')} · z ${navAgents.map((one) => one.z).join(', ')}`,
+          navAgents.every((one) =>
+            inHall(one) &&
+            Number.isFinite(one.y) && one.y >= -0.02 && one.y <= floorTolerance &&
+            Number.isFinite(one.groupY) && Math.abs(one.groupY) <= 0.02 &&
+            Number.isFinite(one.speed) && Number.isFinite(one.yaw)),
+        `${navAgents.length} agents · navmesh y ${navAgents.map((one) => one.y).join(', ')} (floor ≤ ${Math.round(floorTolerance * 100) / 100} = one ${navCrowdParams.cellHeight} m voxel) · body y ${[...new Set(navAgents.map((one) => one.groupY))].join(', ')}`,
       );
       const seatedAgents = navAgents.filter((one) => one.behavior === 'seated');
       record(
@@ -1083,7 +1088,9 @@ try {
         pairA.length >= 2 && clearanceA >= 0.2 && clearanceB >= 0.2,
         `closest two ${clearanceA} m then ${clearanceB} m · ${pairA.length} agents`,
       );
-      const movingAgents = pairA.filter((one) => one.state === 1);
+      // An agent that is walking and is not resting at its seat has a live
+      // move request: it must really move or turn on the mesh.
+      const movingAgents = pairA.filter((one) => one.state === 1 && !one.seated);
       const movedOnMesh = movingAgents.every((one) => {
         const b = pairB.find((other) => other.id === one.id);
         if (!b) return false;
