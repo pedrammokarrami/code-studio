@@ -10,6 +10,7 @@
  * API, records every check as PASS / FAIL / BLOCKED with the real output, and
  * writes report.json, ACCEPTANCE_MATRIX.md and docs/validation/ONE_ROOM_QA_ACCEPTANCE.md.
  * Nothing is marked PASS without a real assertion from this run.
+ * Independent QA — it changes no product code and never fixes the product.
  */
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
