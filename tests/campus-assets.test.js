@@ -117,7 +117,7 @@ test('every one of the thirteen rooms has one real equipment asset', () => {
   for (const department of DEPARTMENTS) {
     const asset = assetForRoom(department.id);
     assert.ok(asset, `${department.id} has an asset`);
-    assert.equal(asset.id, `${department.id}-${asset.id.split(`${department.id}-`)[1]}`);
+    assert.ok(asset.id.startsWith(`${department.id}-`) && asset.id.length > department.id.length + 1, `${department.id} asset id belongs to the room`);
     assert.ok(asset.label && asset.labelFa, `${department.id} asset has both labels`);
     assert.ok(asset.description.length > 20, `${department.id} asset describes the real object`);
     assert.ok(['table', 'shelf', 'bench', 'rack', 'easel', 'camera', 'terminal', 'cabinet', 'station', 'stand', 'softbox'].includes(asset.kind));
