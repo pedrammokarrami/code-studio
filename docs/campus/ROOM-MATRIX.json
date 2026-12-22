@@ -1,0 +1,488 @@
+{
+  "version": 1,
+  "baseline": "07d852a",
+  "description": "The thirteen departments of the Startup Campus, their real facilities, the missing facilities proposed without removing anything that exists, and the interaction, personnel and data contracts each room owns.",
+  "layout": {
+    "hall": { "x0": -22.4, "x1": 22.4, "z0": -7.8, "z1": 7.8, "corridorHalf": 2.4 },
+    "northSlots": 7,
+    "rooms": 13,
+    "roomSize": { "width": 5.6, "depth": 5.2 },
+    "desksPerRoom": 3
+  },
+  "commonExistingFacilities": [
+    "walnut and steel workstation desk",
+    "desk monitor with the department live screen",
+    "keyboard, mouse, notebook and mug",
+    "desk lamp with a warm practical light",
+    "office chair",
+    "department whiteboard on the side wall",
+    "framed art print on the opposite wall",
+    "glass front with a sliding door onto the hall",
+    "night-city window on the outer wall",
+    "department sign and LED strip above the door",
+    "indoor plant in the outer corner",
+    "recessed warm ceiling panels"
+  ],
+  "rooms": [
+    {
+      "id": "strategy",
+      "name": "تالار استراتژی",
+      "nameEn": "CEO & Strategy",
+      "glyph": "compass",
+      "color": "#e8c66b",
+      "duty": "هدف را روشن می‌کند، تصمیم‌ها و بودجه را می‌بندد",
+      "dutyEn": "Holds the goal, the decisions and the budget",
+      "purpose": "Turns the founder's request into a clear goal, records decisions and keeps the budget and the venture gate visible.",
+      "existingFacilities": ["commonExistingFacilities", "founder desk in the hall", "venture and audit records in the inspector"],
+      "missingFacilities": [
+        "strategy meeting table with a decision board",
+        "branded strategy plaque above the equipment corner",
+        "venture-gate indicator linked to the real approval state"
+      ],
+      "equipment": [
+        { "id": "strategy-decision-table", "label": "Decision table", "labelFa": "میز تصمیم‌گیری", "kind": "meeting", "interaction": "meeting" },
+        { "id": "strategy-decision-board", "label": "Strategy board", "labelFa": "تختهٔ استراتژی", "kind": "display", "interaction": "display" },
+        { "id": "strategy-workstations", "label": "Leadership workstations", "labelFa": "ایستگاه‌های رهبری", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Strategy lead", "responsibility": "Owns the goal, the budget and the venture approval." },
+        { "role": "employee", "title": "Strategy analyst", "responsibility": "Writes the goal, the decision record and the differentiation options." }
+      ],
+      "activities": ["planning", "meeting", "discussion", "analysis", "presentation", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact", "approval"],
+      "workflows": {
+        "incoming": ["founder request", "market evidence from research", "unit economics from finance", "delivery plan from operations"],
+        "outgoing": ["goal to research and product", "budget to finance", "priorities to every department", "mission report"]
+      },
+      "artifacts": ["venture analysis", "pathway judgement", "mission report", "auditor scorecards"],
+      "dataSchema": { "venture": "goal, scores, evidence, differentiation, pushback, approval", "decisions": "id, at, question, choice, reason" }
+    },
+    {
+      "id": "research",
+      "name": "تحقیق و بازار",
+      "nameEn": "Research & Market",
+      "glyph": "search",
+      "color": "#5bc8c0",
+      "duty": "بازار و رقبا را با منبع روشن می‌کند",
+      "dutyEn": "Reads the market and the competitors with sources",
+      "purpose": "Reads real public sources for the market, competitors and licensing risk, and keeps every source or failure attached to the finding.",
+      "existingFacilities": ["commonExistingFacilities", "research findings in the inspector", "technical proof records"],
+      "missingFacilities": [
+        "market sample shelf with source binders",
+        "research bench with a source monitor",
+        "branded research plaque"
+      ],
+      "equipment": [
+        { "id": "research-source-bench", "label": "Source bench", "labelFa": "میز منابع", "kind": "equipment", "interaction": "equipment" },
+        { "id": "research-market-board", "label": "Market board", "labelFa": "تختهٔ بازار", "kind": "display", "interaction": "display" },
+        { "id": "research-workstations", "label": "Research workstations", "labelFa": "ایستگاه‌های تحقیق", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Research lead", "responsibility": "Owns the market map, the source list and the research verdict." },
+        { "role": "employee", "title": "Market analyst", "responsibility": "Reads competitors, repositories and registries, and records every source." }
+      ],
+      "activities": ["research", "analysis", "presentation", "discussion", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["goal from strategy", "open questions from product", "campaign evidence from marketing"],
+        "outgoing": ["market evidence to product and strategy", "positioning evidence to marketing", "source map in the report"]
+      },
+      "artifacts": ["research findings", "market map", "source list", "technical proof"],
+      "dataSchema": { "research": "findings, resources, errors, selected", "sources": "url, title, readAt, failedReason" }
+    },
+    {
+      "id": "product",
+      "name": "محصول",
+      "nameEn": "Product & R&D",
+      "glyph": "blueprint",
+      "color": "#8fb8f5",
+      "duty": "مشخصات، سفر کاربر و دامنهٔ محصول را می‌نویسد",
+      "dutyEn": "Writes the specification, journeys and scope",
+      "purpose": "Turns the chosen direction into a buildable specification with personas, journeys, features and acceptance criteria.",
+      "existingFacilities": ["commonExistingFacilities", "product specification record in the inspector"],
+      "missingFacilities": [
+        "prototype bench with a 3D printer",
+        "specification board",
+        "branded product plaque"
+      ],
+      "equipment": [
+        { "id": "product-prototype-bench", "label": "Prototype bench", "labelFa": "میز نمونه‌سازی", "kind": "equipment", "interaction": "equipment" },
+        { "id": "product-spec-board", "label": "Specification board", "labelFa": "تختهٔ مشخصات", "kind": "display", "interaction": "display" },
+        { "id": "product-workstations", "label": "Product workstations", "labelFa": "ایستگاه‌های محصول", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Product lead", "responsibility": "Owns the specification, scope and acceptance criteria." },
+        { "role": "employee", "title": "Product manager", "responsibility": "Writes journeys, features and testable acceptance criteria." }
+      ],
+      "activities": ["planning", "testing", "presentation", "discussion", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["goal from strategy", "market evidence from research", "design journeys from design", "customer feedback from support"],
+        "outgoing": ["buildable specification to engineering", "user journeys to design", "scope to operations"]
+      },
+      "artifacts": ["product specification", "user journeys", "acceptance criteria"],
+      "dataSchema": { "spec": "vision, persona, journeys, features, nonFunctional, ux, architecture, dataModel, apiContracts, security, acceptance" }
+    },
+    {
+      "id": "engineering",
+      "name": "مهندسی",
+      "nameEn": "Software Engineering",
+      "glyph": "code",
+      "color": "#7da7d9",
+      "duty": "کد را می‌سازد و با تست واقعی تحویل می‌دهد",
+      "dutyEn": "Builds the code and proves it with real tests",
+      "purpose": "Builds the product from the specification, runs the task's own tests with real exit codes and hands over tested code.",
+      "existingFacilities": ["commonExistingFacilities", "code files and test evidence", "technical proof records"],
+      "missingFacilities": [
+        "server rack with status LEDs",
+        "test bench with a build monitor",
+        "branded engineering plaque"
+      ],
+      "equipment": [
+        { "id": "engineering-server-rack", "label": "Build rack", "labelFa": "رک ساخت", "kind": "equipment", "interaction": "equipment" },
+        { "id": "engineering-test-bench", "label": "Test bench", "labelFa": "میز آزمون", "kind": "equipment", "interaction": "equipment" },
+        { "id": "engineering-workstations", "label": "Engineering workstations", "labelFa": "ایستگاه‌های مهندسی", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Engineering lead", "responsibility": "Owns the build, the tests and the handover." },
+        { "role": "employee", "title": "Software engineer", "responsibility": "Writes the code, runs the tests and records real evidence." }
+      ],
+      "activities": ["coding", "testing", "planning", "meeting", "discussion", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["specification from product", "design system from design", "privacy requirements from legal", "deployment requests from operations"],
+        "outgoing": ["tested build to operations", "event schema to data", "components to design", "verified files to the report"]
+      },
+      "artifacts": ["source code", "test files", "technical proof", "verification checks"],
+      "dataSchema": { "tasks": "id, title, status, deps, files, tests, evidence", "verification": "commands, exitCodes, bootCheck" }
+    },
+    {
+      "id": "design",
+      "name": "طراحی",
+      "nameEn": "UI/UX & Design",
+      "glyph": "pen",
+      "color": "#c79bf2",
+      "duty": "رابط، سیستم طراحی و دسترس‌پذیری را می‌سازد",
+      "dutyEn": "Owns the interface, the design system and accessibility",
+      "purpose": "Owns the interface, the design system, accessible contrast, touch targets and the visual language of the built product.",
+      "existingFacilities": ["commonExistingFacilities", "design and interface artifacts"],
+      "missingFacilities": [
+        "drafting table with a tablet",
+        "design system board",
+        "branded design plaque"
+      ],
+      "equipment": [
+        { "id": "design-drafting-table", "label": "Drafting table", "labelFa": "میز طراحی", "kind": "equipment", "interaction": "equipment" },
+        { "id": "design-system-board", "label": "Design system board", "labelFa": "تختهٔ سیستم طراحی", "kind": "display", "interaction": "display" },
+        { "id": "design-workstations", "label": "Design workstations", "labelFa": "ایستگاه‌های طراحی", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Design lead", "responsibility": "Owns the design system, the interface and accessibility." },
+        { "role": "employee", "title": "Product designer", "responsibility": "Draws the interface, the states and the accessible components." }
+      ],
+      "activities": ["presentation", "planning", "testing", "discussion", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["specification from product", "brand assets from creative", "component requirements from engineering"],
+        "outgoing": ["design system to engineering", "brand assets to marketing", "prototype feedback to product"]
+      },
+      "artifacts": ["design system", "interface screens", "accessible components"],
+      "dataSchema": { "design": "tokens, typography, contrast, components, states, breakpoints" }
+    },
+    {
+      "id": "marketing",
+      "name": "بازاریابی و رشد",
+      "nameEn": "Marketing & Growth",
+      "glyph": "megaphone",
+      "color": "#f2994a",
+      "duty": "پیام، صفحهٔ فرود و کمپین را می‌سازد",
+      "dutyEn": "Owns the message, the landing page and the campaigns",
+      "purpose": "Owns the message, the landing page, acquisition experiments and the campaign assets that reach an audience.",
+      "existingFacilities": ["commonExistingFacilities", "site and landing page artifacts"],
+      "missingFacilities": [
+        "camera tripod and campaign screen",
+        "campaign board",
+        "branded growth plaque"
+      ],
+      "equipment": [
+        { "id": "marketing-camera", "label": "Campaign camera", "labelFa": "دوربین کمپین", "kind": "equipment", "interaction": "equipment" },
+        { "id": "marketing-campaign-board", "label": "Campaign board", "labelFa": "تختهٔ کمپین", "kind": "display", "interaction": "display" },
+        { "id": "marketing-workstations", "label": "Marketing workstations", "labelFa": "ایستگاه‌های بازاریابی", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Growth lead", "responsibility": "Owns the message, the landing page and the acquisition plan." },
+        { "role": "employee", "title": "Growth marketer", "responsibility": "Writes the campaign, landing page and audience experiments." }
+      ],
+      "activities": ["presentation", "research", "analysis", "discussion", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["positioning evidence from research", "brand assets from creative", "product story from product"],
+        "outgoing": ["qualified leads to sales", "campaign insight to research", "growth plan to strategy"]
+      },
+      "artifacts": ["landing page", "campaign copy", "social kit"],
+      "dataSchema": { "campaign": "audience, message, channel, creative, UTM, cost, approval" }
+    },
+    {
+      "id": "sales",
+      "name": "فروش",
+      "nameEn": "Sales & BD",
+      "glyph": "tag",
+      "color": "#f2c14e",
+      "duty": "سرنخ، پیشنهاد قیمت و قیف فروش را می‌سازد",
+      "dutyEn": "Owns the leads, the quotes and the pipeline",
+      "purpose": "Turns interest into a real pipeline: leads, quotes, pricing conversations and handover of commitments.",
+      "existingFacilities": ["commonExistingFacilities", "customer-facing site and preview artifacts"],
+      "missingFacilities": [
+        "CRM terminal and phone",
+        "pipeline board",
+        "branded sales plaque"
+      ],
+      "equipment": [
+        { "id": "sales-crm-terminal", "label": "CRM terminal", "labelFa": "پایانهٔ CRM", "kind": "equipment", "interaction": "equipment" },
+        { "id": "sales-pipeline-board", "label": "Pipeline board", "labelFa": "تختهٔ قیف فروش", "kind": "display", "interaction": "display" },
+        { "id": "sales-workstations", "label": "Sales workstations", "labelFa": "ایستگاه‌های فروش", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Sales lead", "responsibility": "Owns the pipeline, the quotes and the pricing conversations." },
+        { "role": "employee", "title": "Sales representative", "responsibility": "Qualifies leads, prepares quotes and records the next step." }
+      ],
+      "activities": ["presentation", "discussion", "analysis", "meeting", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["leads from marketing", "pricing from finance", "terms from legal"],
+        "outgoing": ["pipeline to finance", "customer commitments to support", "feedback to product"]
+      },
+      "artifacts": ["lead list", "quote", "pipeline report"],
+      "dataSchema": { "lead": "id, source, stage, value, nextStep, owner, confidence" }
+    },
+    {
+      "id": "finance",
+      "name": "مالی",
+      "nameEn": "Finance & Accounting",
+      "glyph": "coin",
+      "color": "#9bd37a",
+      "duty": "مدل مالی، قیمت و هزینهٔ واحد را می‌سازد",
+      "dutyEn": "Owns the financial model, pricing and unit economics",
+      "purpose": "Owns the financial model, pricing, cost, unit economics and the cost of every mission run.",
+      "existingFacilities": ["commonExistingFacilities", "mission cost and token records"],
+      "missingFacilities": [
+        "ledger cabinet and calculator screen",
+        "finance board",
+        "branded finance plaque"
+      ],
+      "equipment": [
+        { "id": "finance-ledger-cabinet", "label": "Ledger cabinet", "labelFa": "کمد دفاتر", "kind": "equipment", "interaction": "equipment" },
+        { "id": "finance-board", "label": "Finance board", "labelFa": "تختهٔ مالی", "kind": "display", "interaction": "display" },
+        { "id": "finance-workstations", "label": "Finance workstations", "labelFa": "ایستگاه‌های مالی", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Finance lead", "responsibility": "Owns the model, the pricing and the unit economics." },
+        { "role": "employee", "title": "Financial analyst", "responsibility": "Builds the model, the pricing and the cost evidence." }
+      ],
+      "activities": ["analysis", "planning", "discussion", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["budget from strategy", "pipeline from sales", "contract terms from legal"],
+        "outgoing": ["unit economics to strategy", "pricing to sales", "cost cap to operations"]
+      },
+      "artifacts": ["financial model", "pricing table", "unit economics"],
+      "dataSchema": { "finance": "revenue, cost, margin, pricing, assumptions, evidence" }
+    },
+    {
+      "id": "legal",
+      "name": "حقوقی",
+      "nameEn": "Legal & Compliance",
+      "glyph": "shield",
+      "color": "#a0aec0",
+      "duty": "شرایط، حریم خصوصی و مجوزها را پیش‌نویس می‌کند",
+      "dutyEn": "Drafts the terms, the privacy policy and the licences",
+      "purpose": "Drafts terms, privacy and consent requirements, records licences and keeps compliance risk visible.",
+      "existingFacilities": ["commonExistingFacilities", "licence and source records"],
+      "missingFacilities": [
+        "filing cabinet with policy binders",
+        "compliance board",
+        "branded legal plaque"
+      ],
+      "equipment": [
+        { "id": "legal-filing-cabinet", "label": "Filing cabinet", "labelFa": "کمد بایگانی", "kind": "equipment", "interaction": "equipment" },
+        { "id": "legal-compliance-board", "label": "Compliance board", "labelFa": "تختهٔ انطباق", "kind": "display", "interaction": "display" },
+        { "id": "legal-workstations", "label": "Legal workstations", "labelFa": "ایستگاه‌های حقوقی", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Legal lead", "responsibility": "Owns the terms, privacy, consent and licence review." },
+        { "role": "employee", "title": "Compliance analyst", "responsibility": "Drafts the policy, reads the licences and records the obligations." }
+      ],
+      "activities": ["research", "analysis", "planning", "discussion", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["product scope from product", "contract questions from sales", "licence candidates from research"],
+        "outgoing": ["privacy requirements to engineering", "consent copy to marketing", "policy to operations"]
+      },
+      "artifacts": ["terms of service", "privacy policy", "licence record"],
+      "dataSchema": { "policy": "id, version, scope, consent, licence, obligation" }
+    },
+    {
+      "id": "support",
+      "name": "پشتیبانی",
+      "nameEn": "Customer Support",
+      "glyph": "chat",
+      "color": "#71c7ec",
+      "duty": "راهنما، پاسخ‌ها و مسیر تیکت را می‌سازد",
+      "dutyEn": "Owns the help centre, the answers and the triage",
+      "purpose": "Owns the help centre, the reply library, ticket triage and the customer feedback that returns to product.",
+      "existingFacilities": ["commonExistingFacilities", "support artifacts in the inspector"],
+      "missingFacilities": [
+        "headset station and help-desk terminal",
+        "support board",
+        "branded support plaque"
+      ],
+      "equipment": [
+        { "id": "support-headset-station", "label": "Headset station", "labelFa": "ایستگاه هدست", "kind": "equipment", "interaction": "equipment" },
+        { "id": "support-triage-board", "label": "Triage board", "labelFa": "تختهٔ دسته‌بندی", "kind": "display", "interaction": "display" },
+        { "id": "support-workstations", "label": "Support workstations", "labelFa": "ایستگاه‌های پشتیبانی", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Support lead", "responsibility": "Owns the help centre, the triage and the escalation path." },
+        { "role": "employee", "title": "Support specialist", "responsibility": "Answers tickets, writes the reply and routes real feedback." }
+      ],
+      "activities": ["discussion", "analysis", "presentation", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["customer commitments from sales", "runbooks from operations", "product changes from engineering"],
+        "outgoing": ["ticket trends to product", "feedback to research", "runbook updates to operations"]
+      },
+      "artifacts": ["help centre", "reply library", "ticket triage"],
+      "dataSchema": { "ticket": "id, severity, customer, topic, status, owner, resolution" }
+    },
+    {
+      "id": "operations",
+      "name": "عملیات",
+      "nameEn": "Operations & PM",
+      "glyph": "list",
+      "color": "#b6c2cf",
+      "duty": "زمان‌بندی، تحویل و ریسک را نگه می‌دارد",
+      "dutyEn": "Keeps the schedule, the delivery and the risks",
+      "purpose": "Keeps the schedule, the delivery and the risks: integrations, verification and the runbook of what is live.",
+      "existingFacilities": ["commonExistingFacilities", "verification checks in the inspector"],
+      "missingFacilities": [
+        "planning stand with a Kanban board",
+        "operations board",
+        "branded operations plaque"
+      ],
+      "equipment": [
+        { "id": "operations-kanban", "label": "Planning stand", "labelFa": "پایهٔ برنامه‌ریزی", "kind": "equipment", "interaction": "equipment" },
+        { "id": "operations-board", "label": "Operations board", "labelFa": "تختهٔ عملیات", "kind": "display", "interaction": "display" },
+        { "id": "operations-workstations", "label": "Operations workstations", "labelFa": "ایستگاه‌های عملیات", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Operations lead", "responsibility": "Owns the schedule, the integrations and the delivery risk." },
+        { "role": "employee", "title": "Delivery manager", "responsibility": "Integrates the work, verifies it and records the runbook." }
+      ],
+      "activities": ["planning", "testing", "discussion", "meeting", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["tested build from engineering", "policies from legal", "runbooks from support"],
+        "outgoing": ["delivery plan to strategy", "runbook to support", "live checks to the report"]
+      },
+      "artifacts": ["verification checks", "delivery plan", "runbook", "mission report"],
+      "dataSchema": { "delivery": "milestones, risks, integrations, checks, runbook, owner" }
+    },
+    {
+      "id": "creative",
+      "name": "استودیو",
+      "nameEn": "Creative Studio",
+      "glyph": "spark",
+      "color": "#f08bb4",
+      "duty": "تصویر، ویدئو، لوگو و ارائه را می‌سازد",
+      "dutyEn": "Produces images, video, logos and presentations",
+      "purpose": "Produces images, video, logos, moodboards and presentations from the brief, keeping each asset's source and prompt.",
+      "existingFacilities": ["commonExistingFacilities", "creative artifacts in the inspector"],
+      "missingFacilities": [
+        "studio softbox and camera",
+        "creative board",
+        "branded studio plaque"
+      ],
+      "equipment": [
+        { "id": "creative-softbox", "label": "Studio softbox", "labelFa": "سافت‌باکس استودیو", "kind": "equipment", "interaction": "equipment" },
+        { "id": "creative-board", "label": "Creative board", "labelFa": "تختهٔ خلاقیت", "kind": "display", "interaction": "display" },
+        { "id": "creative-workstations", "label": "Studio workstations", "labelFa": "ایستگاه‌های استودیو", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Creative lead", "responsibility": "Owns the visual direction, the brief and asset approval." },
+        { "role": "employee", "title": "Visual designer", "responsibility": "Produces images, video, logos and presentation assets." }
+      ],
+      "activities": ["presentation", "planning", "research", "discussion", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["brief from product", "brand direction from marketing", "design tokens from design"],
+        "outgoing": ["brand assets to design", "campaign assets to marketing", "demo media to product"]
+      },
+      "artifacts": ["logo", "image set", "storyboard", "presentation deck"],
+      "dataSchema": { "asset": "id, kind, prompt, model, source, approval, licence" }
+    },
+    {
+      "id": "data",
+      "name": "داده",
+      "nameEn": "Data & Analytics",
+      "glyph": "bars",
+      "color": "#6ee7b7",
+      "duty": "طرح رویداد، شاخص و داشبورد را می‌سازد",
+      "dutyEn": "Owns the event schema, the metrics and the dashboards",
+      "purpose": "Owns the event schema, the product metrics and the dashboards that show whether the business is really working.",
+      "existingFacilities": ["commonExistingFacilities", "data and dashboard artifacts"],
+      "missingFacilities": [
+        "data rack with chart screen",
+        "metrics board",
+        "branded data plaque"
+      ],
+      "equipment": [
+        { "id": "data-rack", "label": "Data rack", "labelFa": "رک داده", "kind": "equipment", "interaction": "equipment" },
+        { "id": "data-metrics-board", "label": "Metrics board", "labelFa": "تختهٔ شاخص", "kind": "display", "interaction": "display" },
+        { "id": "data-workstations", "label": "Data workstations", "labelFa": "ایستگاه‌های داده", "kind": "workstation", "interaction": "workstation", "count": 3 }
+      ],
+      "personnel": [
+        { "role": "chief", "title": "Data lead", "responsibility": "Owns the event schema, the metrics and the dashboards." },
+        { "role": "employee", "title": "Data analyst", "responsibility": "Defines events, measures the funnel and builds the dashboard." }
+      ],
+      "activities": ["analysis", "research", "presentation", "discussion", "waiting"],
+      "interactions": ["workstation", "meeting", "equipment", "display", "artifact"],
+      "workflows": {
+        "incoming": ["event schema from engineering", "growth questions from marketing", "unit economics from finance"],
+        "outgoing": ["metrics to product", "instrumentation to engineering", "dashboards to strategy"]
+      },
+      "artifacts": ["event schema", "metrics definition", "dashboard"],
+      "dataSchema": { "event": "name, properties, source, owner, retention", "metric": "id, definition, target, current, evidence" }
+    }
+  ],
+  "dataSchemas": {
+    "roomSnapshot": {
+      "id": "department id",
+      "state": "locked | idle | active | waiting | blocked",
+      "counts": "tasks, running, completed, stopped, outputs",
+      "artifacts": "number of real output records",
+      "approvalId": "approval waiting in this room or null"
+    },
+    "actor": {
+      "id": "emp_<task> or chief_<department>",
+      "dept": "department id",
+      "role": "chief | employee role",
+      "name": "display name",
+      "duty": "task title or department duty",
+      "state": "working | idle | waiting | blocked",
+      "taskId": "real task id or null",
+      "taskStatus": "real task status",
+      "approvalId": "approval waiting on this person or null",
+      "cost": "real cost recorded for the task"
+    },
+    "artifact": {
+      "id": "record id or <task>:<path>",
+      "path": "real file path or virtual record id",
+      "label": "display label",
+      "kind": "file | doc | code | json | image | video | text | venture | pathways | spec | audit | probes | research | verification | report",
+      "dept": "department id",
+      "taskId": "task id or null",
+      "state": "draft | ready",
+      "virtual": "true for a department record derived from the mission"
+    }
+  }
+}
