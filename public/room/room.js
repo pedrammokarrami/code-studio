@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { buildAaaWorld } from './world.js';
 import { buildRoomAssets } from './assets/room-assets.js';
 import { hotspotsFor, resolveStation, stationLines as stationLinesFor, stationNote } from './interactions.js';
+import { staffBehaviorFor, staffProfileFor, staffRouteFor } from './staff.js';
 import { activityOf, founderActivityOf, roomActivity, activityWord, clipFor, ringFor, waitingActors } from './activity.js';
 import {
   estimateGeometryBytes,
@@ -278,6 +279,7 @@ const state = {
   connected: false,
   dismissed: new Set(),
   signatures: {},
+  staffActivity: true,
 };
 
 function t(key) {
@@ -767,6 +769,14 @@ function buildActor(data, place) {
     lead: false,
     moving: false,
     seated: Boolean(place.seated),
+    profile: null,
+    behavior: null,
+    errand: null,
+    errandKey: null,
+    errandPath: null,
+    errandGoal: null,
+    returnPath: null,
+    returnGoal: null,
   };
   view.actors.set(data.id, built);
 
@@ -1594,19 +1604,66 @@ function animateActors(now) {
     built.cost = data.cost || 0;
     const group = built.group;
 
+    // The digital employee's reusable profile and deterministic local behavior.
+    // A short break behind the desk row is allowed only for an idle employee
+    // with a completed task, while the mission runs, the journal is up, motion
+    // is not reduced, the tier is not Low and the founder enabled activity.
+    const room = view.roomList.find((item) => item.id === data.dept) || null;
+    const staff = staffBehaviorFor(data, world, {
+      now,
+      quality: state.quality,
+      reduced: view.reduced,
+      connected: online,
+      enabled: state.staffActivity !== false,
+    });
+    built.profile = staff.profile;
+    built.behavior = staff.behavior;
+    built.errand = staff.errand;
+    let errandActive = false;
+    if (room && staff.errand && staff.errand.point) {
+      const key = `${staff.errand.id}:${Number(staff.errand.point[0]).toFixed(2)}:${Number(staff.errand.point[2]).toFixed(2)}`;
+      if (built.errandKey !== key) {
+        built.errandKey = key;
+        built.errandPath = staffRouteFor(room, group.position.x, group.position.z, staff.errand.point[0], staff.errand.point[2]);
+        built.errandGoal = new THREE.Vector3(staff.errand.point[0], 0, staff.errand.point[2]);
+      }
+      errandActive = true;
+    } else if (built.errandKey) {
+      built.errandKey = null;
+      built.errandPath = null;
+      built.errandGoal = null;
+      const place = built.place || {};
+      if (room && place.x !== undefined) {
+        built.returnPath = staffRouteFor(room, group.position.x, group.position.z, place.x, place.z);
+        built.returnGoal = new THREE.Vector3(place.x, 0, place.z);
+      }
+    }
+    let useReturn = false;
+    if (!errandActive && built.returnPath) {
+      const last = built.returnPath[built.returnPath.length - 1];
+      if (last && Math.hypot(last[0] - group.position.x, last[1] - group.position.z) < 0.16) {
+        built.returnPath = null;
+        built.returnGoal = null;
+      } else {
+        useReturn = true;
+      }
+    }
+    const path = errandActive ? built.errandPath : useReturn ? built.returnPath : built.path;
+    built.erranding = errandActive;
+
     // Walking to the seat the mission's state put the person at: the path
     // goes through the hall and the doors, never through a wall. While the
     // connection is down the person stands still on the last real state.
     let walking = false;
     let repositioned = false;
     if (activity !== 'offline' && activity !== 'unknown') {
-      while (built.path.length > 1) {
-        const next = built.path[0];
+      while (path && path.length > 1) {
+        const next = path[0];
         const distance = Math.hypot(next[0] - group.position.x, next[1] - group.position.z);
         if (distance > 0.22) break;
-        built.path.shift();
+        path.shift();
       }
-      const goal = built.path[0];
+      const goal = path && path[0];
       if (goal) {
         const dx = goal[0] - group.position.x;
         const dz = goal[1] - group.position.z;
@@ -1622,7 +1679,7 @@ function animateActors(now) {
       }
       if (!walking) {
         const place = built.place || {};
-        if (place.x !== undefined) {
+        if (!errandActive && place.x !== undefined) {
           const dx = place.x - group.position.x;
           const dz = place.z - group.position.z;
           const length = Math.hypot(dx, dz);
@@ -1640,18 +1697,22 @@ function animateActors(now) {
       }
     }
     built.moving = walking;
-    built.seated = !walking && Boolean(built.place?.seated);
+    built.seated = !walking && !errandActive && Boolean(built.place?.seated);
     // Only a moving shadow caster makes the static shadow map stale; a
     // seated person's breathing or typing does not change the silhouette.
     if (state.quality === 'high' && (walking || repositioned)) view.shadowDirty = true;
 
     if (built.character) {
-      const clip = clipFor(activity, { moving: walking, seated: built.seated });
+      // On a local break behind the desks the person stands and looks around
+      // (the 'waiting' pose), not waving as if the completed task were a
+      // celebration; every other pose stays the real activity.
+      const pose = errandActive && !walking ? staff.errand?.activity || 'waiting' : activity;
+      const clip = clipFor(pose, { moving: walking, seated: built.seated });
       if (built.clip !== clip) {
         built.clip = clip;
         built.character.play(clip, 0.3);
       }
-      built.character.update(dt, activity, Boolean(built.lead));
+      built.character.update(dt, pose, Boolean(built.lead));
     }
 
     // A state the founder has to see carries a thin ring: amber for waiting,
@@ -2190,7 +2251,18 @@ function renderInspector() {
     world.cost,
     world.approvals,
     world.rooms.map((room) => [room.id, room.state, room.artifacts, room.counts, room.approvalId]),
-    world.actors.map((actor) => [actor.id, actor.state, actor.role, actor.duty, actor.taskStatus, actor.cost, actor.approvalId]),
+    world.actors.map((actor) => [
+      actor.id,
+      actor.state,
+      actor.role,
+      actor.duty,
+      actor.taskStatus,
+      actor.cost,
+      actor.approvalId,
+      actor.dept,
+      actor.taskId,
+      view.actors.get(actor.id)?.errand?.id || null,
+    ]),
     (world.artifacts || []).map((artifact) => [artifact.id, artifact.dept, artifact.taskId, artifact.label]),
     view.founderActivity,
     view.cameraMode,
@@ -2406,10 +2478,15 @@ function renderActorSheet(world, id) {
   const approval = world.approvals.find((item) => item.id === actor.approvalId);
   el.inspectorTitle.textContent = actor.name;
   const artifacts = world.artifacts.filter((artifact) => artifact.taskId && artifact.taskId === actor.taskId);
+  const room = (world.rooms || []).find((item) => item.id === actor.dept) || null;
+  const profile = staffProfileFor(actor, room);
+  const errand = view.actors.get(actor.id)?.errand || null;
 
   el.inspectorBody.innerHTML = `
     <div class="row">${stateTag(actor.state)}${activityTag(activity)}<span class="tag">${escapeHtml(fa ? roomName(actor.dept) : roomNameEn(actor.dept))}</span>${actor.taskStatus ? `<span class="tag">${escapeHtml(actor.taskStatus)}</span>` : ''}</div>
     <p>${escapeHtml(actor.duty)}</p>
+    ${profile ? `<div class="row"><span class="tag">${escapeHtml(profile.seniority === 'lead' ? (fa ? 'سرپرست' : 'Lead') : fa ? 'کارمند' : 'Staff')}</span><span class="tag">${escapeHtml(profile.station)}</span><span class="tag">${escapeHtml(profile.focus)}</span></div>` : ''}
+    ${errand ? `<p class="muted">${escapeHtml(fa ? errand.labelFa : errand.label)} · ${Math.ceil((errand.remainingMs || 0) / 1000)}s</p>` : ''}
     ${approval ? `<p class="muted">${escapeHtml(approval.question)}</p>` : ''}
     <div class="options">
       <button class="option primary" type="button" data-action="follow" data-actor="${escapeHtml(actor.id)}">${escapeHtml(fa ? 'دنبال کردن با دوربین' : 'Follow with camera')}</button>
@@ -3067,6 +3144,12 @@ function installDiagnostics() {
         hotspots: view.hotspotList.length,
         hotspotMesh: Boolean(view.hotspotMesh),
         stationSelected: state.selected?.kind === 'station' ? state.selected.id : null,
+        staff: {
+          enabled: state.staffActivity !== false,
+          profiles: [...view.actors.values()].filter((built) => built.profile).length,
+          breaks: [...view.actors.values()].filter((built) => built.errand).length,
+          moving: [...view.actors.values()].filter((built) => built.moving).length,
+        },
         inspector: {
           hidden: el.inspector.hidden,
           title: el.inspectorTitle.textContent,
@@ -3436,6 +3519,30 @@ function installDiagnostics() {
         title: el.inspectorTitle.textContent,
         text: el.inspectorBody.textContent.slice(0, 800),
       };
+    },
+    /** The real digital-employee profiles, local behavior and current break. */
+    staff() {
+      const people = [];
+      for (const [id, built] of view.actors) {
+        people.push({
+          id,
+          profile: built.profile || null,
+          behavior: built.behavior || null,
+          errand: built.errand || null,
+          moving: Boolean(built.moving),
+          seated: Boolean(built.seated),
+          position: [
+            Number(built.group.position.x.toFixed(3)),
+            Number(built.group.position.z.toFixed(3)),
+          ],
+        });
+      }
+      return { enabled: state.staffActivity !== false, count: people.length, people };
+    },
+    /** The founder's real switch for local employee activity. */
+    setStaffActivity(enabled) {
+      state.staffActivity = enabled !== false;
+      return state.staffActivity;
     },
     screens() {
       return { entries: view.screenEntries, summary: view.screenSummary, paints: view.screenPaints || 0 };
