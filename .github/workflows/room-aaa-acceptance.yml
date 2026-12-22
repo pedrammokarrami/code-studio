@@ -65,14 +65,15 @@ jobs:
           done
           node --test tests/room.test.js tests/performance.test.js
 
-      - name: Save the Phase 2 baseline report and screenshots (before)
+      - name: Save the Phase 2 baseline report and acceptance document (before)
         run: |
           mkdir -p evidence/room-aaa/phase3/before evidence/room-aaa/phase3/after
           git show "${PHASE2_BASELINE_COMMIT}:evidence/room-aaa/report.json" > evidence/room-aaa/phase3/before/report.json
-          for name in desktop-1280x800 desktop-1920x1080 iphone-393x852 iphone-se-375x667 android-360x800 tablet-820x1180; do
-            git show "${PHASE2_BASELINE_COMMIT}:evidence/room-aaa/${name}.png" > "evidence/room-aaa/phase3/before/${name}.png"
-          done
           git show "${PHASE2_BASELINE_COMMIT}:docs/character-art/aaa/AAA_FINAL_ACCEPTANCE.md" > evidence/room-aaa/phase3/before/AAA_FINAL_ACCEPTANCE.md
+          # The six Phase 2 baseline screenshots are read from the baseline
+          # commit without copying them into the working tree: the canonical
+          # Phase 3 screenshots stay at evidence/room-aaa/*.png, which keeps
+          # the published project below its 100 MB cap.
           ls -l evidence/room-aaa/phase3/before
 
       - name: Boot the preview container's server
@@ -110,14 +111,12 @@ jobs:
               prev_commit=$(node -e "try{const r=require('./evidence/room-aaa/phase3/after/report.json');process.stdout.write(String(r.commit||''))}catch{process.stdout.write('')}")
               if [ -n "$prev_commit" ] && [ "$prev_commit" != "${PHASE2_BASELINE_COMMIT}" ] && git merge-base --is-ancestor "${PHASE2_BASELINE_COMMIT}" "$prev_commit"; then
                 cp evidence/room-aaa/phase3/after/report.json evidence/room-aaa/phase3/instrumented/report.json
-                cp evidence/room-aaa/phase3/after/*.png evidence/room-aaa/phase3/instrumented/ 2>/dev/null || true
               fi
             fi
           fi
           if [ -f evidence/room-aaa/report.json ]; then
             cp evidence/room-aaa/report.json evidence/room-aaa/phase3/after/report.json
           fi
-          cp evidence/room-aaa/*.png evidence/room-aaa/phase3/after/ 2>/dev/null || true
           cp /tmp/room-aaa-server.log evidence/room-aaa/phase3/server.log 2>/dev/null || true
           ls -l evidence/room-aaa/phase3/after
 
