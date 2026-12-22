@@ -62,11 +62,21 @@ jobs:
 
       - name: Run the factory, room and campus test suites
         run: |
+          set -o pipefail
           files="tests/room.test.js tests/hq.test.js tests/performance.test.js"
           for file in tests/campus-*.test.js; do
             if [ -f "$file" ]; then files="$files $file"; fi
           done
-          node --test $files
+          node --test $files 2>&1 | tee /tmp/campus-tests.out
+
+      - name: Name every failing campus test in the annotations
+        if: failure()
+        run: |
+          if [ -f /tmp/campus-tests.out ]; then
+            grep -E '^not ok|^    not ok' /tmp/campus-tests.out | while IFS= read -r line; do
+              echo "::error title=Campus test failed::$line"
+            done
+          fi
 
       - name: Boot the preview container's server
         run: |
