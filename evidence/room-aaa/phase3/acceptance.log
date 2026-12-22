@@ -1,4 +1,4 @@
-[acceptance] PASS mission: created through the API — msn_f50652f5e299 · Workout
+[acceptance] PASS mission: created through the API — msn_315fcba38cea · Workout
 [acceptance] PASS desktop-1280x800: the room shows the founder's real pending approval — Level 2 · your approval
 CEO & Strategy
 
@@ -9,10 +9,10 @@ Workout
 Workouts
 I don’t know — suggest one
 Later
-[acceptance] PASS monitors: the live screens repaint while the real work is animating — discussion · paints 15 → 17
+[acceptance] PASS monitors: the live screens repaint while the real work is animating — discussion · paints 8 → 11
 [acceptance] PASS mission: the factory built real tasks from the mission — VERIFYING · 11 actors · 0 working
 [acceptance] PASS desktop-1280x800: clicking the approval's option in the room moves the mission on — What should the app be called? → Reps
-[acceptance] PASS desktop-1280x800: the live screens follow the real mission to completion — paints 17 → 39 · VERIFYING
+[acceptance] PASS desktop-1280x800: the live screens follow the real mission to completion — paints 11 → 35 · VERIFYING
 [acceptance] PASS desktop-1280x800: room click opens engineering in its own department — Software Engineering · 
     idleCompleted3 Tasks13 Outputs
     Builds the code and proves it with real tests
@@ -28,26 +28,26 @@ Later
 [acceptance] PASS desktop-1280x800: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
 [acceptance] PASS desktop-1280x800: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
 [acceptance] PASS desktop-1280x800: clicking a room in 3D picks that room — strategy
-[acceptance] PASS desktop-1280x800: clicking the CEO in 3D opens the founder's desk — {"x":790,"y":447,"ndc":[0.234,-0.117,0.981],"inside":true,"canvas":true}
+[acceptance] PASS desktop-1280x800: clicking the CEO in 3D opens the founder's desk — {"x":790,"y":449,"ndc":[0.234,-0.122,0.981],"inside":true,"canvas":true}
 [acceptance] PASS desktop-1280x800: the founder's sheet shows real missions and approvals — 
     CompletedCOMPLETEDLAUNCH
     Reps — Build a workout app with a training plan, progress charts and monthly…
     Build a workout app with a training plan, pr
 [acceptance] PASS desktop-1280x800: clicking an employee in 3D opens a person — chief_strategy
 [acceptance] PASS desktop-1280x800: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
-[acceptance] PASS desktop-1280x800: the low-tier frame cost is measured at one fixed state — 10 frames / 4417 ms · median 433.3 ms (2.3 fps) · P95 1266.6 ms · P99 1266.6 ms · work median 5.4 ms (JS 1 + draw 4.3) · P95 work 10.1 ms · 176 calls / 267258 t
-[acceptance] PASS desktop-1280x800: the frame summary reports P99, low fps and the share inside the tier budget — P99 1266.6 ms · low 0.8 fps · inside target 10% of frames (work 100%) · target 30 fps
-[acceptance] PASS desktop-1280x800: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 11
+[acceptance] PASS desktop-1280x800: the low-tier frame cost is measured at one fixed state — 9 frames / 2867 ms · median 350 ms (2.9 fps) · P95 683.3 ms · P99 683.3 ms · work median 2.5 ms (JS 0.6 + draw 2) · P95 work 5.5 ms · 176 calls / 267258 tris / 
+[acceptance] PASS desktop-1280x800: the frame summary reports P99, low fps and the share inside the tier budget — P99 683.3 ms · low 1.5 fps · inside target 11% of frames (work 100%) · target 30 fps
+[acceptance] PASS desktop-1280x800: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 10
 [acceptance] PASS desktop-1280x800: long tasks and the memory estimates are real measurements — long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 87 geometries / 11.05 MB attribute buffers
 [acceptance] PASS desktop-1280x800: the reported render pixels match the real drawing buffer — CSS 1024000 px · render 576×360 px at ratio 0.45 · drawing buffer 576×360 · render scale 1
-[acceptance] PASS desktop-1280x800: the overdraw probe measures the fixed low-tier view — 100% covered · 5.2 layers/screen · average 5.2 · max 21 · ≥2 88% · ≥3 77% · ≥5 51% · probe 9563.5 ms (all rasterised layers, additive 160×90 probe)
-[acceptance] PASS desktop-1280x800: the adaptive render scale stays inside its floor and held steps — scale 1 → 1 (ratio 1) · pixel ratio 0.45 → 0.45 · buffer 576×360 → 576×360
-[acceptance] PASS desktop-1280x800: the medium tier is measured at the same fixed state — 8 frames / 1367 ms · median 33.3 ms (30 fps) · P95 4883.2 ms · P99 4883.2 ms · 179 calls / 273542 tris / 169 programs · ratio 0.45 · buffer 576×360
-[acceptance] PASS desktop-1280x800: the department monitors show each room's real activity — paints 39 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
+[acceptance] PASS desktop-1280x800: the overdraw probe measures the fixed low-tier view — 100% covered · 5.19 layers/screen · average 5.19 · max 21 · ≥2 88% · ≥3 77% · ≥5 51% · probe 7482.9 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS desktop-1280x800: the adaptive render scale stays inside its floor and held steps — scale 1 → 0.85 (ratio 0.85) · pixel ratio 0.45 → 0.3825 · buffer 576×360 → 489×306
+[acceptance] PASS desktop-1280x800: the medium tier is measured at the same fixed state — 11 frames / 3650 ms · median 366.6 ms (2.7 fps) · P95 716.5 ms · P99 716.5 ms · 179 calls / 273542 tris / 142 programs · ratio 0.45 · buffer 576×360
+[acceptance] PASS desktop-1280x800: the department monitors show each room's real activity — paints 35 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
 [acceptance] PASS desktop-1280x800: the founder's monitors show the founder's real activity — completed vs completed
 [acceptance] PASS offline: cutting the network shows Offline on every screen, never stale work — connected false · founder offline · offline, offline, offline
 [acceptance] PASS offline: the room returns to the real state when the network comes back — connected true
-[acceptance] PASS memory: a one-minute watch does not grow the heap without control — 24.8 MB → 24.8 MB (peak 24.8 MB)
+[acceptance] PASS memory: a one-minute watch does not grow the heap without control — 26.32 MB → 26.32 MB (peak 26.32 MB)
 [acceptance] PASS desktop-1280x800: no horizontal overflow and the world fills the screen — scroll 1280×800 · stage 1280×800
 [acceptance] PASS desktop-1280x800: the HUD frames the world instead of covering it — 17% of the screen (bar 44, rail 477, composer 48, approvals 104)
 [acceptance] PASS desktop-1280x800: an open sheet is a card over the world, not the whole screen — 0% of the screen (inspector 0×0, hidden true)
@@ -68,19 +68,19 @@ Later
 [acceptance] PASS desktop-1920x1080: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
 [acceptance] PASS desktop-1920x1080: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
 [acceptance] PASS desktop-1920x1080: clicking a room in 3D picks that room — strategy
-[acceptance] PASS desktop-1920x1080: clicking the CEO in 3D opens the founder's desk — {"x":1114,"y":538,"ndc":[0.161,0.004,0.982],"inside":true,"canvas":true}
+[acceptance] PASS desktop-1920x1080: clicking the CEO in 3D opens the founder's desk — {"x":1115,"y":539,"ndc":[0.162,0.003,0.982],"inside":true,"canvas":true}
 [acceptance] PASS desktop-1920x1080: the founder's sheet shows real missions and approvals — 
     CompletedCOMPLETEDLAUNCH
     Reps — Build a workout app with a training plan, progress charts and monthly…
     Build a workout app with a training plan, pr
 [acceptance] PASS desktop-1920x1080: clicking an employee in 3D opens a person — chief_strategy
 [acceptance] PASS desktop-1920x1080: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
-[acceptance] PASS desktop-1920x1080: the low-tier frame cost is measured at one fixed state — 8 frames / 4083 ms · median 216.7 ms (4.6 fps) · P95 1100 ms · P99 1100 ms · work median 4.5 ms (JS 0.9 + draw 3.7) · P95 work 11.9 ms · 177 calls / 281308 tris
-[acceptance] PASS desktop-1920x1080: the frame summary reports P99, low fps and the share inside the tier budget — P99 1100 ms · low 0.9 fps · inside target 13% of frames (work 100%) · target 30 fps
-[acceptance] PASS desktop-1920x1080: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 9
+[acceptance] PASS desktop-1920x1080: the low-tier frame cost is measured at one fixed state — 9 frames / 5150 ms · median 600 ms (1.7 fps) · P95 2099.9 ms · P99 2099.9 ms · work median 4.8 ms (JS 0.9 + draw 3.9) · P95 work 7.6 ms · 177 calls / 281308 tri
+[acceptance] PASS desktop-1920x1080: the frame summary reports P99, low fps and the share inside the tier budget — P99 2099.9 ms · low 0.5 fps · inside target 11% of frames (work 100%) · target 30 fps
+[acceptance] PASS desktop-1920x1080: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 10
 [acceptance] PASS desktop-1920x1080: long tasks and the memory estimates are real measurements — long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers
 [acceptance] PASS desktop-1920x1080: the reported render pixels match the real drawing buffer — CSS 2073600 px · render 864×486 px at ratio 0.45 · drawing buffer 864×486 · render scale 1
-[acceptance] PASS desktop-1920x1080: the overdraw probe measures the fixed low-tier view — 100% covered · 5.24 layers/screen · average 5.24 · max 21 · ≥2 89% · ≥3 79% · ≥5 53% · probe 16479.2 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS desktop-1920x1080: the overdraw probe measures the fixed low-tier view — 100% covered · 5.24 layers/screen · average 5.24 · max 22 · ≥2 89% · ≥3 79% · ≥5 53% · probe 13233.2 ms (all rasterised layers, additive 160×90 probe)
 [acceptance] PASS desktop-1920x1080: the adaptive render scale stays inside its floor and held steps — scale 1 → 1 (ratio 1) · pixel ratio 0.45 → 0.45 · buffer 864×486 → 864×486
 [acceptance] PASS desktop-1920x1080: the department monitors show each room's real activity — paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
 [acceptance] PASS desktop-1920x1080: the founder's monitors show the founder's real activity — completed vs completed
@@ -104,19 +104,19 @@ Later
 [acceptance] PASS iphone-393x852: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
 [acceptance] PASS iphone-393x852: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
 [acceptance] PASS iphone-393x852: clicking a room in 3D picks that room — strategy
-[acceptance] PASS iphone-393x852: clicking the CEO in 3D opens the founder's desk — {"x":248,"y":472,"ndc":[0.261,-0.107,0.974],"inside":true,"canvas":true}
+[acceptance] PASS iphone-393x852: clicking the CEO in 3D opens the founder's desk — {"x":252,"y":487,"ndc":[0.284,-0.144,0.974],"inside":true,"canvas":true}
 [acceptance] PASS iphone-393x852: the founder's sheet shows real missions and approvals — 
     CompletedCOMPLETEDLAUNCH
     Reps — Build a workout app with a training plan, progress charts and monthly…
     Build a workout app with a training plan, pr
 [acceptance] PASS iphone-393x852: clicking an employee in 3D opens a person — chief_strategy
 [acceptance] PASS iphone-393x852: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
-[acceptance] PASS iphone-393x852: the low-tier frame cost is measured at one fixed state — 10 frames / 1333 ms · median 133.3 ms (7.5 fps) · P95 333.3 ms · P99 333.3 ms · work median 3.7 ms (JS 1.1 + draw 2.6) · P95 work 5.6 ms · 113 calls / 162980 tr
-[acceptance] PASS iphone-393x852: the frame summary reports P99, low fps and the share inside the tier budget — P99 333.3 ms · low 3 fps · inside target 30% of frames (work 100%) · target 30 fps
+[acceptance] PASS iphone-393x852: the low-tier frame cost is measured at one fixed state — 10 frames / 1317 ms · median 116.7 ms (8.6 fps) · P95 516.6 ms · P99 516.6 ms · work median 1.6 ms (JS 0.5 + draw 1.1) · P95 work 3.7 ms · 113 calls / 162980 tr
+[acceptance] PASS iphone-393x852: the frame summary reports P99, low fps and the share inside the tier budget — P99 516.6 ms · low 1.9 fps · inside target 20% of frames (work 100%) · target 30 fps
 [acceptance] PASS iphone-393x852: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 11
-[acceptance] PASS iphone-393x852: long tasks and the memory estimates are real measurements — long tasks observed true · count 1 · max 336 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers
+[acceptance] PASS iphone-393x852: long tasks and the memory estimates are real measurements — long tasks observed true · count 1 · max 517 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers
 [acceptance] PASS iphone-393x852: the reported render pixels match the real drawing buffer — CSS 334836 px · render 150×325 px at ratio 0.3825 · drawing buffer 150×325 · render scale 0.85
-[acceptance] PASS iphone-393x852: the overdraw probe measures the fixed low-tier view — 100% covered · 3.95 layers/screen · average 3.95 · max 20 · ≥2 78% · ≥3 56% · ≥5 34% · probe 2759.5 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS iphone-393x852: the overdraw probe measures the fixed low-tier view — 100% covered · 3.95 layers/screen · average 3.95 · max 20 · ≥2 77% · ≥3 56% · ≥5 35% · probe 2168.7 ms (all rasterised layers, additive 160×90 probe)
 [acceptance] PASS iphone-393x852: the adaptive render scale stays inside its floor and held steps — scale 0.85 → 0.722 (ratio 0.849) · pixel ratio 0.3825 → 0.3249 · buffer 150×325 → 127×276
 [acceptance] PASS iphone-393x852: the department monitors show each room's real activity — paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
 [acceptance] PASS iphone-393x852: the founder's monitors show the founder's real activity — completed vs completed
@@ -140,21 +140,21 @@ Later
 [acceptance] PASS iphone-se-375x667: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
 [acceptance] PASS iphone-se-375x667: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
 [acceptance] PASS iphone-se-375x667: clicking a room in 3D picks that room — strategy
-[acceptance] PASS iphone-se-375x667: clicking the CEO in 3D opens the founder's desk — {"x":229,"y":372,"ndc":[0.219,-0.114,0.974],"inside":true,"canvas":true}
+[acceptance] PASS iphone-se-375x667: clicking the CEO in 3D opens the founder's desk — {"x":231,"y":380,"ndc":[0.231,-0.139,0.974],"inside":true,"canvas":true}
 [acceptance] PASS iphone-se-375x667: the founder's sheet shows real missions and approvals — 
     CompletedCOMPLETEDLAUNCH
     Reps — Build a workout app with a training plan, progress charts and monthly…
     Build a workout app with a training plan, pr
 [acceptance] PASS iphone-se-375x667: clicking an employee in 3D opens a person — chief_strategy
 [acceptance] PASS iphone-se-375x667: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
-[acceptance] PASS iphone-se-375x667: the low-tier frame cost is measured at one fixed state — 11 frames / 1233 ms · median 116.7 ms (8.6 fps) · P95 366.6 ms · P99 366.6 ms · work median 3.5 ms (JS 0.9 + draw 2.6) · P95 work 4.6 ms · 119 calls / 169596 tr
-[acceptance] PASS iphone-se-375x667: the frame summary reports P99, low fps and the share inside the tier budget — P99 366.6 ms · low 2.7 fps · inside target 18% of frames (work 100%) · target 30 fps
+[acceptance] PASS iphone-se-375x667: the low-tier frame cost is measured at one fixed state — 11 frames / 1267 ms · median 116.6 ms (8.6 fps) · P95 233.4 ms · P99 233.4 ms · work median 1.9 ms (JS 0.5 + draw 1.4) · P95 work 5 ms · 119 calls / 169596 tris
+[acceptance] PASS iphone-se-375x667: the frame summary reports P99, low fps and the share inside the tier budget — P99 233.4 ms · low 4.3 fps · inside target 27% of frames (work 100%) · target 30 fps
 [acceptance] PASS iphone-se-375x667: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 12
 [acceptance] PASS iphone-se-375x667: long tasks and the memory estimates are real measurements — long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers
 [acceptance] PASS iphone-se-375x667: the reported render pixels match the real drawing buffer — CSS 250125 px · render 143×255 px at ratio 0.3825 · drawing buffer 143×255 · render scale 0.85
-[acceptance] PASS iphone-se-375x667: the overdraw probe measures the fixed low-tier view — 100% covered · 4.15 layers/screen · average 4.15 · max 20 · ≥2 77% · ≥3 57% · ≥5 37% · probe 2400.5 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS iphone-se-375x667: the overdraw probe measures the fixed low-tier view — 100% covered · 4.15 layers/screen · average 4.15 · max 20 · ≥2 77% · ≥3 57% · ≥5 37% · probe 2146 ms (all rasterised layers, additive 160×90 probe)
 [acceptance] PASS iphone-se-375x667: the adaptive render scale stays inside its floor and held steps — scale 0.85 → 0.722 (ratio 0.849) · pixel ratio 0.3825 → 0.3249 · buffer 143×255 → 121×216
-[acceptance] PASS iphone-se-375x667: the department monitors show each room's real activity — paints 3 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
+[acceptance] PASS iphone-se-375x667: the department monitors show each room's real activity — paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
 [acceptance] PASS iphone-se-375x667: the founder's monitors show the founder's real activity — completed vs completed
 [acceptance] PASS iphone-se-375x667: no horizontal overflow and the world fills the screen — scroll 375×667 · stage 375×667
 [acceptance] PASS iphone-se-375x667: the HUD frames the world instead of covering it — 32% of the screen (bar 68, rail 41, composer 44, approvals 70)
@@ -176,19 +176,19 @@ Later
 [acceptance] PASS android-360x800: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
 [acceptance] PASS android-360x800: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
 [acceptance] PASS android-360x800: clicking a room in 3D picks that room — strategy
-[acceptance] PASS android-360x800: clicking the CEO in 3D opens the founder's desk — {"x":232,"y":454,"ndc":[0.287,-0.135,0.974],"inside":true,"canvas":true}
+[acceptance] PASS android-360x800: clicking the CEO in 3D opens the founder's desk — {"x":231,"y":453,"ndc":[0.285,-0.131,0.974],"inside":true,"canvas":true}
 [acceptance] PASS android-360x800: the founder's sheet shows real missions and approvals — 
     CompletedCOMPLETEDLAUNCH
     Reps — Build a workout app with a training plan, progress charts and monthly…
     Build a workout app with a training plan, pr
 [acceptance] PASS android-360x800: clicking an employee in 3D opens a person — chief_strategy
 [acceptance] PASS android-360x800: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
-[acceptance] PASS android-360x800: the low-tier frame cost is measured at one fixed state — 13 frames / 1483 ms · median 133.3 ms (7.5 fps) · P95 266.6 ms · P99 266.6 ms · work median 3.6 ms (JS 1 + draw 2.6) · P95 work 8.4 ms · 113 calls / 162980 tris
-[acceptance] PASS android-360x800: the frame summary reports P99, low fps and the share inside the tier budget — P99 266.6 ms · low 3.8 fps · inside target 23% of frames (work 100%) · target 30 fps
-[acceptance] PASS android-360x800: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 14
-[acceptance] PASS android-360x800: long tasks and the memory estimates are real measurements — long tasks observed true · count 1 · max 178 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers
+[acceptance] PASS android-360x800: the low-tier frame cost is measured at one fixed state — 14 frames / 1317 ms · median 100.1 ms (10 fps) · P95 233.3 ms · P99 233.3 ms · work median 1.7 ms (JS 0.5 + draw 1.2) · P95 work 4.6 ms · 113 calls / 162980 tri
+[acceptance] PASS android-360x800: the frame summary reports P99, low fps and the share inside the tier budget — P99 233.3 ms · low 4.3 fps · inside target 29% of frames (work 100%) · target 30 fps
+[acceptance] PASS android-360x800: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 15
+[acceptance] PASS android-360x800: long tasks and the memory estimates are real measurements — long tasks observed true · count 1 · max 237 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers
 [acceptance] PASS android-360x800: the reported render pixels match the real drawing buffer — CSS 288000 px · render 137×306 px at ratio 0.3825 · drawing buffer 137×306 · render scale 0.85
-[acceptance] PASS android-360x800: the overdraw probe measures the fixed low-tier view — 100% covered · 3.93 layers/screen · average 3.93 · max 20 · ≥2 78% · ≥3 56% · ≥5 34% · probe 2586.9 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS android-360x800: the overdraw probe measures the fixed low-tier view — 100% covered · 3.93 layers/screen · average 3.93 · max 20 · ≥2 78% · ≥3 55% · ≥5 34% · probe 1983.2 ms (all rasterised layers, additive 160×90 probe)
 [acceptance] PASS android-360x800: the adaptive render scale stays inside its floor and held steps — scale 0.85 → 0.722 (ratio 0.849) · pixel ratio 0.3825 → 0.3249 · buffer 137×306 → 116×259
 [acceptance] PASS android-360x800: the department monitors show each room's real activity — paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
 [acceptance] PASS android-360x800: the founder's monitors show the founder's real activity — completed vs completed
@@ -212,19 +212,19 @@ Later
 [acceptance] PASS tablet-820x1180: Follow follows the employee in third person, clear of walls — follow → follow · camera 0.62, 1.86, -7.25
 [acceptance] PASS tablet-820x1180: the Camera control cycles Cinematic / Wide / Third person — wide → follow → cinematic
 [acceptance] PASS tablet-820x1180: clicking a room in 3D picks that room — strategy
-[acceptance] PASS tablet-820x1180: clicking the CEO in 3D opens the founder's desk — {"x":470,"y":630,"ndc":[0.146,-0.067,0.974],"inside":true,"canvas":true}
+[acceptance] PASS tablet-820x1180: clicking the CEO in 3D opens the founder's desk — {"x":470,"y":630,"ndc":[0.147,-0.068,0.974],"inside":true,"canvas":true}
 [acceptance] PASS tablet-820x1180: the founder's sheet shows real missions and approvals — 
     CompletedCOMPLETEDLAUNCH
     Reps — Build a workout app with a training plan, progress charts and monthly…
     Build a workout app with a training plan, pr
 [acceptance] PASS tablet-820x1180: clicking an employee in 3D opens a person — chief_strategy
 [acceptance] PASS tablet-820x1180: the page reports the real device and WebGL context it draws in — ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) · WebGL 2.0 (OpenGL ES 3.0 Chromium) · WebGL2 true · tier low · sca
-[acceptance] PASS tablet-820x1180: the low-tier frame cost is measured at one fixed state — 10 frames / 2767 ms · median 283.4 ms (3.5 fps) · P95 866.6 ms · P99 866.6 ms · work median 5.3 ms (JS 1 + draw 4.4) · P95 work 8.8 ms · 127 calls / 184684 tris
-[acceptance] PASS tablet-820x1180: the frame summary reports P99, low fps and the share inside the tier budget — P99 866.6 ms · low 1.2 fps · inside target 30% of frames (work 100%) · target 30 fps
-[acceptance] PASS tablet-820x1180: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 11
+[acceptance] PASS tablet-820x1180: the low-tier frame cost is measured at one fixed state — 11 frames / 2500 ms · median 250 ms (4 fps) · P95 483.3 ms · P99 483.3 ms · work median 2.4 ms (JS 0.7 + draw 1.7) · P95 work 4.1 ms · 127 calls / 184684 tris /
+[acceptance] PASS tablet-820x1180: the frame summary reports P99, low fps and the share inside the tier budget — P99 483.3 ms · low 2.1 fps · inside target 9% of frames (work 100%) · target 30 fps
+[acceptance] PASS tablet-820x1180: the GPU timer is reported as measured or unavailable, never as a CPU time — EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 12
 [acceptance] PASS tablet-820x1180: long tasks and the memory estimates are real measurements — long tasks observed true · count 0 · max 0 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers
 [acceptance] PASS tablet-820x1180: the reported render pixels match the real drawing buffer — CSS 967600 px · render 369×531 px at ratio 0.45 · drawing buffer 369×531 · render scale 1
-[acceptance] PASS tablet-820x1180: the overdraw probe measures the fixed low-tier view — 100% covered · 4.38 layers/screen · average 4.38 · max 20 · ≥2 78% · ≥3 59% · ≥5 40% · probe 6958.3 ms (all rasterised layers, additive 160×90 probe)
+[acceptance] PASS tablet-820x1180: the overdraw probe measures the fixed low-tier view — 100% covered · 4.38 layers/screen · average 4.38 · max 20 · ≥2 78% · ≥3 59% · ≥5 40% · probe 5135.1 ms (all rasterised layers, additive 160×90 probe)
 [acceptance] PASS tablet-820x1180: the adaptive render scale stays inside its floor and held steps — scale 1 → 0.85 (ratio 0.85) · pixel ratio 0.45 → 0.3825 · buffer 369×531 → 313×451
 [acceptance] PASS tablet-820x1180: the department monitors show each room's real activity — paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…
 [acceptance] PASS tablet-820x1180: the founder's monitors show the founder's real activity — completed vs completed

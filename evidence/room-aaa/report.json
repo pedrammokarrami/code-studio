@@ -1,17 +1,17 @@
 {
-  "at": "2026-12-22T10:03:53.559Z",
+  "at": "2026-12-22T10:15:48.171Z",
   "baseUrl": "http://127.0.0.1:8099",
   "branch": "mission/render-performance",
-  "commit": "13b1376f256498a6510b0000b3380e83d06c379e",
+  "commit": "c952ac8ad5b4b2bdb623dcd4703c2bfb5fa3eccf",
   "mission": {
-    "id": "msn_f50652f5e299",
+    "id": "msn_315fcba38cea",
     "status": "COMPLETED"
   },
   "results": [
     {
       "name": "mission: created through the API",
       "status": "PASS",
-      "detail": "msn_f50652f5e299 · Workout"
+      "detail": "msn_315fcba38cea · Workout"
     },
     {
       "name": "desktop-1280x800: the room shows the founder's real pending approval",
@@ -21,7 +21,7 @@
     {
       "name": "monitors: the live screens repaint while the real work is animating",
       "status": "PASS",
-      "detail": "discussion · paints 15 → 17"
+      "detail": "discussion · paints 8 → 11"
     },
     {
       "name": "mission: the factory built real tasks from the mission",
@@ -36,7 +36,7 @@
     {
       "name": "desktop-1280x800: the live screens follow the real mission to completion",
       "status": "PASS",
-      "detail": "paints 17 → 39 · VERIFYING"
+      "detail": "paints 11 → 35 · VERIFYING"
     },
     {
       "name": "desktop-1280x800: room click opens engineering in its own department",
@@ -66,7 +66,7 @@
     {
       "name": "desktop-1280x800: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":790,\"y\":447,\"ndc\":[0.234,-0.117,0.981],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":790,\"y\":449,\"ndc\":[0.234,-0.122,0.981],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "desktop-1280x800: the founder's sheet shows real missions and approvals",
@@ -86,17 +86,17 @@
     {
       "name": "desktop-1280x800: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "10 frames / 4417 ms · median 433.3 ms (2.3 fps) · P95 1266.6 ms · P99 1266.6 ms · work median 5.4 ms (JS 1 + draw 4.3) · P95 work 10.1 ms · 176 calls / 267258 tris / 135 programs · pixel ratio 0.45 · buffer 576×360"
+      "detail": "9 frames / 2867 ms · median 350 ms (2.9 fps) · P95 683.3 ms · P99 683.3 ms · work median 2.5 ms (JS 0.6 + draw 2) · P95 work 5.5 ms · 176 calls / 267258 tris / 133 programs · pixel ratio 0.45 · buffer 576×360"
     },
     {
       "name": "desktop-1280x800: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 1266.6 ms · low 0.8 fps · inside target 10% of frames (work 100%) · target 30 fps"
+      "detail": "P99 683.3 ms · low 1.5 fps · inside target 11% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "desktop-1280x800: the GPU timer is reported as measured or unavailable, never as a CPU time",
       "status": "PASS",
-      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 11"
+      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 10"
     },
     {
       "name": "desktop-1280x800: long tasks and the memory estimates are real measurements",
@@ -111,22 +111,22 @@
     {
       "name": "desktop-1280x800: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 5.2 layers/screen · average 5.2 · max 21 · ≥2 88% · ≥3 77% · ≥5 51% · probe 9563.5 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 5.19 layers/screen · average 5.19 · max 21 · ≥2 88% · ≥3 77% · ≥5 51% · probe 7482.9 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "desktop-1280x800: the adaptive render scale stays inside its floor and held steps",
       "status": "PASS",
-      "detail": "scale 1 → 1 (ratio 1) · pixel ratio 0.45 → 0.45 · buffer 576×360 → 576×360"
+      "detail": "scale 1 → 0.85 (ratio 0.85) · pixel ratio 0.45 → 0.3825 · buffer 576×360 → 489×306"
     },
     {
       "name": "desktop-1280x800: the medium tier is measured at the same fixed state",
       "status": "PASS",
-      "detail": "8 frames / 1367 ms · median 33.3 ms (30 fps) · P95 4883.2 ms · P99 4883.2 ms · 179 calls / 273542 tris / 169 programs · ratio 0.45 · buffer 576×360"
+      "detail": "11 frames / 3650 ms · median 366.6 ms (2.7 fps) · P95 716.5 ms · P99 716.5 ms · 179 calls / 273542 tris / 142 programs · ratio 0.45 · buffer 576×360"
     },
     {
       "name": "desktop-1280x800: the department monitors show each room's real activity",
       "status": "PASS",
-      "detail": "paints 39 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
+      "detail": "paints 35 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
     },
     {
       "name": "desktop-1280x800: the founder's monitors show the founder's real activity",
@@ -146,7 +146,7 @@
     {
       "name": "memory: a one-minute watch does not grow the heap without control",
       "status": "PASS",
-      "detail": "24.8 MB → 24.8 MB (peak 24.8 MB)"
+      "detail": "26.32 MB → 26.32 MB (peak 26.32 MB)"
     },
     {
       "name": "desktop-1280x800: no horizontal overflow and the world fills the screen",
@@ -201,7 +201,7 @@
     {
       "name": "desktop-1920x1080: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":1114,\"y\":538,\"ndc\":[0.161,0.004,0.982],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":1115,\"y\":539,\"ndc\":[0.162,0.003,0.982],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "desktop-1920x1080: the founder's sheet shows real missions and approvals",
@@ -221,17 +221,17 @@
     {
       "name": "desktop-1920x1080: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "8 frames / 4083 ms · median 216.7 ms (4.6 fps) · P95 1100 ms · P99 1100 ms · work median 4.5 ms (JS 0.9 + draw 3.7) · P95 work 11.9 ms · 177 calls / 281308 tris / 82 programs · pixel ratio 0.45 · buffer 864×486"
+      "detail": "9 frames / 5150 ms · median 600 ms (1.7 fps) · P95 2099.9 ms · P99 2099.9 ms · work median 4.8 ms (JS 0.9 + draw 3.9) · P95 work 7.6 ms · 177 calls / 281308 tris / 82 programs · pixel ratio 0.45 · buffer 864×486"
     },
     {
       "name": "desktop-1920x1080: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 1100 ms · low 0.9 fps · inside target 13% of frames (work 100%) · target 30 fps"
+      "detail": "P99 2099.9 ms · low 0.5 fps · inside target 11% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "desktop-1920x1080: the GPU timer is reported as measured or unavailable, never as a CPU time",
       "status": "PASS",
-      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 9"
+      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 10"
     },
     {
       "name": "desktop-1920x1080: long tasks and the memory estimates are real measurements",
@@ -246,7 +246,7 @@
     {
       "name": "desktop-1920x1080: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 5.24 layers/screen · average 5.24 · max 21 · ≥2 89% · ≥3 79% · ≥5 53% · probe 16479.2 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 5.24 layers/screen · average 5.24 · max 22 · ≥2 89% · ≥3 79% · ≥5 53% · probe 13233.2 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "desktop-1920x1080: the adaptive render scale stays inside its floor and held steps",
@@ -316,7 +316,7 @@
     {
       "name": "iphone-393x852: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":248,\"y\":472,\"ndc\":[0.261,-0.107,0.974],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":252,\"y\":487,\"ndc\":[0.284,-0.144,0.974],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "iphone-393x852: the founder's sheet shows real missions and approvals",
@@ -336,12 +336,12 @@
     {
       "name": "iphone-393x852: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "10 frames / 1333 ms · median 133.3 ms (7.5 fps) · P95 333.3 ms · P99 333.3 ms · work median 3.7 ms (JS 1.1 + draw 2.6) · P95 work 5.6 ms · 113 calls / 162980 tris / 73 programs · pixel ratio 0.3825 · buffer 150×325"
+      "detail": "10 frames / 1317 ms · median 116.7 ms (8.6 fps) · P95 516.6 ms · P99 516.6 ms · work median 1.6 ms (JS 0.5 + draw 1.1) · P95 work 3.7 ms · 113 calls / 162980 tris / 73 programs · pixel ratio 0.3825 · buffer 150×325"
     },
     {
       "name": "iphone-393x852: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 333.3 ms · low 3 fps · inside target 30% of frames (work 100%) · target 30 fps"
+      "detail": "P99 516.6 ms · low 1.9 fps · inside target 20% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "iphone-393x852: the GPU timer is reported as measured or unavailable, never as a CPU time",
@@ -351,7 +351,7 @@
     {
       "name": "iphone-393x852: long tasks and the memory estimates are real measurements",
       "status": "PASS",
-      "detail": "long tasks observed true · count 1 · max 336 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers"
+      "detail": "long tasks observed true · count 1 · max 517 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers"
     },
     {
       "name": "iphone-393x852: the reported render pixels match the real drawing buffer",
@@ -361,7 +361,7 @@
     {
       "name": "iphone-393x852: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 3.95 layers/screen · average 3.95 · max 20 · ≥2 78% · ≥3 56% · ≥5 34% · probe 2759.5 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 3.95 layers/screen · average 3.95 · max 20 · ≥2 77% · ≥3 56% · ≥5 35% · probe 2168.7 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "iphone-393x852: the adaptive render scale stays inside its floor and held steps",
@@ -431,7 +431,7 @@
     {
       "name": "iphone-se-375x667: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":229,\"y\":372,\"ndc\":[0.219,-0.114,0.974],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":231,\"y\":380,\"ndc\":[0.231,-0.139,0.974],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "iphone-se-375x667: the founder's sheet shows real missions and approvals",
@@ -451,12 +451,12 @@
     {
       "name": "iphone-se-375x667: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "11 frames / 1233 ms · median 116.7 ms (8.6 fps) · P95 366.6 ms · P99 366.6 ms · work median 3.5 ms (JS 0.9 + draw 2.6) · P95 work 4.6 ms · 119 calls / 169596 tris / 76 programs · pixel ratio 0.3825 · buffer 143×255"
+      "detail": "11 frames / 1267 ms · median 116.6 ms (8.6 fps) · P95 233.4 ms · P99 233.4 ms · work median 1.9 ms (JS 0.5 + draw 1.4) · P95 work 5 ms · 119 calls / 169596 tris / 76 programs · pixel ratio 0.3825 · buffer 143×255"
     },
     {
       "name": "iphone-se-375x667: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 366.6 ms · low 2.7 fps · inside target 18% of frames (work 100%) · target 30 fps"
+      "detail": "P99 233.4 ms · low 4.3 fps · inside target 27% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "iphone-se-375x667: the GPU timer is reported as measured or unavailable, never as a CPU time",
@@ -476,7 +476,7 @@
     {
       "name": "iphone-se-375x667: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 4.15 layers/screen · average 4.15 · max 20 · ≥2 77% · ≥3 57% · ≥5 37% · probe 2400.5 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 4.15 layers/screen · average 4.15 · max 20 · ≥2 77% · ≥3 57% · ≥5 37% · probe 2146 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "iphone-se-375x667: the adaptive render scale stays inside its floor and held steps",
@@ -486,7 +486,7 @@
     {
       "name": "iphone-se-375x667: the department monitors show each room's real activity",
       "status": "PASS",
-      "detail": "paints 3 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
+      "detail": "paints 1 · rooms strategy:completed research:completed product:completed engineering:completed design:completed…"
     },
     {
       "name": "iphone-se-375x667: the founder's monitors show the founder's real activity",
@@ -546,7 +546,7 @@
     {
       "name": "android-360x800: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":232,\"y\":454,\"ndc\":[0.287,-0.135,0.974],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":231,\"y\":453,\"ndc\":[0.285,-0.131,0.974],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "android-360x800: the founder's sheet shows real missions and approvals",
@@ -566,22 +566,22 @@
     {
       "name": "android-360x800: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "13 frames / 1483 ms · median 133.3 ms (7.5 fps) · P95 266.6 ms · P99 266.6 ms · work median 3.6 ms (JS 1 + draw 2.6) · P95 work 8.4 ms · 113 calls / 162980 tris / 73 programs · pixel ratio 0.3825 · buffer 137×306"
+      "detail": "14 frames / 1317 ms · median 100.1 ms (10 fps) · P95 233.3 ms · P99 233.3 ms · work median 1.7 ms (JS 0.5 + draw 1.2) · P95 work 4.6 ms · 113 calls / 162980 tris / 73 programs · pixel ratio 0.3825 · buffer 137×306"
     },
     {
       "name": "android-360x800: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 266.6 ms · low 3.8 fps · inside target 23% of frames (work 100%) · target 30 fps"
+      "detail": "P99 233.3 ms · low 4.3 fps · inside target 29% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "android-360x800: the GPU timer is reported as measured or unavailable, never as a CPU time",
       "status": "PASS",
-      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 14"
+      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 15"
     },
     {
       "name": "android-360x800: long tasks and the memory estimates are real measurements",
       "status": "PASS",
-      "detail": "long tasks observed true · count 1 · max 178 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers"
+      "detail": "long tasks observed true · count 1 · max 237 ms · estimate 45 textures / 189.9 MB decoded RGBA + 77 geometries / 11.05 MB attribute buffers"
     },
     {
       "name": "android-360x800: the reported render pixels match the real drawing buffer",
@@ -591,7 +591,7 @@
     {
       "name": "android-360x800: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 3.93 layers/screen · average 3.93 · max 20 · ≥2 78% · ≥3 56% · ≥5 34% · probe 2586.9 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 3.93 layers/screen · average 3.93 · max 20 · ≥2 78% · ≥3 55% · ≥5 34% · probe 1983.2 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "android-360x800: the adaptive render scale stays inside its floor and held steps",
@@ -661,7 +661,7 @@
     {
       "name": "tablet-820x1180: clicking the CEO in 3D opens the founder's desk",
       "status": "PASS",
-      "detail": "{\"x\":470,\"y\":630,\"ndc\":[0.146,-0.067,0.974],\"inside\":true,\"canvas\":true}"
+      "detail": "{\"x\":470,\"y\":630,\"ndc\":[0.147,-0.068,0.974],\"inside\":true,\"canvas\":true}"
     },
     {
       "name": "tablet-820x1180: the founder's sheet shows real missions and approvals",
@@ -681,17 +681,17 @@
     {
       "name": "tablet-820x1180: the low-tier frame cost is measured at one fixed state",
       "status": "PASS",
-      "detail": "10 frames / 2767 ms · median 283.4 ms (3.5 fps) · P95 866.6 ms · P99 866.6 ms · work median 5.3 ms (JS 1 + draw 4.4) · P95 work 8.8 ms · 127 calls / 184684 tris / 78 programs · pixel ratio 0.45 · buffer 369×531"
+      "detail": "11 frames / 2500 ms · median 250 ms (4 fps) · P95 483.3 ms · P99 483.3 ms · work median 2.4 ms (JS 0.7 + draw 1.7) · P95 work 4.1 ms · 127 calls / 184684 tris / 78 programs · pixel ratio 0.45 · buffer 369×531"
     },
     {
       "name": "tablet-820x1180: the frame summary reports P99, low fps and the share inside the tier budget",
       "status": "PASS",
-      "detail": "P99 866.6 ms · low 1.2 fps · inside target 30% of frames (work 100%) · target 30 fps"
+      "detail": "P99 483.3 ms · low 2.1 fps · inside target 9% of frames (work 100%) · target 30 fps"
     },
     {
       "name": "tablet-820x1180: the GPU timer is reported as measured or unavailable, never as a CPU time",
       "status": "PASS",
-      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 11"
+      "detail": "EXT_disjoint_timer_query_webgl2 · 0 GPU samples · median null ms · P95 null ms · P99 null ms · pending 4 · dropped 12"
     },
     {
       "name": "tablet-820x1180: long tasks and the memory estimates are real measurements",
@@ -706,7 +706,7 @@
     {
       "name": "tablet-820x1180: the overdraw probe measures the fixed low-tier view",
       "status": "PASS",
-      "detail": "100% covered · 4.38 layers/screen · average 4.38 · max 20 · ≥2 78% · ≥3 59% · ≥5 40% · probe 6958.3 ms (all rasterised layers, additive 160×90 probe)"
+      "detail": "100% covered · 4.38 layers/screen · average 4.38 · max 20 · ≥2 78% · ≥3 59% · ≥5 40% · probe 5135.1 ms (all rasterised layers, additive 160×90 probe)"
     },
     {
       "name": "tablet-820x1180: the adaptive render scale stays inside its floor and held steps",
@@ -776,14 +776,14 @@
         "lines": 0,
         "geometries": 60,
         "textures": 46,
-        "programs": 38,
-        "heapMB": 24.8,
+        "programs": 67,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 24.8,
-          "totalMB": 29.8,
+          "usedMB": 26.3,
+          "totalMB": 28,
           "limitMB": 3585.8
         },
-        "loadMs": 3048,
+        "loadMs": 2470,
         "lights": 22,
         "meshes": 64,
         "actors": 1,
@@ -806,7 +806,7 @@
           "aspect": 1.6
         },
         "founderActivity": "discussion",
-        "screenPaints": 4,
+        "screenPaints": 2,
         "screenAnimating": true,
         "selected": null,
         "inspector": {
@@ -828,7 +828,7 @@
             "staff-female",
             "founder"
           ],
-          "screenPaints": 4,
+          "screenPaints": 2,
           "drawCalls": 121,
           "triangles": 169620,
           "geometries": 60,
@@ -838,21 +838,21 @@
         "idle": false
       },
       "timings": {
-        "domContentLoadedMs": 520,
-        "worldBuiltMs": 5049,
-        "peopleLoadedMs": 7836,
-        "worldLoadMs": 3048
+        "domContentLoadedMs": 418,
+        "worldBuiltMs": 5865,
+        "peopleLoadedMs": 6397,
+        "worldLoadMs": 2470
       },
       "navigation": {
-        "responseStartMs": 3,
-        "domContentLoadedMs": 361,
-        "loadMs": 411,
+        "responseStartMs": 2,
+        "domContentLoadedMs": 288,
+        "loadMs": 380,
         "transferBytes": 5083
       },
       "fpsLow": {
-        "fps": 1.6,
-        "frames": 6,
-        "ms": 3824
+        "fps": 0.8,
+        "frames": 3,
+        "ms": 3661
       },
       "low": {
         "quality": "low",
@@ -868,13 +868,92 @@
         "geometries": 60,
         "textures": 46,
         "programs": 67,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 24.8,
-          "totalMB": 29.8,
+          "usedMB": 26.3,
+          "totalMB": 28,
           "limitMB": 3585.8
         },
-        "loadMs": 3048,
+        "loadMs": 2470,
+        "lights": 22,
+        "meshes": 64,
+        "actors": 1,
+        "parcels": 0,
+        "rooms": 13,
+        "camera": "cinematic",
+        "cameraState": {
+          "mode": "cinematic",
+          "position": [
+            8.285,
+            2.545,
+            0.338
+          ],
+          "target": [
+            0,
+            1.2,
+            0
+          ],
+          "focus": false,
+          "aspect": 1.6
+        },
+        "founderActivity": "discussion",
+        "screenPaints": 5,
+        "screenAnimating": true,
+        "selected": null,
+        "inspector": {
+          "hidden": true,
+          "title": "",
+          "text": ""
+        },
+        "world": {
+          "built": true,
+          "level": "low",
+          "tier": "phone",
+          "roomStates": 13,
+          "rooms": 13,
+          "busy": 0,
+          "founder": true,
+          "founderActivity": "discussion",
+          "people": [
+            "staff-male",
+            "staff-female",
+            "founder"
+          ],
+          "screenPaints": 5,
+          "drawCalls": 121,
+          "triangles": 169620,
+          "geometries": 60,
+          "textures": 46,
+          "characters": true
+        },
+        "idle": false
+      },
+      "fpsMedium": {
+        "fps": 0.3,
+        "frames": 1,
+        "ms": 3210
+      },
+      "medium": {
+        "quality": "medium",
+        "flat": false,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "connected": true,
+        "measuredFps": null,
+        "frameMs": null,
+        "drawCalls": 120,
+        "triangles": 169480,
+        "points": 0,
+        "lines": 0,
+        "geometries": 60,
+        "textures": 48,
+        "programs": 95,
+        "heapMB": 26.3,
+        "heap": {
+          "usedMB": 26.3,
+          "totalMB": 28,
+          "limitMB": 3585.8
+        },
+        "loadMs": 2470,
         "lights": 22,
         "meshes": 64,
         "actors": 1,
@@ -907,85 +986,6 @@
         },
         "world": {
           "built": true,
-          "level": "low",
-          "tier": "phone",
-          "roomStates": 13,
-          "rooms": 13,
-          "busy": 0,
-          "founder": true,
-          "founderActivity": "discussion",
-          "people": [
-            "staff-male",
-            "staff-female",
-            "founder"
-          ],
-          "screenPaints": 8,
-          "drawCalls": 121,
-          "triangles": 169620,
-          "geometries": 60,
-          "textures": 46,
-          "characters": true
-        },
-        "idle": false
-      },
-      "fpsMedium": {
-        "fps": 2.8,
-        "frames": 8,
-        "ms": 2899
-      },
-      "medium": {
-        "quality": "medium",
-        "flat": false,
-        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-        "connected": true,
-        "measuredFps": null,
-        "frameMs": null,
-        "drawCalls": 120,
-        "triangles": 169480,
-        "points": 0,
-        "lines": 0,
-        "geometries": 60,
-        "textures": 49,
-        "programs": 97,
-        "heapMB": 24.8,
-        "heap": {
-          "usedMB": 24.8,
-          "totalMB": 29.8,
-          "limitMB": 3585.8
-        },
-        "loadMs": 3048,
-        "lights": 22,
-        "meshes": 64,
-        "actors": 1,
-        "parcels": 0,
-        "rooms": 13,
-        "camera": "cinematic",
-        "cameraState": {
-          "mode": "cinematic",
-          "position": [
-            8.285,
-            2.545,
-            0.338
-          ],
-          "target": [
-            0,
-            1.2,
-            0
-          ],
-          "focus": false,
-          "aspect": 1.6
-        },
-        "founderActivity": "discussion",
-        "screenPaints": 13,
-        "screenAnimating": true,
-        "selected": null,
-        "inspector": {
-          "hidden": true,
-          "title": "",
-          "text": ""
-        },
-        "world": {
-          "built": true,
           "level": "medium",
           "tier": "low",
           "roomStates": 13,
@@ -998,11 +998,11 @@
             "staff-female",
             "founder"
           ],
-          "screenPaints": 13,
+          "screenPaints": 8,
           "drawCalls": 120,
           "triangles": 169480,
           "geometries": 60,
-          "textures": 49,
+          "textures": 48,
           "characters": true
         },
         "idle": false
@@ -1054,37 +1054,37 @@
         "language": "en-US"
       },
       "profile": {
-        "frames": 10,
-        "windowMs": 4417,
-        "frameMedianMs": 433.3,
-        "frameP95Ms": 1266.6,
-        "frameP99Ms": 1266.6,
-        "frameMaxMs": 1266.6,
-        "fpsMedian": 2.3,
-        "fpsLow": 0.8,
-        "withinTargetPct": 10,
+        "frames": 9,
+        "windowMs": 2867,
+        "frameMedianMs": 350,
+        "frameP95Ms": 683.3,
+        "frameP99Ms": 683.3,
+        "frameMaxMs": 683.3,
+        "fpsMedian": 2.9,
+        "fpsLow": 1.5,
+        "withinTargetPct": 11,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1,
-        "jsP95Ms": 1.2,
-        "jsP99Ms": 1.2,
-        "drawMedianMs": 4.3,
-        "drawP95Ms": 9.1,
-        "drawP99Ms": 9.1,
-        "workMedianMs": 5.4,
-        "workP95Ms": 10.1,
-        "workP99Ms": 10.1,
+        "jsMedianMs": 0.6,
+        "jsP95Ms": 0.6,
+        "jsP99Ms": 0.6,
+        "drawMedianMs": 2,
+        "drawP95Ms": 5,
+        "drawP99Ms": 5,
+        "workMedianMs": 2.5,
+        "workP95Ms": 5.5,
+        "workP99Ms": 5.5,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 1266.6,
+        "p95Ms": 683.3,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 11,
+          "dropped": 10,
           "samples": 0
         },
         "longTasks": {
@@ -1119,14 +1119,14 @@
         "triangles": 267258,
         "geometries": 87,
         "textures": 85,
-        "programs": 135,
+        "programs": 133,
         "meshes": 114,
         "skinned": 36,
         "sprites": 8,
         "lightsVisible": 4,
         "shadowCasters": 0,
         "shadowMap": false,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -1191,12 +1191,12 @@
         ]
       },
       "overdraw": {
-        "probeMs": 9563.5,
+        "probeMs": 7482.9,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
-        "layersPerScreen": 5.2,
-        "averageLayers": 5.2,
+        "layersPerScreen": 5.19,
+        "averageLayers": 5.19,
         "maxLayers": 21,
         "over2Pct": 88,
         "over3Pct": 77,
@@ -1204,63 +1204,58 @@
       },
       "adaptiveScale": {
         "before": 1,
-        "after": 1,
+        "after": 0.85,
         "beforePixelRatio": 0.45,
-        "afterPixelRatio": 0.45,
+        "afterPixelRatio": 0.3825,
         "beforeBuffer": [
           576,
           360
         ],
         "afterBuffer": [
-          576,
-          360
+          489,
+          306
         ]
       },
       "mediumProfile": {
-        "frames": 8,
-        "windowMs": 1367,
-        "frameMedianMs": 33.3,
-        "frameP95Ms": 4883.2,
-        "frameP99Ms": 4883.2,
-        "frameMaxMs": 4883.2,
-        "fpsMedian": 30,
-        "fpsLow": 0.2,
-        "withinTargetPct": 38,
+        "frames": 11,
+        "windowMs": 3650,
+        "frameMedianMs": 366.6,
+        "frameP95Ms": 716.5,
+        "frameP99Ms": 716.5,
+        "frameMaxMs": 716.5,
+        "fpsMedian": 2.7,
+        "fpsLow": 1.4,
+        "withinTargetPct": 0,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1,
-        "jsP95Ms": 4.7,
-        "jsP99Ms": 4.7,
-        "drawMedianMs": 5.9,
-        "drawP95Ms": 8,
-        "drawP99Ms": 8,
-        "workMedianMs": 7.3,
-        "workP95Ms": 9.1,
-        "workP99Ms": 9.1,
+        "jsMedianMs": 0.6,
+        "jsP95Ms": 0.7,
+        "jsP99Ms": 0.7,
+        "drawMedianMs": 2.3,
+        "drawP95Ms": 4,
+        "drawP99Ms": 4,
+        "workMedianMs": 2.9,
+        "workP95Ms": 4.6,
+        "workP99Ms": 4.6,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 4883.2,
+        "p95Ms": 716.5,
         "targetFps": 45,
         "targetMs": 22.2,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 9,
+          "dropped": 12,
           "samples": 0
         },
         "longTasks": {
-          "count": 1,
-          "totalMs": 4880,
-          "maxMs": 4880,
-          "medianMs": 4880,
-          "recent": [
-            {
-              "startMs": 86393,
-              "durationMs": 4880
-            }
-          ],
+          "count": 0,
+          "totalMs": 0,
+          "maxMs": 0,
+          "medianMs": null,
+          "recent": [],
           "observed": true
         },
         "memoryEstimate": {
@@ -1287,14 +1282,14 @@
         "triangles": 273542,
         "geometries": 87,
         "textures": 88,
-        "programs": 169,
+        "programs": 142,
         "meshes": 114,
         "skinned": 36,
         "sprites": 8,
-        "lightsVisible": 15,
+        "lightsVisible": 6,
         "shadowCasters": 18,
         "shadowMap": true,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -1359,7 +1354,7 @@
         ]
       },
       "screens": {
-        "paints": 39,
+        "paints": 35,
         "summary": {
           "lang": "en",
           "online": true,
@@ -1562,7 +1557,7 @@
           "staff-female",
           "founder"
         ],
-        "screenPaints": 39,
+        "screenPaints": 35,
         "drawCalls": 180,
         "triangles": 273682,
         "geometries": 87,
@@ -1663,7 +1658,7 @@
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 679,
+        "loadMs": 503,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -1718,21 +1713,21 @@
         "idle": false
       },
       "timings": {
-        "domContentLoadedMs": 350,
-        "worldBuiltMs": 2743,
-        "peopleLoadedMs": 6371,
-        "worldLoadMs": 679
+        "domContentLoadedMs": 253,
+        "worldBuiltMs": 2209,
+        "peopleLoadedMs": 5427,
+        "worldLoadMs": 503
       },
       "navigation": {
         "responseStartMs": 2,
-        "domContentLoadedMs": 121,
-        "loadMs": 198,
+        "domContentLoadedMs": 98,
+        "loadMs": 228,
         "transferBytes": 5083
       },
       "fpsLow": {
-        "fps": 0.7,
-        "frames": 2,
-        "ms": 2913
+        "fps": 0.4,
+        "frames": 1,
+        "ms": 2251
       },
       "low": {
         "quality": "low",
@@ -1754,7 +1749,7 @@
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 679,
+        "loadMs": 503,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -1817,8 +1812,8 @@
         ],
         "target": [
           0,
-          1.25,
-          -4.154
+          1.246,
+          -3.772
         ],
         "focus": false,
         "aspect": 1.778
@@ -1855,37 +1850,37 @@
         "language": "en-US"
       },
       "profile": {
-        "frames": 8,
-        "windowMs": 4083,
-        "frameMedianMs": 216.7,
-        "frameP95Ms": 1100,
-        "frameP99Ms": 1100,
-        "frameMaxMs": 1100,
-        "fpsMedian": 4.6,
-        "fpsLow": 0.9,
-        "withinTargetPct": 13,
+        "frames": 9,
+        "windowMs": 5150,
+        "frameMedianMs": 600,
+        "frameP95Ms": 2099.9,
+        "frameP99Ms": 2099.9,
+        "frameMaxMs": 2099.9,
+        "fpsMedian": 1.7,
+        "fpsLow": 0.5,
+        "withinTargetPct": 11,
         "workWithinTargetPct": 100,
         "jsMedianMs": 0.9,
-        "jsP95Ms": 3.9,
-        "jsP99Ms": 3.9,
-        "drawMedianMs": 3.7,
-        "drawP95Ms": 8,
-        "drawP99Ms": 8,
-        "workMedianMs": 4.5,
-        "workP95Ms": 11.9,
-        "workP99Ms": 11.9,
+        "jsP95Ms": 5,
+        "jsP99Ms": 5,
+        "drawMedianMs": 3.9,
+        "drawP95Ms": 5.3,
+        "drawP99Ms": 5.3,
+        "workMedianMs": 4.8,
+        "workP95Ms": 7.6,
+        "workP99Ms": 7.6,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 1100,
+        "p95Ms": 2099.9,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 9,
+          "dropped": 10,
           "samples": 0
         },
         "longTasks": {
@@ -1992,13 +1987,13 @@
         ]
       },
       "overdraw": {
-        "probeMs": 16479.2,
+        "probeMs": 13233.2,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
         "layersPerScreen": 5.24,
         "averageLayers": 5.24,
-        "maxLayers": 21,
+        "maxLayers": 22,
         "over2Pct": 89,
         "over3Pct": 79,
         "over5Pct": 53
@@ -2312,13 +2307,13 @@
         "geometries": 56,
         "textures": 41,
         "programs": 35,
-        "heapMB": 24.8,
+        "heapMB": 28,
         "heap": {
-          "usedMB": 24.8,
-          "totalMB": 29.8,
+          "usedMB": 28,
+          "totalMB": 33.5,
           "limitMB": 3585.8
         },
-        "loadMs": 626,
+        "loadMs": 546,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -2373,29 +2368,29 @@
         "idle": false
       },
       "timings": {
-        "domContentLoadedMs": 301,
-        "worldBuiltMs": 2137,
-        "peopleLoadedMs": 4901,
-        "worldLoadMs": 626
+        "domContentLoadedMs": 248,
+        "worldBuiltMs": 1873,
+        "peopleLoadedMs": 4677,
+        "worldLoadMs": 546
       },
       "navigation": {
-        "responseStartMs": 3,
-        "domContentLoadedMs": 130,
-        "loadMs": 176,
+        "responseStartMs": 2,
+        "domContentLoadedMs": 101,
+        "loadMs": 148,
         "transferBytes": 5083
       },
       "fpsLow": {
-        "fps": 3.7,
-        "frames": 9,
-        "ms": 2463
+        "fps": 5.1,
+        "frames": 12,
+        "ms": 2341
       },
       "low": {
         "quality": "low",
         "flat": false,
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "connected": true,
-        "measuredFps": null,
-        "frameMs": null,
+        "measuredFps": 9,
+        "frameMs": 106.2,
         "drawCalls": 113,
         "triangles": 162980,
         "points": 0,
@@ -2403,13 +2398,13 @@
         "geometries": 56,
         "textures": 42,
         "programs": 64,
-        "heapMB": 24.8,
+        "heapMB": 28,
         "heap": {
-          "usedMB": 24.8,
-          "totalMB": 29.8,
+          "usedMB": 28,
+          "totalMB": 33.5,
           "limitMB": 3585.8
         },
-        "loadMs": 626,
+        "loadMs": 546,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -2472,8 +2467,8 @@
         ],
         "target": [
           0,
-          1.264,
-          -5.397
+          1.27,
+          -5.799
         ],
         "focus": false,
         "aspect": 0.461
@@ -2511,29 +2506,29 @@
       },
       "profile": {
         "frames": 10,
-        "windowMs": 1333,
-        "frameMedianMs": 133.3,
-        "frameP95Ms": 333.3,
-        "frameP99Ms": 333.3,
-        "frameMaxMs": 333.3,
-        "fpsMedian": 7.5,
-        "fpsLow": 3,
-        "withinTargetPct": 30,
+        "windowMs": 1317,
+        "frameMedianMs": 116.7,
+        "frameP95Ms": 516.6,
+        "frameP99Ms": 516.6,
+        "frameMaxMs": 516.6,
+        "fpsMedian": 8.6,
+        "fpsLow": 1.9,
+        "withinTargetPct": 20,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1.1,
-        "jsP95Ms": 1.4,
-        "jsP99Ms": 1.4,
-        "drawMedianMs": 2.6,
-        "drawP95Ms": 4.4,
-        "drawP99Ms": 4.4,
-        "workMedianMs": 3.7,
-        "workP95Ms": 5.6,
-        "workP99Ms": 5.6,
+        "jsMedianMs": 0.5,
+        "jsP95Ms": 0.6,
+        "jsP99Ms": 0.6,
+        "drawMedianMs": 1.1,
+        "drawP95Ms": 3.2,
+        "drawP99Ms": 3.2,
+        "workMedianMs": 1.6,
+        "workP95Ms": 3.7,
+        "workP99Ms": 3.7,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 333.3,
+        "p95Ms": 516.6,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
@@ -2545,13 +2540,13 @@
         },
         "longTasks": {
           "count": 1,
-          "totalMs": 336,
-          "maxMs": 336,
-          "medianMs": 336,
+          "totalMs": 517,
+          "maxMs": 517,
+          "medianMs": 517,
           "recent": [
             {
-              "startMs": 27581,
-              "durationMs": 336
+              "startMs": 24969,
+              "durationMs": 517
             }
           ],
           "observed": true
@@ -2578,8 +2573,8 @@
         ],
         "calls": 113,
         "triangles": 162980,
-        "geometries": 75,
-        "textures": 78,
+        "geometries": 72,
+        "textures": 71,
         "programs": 73,
         "meshes": 104,
         "skinned": 36,
@@ -2587,7 +2582,7 @@
         "lightsVisible": 4,
         "shadowCasters": 0,
         "shadowMap": false,
-        "heapMB": 24.8,
+        "heapMB": 28,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -2652,16 +2647,16 @@
         ]
       },
       "overdraw": {
-        "probeMs": 2759.5,
+        "probeMs": 2168.7,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
         "layersPerScreen": 3.95,
         "averageLayers": 3.95,
         "maxLayers": 20,
-        "over2Pct": 78,
+        "over2Pct": 77,
         "over3Pct": 56,
-        "over5Pct": 34
+        "over5Pct": 35
       },
       "adaptiveScale": {
         "before": 0.85,
@@ -2884,8 +2879,8 @@
         "screenPaints": 1,
         "drawCalls": 113,
         "triangles": 162980,
-        "geometries": 75,
-        "textures": 79,
+        "geometries": 72,
+        "textures": 72,
         "characters": true
       },
       "layout": {
@@ -2970,7 +2965,7 @@
         "points": 0,
         "lines": 0,
         "geometries": 59,
-        "textures": 46,
+        "textures": 45,
         "programs": 38,
         "heapMB": 24.8,
         "heap": {
@@ -2978,7 +2973,7 @@
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 552,
+        "loadMs": 506,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -3001,7 +2996,7 @@
           "aspect": 0.562
         },
         "founderActivity": "completed",
-        "screenPaints": 3,
+        "screenPaints": 1,
         "screenAnimating": false,
         "selected": null,
         "inspector": {
@@ -3023,45 +3018,45 @@
             "staff-female",
             "founder"
           ],
-          "screenPaints": 3,
+          "screenPaints": 1,
           "drawCalls": 119,
           "triangles": 169596,
           "geometries": 59,
-          "textures": 46,
+          "textures": 45,
           "characters": true
         },
         "idle": false
       },
       "timings": {
-        "domContentLoadedMs": 267,
-        "worldBuiltMs": 1980,
-        "peopleLoadedMs": 4791,
-        "worldLoadMs": 552
+        "domContentLoadedMs": 240,
+        "worldBuiltMs": 1771,
+        "peopleLoadedMs": 4182,
+        "worldLoadMs": 506
       },
       "navigation": {
         "responseStartMs": 3,
-        "domContentLoadedMs": 120,
-        "loadMs": 163,
+        "domContentLoadedMs": 117,
+        "loadMs": 141,
         "transferBytes": 5083
       },
       "fpsLow": {
-        "fps": 2.5,
-        "frames": 6,
-        "ms": 2375
+        "fps": 4.5,
+        "frames": 11,
+        "ms": 2432
       },
       "low": {
         "quality": "low",
         "flat": false,
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "connected": true,
-        "measuredFps": null,
-        "frameMs": null,
-        "drawCalls": 119,
-        "triangles": 169596,
+        "measuredFps": 9,
+        "frameMs": 115.3,
+        "drawCalls": 121,
+        "triangles": 178068,
         "points": 0,
         "lines": 0,
         "geometries": 59,
-        "textures": 47,
+        "textures": 49,
         "programs": 69,
         "heapMB": 24.8,
         "heap": {
@@ -3069,7 +3064,7 @@
           "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 552,
+        "loadMs": 506,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -3092,7 +3087,7 @@
           "aspect": 0.562
         },
         "founderActivity": "completed",
-        "screenPaints": 3,
+        "screenPaints": 1,
         "screenAnimating": false,
         "selected": null,
         "inspector": {
@@ -3114,11 +3109,11 @@
             "staff-female",
             "founder"
           ],
-          "screenPaints": 3,
-          "drawCalls": 119,
-          "triangles": 169596,
+          "screenPaints": 1,
+          "drawCalls": 121,
+          "triangles": 178068,
           "geometries": 59,
-          "textures": 47,
+          "textures": 49,
           "characters": true
         },
         "idle": false
@@ -3132,8 +3127,8 @@
         ],
         "target": [
           0,
-          1.268,
-          -5.684
+          1.273,
+          -6.054
         ],
         "focus": false,
         "aspect": 0.562
@@ -3171,29 +3166,29 @@
       },
       "profile": {
         "frames": 11,
-        "windowMs": 1233,
-        "frameMedianMs": 116.7,
-        "frameP95Ms": 366.6,
-        "frameP99Ms": 366.6,
-        "frameMaxMs": 366.6,
+        "windowMs": 1267,
+        "frameMedianMs": 116.6,
+        "frameP95Ms": 233.4,
+        "frameP99Ms": 233.4,
+        "frameMaxMs": 233.4,
         "fpsMedian": 8.6,
-        "fpsLow": 2.7,
-        "withinTargetPct": 18,
+        "fpsLow": 4.3,
+        "withinTargetPct": 27,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 0.9,
-        "jsP95Ms": 1,
-        "jsP99Ms": 1,
-        "drawMedianMs": 2.6,
-        "drawP95Ms": 3.6,
-        "drawP99Ms": 3.6,
-        "workMedianMs": 3.5,
-        "workP95Ms": 4.6,
-        "workP99Ms": 4.6,
+        "jsMedianMs": 0.5,
+        "jsP95Ms": 0.6,
+        "jsP99Ms": 0.6,
+        "drawMedianMs": 1.4,
+        "drawP95Ms": 4.4,
+        "drawP99Ms": 4.4,
+        "workMedianMs": 1.9,
+        "workP95Ms": 5,
+        "workP99Ms": 5,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 366.6,
+        "p95Ms": 233.4,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
@@ -3307,7 +3302,7 @@
         ]
       },
       "overdraw": {
-        "probeMs": 2400.5,
+        "probeMs": 2146,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
@@ -3333,7 +3328,7 @@
         ]
       },
       "screens": {
-        "paints": 3,
+        "paints": 1,
         "summary": {
           "lang": "en",
           "online": true,
@@ -3536,7 +3531,7 @@
           "staff-female",
           "founder"
         ],
-        "screenPaints": 3,
+        "screenPaints": 1,
         "drawCalls": 119,
         "triangles": 169596,
         "geometries": 77,
@@ -3627,13 +3622,13 @@
         "geometries": 56,
         "textures": 41,
         "programs": 35,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 24.8,
-          "totalMB": 29.8,
+          "usedMB": 26.3,
+          "totalMB": 28,
           "limitMB": 3585.8
         },
-        "loadMs": 570,
+        "loadMs": 511,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -3688,29 +3683,29 @@
         "idle": false
       },
       "timings": {
-        "domContentLoadedMs": 255,
-        "worldBuiltMs": 2026,
-        "peopleLoadedMs": 4728,
-        "worldLoadMs": 570
+        "domContentLoadedMs": 238,
+        "worldBuiltMs": 1626,
+        "peopleLoadedMs": 4139,
+        "worldLoadMs": 511
       },
       "navigation": {
         "responseStartMs": 2,
-        "domContentLoadedMs": 129,
-        "loadMs": 167,
+        "domContentLoadedMs": 103,
+        "loadMs": 150,
         "transferBytes": 5083
       },
       "fpsLow": {
-        "fps": 4,
-        "frames": 9,
-        "ms": 2238
+        "fps": 4.6,
+        "frames": 11,
+        "ms": 2392
       },
       "low": {
         "quality": "low",
         "flat": false,
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "connected": true,
-        "measuredFps": null,
-        "frameMs": null,
+        "measuredFps": 15,
+        "frameMs": 68.7,
         "drawCalls": 113,
         "triangles": 162980,
         "points": 0,
@@ -3718,13 +3713,13 @@
         "geometries": 56,
         "textures": 42,
         "programs": 64,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 24.8,
-          "totalMB": 29.8,
+          "usedMB": 26.3,
+          "totalMB": 28,
           "limitMB": 3585.8
         },
-        "loadMs": 570,
+        "loadMs": 511,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -3787,8 +3782,8 @@
         ],
         "target": [
           0,
-          1.268,
-          -5.684
+          1.272,
+          -5.981
         ],
         "focus": false,
         "aspect": 0.45
@@ -3825,48 +3820,48 @@
         "language": "en-US"
       },
       "profile": {
-        "frames": 13,
-        "windowMs": 1483,
-        "frameMedianMs": 133.3,
-        "frameP95Ms": 266.6,
-        "frameP99Ms": 266.6,
-        "frameMaxMs": 266.6,
-        "fpsMedian": 7.5,
-        "fpsLow": 3.8,
-        "withinTargetPct": 23,
+        "frames": 14,
+        "windowMs": 1317,
+        "frameMedianMs": 100.1,
+        "frameP95Ms": 233.3,
+        "frameP99Ms": 233.3,
+        "frameMaxMs": 233.3,
+        "fpsMedian": 10,
+        "fpsLow": 4.3,
+        "withinTargetPct": 29,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1,
-        "jsP95Ms": 2.8,
-        "jsP99Ms": 2.8,
-        "drawMedianMs": 2.6,
-        "drawP95Ms": 5.9,
-        "drawP99Ms": 5.9,
-        "workMedianMs": 3.6,
-        "workP95Ms": 8.4,
-        "workP99Ms": 8.4,
+        "jsMedianMs": 0.5,
+        "jsP95Ms": 0.6,
+        "jsP99Ms": 0.6,
+        "drawMedianMs": 1.2,
+        "drawP95Ms": 4,
+        "drawP99Ms": 4,
+        "workMedianMs": 1.7,
+        "workP95Ms": 4.6,
+        "workP99Ms": 4.6,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 266.6,
+        "p95Ms": 233.3,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 14,
+          "dropped": 15,
           "samples": 0
         },
         "longTasks": {
           "count": 1,
-          "totalMs": 178,
-          "maxMs": 178,
-          "medianMs": 178,
+          "totalMs": 237,
+          "maxMs": 237,
+          "medianMs": 237,
           "recent": [
             {
-              "startMs": 27532,
-              "durationMs": 178
+              "startMs": 23070,
+              "durationMs": 237
             }
           ],
           "observed": true
@@ -3893,8 +3888,8 @@
         ],
         "calls": 113,
         "triangles": 162980,
-        "geometries": 73,
-        "textures": 72,
+        "geometries": 72,
+        "textures": 71,
         "programs": 73,
         "meshes": 104,
         "skinned": 36,
@@ -3902,7 +3897,7 @@
         "lightsVisible": 4,
         "shadowCasters": 0,
         "shadowMap": false,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -3967,7 +3962,7 @@
         ]
       },
       "overdraw": {
-        "probeMs": 2586.9,
+        "probeMs": 1983.2,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
@@ -3975,7 +3970,7 @@
         "averageLayers": 3.93,
         "maxLayers": 20,
         "over2Pct": 78,
-        "over3Pct": 56,
+        "over3Pct": 55,
         "over5Pct": 34
       },
       "adaptiveScale": {
@@ -4199,8 +4194,8 @@
         "screenPaints": 1,
         "drawCalls": 113,
         "triangles": 162980,
-        "geometries": 73,
-        "textures": 73,
+        "geometries": 72,
+        "textures": 72,
         "characters": true
       },
       "layout": {
@@ -4285,106 +4280,15 @@
         "points": 0,
         "lines": 0,
         "geometries": 60,
-        "textures": 48,
-        "programs": 38,
-        "heapMB": 24.8,
-        "heap": {
-          "usedMB": 24.8,
-          "totalMB": 28,
-          "limitMB": 3585.8
-        },
-        "loadMs": 576,
-        "lights": 22,
-        "meshes": 104,
-        "actors": 11,
-        "parcels": 0,
-        "rooms": 13,
-        "camera": "cinematic",
-        "cameraState": {
-          "mode": "cinematic",
-          "position": [
-            6.307,
-            2.288,
-            -0.945
-          ],
-          "target": [
-            0,
-            1.2,
-            -0.95
-          ],
-          "focus": false,
-          "aspect": 0.695
-        },
-        "founderActivity": "completed",
-        "screenPaints": 1,
-        "screenAnimating": false,
-        "selected": null,
-        "inspector": {
-          "hidden": true,
-          "title": "",
-          "text": ""
-        },
-        "world": {
-          "built": true,
-          "level": "low",
-          "tier": "phone",
-          "roomStates": 13,
-          "rooms": 13,
-          "busy": 0,
-          "founder": true,
-          "founderActivity": "completed",
-          "people": [
-            "staff-male",
-            "staff-female",
-            "founder"
-          ],
-          "screenPaints": 1,
-          "drawCalls": 127,
-          "triangles": 184684,
-          "geometries": 60,
-          "textures": 48,
-          "characters": true
-        },
-        "idle": false
-      },
-      "timings": {
-        "domContentLoadedMs": 323,
-        "worldBuiltMs": 2280,
-        "peopleLoadedMs": 5365,
-        "worldLoadMs": 576
-      },
-      "navigation": {
-        "responseStartMs": 2,
-        "domContentLoadedMs": 117,
-        "loadMs": 187,
-        "transferBytes": 5083
-      },
-      "fpsLow": {
-        "fps": 1.8,
-        "frames": 4,
-        "ms": 2244
-      },
-      "low": {
-        "quality": "low",
-        "flat": false,
-        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-        "connected": true,
-        "measuredFps": null,
-        "frameMs": null,
-        "drawCalls": 127,
-        "triangles": 184684,
-        "points": 0,
-        "lines": 0,
-        "geometries": 60,
         "textures": 49,
-        "programs": 67,
-        "heapMB": 24.8,
+        "programs": 38,
+        "heapMB": 26.3,
         "heap": {
-          "usedMB": 24.8,
-          "totalMB": 28,
+          "usedMB": 26.3,
+          "totalMB": 29.8,
           "limitMB": 3585.8
         },
-        "loadMs": 576,
+        "loadMs": 443,
         "lights": 22,
         "meshes": 104,
         "actors": 11,
@@ -4438,6 +4342,97 @@
         },
         "idle": false
       },
+      "timings": {
+        "domContentLoadedMs": 269,
+        "worldBuiltMs": 1833,
+        "peopleLoadedMs": 4583,
+        "worldLoadMs": 443
+      },
+      "navigation": {
+        "responseStartMs": 2,
+        "domContentLoadedMs": 107,
+        "loadMs": 154,
+        "transferBytes": 5083
+      },
+      "fpsLow": {
+        "fps": 2.2,
+        "frames": 5,
+        "ms": 2242
+      },
+      "low": {
+        "quality": "low",
+        "flat": false,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "connected": true,
+        "measuredFps": null,
+        "frameMs": null,
+        "drawCalls": 127,
+        "triangles": 184684,
+        "points": 0,
+        "lines": 0,
+        "geometries": 60,
+        "textures": 48,
+        "programs": 67,
+        "heapMB": 26.3,
+        "heap": {
+          "usedMB": 26.3,
+          "totalMB": 29.8,
+          "limitMB": 3585.8
+        },
+        "loadMs": 443,
+        "lights": 22,
+        "meshes": 104,
+        "actors": 11,
+        "parcels": 0,
+        "rooms": 13,
+        "camera": "cinematic",
+        "cameraState": {
+          "mode": "cinematic",
+          "position": [
+            6.307,
+            2.288,
+            -0.945
+          ],
+          "target": [
+            0,
+            1.2,
+            -0.95
+          ],
+          "focus": false,
+          "aspect": 0.695
+        },
+        "founderActivity": "completed",
+        "screenPaints": 1,
+        "screenAnimating": false,
+        "selected": null,
+        "inspector": {
+          "hidden": true,
+          "title": "",
+          "text": ""
+        },
+        "world": {
+          "built": true,
+          "level": "low",
+          "tier": "phone",
+          "roomStates": 13,
+          "rooms": 13,
+          "busy": 0,
+          "founder": true,
+          "founderActivity": "completed",
+          "people": [
+            "staff-male",
+            "staff-female",
+            "founder"
+          ],
+          "screenPaints": 1,
+          "drawCalls": 127,
+          "triangles": 184684,
+          "geometries": 60,
+          "textures": 48,
+          "characters": true
+        },
+        "idle": false
+      },
       "follow": {
         "mode": "follow",
         "position": [
@@ -4485,37 +4480,37 @@
         "language": "en-US"
       },
       "profile": {
-        "frames": 10,
-        "windowMs": 2767,
-        "frameMedianMs": 283.4,
-        "frameP95Ms": 866.6,
-        "frameP99Ms": 866.6,
-        "frameMaxMs": 866.6,
-        "fpsMedian": 3.5,
-        "fpsLow": 1.2,
-        "withinTargetPct": 30,
+        "frames": 11,
+        "windowMs": 2500,
+        "frameMedianMs": 250,
+        "frameP95Ms": 483.3,
+        "frameP99Ms": 483.3,
+        "frameMaxMs": 483.3,
+        "fpsMedian": 4,
+        "fpsLow": 2.1,
+        "withinTargetPct": 9,
         "workWithinTargetPct": 100,
-        "jsMedianMs": 1,
-        "jsP95Ms": 1.1,
-        "jsP99Ms": 1.1,
-        "drawMedianMs": 4.4,
-        "drawP95Ms": 7.9,
-        "drawP99Ms": 7.9,
-        "workMedianMs": 5.3,
-        "workP95Ms": 8.8,
-        "workP99Ms": 8.8,
+        "jsMedianMs": 0.7,
+        "jsP95Ms": 2.4,
+        "jsP99Ms": 2.4,
+        "drawMedianMs": 1.7,
+        "drawP95Ms": 3.5,
+        "drawP99Ms": 3.5,
+        "workMedianMs": 2.4,
+        "workP95Ms": 4.1,
+        "workP99Ms": 4.1,
         "gpuSamples": 0,
         "gpuMedianMs": null,
         "gpuP95Ms": null,
         "gpuP99Ms": null,
-        "p95Ms": 866.6,
+        "p95Ms": 483.3,
         "targetFps": 30,
         "targetMs": 33.3,
         "gpuTimer": {
           "supported": true,
           "extension": "EXT_disjoint_timer_query_webgl2",
           "pending": 4,
-          "dropped": 11,
+          "dropped": 12,
           "samples": 0
         },
         "longTasks": {
@@ -4557,7 +4552,7 @@
         "lightsVisible": 4,
         "shadowCasters": 0,
         "shadowMap": false,
-        "heapMB": 24.8,
+        "heapMB": 26.3,
         "topMeshes": [
           {
             "name": "batch:steel",
@@ -4622,7 +4617,7 @@
         ]
       },
       "overdraw": {
-        "probeMs": 6958.3,
+        "probeMs": 5135.1,
         "width": 160,
         "height": 90,
         "coveredPct": 100,
@@ -4921,94 +4916,94 @@
   "memory": [
     {
       "atSeconds": 0,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 5,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 10,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 15,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 20,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 25,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 30,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 35,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 40,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 45,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 50,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 55,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     },
     {
       "atSeconds": 60,
-      "heapMB": 24.8,
+      "heapMB": 26.32,
       "geometries": 87,
       "textures": 86,
-      "programs": 169
+      "programs": 142
     }
   ],
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
