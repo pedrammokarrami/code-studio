@@ -1,0 +1,676 @@
+{
+  "version": 1,
+  "startedAt": "2026-12-22T15:16:48.278Z",
+  "finishedAt": "2026-12-22T15:25:18.042Z",
+  "baseUrl": "http://127.0.0.1:8099",
+  "requireCampus": false,
+  "environment": {
+    "browser": "Chromium (Playwright) with SwiftShader software WebGL",
+    "note": "Headless Chromium uses the software WebGL rasteriser; no real-device GPU claim is made here."
+  },
+  "mission": {
+    "id": "msn_1356885381b5",
+    "status": "VERIFYING",
+    "title": "Reps — Build a workout app with a training plan, progress charts and monthly…",
+    "actors": 11,
+    "rooms": 13
+  },
+  "verdict": "FAIL",
+  "summary": {
+    "pass": 38,
+    "partial": 12,
+    "fail": 7
+  },
+  "rooms": [
+    {
+      "id": "strategy",
+      "name": "تالار استراتژی",
+      "nameEn": "CEO & Strategy",
+      "views": {
+        "desktop": "FAIL",
+        "iphone": "FAIL",
+        "ipad": "FAIL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “CEO & Strategy” · stations 0 · actors 1 · artifacts 4 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"strategy\"]').first()\n    - locator resolved to <button type=\"button\" data-action=\"room\" data-room=\"strategy\" class=\"idle selected\" aria-label=\"CEO & Strategy\" title=\"CEO & Strategy — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  2 × retrying tap action\n      - waiting 100ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  4 × retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  2 × retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  - retrying tap action\n    - waiting 500ms\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  - retrying tap action\n    - waiting 500ms\n",
+        "ipad": "title “CEO & Strategy” · stations 0 · actors 1 · artifacts 4 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"strategy\"]').first()\n    - locator resolved to <button type=\"button\" data-action=\"room\" data-room=\"strategy\" class=\"idle selected\" aria-label=\"CEO & Strategy\" title=\"CEO & Strategy — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    19 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n"
+      }
+    },
+    {
+      "id": "research",
+      "name": "تحقیق و بازار",
+      "nameEn": "Research & Market",
+      "views": {
+        "desktop": "FAIL",
+        "iphone": "FAIL",
+        "ipad": "FAIL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “Research & Market” · stations 0 · actors 1 · artifacts 1 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"research\"]').first()\n    - locator resolved to <button class=\"idle\" type=\"button\" data-action=\"room\" data-room=\"research\" aria-label=\"Research & Market\" title=\"Research & Market — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  2 × retrying tap action\n      - waiting 100ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  4 × retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  2 × retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  - retrying tap action\n    - waiting 500ms\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  - retrying tap action\n    - waiting 500ms\n",
+        "ipad": "title “Research & Market” · stations 0 · actors 1 · artifacts 1 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"research\"]').first()\n    - locator resolved to <button class=\"idle\" type=\"button\" data-action=\"room\" data-room=\"research\" aria-label=\"Research & Market\" title=\"Research & Market — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n"
+      }
+    },
+    {
+      "id": "product",
+      "name": "محصول",
+      "nameEn": "Product & R&D",
+      "views": {
+        "desktop": "FAIL",
+        "iphone": "FAIL",
+        "ipad": "FAIL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “Product & R&D” · stations 0 · actors 1 · artifacts 1 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"product\"]').first()\n    - locator resolved to <button class=\"idle\" type=\"button\" data-action=\"room\" data-room=\"product\" aria-label=\"Product & R&D\" title=\"Product & R&D — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n",
+        "ipad": "title “Product & R&D” · stations 0 · actors 1 · artifacts 1 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"product\"]').first()\n    - locator resolved to <button class=\"idle\" type=\"button\" data-action=\"room\" data-room=\"product\" aria-label=\"Product & R&D\" title=\"Product & R&D — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n"
+      }
+    },
+    {
+      "id": "engineering",
+      "name": "مهندسی",
+      "nameEn": "Software Engineering",
+      "views": {
+        "desktop": "FAIL",
+        "iphone": "FAIL",
+        "ipad": "FAIL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “Software Engineering” · stations 0 · actors 4 · artifacts 13 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"engineering\"]').first()\n    - locator resolved to <button class=\"idle\" type=\"button\" data-action=\"room\" data-room=\"engineering\" aria-label=\"Software Engineering\" title=\"Software Engineering — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n",
+        "ipad": "title “Software Engineering” · stations 0 · actors 4 · artifacts 13 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"engineering\"]').first()\n    - locator resolved to <button class=\"idle\" type=\"button\" data-action=\"room\" data-room=\"engineering\" aria-label=\"Software Engineering\" title=\"Software Engineering — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n"
+      }
+    },
+    {
+      "id": "design",
+      "name": "طراحی",
+      "nameEn": "UI/UX & Design",
+      "views": {
+        "desktop": "FAIL",
+        "iphone": "FAIL",
+        "ipad": "FAIL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “UI/UX & Design” · stations 0 · actors 2 · artifacts 4 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"design\"]').first()\n    - locator resolved to <button class=\"idle\" type=\"button\" data-action=\"room\" data-room=\"design\" aria-label=\"UI/UX & Design\" title=\"UI/UX & Design — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n",
+        "ipad": "title “UI/UX & Design” · stations 0 · actors 2 · artifacts 4 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"design\"]').first()\n    - locator resolved to <button class=\"idle\" type=\"button\" data-action=\"room\" data-room=\"design\" aria-label=\"UI/UX & Design\" title=\"UI/UX & Design — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n"
+      }
+    },
+    {
+      "id": "marketing",
+      "name": "بازاریابی و رشد",
+      "nameEn": "Marketing & Growth",
+      "views": {
+        "desktop": "PARTIAL",
+        "iphone": "FAIL",
+        "ipad": "PARTIAL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “Marketing & Growth” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"marketing\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-action=\"room\" data-room=\"marketing\" aria-label=\"Marketing & Growth\" title=\"Marketing & Growth — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n",
+        "ipad": "title “Marketing & Growth” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"marketing\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-action=\"room\" data-room=\"marketing\" aria-label=\"Marketing & Growth\" title=\"Marketing & Growth — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    21 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n"
+      }
+    },
+    {
+      "id": "sales",
+      "name": "فروش",
+      "nameEn": "Sales & BD",
+      "views": {
+        "desktop": "PARTIAL",
+        "iphone": "FAIL",
+        "ipad": "PARTIAL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “Sales & BD” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"sales\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-room=\"sales\" data-action=\"room\" aria-label=\"Sales & BD\" title=\"Sales & BD — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n",
+        "ipad": "title “Sales & BD” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"sales\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-room=\"sales\" data-action=\"room\" aria-label=\"Sales & BD\" title=\"Sales & BD — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n"
+      }
+    },
+    {
+      "id": "finance",
+      "name": "مالی",
+      "nameEn": "Finance & Accounting",
+      "views": {
+        "desktop": "PARTIAL",
+        "iphone": "FAIL",
+        "ipad": "PARTIAL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “Finance & Accounting” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"finance\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-action=\"room\" data-room=\"finance\" aria-label=\"Finance & Accounting\" title=\"Finance & Accounting — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n",
+        "ipad": "title “Finance & Accounting” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"finance\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-action=\"room\" data-room=\"finance\" aria-label=\"Finance & Accounting\" title=\"Finance & Accounting — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n"
+      }
+    },
+    {
+      "id": "legal",
+      "name": "حقوقی",
+      "nameEn": "Legal & Compliance",
+      "views": {
+        "desktop": "PARTIAL",
+        "iphone": "FAIL",
+        "ipad": "PARTIAL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “Legal & Compliance” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"legal\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-room=\"legal\" data-action=\"room\" aria-label=\"Legal & Compliance\" title=\"Legal & Compliance — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n",
+        "ipad": "title “Legal & Compliance” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"legal\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-room=\"legal\" data-action=\"room\" aria-label=\"Legal & Compliance\" title=\"Legal & Compliance — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n    - waiting for element to be visible, enabled and stable\n"
+      }
+    },
+    {
+      "id": "support",
+      "name": "پشتیبانی",
+      "nameEn": "Customer Support",
+      "views": {
+        "desktop": "PARTIAL",
+        "iphone": "FAIL",
+        "ipad": "PARTIAL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “Customer Support” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"support\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-action=\"room\" data-room=\"support\" aria-label=\"Customer Support\" title=\"Customer Support — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n",
+        "ipad": "title “Customer Support” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"support\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-action=\"room\" data-room=\"support\" aria-label=\"Customer Support\" title=\"Customer Support — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n"
+      }
+    },
+    {
+      "id": "operations",
+      "name": "عملیات",
+      "nameEn": "Operations & PM",
+      "views": {
+        "desktop": "FAIL",
+        "iphone": "FAIL",
+        "ipad": "FAIL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “Operations & PM” · stations 0 · actors 2 · artifacts 4 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"operations\"]').first()\n    - locator resolved to <button class=\"idle\" type=\"button\" data-action=\"room\" data-room=\"operations\" aria-label=\"Operations & PM\" title=\"Operations & PM — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n",
+        "ipad": "title “Operations & PM” · stations 0 · actors 2 · artifacts 4 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"operations\"]').first()\n    - locator resolved to <button class=\"idle\" type=\"button\" data-action=\"room\" data-room=\"operations\" aria-label=\"Operations & PM\" title=\"Operations & PM — Ready\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n"
+      }
+    },
+    {
+      "id": "creative",
+      "name": "استودیو",
+      "nameEn": "Creative Studio",
+      "views": {
+        "desktop": "PARTIAL",
+        "iphone": "FAIL",
+        "ipad": "PARTIAL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “Creative Studio” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"creative\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-action=\"room\" data-room=\"creative\" aria-label=\"Creative Studio\" title=\"Creative Studio — Locked\">…</button>\n  - attempting tap action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  - retrying tap action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    5 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n",
+        "ipad": "title “Creative Studio” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"creative\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-action=\"room\" data-room=\"creative\" aria-label=\"Creative Studio\" title=\"Creative Studio — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n    - waiting for element to be visible, enabled and stable\n"
+      }
+    },
+    {
+      "id": "data",
+      "name": "داده",
+      "nameEn": "Data & Analytics",
+      "views": {
+        "desktop": "PARTIAL",
+        "iphone": "FAIL",
+        "ipad": "PARTIAL",
+        "android": "FAIL"
+      },
+      "details": {
+        "desktop": "title “Data & Analytics” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "iphone": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"data\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-room=\"data\" data-action=\"room\" aria-label=\"Data & Analytics\" title=\"Data & Analytics — Locked\">…</button>\n  - attempting tap action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  - retrying tap action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n  - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    5 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"sheet-body\" id=\"inspector-body\">…</div> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n      - waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"pathways\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n",
+        "ipad": "title “Data & Analytics” · stations 0 · actors 0 · artifacts 0 · interactive stations not in this branch",
+        "android": "locator.tap: Timeout 12000ms exceeded.\nCall log:\n  - waiting for locator('#rail button[data-action=\"room\"][data-room=\"data\"]').first()\n    - locator resolved to <button type=\"button\" class=\"locked\" data-room=\"data\" data-action=\"room\" aria-label=\"Data & Analytics\" title=\"Data & Analytics — Locked\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    20 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <button class=\"item\" type=\"button\" data-action=\"artifact\" data-artifact=\"venture\">…</button> from <aside id=\"inspector\" aria-live=\"polite\" class=\"inspector glass\">…</aside> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "mission: created through the factory API",
+      "status": "PASS",
+      "detail": "msn_1356885381b5 · Build a workout app with a training plan, progress charts and monthly "
+    },
+    {
+      "name": "founder approval: answered from the room HUD card",
+      "status": "PASS",
+      "detail": "question “What should the app be called?” · approval interview:name answered and cleared in the mission"
+    },
+    {
+      "name": "mission: the factory built real tasks and employees",
+      "status": "PASS",
+      "detail": "VERIFYING · 11 actors · 0 tasks · "
+    },
+    {
+      "name": "mission: the world still has the original thirteen rooms",
+      "status": "PASS",
+      "detail": "13 rooms · strategy, research, product, engineering, design, marketing, sales, finance, legal, support, operations, creative, data"
+    },
+    {
+      "name": "viewport desktop: room page loads",
+      "status": "PASS",
+      "detail": "1280×800"
+    },
+    {
+      "name": "viewport desktop: thirteen rooms exist and the real world built",
+      "status": "PASS",
+      "detail": "rooms 13 · world rooms 13 · built true · actors 11"
+    },
+    {
+      "name": "viewport desktop: rail exposes all thirteen real rooms",
+      "status": "PASS",
+      "detail": "13 buttons"
+    },
+    {
+      "name": "campus: interactive stations and 78 pick targets exist",
+      "status": "PARTIAL",
+      "detail": "stations false · hotspots 0 · mesh false"
+    },
+    {
+      "name": "campus: every real actor has a digital-employee profile and local behavior",
+      "status": "PARTIAL",
+      "detail": "staff false · setter false"
+    },
+    {
+      "name": "campus: every room has its own 3D equipment station inside the room",
+      "status": "PARTIAL",
+      "detail": "campus-room-assets not present"
+    },
+    {
+      "name": "campus: the department visual identity layer is built and instanced",
+      "status": "PARTIAL",
+      "detail": "campus-visual-identity not present"
+    },
+    {
+      "name": "viewport desktop: room-by-room navigation and transitions",
+      "status": "FAIL",
+      "detail": "0 passed · 6 failed of 13 · touch false"
+    },
+    {
+      "name": "viewport desktop: actor and artifact sheets open from the room",
+      "status": "FAIL",
+      "detail": "actors 6 (0 failed) · artifacts 6 (6 failed)"
+    },
+    {
+      "name": "accessibility: keyboard Enter selects a room from the rail",
+      "status": "PASS",
+      "detail": "room research"
+    },
+    {
+      "name": "viewport desktop: every visible control has an accessible name",
+      "status": "PASS",
+      "detail": "28 visible · 0 unnamed"
+    },
+    {
+      "name": "viewport desktop: touch targets meet the 30px sheet target",
+      "status": "PASS",
+      "detail": "0 small"
+    },
+    {
+      "name": "viewport desktop: a visible focus ring is defined for real controls",
+      "status": "PASS",
+      "detail": ":focus-visible rules 1 · focused true · outline none 3px"
+    },
+    {
+      "name": "viewport desktop: the page fits its viewport without horizontal overflow",
+      "status": "PASS",
+      "detail": "1280px"
+    },
+    {
+      "name": "viewport desktop: the visual stylesheet is loaded after room.css",
+      "status": "PARTIAL",
+      "detail": "campus.css is not in this branch"
+    },
+    {
+      "name": "viewport desktop: prefers-reduced-motion stops the sheet transitions",
+      "status": "PARTIAL",
+      "detail": "matches true · transition 1e-06s · sample button"
+    },
+    {
+      "name": "campus: at least one real actor sheet opened from a room",
+      "status": "PASS",
+      "detail": "6 actor sheets opened · 11 actors in the world"
+    },
+    {
+      "name": "campus: at least one real artifact opened from a room",
+      "status": "FAIL",
+      "detail": "6 artifact sheets opened · 11 actors/artifacts reported"
+    },
+    {
+      "name": "viewport desktop: no page error, console error or broken reference",
+      "status": "PASS",
+      "detail": "page errors 0 · console errors 0 · failed requests 0 · bad responses 0"
+    },
+    {
+      "name": "viewport iphone: room page loads",
+      "status": "PASS",
+      "detail": "393×852"
+    },
+    {
+      "name": "viewport iphone: thirteen rooms exist and the real world built",
+      "status": "PASS",
+      "detail": "rooms 13 · world rooms 13 · built true · actors 11"
+    },
+    {
+      "name": "viewport iphone: rail exposes all thirteen real rooms",
+      "status": "PASS",
+      "detail": "13 buttons"
+    },
+    {
+      "name": "viewport iphone: room-by-room navigation and transitions",
+      "status": "FAIL",
+      "detail": "0 passed · 13 failed of 13 · touch true"
+    },
+    {
+      "name": "viewport iphone: every visible control has an accessible name",
+      "status": "PASS",
+      "detail": "28 visible · 0 unnamed"
+    },
+    {
+      "name": "viewport iphone: touch targets meet the 30px sheet target",
+      "status": "PASS",
+      "detail": "0 small"
+    },
+    {
+      "name": "viewport iphone: a visible focus ring is defined for real controls",
+      "status": "PASS",
+      "detail": ":focus-visible rules 1 · focused true · outline none 3px"
+    },
+    {
+      "name": "viewport iphone: the page fits its viewport without horizontal overflow",
+      "status": "PASS",
+      "detail": "393px"
+    },
+    {
+      "name": "viewport iphone: the visual stylesheet is loaded after room.css",
+      "status": "PARTIAL",
+      "detail": "campus.css is not in this branch"
+    },
+    {
+      "name": "viewport iphone: prefers-reduced-motion stops the sheet transitions",
+      "status": "PARTIAL",
+      "detail": "matches true · transition 1e-06s · sample button"
+    },
+    {
+      "name": "viewport iphone: no page error, console error or broken reference",
+      "status": "PASS",
+      "detail": "page errors 0 · console errors 0 · failed requests 0 · bad responses 0"
+    },
+    {
+      "name": "viewport ipad: room page loads",
+      "status": "PASS",
+      "detail": "820×1180"
+    },
+    {
+      "name": "viewport ipad: thirteen rooms exist and the real world built",
+      "status": "PASS",
+      "detail": "rooms 13 · world rooms 13 · built true · actors 11"
+    },
+    {
+      "name": "viewport ipad: rail exposes all thirteen real rooms",
+      "status": "PASS",
+      "detail": "13 buttons"
+    },
+    {
+      "name": "viewport ipad: room-by-room navigation and transitions",
+      "status": "FAIL",
+      "detail": "0 passed · 6 failed of 13 · touch true"
+    },
+    {
+      "name": "viewport ipad: actor and artifact sheets open from the room",
+      "status": "FAIL",
+      "detail": "actors 6 (0 failed) · artifacts 6 (6 failed)"
+    },
+    {
+      "name": "viewport ipad: every visible control has an accessible name",
+      "status": "PASS",
+      "detail": "28 visible · 0 unnamed"
+    },
+    {
+      "name": "viewport ipad: touch targets meet the 30px sheet target",
+      "status": "PASS",
+      "detail": "0 small"
+    },
+    {
+      "name": "viewport ipad: a visible focus ring is defined for real controls",
+      "status": "PASS",
+      "detail": ":focus-visible rules 1 · focused true · outline none 3px"
+    },
+    {
+      "name": "viewport ipad: the page fits its viewport without horizontal overflow",
+      "status": "PASS",
+      "detail": "820px"
+    },
+    {
+      "name": "viewport ipad: the visual stylesheet is loaded after room.css",
+      "status": "PARTIAL",
+      "detail": "campus.css is not in this branch"
+    },
+    {
+      "name": "viewport ipad: prefers-reduced-motion stops the sheet transitions",
+      "status": "PARTIAL",
+      "detail": "matches true · transition 1e-06s · sample button"
+    },
+    {
+      "name": "viewport ipad: no page error, console error or broken reference",
+      "status": "PASS",
+      "detail": "page errors 0 · console errors 0 · failed requests 0 · bad responses 0"
+    },
+    {
+      "name": "viewport android: room page loads",
+      "status": "PASS",
+      "detail": "360×800"
+    },
+    {
+      "name": "viewport android: thirteen rooms exist and the real world built",
+      "status": "PASS",
+      "detail": "rooms 13 · world rooms 13 · built true · actors 11"
+    },
+    {
+      "name": "viewport android: rail exposes all thirteen real rooms",
+      "status": "PASS",
+      "detail": "13 buttons"
+    },
+    {
+      "name": "viewport android: room-by-room navigation and transitions",
+      "status": "FAIL",
+      "detail": "0 passed · 13 failed of 13 · touch true"
+    },
+    {
+      "name": "viewport android: every visible control has an accessible name",
+      "status": "PASS",
+      "detail": "28 visible · 0 unnamed"
+    },
+    {
+      "name": "viewport android: touch targets meet the 30px sheet target",
+      "status": "PASS",
+      "detail": "0 small"
+    },
+    {
+      "name": "viewport android: a visible focus ring is defined for real controls",
+      "status": "PASS",
+      "detail": ":focus-visible rules 1 · focused true · outline none 3px"
+    },
+    {
+      "name": "viewport android: the page fits its viewport without horizontal overflow",
+      "status": "PASS",
+      "detail": "360px"
+    },
+    {
+      "name": "viewport android: the visual stylesheet is loaded after room.css",
+      "status": "PARTIAL",
+      "detail": "campus.css is not in this branch"
+    },
+    {
+      "name": "viewport android: prefers-reduced-motion stops the sheet transitions",
+      "status": "PARTIAL",
+      "detail": "matches true · transition 1e-06s · sample button"
+    },
+    {
+      "name": "viewport android: no page error, console error or broken reference",
+      "status": "PASS",
+      "detail": "page errors 0 · console errors 0 · failed requests 0 · bad responses 0"
+    }
+  ],
+  "defects": [
+    {
+      "name": "campus: interactive stations and 78 pick targets exist",
+      "severity": "medium",
+      "status": "open",
+      "detail": "stations false · hotspots 0 · mesh false"
+    },
+    {
+      "name": "campus: every real actor has a digital-employee profile and local behavior",
+      "severity": "medium",
+      "status": "open",
+      "detail": "staff false · setter false"
+    },
+    {
+      "name": "campus: every room has its own 3D equipment station inside the room",
+      "severity": "medium",
+      "status": "open",
+      "detail": "campus-room-assets not present"
+    },
+    {
+      "name": "campus: the department visual identity layer is built and instanced",
+      "severity": "medium",
+      "status": "open",
+      "detail": "campus-visual-identity not present"
+    },
+    {
+      "name": "viewport desktop: room-by-room navigation and transitions",
+      "severity": "high",
+      "status": "open",
+      "detail": "0 passed · 6 failed of 13 · touch false"
+    },
+    {
+      "name": "viewport desktop: actor and artifact sheets open from the room",
+      "severity": "high",
+      "status": "open",
+      "detail": "actors 6 (0 failed) · artifacts 6 (6 failed)"
+    },
+    {
+      "name": "viewport desktop: the visual stylesheet is loaded after room.css",
+      "severity": "medium",
+      "status": "open",
+      "detail": "campus.css is not in this branch"
+    },
+    {
+      "name": "viewport desktop: prefers-reduced-motion stops the sheet transitions",
+      "severity": "medium",
+      "status": "open",
+      "detail": "matches true · transition 1e-06s · sample button"
+    },
+    {
+      "name": "campus: at least one real artifact opened from a room",
+      "severity": "high",
+      "status": "open",
+      "detail": "6 artifact sheets opened · 11 actors/artifacts reported"
+    },
+    {
+      "name": "viewport iphone: room-by-room navigation and transitions",
+      "severity": "high",
+      "status": "open",
+      "detail": "0 passed · 13 failed of 13 · touch true"
+    },
+    {
+      "name": "viewport iphone: the visual stylesheet is loaded after room.css",
+      "severity": "medium",
+      "status": "open",
+      "detail": "campus.css is not in this branch"
+    },
+    {
+      "name": "viewport iphone: prefers-reduced-motion stops the sheet transitions",
+      "severity": "medium",
+      "status": "open",
+      "detail": "matches true · transition 1e-06s · sample button"
+    },
+    {
+      "name": "viewport ipad: room-by-room navigation and transitions",
+      "severity": "high",
+      "status": "open",
+      "detail": "0 passed · 6 failed of 13 · touch true"
+    },
+    {
+      "name": "viewport ipad: actor and artifact sheets open from the room",
+      "severity": "high",
+      "status": "open",
+      "detail": "actors 6 (0 failed) · artifacts 6 (6 failed)"
+    },
+    {
+      "name": "viewport ipad: the visual stylesheet is loaded after room.css",
+      "severity": "medium",
+      "status": "open",
+      "detail": "campus.css is not in this branch"
+    },
+    {
+      "name": "viewport ipad: prefers-reduced-motion stops the sheet transitions",
+      "severity": "medium",
+      "status": "open",
+      "detail": "matches true · transition 1e-06s · sample button"
+    },
+    {
+      "name": "viewport android: room-by-room navigation and transitions",
+      "severity": "high",
+      "status": "open",
+      "detail": "0 passed · 13 failed of 13 · touch true"
+    },
+    {
+      "name": "viewport android: the visual stylesheet is loaded after room.css",
+      "severity": "medium",
+      "status": "open",
+      "detail": "campus.css is not in this branch"
+    },
+    {
+      "name": "viewport android: prefers-reduced-motion stops the sheet transitions",
+      "severity": "medium",
+      "status": "open",
+      "detail": "matches true · transition 1e-06s · sample button"
+    }
+  ],
+  "screenshots": [
+    "desktop/approval-card.png",
+    "desktop/room-strategy.png",
+    "desktop/actor-sheet.png",
+    "desktop/room-research.png",
+    "desktop/room-product.png",
+    "desktop/room-engineering.png",
+    "desktop/room-design.png",
+    "desktop/room-marketing.png",
+    "desktop/room-sales.png",
+    "desktop/room-finance.png",
+    "desktop/room-legal.png",
+    "desktop/room-support.png",
+    "desktop/room-operations.png",
+    "desktop/room-creative.png",
+    "desktop/room-data.png",
+    "desktop/hq.png",
+    "iphone/room-strategy.png",
+    "iphone/hq.png",
+    "ipad/room-strategy.png",
+    "ipad/room-research.png",
+    "ipad/room-product.png",
+    "ipad/hq.png",
+    "android/room-strategy.png",
+    "android/hq.png"
+  ]
+}
