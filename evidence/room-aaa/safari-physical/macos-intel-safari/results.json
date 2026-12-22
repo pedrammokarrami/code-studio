@@ -1,12 +1,24 @@
 {
-  "mission": "Parallel Mission 04 — Native Safari Validation",
+  "mission": {
+    "id": "msn_11e7431eb822",
+    "prompt": "Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.",
+    "title": "Reps — Build a workout app with a training plan, progress charts and monthly…",
+    "status": "COMPLETED",
+    "composer": true,
+    "approvalClick": true,
+    "approvalDetail": "What should the app be called? → Reps · options Reps / Workout / Workouts / I don’t know — suggest one · hit button · pointerdown 3 → 4 · mission moved on true",
+    "serverAnswers": 0,
+    "actors": 11,
+    "rooms": 13,
+    "tasks": 5
+  },
   "label": "macos-intel-safari",
   "target": "macos",
-  "at": "2026-12-22T10:11:25.544Z",
+  "at": "2026-12-22T10:21:47.028Z",
   "baseUrl": "http://127.0.0.1:8099",
   "previewUrl": "https://code-studio-p3-84oq--preview.freemilk.app/",
   "branch": "validation/safari-physical",
-  "testedCommit": "b69078fbb838a05dd35546e2636d4b1f3c33121d",
+  "testedCommit": "c6e7d04638367243755d92180a6fbc09212bab1a",
   "driver": "http://127.0.0.1:4444",
   "checks": [
     {
@@ -35,9 +47,154 @@
       "detail": "no renderer · vendor no vendor · software false · touch false · cores 4 · deviceMemory not reported"
     },
     {
-      "name": "run: the Safari.app validation reached its end",
+      "name": "shader: a real WebGL2 vertex/fragment shader compiles and links in Safari",
       "status": "FAIL",
-      "detail": "Error: POST /session/E30D8D59-55A9-4CD1-9B64-34BD475BEF7D/execute/sync → HTTP 200 37442 {\"value\":{\"ok\":false,\"linked\":null,\"linkLog\":null,\"pixels\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"vsCompiled\":null,\"fsCompiled\":null,\"vsLog\":null,\"fsLog\":null,\"readbackMatch\":false,\"error\":37442}}\n    at wd (file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:78:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:578:22"
+      "detail": "vertex null · fragment null · link null · readback false · glError 37442"
+    },
+    {
+      "name": "texture: the live room scene holds real textures and shader programs",
+      "status": "FAIL",
+      "detail": "textures not reported · programs not reported · geometries not reported · decoded estimate not reported"
+    },
+    {
+      "name": "hud: a real pointer press on the Camera control reaches the HUD",
+      "status": true,
+      "detail": "button#camera-toggle at [373,40,43,27] · camera cinematic · title نمای سینمایی"
+    },
+    {
+      "name": "hud: a real pointer press on the Quality control reaches the HUD",
+      "status": true,
+      "detail": "button#quality at [248,40,43,27] · quality high → medium"
+    },
+    {
+      "name": "composer: the founder typed the request in the room Composer in Safari",
+      "status": true,
+      "detail": "sent 126 characters with real WebDriver keys · send hit path · composer [8,789,414,83]"
+    },
+    {
+      "name": "composer: submitting the Composer created a real mission with that request",
+      "status": "PASS",
+      "detail": "msn_11e7431eb822 · Build a workout app with a training plan, progress charts and monthly  · user messages 1 · first “Build a workout app with a training plan, progress charts and monthly membership payments. Make it work on iPhone and Android.”"
+    },
+    {
+      "name": "approval: the Reps question was answered by a real press on the HUD approval card",
+      "status": "PASS",
+      "detail": "What should the app be called? → Reps · options Reps / Workout / Workouts / I don’t know — suggest one · hit button · pointerdown 3 → 4 · mission moved on true"
+    },
+    {
+      "name": "mission: the Reps mission reached COMPLETED with its real actors and rooms",
+      "status": "PASS",
+      "detail": "status COMPLETED · actors 11 · rooms 13 · tasks 5 · server answers 0"
+    },
+    {
+      "name": "mission: the live room followed the mission to COMPLETED with the world built",
+      "status": "FAIL",
+      "detail": "founder completed · actors 0 · rooms 13 · camera cinematic · world built undefined"
+    },
+    {
+      "name": "camera: Cinematic / Wide / Third-person modes change the real camera",
+      "status": false,
+      "detail": "wide→cinematic@null · follow→cinematic@null · cinematic→cinematic@null"
+    },
+    {
+      "name": "animation: the real room and characters animate between two Safari screenshots",
+      "status": "FAIL",
+      "detail": "two screenshots 900 ms apart differ in 0 pixels (pixel mode tolerance 8, unchanged 100%) · screen paints 0 → 0 · screenAnimating false"
+    },
+    {
+      "name": "hud: no overflow and the world fills the Safari viewport",
+      "status": "FAIL",
+      "detail": "scroll 430×880 · viewport 430×880 · stage 0×0"
+    },
+    {
+      "name": "hud: the HUD frames the world instead of covering it",
+      "status": "PASS",
+      "detail": "24% of the screen (bar 68, rail 41, composer 44, approvals 70)"
+    },
+    {
+      "name": "hud: every HUD control stays inside the Safari viewport",
+      "status": "PASS",
+      "detail": "bar {\"left\":6,\"top\":6,\"width\":418,\"height\":68,\"hidden\":false} · rail {\"left\":8,\"top\":777,\"width\":414,\"height\":41,\"hidden\":false} · composer {\"left\":8,\"top\":828,\"width\":414,\"height\":44,\"hidden\":false} · approvals {\"left\":8,\"top\":709,\"width\":414,\"height\":70,\"hidden\":false}"
+    },
+    {
+      "name": "hud: a real press on a department in the rail selects that department",
+      "status": true,
+      "detail": "hit svg · selected {\"kind\":\"room\",\"id\":\"strategy\"}"
+    },
+    {
+      "name": "pointer: Safari delivered real Pointer Events to the page",
+      "status": "FAIL",
+      "detail": "pointerdown 0 · pointerup 0 · pointermove 0 · mousedown 0 · click 0 · last none (no pointerType)"
+    },
+    {
+      "name": "touch: Safari on iOS delivered real Touch Events",
+      "status": "BLOCKED",
+      "detail": "macOS Safari in this run has no touchscreen; its real pointer events were tested, and the touch test is reported for the iOS Simulator target"
+    },
+    {
+      "name": "tier low: the low tier is measured in a fixed window at the completed state",
+      "status": "FAIL",
+      "detail": "0 frames / 0 ms · median null ms (null fps) · P95 null ms · P99 null ms · inside target null% · work median null ms (JS null + draw null) · null calls / null tris / null programs · shadowMap false · shadowCasters 0 · scale 1 · ratio null · buffer "
+    },
+    {
+      "name": "tier low: the overdraw probe measures the fixed low view",
+      "status": "FAIL",
+      "detail": "undefined% covered · undefined layers/screen · average undefined · max undefined · ≥2 undefined% · ≥3 undefined% · ≥5 undefined% · probe undefined ms (all rasterised layers, additive 160×90 probe)"
+    },
+    {
+      "name": "tier medium: the medium tier is measured in a fixed window at the completed state",
+      "status": "FAIL",
+      "detail": "0 frames / 0 ms · median null ms (null fps) · P95 null ms · P99 null ms · inside target null% · work median null ms (JS null + draw null) · null calls / null tris / null programs · shadowMap false · shadowCasters 0 · scale 1 · ratio null · buffer "
+    },
+    {
+      "name": "tier medium: the overdraw probe measures the fixed medium view",
+      "status": "FAIL",
+      "detail": "undefined% covered · undefined layers/screen · average undefined · max undefined · ≥2 undefined% · ≥3 undefined% · ≥5 undefined% · probe undefined ms (all rasterised layers, additive 160×90 probe)"
+    },
+    {
+      "name": "tier high: the high tier is measured in a fixed window at the completed state",
+      "status": "FAIL",
+      "detail": "0 frames / 0 ms · median null ms (null fps) · P95 null ms · P99 null ms · inside target null% · work median null ms (JS null + draw null) · null calls / null tris / null programs · shadowMap false · shadowCasters 0 · scale 1 · ratio null · buffer "
+    },
+    {
+      "name": "tier high: the overdraw probe measures the fixed high view",
+      "status": "FAIL",
+      "detail": "undefined% covered · undefined layers/screen · average undefined · max undefined · ≥2 undefined% · ≥3 undefined% · ≥5 undefined% · probe undefined ms (all rasterised layers, additive 160×90 probe)"
+    },
+    {
+      "name": "benchmark: every frame number came from the page in a declared measurement window",
+      "status": "FAIL",
+      "detail": "tier window: reset, at least 2 s, at least 30 frames, at most 15 s; actual windows low:0f/—ms medium:0f/—ms high:0f/—ms"
+    },
+    {
+      "name": "screenshot: the completed low-tier Safari screenshot was compared with the real WKWebView screenshot",
+      "status": "PASS",
+      "detail": "vs WKWebView low: layout 21.5% (different) · height delta 5.9% · WKWebView 430×880 vs Safari 786×1704 · vs settled: 21.5% (different)"
+    },
+    {
+      "name": "sustained: the low tier ran for 10 minutes in fixed windows without a crash or a growing scene",
+      "status": "FAIL",
+      "detail": "POST /session/65A204C8-3852-48A2-92D2-DC6201FE36B6/execute/sync → HTTP 500 javascript error A JavaScript exception occured: undefined is not an object (evaluating 'window.__safariPhysical.contextLost')"
+    },
+    {
+      "name": "context: a forced WebGL context loss is restored and the room draws again",
+      "status": "BLOCKED",
+      "detail": "WEBGL_lose_context is not offered by this Safari WebGL context"
+    },
+    {
+      "name": "background: a real Background/Foreground transition fires visibilitychange and the room recovers",
+      "status": "FAIL",
+      "detail": "method Safari window/new tab then back · events [] · context lost +0 / restored +0 · drawCalls after not reported"
+    },
+    {
+      "name": "memory: Safari APIs are reported as measured or absent, never invented",
+      "status": "PASS",
+      "detail": "performance.memory absent (no heap MB claimed) · navigator.deviceMemory absent · hardwareConcurrency 4 · renderer.info — geometries / — textures / — programs · decoded texture estimate not reported (estimate, not GPU memory)"
+    },
+    {
+      "name": "performance: Safari long tasks and the GPU timer are reported as measured or unavailable",
+      "status": "PASS",
+      "detail": "longtask supported false · observed false · count not claimed · measureUserAgentSpecificMemory false · EXT_disjoint_timer_query_webgl2 false · samples 0 · GPU ms none claimed"
     }
   ],
   "artifacts": {
@@ -50,8 +207,16 @@
       "screenshot": "evidence/room-aaa/safari-physical/macos-intel-safari/preview.png"
     }
   },
-  "limitations": [],
-  "blocked": [],
+  "limitations": [
+    "Safari WebGL has no standard GPU-memory counter: renderer.info gives counts, and decoded texture/geometry bytes are an estimate from dimensions, not a GPU memory measurement.",
+    "The GPU timer is reported only when EXT_disjoint_timer_query_webgl2 exists and returned samples; otherwise no GPU millisecond is claimed.",
+    "performance.memory, navigator.deviceMemory and PerformanceObserver longtask are reported exactly as Safari exposes them; an absent API leaves the value null instead of a number."
+  ],
+  "blocked": [
+    "Touch Events on macOS Safari: BLOCKED (no touchscreen; tested in the iOS Simulator Safari target)",
+    "Forced context loss: BLOCKED (WEBGL_lose_context was not offered by this Safari context)",
+    "Physical iPhone Safari.app: BLOCKED — no physical iPhone is attached to this GitHub-hosted macOS runner; the only iPhone reachable to the agent is the FreeMilk in-app WKWebView, which is not Safari.app."
+  ],
   "device": {
     "vendor": "Apple Computer, Inc.",
     "standalone": false,
@@ -117,13 +282,769 @@
     "pixelRatio": null,
     "appleGpu": false
   },
-  "passed": 2,
-  "failed": 4,
-  "blockedCount": 0,
-  "checksRun": 6,
-  "finishedAt": "2026-12-22T10:17:14.569Z",
+  "shader": {
+    "ok": false,
+    "linked": null,
+    "linkLog": null,
+    "pixels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "vsCompiled": null,
+    "fsCompiled": null,
+    "vsLog": null,
+    "fsLog": null,
+    "readbackMatch": false,
+    "error": 37442
+  },
+  "pageResources": {
+    "programs": null,
+    "textures": null,
+    "geometries": null,
+    "memoryEstimate": {
+      "textures": 0,
+      "textureBytes": 0,
+      "geometryBytes": 0,
+      "geometries": 0
+    }
+  },
+  "completed": {
+    "quality": "high",
+    "renderer": null,
+    "connected": true,
+    "measuredFps": null,
+    "frameMs": null,
+    "drawCalls": null,
+    "triangles": null,
+    "geometries": null,
+    "textures": null,
+    "programs": null,
+    "heapMB": null,
+    "heap": null,
+    "loadMs": null,
+    "lights": 0,
+    "meshes": 0,
+    "actors": 0,
+    "rooms": 13,
+    "camera": "cinematic",
+    "cameraState": null,
+    "founderActivity": "completed",
+    "screenPaints": 0,
+    "screenAnimating": false,
+    "world": null,
+    "idle": false
+  },
+  "camera": {
+    "modes": [
+      {
+        "requested": "wide",
+        "mode": "cinematic",
+        "state": null
+      },
+      {
+        "requested": "follow",
+        "mode": "cinematic",
+        "state": null
+      },
+      {
+        "requested": "cinematic",
+        "mode": "cinematic",
+        "state": null
+      }
+    ],
+    "distinctPositions": 1
+  },
+  "animation": {
+    "beforePaints": 0,
+    "afterPaints": 0,
+    "paintDelta": 0,
+    "pixelDiff": {
+      "mode": "pixel",
+      "original": {
+        "width": 430,
+        "height": 880
+      },
+      "clone": {
+        "width": 430,
+        "height": 880
+      },
+      "compared_at": {
+        "width": 430,
+        "height": 880
+      },
+      "height_delta_pct": 0,
+      "changed_pixels": 0,
+      "score": 100,
+      "verdict": "matches",
+      "regions": [],
+      "files": {
+        "original": "/Users/runner/work/code-studio/code-studio/evidence/room-aaa/safari-physical/macos-intel-safari/animation-a.png",
+        "clone": "/Users/runner/work/code-studio/code-studio/evidence/room-aaa/safari-physical/macos-intel-safari/animation-b.png"
+      }
+    },
+    "screenshots": [
+      "evidence/room-aaa/safari-physical/macos-intel-safari/animation-a.png",
+      "evidence/room-aaa/safari-physical/macos-intel-safari/animation-b.png"
+    ]
+  },
+  "layout": {
+    "bar": {
+      "left": 6,
+      "top": 6,
+      "width": 418,
+      "height": 68,
+      "hidden": false
+    },
+    "inspector": {
+      "left": 0,
+      "top": 0,
+      "width": 0,
+      "height": 0,
+      "hidden": true
+    },
+    "innerHeight": 880,
+    "scrollHeight": 880,
+    "approvals": {
+      "left": 8,
+      "top": 709,
+      "width": 414,
+      "height": 70,
+      "hidden": false
+    },
+    "rail": {
+      "left": 8,
+      "top": 777,
+      "width": 414,
+      "height": 41,
+      "hidden": false
+    },
+    "innerWidth": 430,
+    "scrollWidth": 430,
+    "stage": {
+      "left": 0,
+      "top": 0,
+      "width": 0,
+      "height": 0,
+      "hidden": true
+    },
+    "composer": {
+      "left": 8,
+      "top": 828,
+      "width": 414,
+      "height": 44,
+      "hidden": false
+    }
+  },
+  "events": null,
+  "tiers": {
+    "low": {
+      "profile": {
+        "gpuMedianMs": null,
+        "workP99Ms": null,
+        "gpuP95Ms": null,
+        "frameMaxMs": null,
+        "drawMedianMs": null,
+        "quality": "low",
+        "gpuP99Ms": null,
+        "skinned": 0,
+        "meshes": 0,
+        "fpsLow": null,
+        "renderPixels": {
+          "pixelRatio": 1,
+          "css": 378400,
+          "width": 430,
+          "height": 880,
+          "pixels": 378400
+        },
+        "frameMedianMs": null,
+        "triangles": null,
+        "sprites": 0,
+        "topMeshes": [],
+        "shadowCasters": 0,
+        "frames": 0,
+        "windowMs": 0,
+        "jsP95Ms": null,
+        "shadowMap": false,
+        "jsP99Ms": null,
+        "pixelRatio": null,
+        "geometries": null,
+        "frameP95Ms": null,
+        "workMedianMs": null,
+        "targetFps": 30,
+        "renderScale": 1,
+        "programs": null,
+        "longTasks": {
+          "observed": false,
+          "recent": [],
+          "maxMs": 0,
+          "count": 0,
+          "medianMs": null,
+          "totalMs": 0
+        },
+        "textures": null,
+        "frameP99Ms": null,
+        "targetMs": 33.3,
+        "drawingBuffer": null,
+        "drawP95Ms": null,
+        "withinTargetPct": null,
+        "jsMedianMs": null,
+        "workWithinTargetPct": null,
+        "gpuTimer": {
+          "pending": 0,
+          "samples": 0,
+          "supported": false,
+          "extension": null,
+          "dropped": 0
+        },
+        "calls": null,
+        "workP95Ms": null,
+        "heapMB": null,
+        "p95Ms": null,
+        "drawP99Ms": null,
+        "memoryEstimate": {
+          "textures": 0,
+          "textureBytes": 0,
+          "geometryBytes": 0,
+          "geometries": 0
+        },
+        "lightsVisible": 0,
+        "gpuSamples": 0,
+        "fpsMedian": null,
+        "measuredWindowMs": 15163,
+        "measurementWindow": {
+          "minMs": 2000,
+          "maxMs": 15000,
+          "minFrames": 30,
+          "reset": true
+        }
+      },
+      "stats": {
+        "quality": "low",
+        "renderer": null,
+        "connected": true,
+        "measuredFps": null,
+        "frameMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "geometries": null,
+        "textures": null,
+        "programs": null,
+        "heapMB": null,
+        "heap": null,
+        "loadMs": null,
+        "lights": 0,
+        "meshes": 0,
+        "actors": 0,
+        "rooms": 13,
+        "camera": "cinematic",
+        "cameraState": null,
+        "founderActivity": "completed",
+        "screenPaints": 0,
+        "screenAnimating": false,
+        "world": null,
+        "idle": false
+      },
+      "overdraw": null,
+      "screenshot": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-low.png"
+    },
+    "medium": {
+      "profile": {
+        "gpuMedianMs": null,
+        "workP99Ms": null,
+        "gpuP95Ms": null,
+        "frameMaxMs": null,
+        "drawMedianMs": null,
+        "quality": "medium",
+        "gpuP99Ms": null,
+        "skinned": 0,
+        "meshes": 0,
+        "fpsLow": null,
+        "renderPixels": {
+          "pixelRatio": 1,
+          "css": 378400,
+          "width": 430,
+          "height": 880,
+          "pixels": 378400
+        },
+        "frameMedianMs": null,
+        "triangles": null,
+        "sprites": 0,
+        "topMeshes": [],
+        "shadowCasters": 0,
+        "frames": 0,
+        "windowMs": 0,
+        "jsP95Ms": null,
+        "shadowMap": false,
+        "jsP99Ms": null,
+        "pixelRatio": null,
+        "geometries": null,
+        "frameP95Ms": null,
+        "workMedianMs": null,
+        "targetFps": 45,
+        "renderScale": 1,
+        "programs": null,
+        "longTasks": {
+          "observed": false,
+          "recent": [],
+          "maxMs": 0,
+          "count": 0,
+          "medianMs": null,
+          "totalMs": 0
+        },
+        "textures": null,
+        "frameP99Ms": null,
+        "targetMs": 22.2,
+        "drawingBuffer": null,
+        "drawP95Ms": null,
+        "withinTargetPct": null,
+        "jsMedianMs": null,
+        "workWithinTargetPct": null,
+        "gpuTimer": {
+          "pending": 0,
+          "samples": 0,
+          "supported": false,
+          "extension": null,
+          "dropped": 0
+        },
+        "calls": null,
+        "workP95Ms": null,
+        "heapMB": null,
+        "p95Ms": null,
+        "drawP99Ms": null,
+        "memoryEstimate": {
+          "textures": 0,
+          "textureBytes": 0,
+          "geometryBytes": 0,
+          "geometries": 0
+        },
+        "lightsVisible": 0,
+        "gpuSamples": 0,
+        "fpsMedian": null,
+        "measuredWindowMs": 15144,
+        "measurementWindow": {
+          "minMs": 2000,
+          "maxMs": 15000,
+          "minFrames": 30,
+          "reset": true
+        }
+      },
+      "stats": {
+        "quality": "medium",
+        "renderer": null,
+        "connected": true,
+        "measuredFps": null,
+        "frameMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "geometries": null,
+        "textures": null,
+        "programs": null,
+        "heapMB": null,
+        "heap": null,
+        "loadMs": null,
+        "lights": 0,
+        "meshes": 0,
+        "actors": 0,
+        "rooms": 13,
+        "camera": "cinematic",
+        "cameraState": null,
+        "founderActivity": "completed",
+        "screenPaints": 0,
+        "screenAnimating": false,
+        "world": null,
+        "idle": false
+      },
+      "overdraw": null,
+      "screenshot": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-medium.png"
+    },
+    "high": {
+      "profile": {
+        "gpuMedianMs": null,
+        "workP99Ms": null,
+        "gpuP95Ms": null,
+        "frameMaxMs": null,
+        "drawMedianMs": null,
+        "quality": "high",
+        "gpuP99Ms": null,
+        "skinned": 0,
+        "meshes": 0,
+        "fpsLow": null,
+        "renderPixels": {
+          "pixelRatio": 1,
+          "css": 378400,
+          "width": 430,
+          "height": 880,
+          "pixels": 378400
+        },
+        "frameMedianMs": null,
+        "triangles": null,
+        "sprites": 0,
+        "topMeshes": [],
+        "shadowCasters": 0,
+        "frames": 0,
+        "windowMs": 0,
+        "jsP95Ms": null,
+        "shadowMap": false,
+        "jsP99Ms": null,
+        "pixelRatio": null,
+        "geometries": null,
+        "frameP95Ms": null,
+        "workMedianMs": null,
+        "targetFps": 55,
+        "renderScale": 1,
+        "programs": null,
+        "longTasks": {
+          "observed": false,
+          "recent": [],
+          "maxMs": 0,
+          "count": 0,
+          "medianMs": null,
+          "totalMs": 0
+        },
+        "textures": null,
+        "frameP99Ms": null,
+        "targetMs": 18.2,
+        "drawingBuffer": null,
+        "drawP95Ms": null,
+        "withinTargetPct": null,
+        "jsMedianMs": null,
+        "workWithinTargetPct": null,
+        "gpuTimer": {
+          "pending": 0,
+          "samples": 0,
+          "supported": false,
+          "extension": null,
+          "dropped": 0
+        },
+        "calls": null,
+        "workP95Ms": null,
+        "heapMB": null,
+        "p95Ms": null,
+        "drawP99Ms": null,
+        "memoryEstimate": {
+          "textures": 0,
+          "textureBytes": 0,
+          "geometryBytes": 0,
+          "geometries": 0
+        },
+        "lightsVisible": 0,
+        "gpuSamples": 0,
+        "fpsMedian": null,
+        "measuredWindowMs": 15154,
+        "measurementWindow": {
+          "minMs": 2000,
+          "maxMs": 15000,
+          "minFrames": 30,
+          "reset": true
+        }
+      },
+      "stats": {
+        "quality": "high",
+        "renderer": null,
+        "connected": true,
+        "measuredFps": null,
+        "frameMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "geometries": null,
+        "textures": null,
+        "programs": null,
+        "heapMB": null,
+        "heap": null,
+        "loadMs": null,
+        "lights": 0,
+        "meshes": 0,
+        "actors": 0,
+        "rooms": 13,
+        "camera": "cinematic",
+        "cameraState": null,
+        "founderActivity": "completed",
+        "screenPaints": 0,
+        "screenAnimating": false,
+        "world": null,
+        "idle": false
+      },
+      "overdraw": null,
+      "screenshot": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-high.png"
+    }
+  },
+  "windowPolicy": {
+    "tier": {
+      "reset": true,
+      "minMs": 2000,
+      "maxMs": 15000,
+      "minFrames": 30
+    },
+    "sustained": {
+      "windowSeconds": 30,
+      "windows": 20,
+      "totalSeconds": 600
+    }
+  },
+  "screenshotComparison": {
+    "safariLow": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-low.png",
+    "low": {
+      "referenceJpg": "evidence/room-aaa/phase3-1/iphone-wkwebview-low.jpg",
+      "referencePng": "/tmp/macos-intel-safari-low-wkwebview.png",
+      "safariPng": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-low.png",
+      "mode": "layout",
+      "original": {
+        "width": 430,
+        "height": 880
+      },
+      "clone": {
+        "width": 786,
+        "height": 1704
+      },
+      "compared_at": {
+        "width": 430,
+        "height": 880
+      },
+      "height_delta_pct": 5.9,
+      "score": 21.5,
+      "verdict": "different",
+      "regions": [
+        {
+          "x": 0,
+          "y": 70,
+          "w": 420,
+          "h": 665,
+          "cells": 159,
+          "where": "middle centre"
+        },
+        {
+          "x": 175,
+          "y": 770,
+          "w": 245,
+          "h": 105,
+          "cells": 16,
+          "where": "bottom right"
+        },
+        {
+          "x": 0,
+          "y": 770,
+          "w": 140,
+          "h": 70,
+          "cells": 6,
+          "where": "bottom left"
+        },
+        {
+          "x": 315,
+          "y": 735,
+          "w": 105,
+          "h": 35,
+          "cells": 3,
+          "where": "bottom right"
+        },
+        {
+          "x": 140,
+          "y": 0,
+          "w": 35,
+          "h": 35,
+          "cells": 1,
+          "where": "top centre"
+        },
+        {
+          "x": 245,
+          "y": 735,
+          "w": 35,
+          "h": 35,
+          "cells": 1,
+          "where": "bottom centre"
+        },
+        {
+          "x": 0,
+          "y": 875,
+          "w": 35,
+          "h": 5,
+          "cells": 1,
+          "where": "bottom left"
+        }
+      ],
+      "files": {
+        "original": "/Users/runner/work/code-studio/code-studio/evidence/room-aaa/safari-physical/macos-intel-safari/safari-low.png",
+        "clone": "/tmp/macos-intel-safari-low-wkwebview.png"
+      }
+    },
+    "lowSettled": {
+      "referenceJpg": "evidence/room-aaa/phase3-1/iphone-wkwebview-low-settled.jpg",
+      "referencePng": "/tmp/macos-intel-safari-low-settled-wkwebview.png",
+      "safariPng": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-low.png",
+      "mode": "layout",
+      "original": {
+        "width": 430,
+        "height": 880
+      },
+      "clone": {
+        "width": 786,
+        "height": 1704
+      },
+      "compared_at": {
+        "width": 430,
+        "height": 880
+      },
+      "height_delta_pct": 5.9,
+      "score": 21.5,
+      "verdict": "different",
+      "regions": [
+        {
+          "x": 0,
+          "y": 70,
+          "w": 420,
+          "h": 665,
+          "cells": 157,
+          "where": "middle centre"
+        },
+        {
+          "x": 175,
+          "y": 770,
+          "w": 245,
+          "h": 105,
+          "cells": 16,
+          "where": "bottom right"
+        },
+        {
+          "x": 0,
+          "y": 770,
+          "w": 140,
+          "h": 70,
+          "cells": 6,
+          "where": "bottom left"
+        },
+        {
+          "x": 315,
+          "y": 735,
+          "w": 105,
+          "h": 35,
+          "cells": 3,
+          "where": "bottom right"
+        },
+        {
+          "x": 140,
+          "y": 0,
+          "w": 35,
+          "h": 35,
+          "cells": 1,
+          "where": "top centre"
+        },
+        {
+          "x": 245,
+          "y": 735,
+          "w": 35,
+          "h": 35,
+          "cells": 1,
+          "where": "bottom centre"
+        },
+        {
+          "x": 0,
+          "y": 875,
+          "w": 35,
+          "h": 5,
+          "cells": 1,
+          "where": "bottom left"
+        }
+      ],
+      "files": {
+        "original": "/Users/runner/work/code-studio/code-studio/evidence/room-aaa/safari-physical/macos-intel-safari/safari-low.png",
+        "clone": "/tmp/macos-intel-safari-low-settled-wkwebview.png"
+      }
+    }
+  },
+  "context": {
+    "extensionName": null,
+    "canvas": true,
+    "gl": true,
+    "extension": false
+  },
+  "background": {
+    "method": "Safari window/new tab then back",
+    "error": null,
+    "before": [],
+    "after": [],
+    "contextLost": 0,
+    "contextRestored": 0,
+    "stats": {
+      "quality": "low",
+      "renderer": null,
+      "connected": true,
+      "measuredFps": null,
+      "frameMs": null,
+      "drawCalls": null,
+      "triangles": null,
+      "geometries": null,
+      "textures": null,
+      "programs": null,
+      "heapMB": null,
+      "heap": null,
+      "loadMs": null,
+      "lights": 0,
+      "meshes": 0,
+      "actors": 0,
+      "rooms": 13,
+      "camera": "cinematic",
+      "cameraState": null,
+      "founderActivity": "completed",
+      "screenPaints": 0,
+      "screenAnimating": false,
+      "world": null,
+      "idle": false
+    }
+  },
+  "limits": {
+    "gpuTimerSupported": false,
+    "measureUserAgentSpecificMemory": false,
+    "longTaskSupported": false,
+    "longTasksObserved": false,
+    "gpuP95Ms": null,
+    "deviceMemoryGB": null,
+    "gpuP99Ms": null,
+    "memoryEstimate": {
+      "textures": 0,
+      "textureBytes": 0,
+      "geometryBytes": 0,
+      "geometries": 0
+    },
+    "longTasksCount": 0,
+    "rendererMemory": {
+      "programs": null,
+      "geometries": null,
+      "textures": null
+    },
+    "performanceMemory": null,
+    "gpuTimerSamples": 0,
+    "hardwareConcurrency": 4,
+    "gpuMedianMs": null
+  },
+  "screenshots": {
+    "preview": "evidence/room-aaa/safari-physical/macos-intel-safari/preview.png",
+    "smoke": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-checkout.png",
+    "low": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-low.png",
+    "medium": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-medium.png",
+    "high": "evidence/room-aaa/safari-physical/macos-intel-safari/safari-high.png",
+    "animationA": "evidence/room-aaa/safari-physical/macos-intel-safari/animation-a.png",
+    "animationB": "evidence/room-aaa/safari-physical/macos-intel-safari/animation-b.png"
+  },
+  "passed": 10,
+  "failed": 18,
+  "blockedCount": 2,
+  "checksRun": 35,
+  "finishedAt": "2026-12-22T10:33:07.461Z",
   "session": {
-    "id": "E30D8D59-55A9-4CD1-9B64-34BD475BEF7D",
+    "id": "65A204C8-3852-48A2-92D2-DC6201FE36B6",
     "capabilities": {
       "safari:platformVersion": "15.8.3",
       "safari:automaticInspection": false,

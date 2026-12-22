@@ -1,6 +1,6 @@
 {
   "mission": "Parallel Mission 04 — Native Safari Validation",
-  "at": "2026-12-22T10:39:50.565Z",
+  "at": "2026-12-22T10:41:01.144Z",
   "baseline": "ce75990",
   "branch": "validation/safari-physical",
   "testedCommit": "c6e7d04638367243755d92180a6fbc09212bab1a",
@@ -14,71 +14,71 @@
       "id": "ios-simulator-intel-safari",
       "label": "ios-simulator-intel-safari",
       "target": "ios",
-      "deviceClassification": null,
+      "deviceClassification": "Safari.app in an iPhone Simulator (real Safari app, not a physical iPhone)",
       "status": "FAIL",
-      "passed": 0,
-      "failed": 1,
-      "blocked": 0,
-      "renderer": null,
-      "webgl2": null,
-      "software": null,
+      "passed": 11,
+      "failed": 15,
+      "blocked": 3,
+      "renderer": "Apple GPU",
+      "webgl2": true,
+      "software": false,
       "missionStatus": null,
       "sustainedSeconds": null,
       "items": [
         {
           "n": 1,
           "title": "Direct Preview in Safari.app",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 2,
           "title": "WebGL2 and Apple GPU",
-          "status": "BLOCKED"
+          "status": "PASS"
         },
         {
           "n": 3,
           "title": "Shader and Texture",
-          "status": "BLOCKED"
+          "status": "PASS"
         },
         {
           "n": 4,
           "title": "Camera and Animation",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 5,
           "title": "HUD, Touch and Pointer Events",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 6,
           "title": "Mission Composer, Reps and Approval",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 7,
           "title": "Low, Medium and High",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 8,
           "title": "Benchmark with defined measurement windows",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 9,
           "title": "10-minute Low tier run",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 10,
           "title": "Background/Foreground and Context Recovery",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 11,
           "title": "Screenshot comparison with WKWebView",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 12,
@@ -170,13 +170,13 @@
       "target": "macos",
       "deviceClassification": "Safari.app on macOS (real Safari app, not WKWebView and not a physical iPhone)",
       "status": "FAIL",
-      "passed": 2,
-      "failed": 4,
-      "blocked": 0,
+      "passed": 10,
+      "failed": 18,
+      "blocked": 2,
       "renderer": null,
       "webgl2": false,
       "software": false,
-      "missionStatus": null,
+      "missionStatus": "COMPLETED",
       "sustainedSeconds": null,
       "items": [
         {
@@ -192,52 +192,52 @@
         {
           "n": 3,
           "title": "Shader and Texture",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 4,
           "title": "Camera and Animation",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 5,
           "title": "HUD, Touch and Pointer Events",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 6,
           "title": "Mission Composer, Reps and Approval",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 7,
           "title": "Low, Medium and High",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 8,
           "title": "Benchmark with defined measurement windows",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 9,
           "title": "10-minute Low tier run",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 10,
           "title": "Background/Foreground and Context Recovery",
-          "status": "BLOCKED"
+          "status": "FAIL"
         },
         {
           "n": 11,
           "title": "Screenshot comparison with WKWebView",
-          "status": "BLOCKED"
+          "status": "PASS"
         },
         {
           "n": 12,
           "title": "Safari Memory and Performance API limits",
-          "status": "BLOCKED"
+          "status": "PASS"
         }
       ]
     },
