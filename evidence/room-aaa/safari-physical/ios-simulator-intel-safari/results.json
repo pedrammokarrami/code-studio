@@ -1,0 +1,207 @@
+{
+  "mission": "Parallel Mission 04 — Native Safari Validation",
+  "label": "ios-simulator-intel-safari",
+  "target": "ios",
+  "at": "2026-12-22T10:04:31.784Z",
+  "baseUrl": "http://127.0.0.1:8099",
+  "previewUrl": "https://code-studio-p3-84oq--preview.freemilk.app/",
+  "branch": "validation/safari-physical",
+  "testedCommit": "e943dc9c7b1bc1eb59e08c4424e889bec3c0e16a",
+  "driver": "http://127.0.0.1:4445",
+  "checks": [
+    {
+      "name": "safari: the session is native Safari.app driven by safaridriver, not WKWebView",
+      "status": "PASS",
+      "detail": "capabilities {\"safari:deviceName\":\"iPhone 16 Pro\",\"safari:platformVersion\":\"18.6\",\"safari:automaticInspection\":false,\"webkit:WebRTC\":{\"DisableICECandidateFiltering\":false,\"DisableInsecureMediaCapture\":false},\"webkit:alwaysAllowAutoplay\":false,\"browserVersion\":\"18.6\",\"safari:deviceType\":\"iPhone\",\"strictFileInteractability\":false,\"safari:useSimulator\":true,\"browserName\":\"Safari\",\"safari:deviceUDID\":\"FDBCA79A-8A44-4802-AC6C-4E574CCB166E\",\"safari:automaticProfiling\":false,\"safari:platformBuildVersion\":\"22G86\",\"setWindowRect\":false,\"acceptInsecureCerts\":false,\"safari:experimentalWebSocketUrl\":false,\"platformName\":\"iOS\",\"safari:diagnose\":false}"
+    },
+    {
+      "name": "preview: the Preview URL opened directly in Safari.app",
+      "status": "FAIL",
+      "detail": "https://code-studio-p3-84oq--preview.freemilk.app/ · no renderer · no GL version"
+    },
+    {
+      "name": "checkout: the ONE ROOM page loaded in Safari.app on the mission baseline",
+      "status": "PASS",
+      "detail": "ONE ROOM · http://127.0.0.1:8099/"
+    },
+    {
+      "name": "webgl2: the page draws in a real WebGL2 context",
+      "status": "PASS",
+      "detail": "WebGL2 true · WebGL 2.0 · GLSL WebGL GLSL ES 3.00"
+    },
+    {
+      "name": "gpu: the WebGL renderer reports Apple GPU (not a software renderer)",
+      "status": "PASS",
+      "detail": "Apple GPU · vendor Apple Inc. · software false · touch true · cores 4 · deviceMemory not reported"
+    },
+    {
+      "name": "shader: a real WebGL2 vertex/fragment shader compiles and links in Safari",
+      "status": "PASS",
+      "detail": "vertex true · fragment true · link true · readback true · glError 0"
+    },
+    {
+      "name": "texture: the live room scene holds real textures and shader programs",
+      "status": "PASS",
+      "detail": "textures 28 · programs 19 · geometries 52 · decoded estimate 105.9 MB RGBA"
+    },
+    {
+      "name": "run: the Safari.app validation reached its end",
+      "status": "FAIL",
+      "detail": "Error: POST /session/481D4360-D277-4922-A577-0F16B1B880FD/execute/sync → HTTP 500 javascript error A JavaScript exception occured: Can't find variable: args\n    at wd (file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:78:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async clickSelector (file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:211:17)\n    at async file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:647:23"
+    }
+  ],
+  "artifacts": {
+    "preview": {
+      "url": "https://code-studio-p3-84oq--preview.freemilk.app/",
+      "title": null,
+      "href": null,
+      "benchmark": null,
+      "mission": null,
+      "screenshot": "evidence/room-aaa/safari-physical/ios-simulator-intel-safari/preview.png"
+    }
+  },
+  "limitations": [],
+  "blocked": [],
+  "device": {
+    "vendor": "Apple Computer, Inc.",
+    "standalone": false,
+    "screen": {
+      "width": 402,
+      "dpr": 3,
+      "height": 874
+    },
+    "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+    "platform": "iPhone",
+    "touch": true,
+    "hardwareConcurrency": 4,
+    "deviceMemoryGB": null,
+    "viewport": {
+      "width": 980,
+      "dpr": 3,
+      "height": 1653
+    },
+    "visibility": "visible"
+  },
+  "deviceClassification": "Safari.app in an iPhone Simulator (real Safari app, not a physical iPhone)",
+  "listeners": {
+    "canvas": true,
+    "installed": true
+  },
+  "benchmark": {
+    "deviceMemoryGB": null,
+    "maxSamples": 4,
+    "renderer": "Apple GPU",
+    "language": "en-US",
+    "software": false,
+    "textureUnits": 16,
+    "gpuTimer": false,
+    "vertexTextureUnits": 16,
+    "vendor": "Apple Inc.",
+    "webgl2": true,
+    "renderScale": 1,
+    "devicePixelRatio": 3,
+    "version": "WebGL 2.0",
+    "quality": "low",
+    "pixelRatio": 1,
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+    "cores": 4,
+    "platform": "iPhone",
+    "maxTextureSize": 8192,
+    "shadingLanguage": "WebGL GLSL ES 3.00",
+    "drawingBuffer": [
+      402,
+      678
+    ],
+    "viewport": {
+      "width": 402,
+      "height": 678
+    },
+    "touch": true
+  },
+  "gpu": {
+    "renderer": "Apple GPU",
+    "vendor": "Apple Inc.",
+    "software": false,
+    "webgl2": true,
+    "gpuTimer": false,
+    "maxTextureSize": 8192,
+    "maxSamples": 4,
+    "drawingBuffer": [
+      402,
+      678
+    ],
+    "pixelRatio": 1,
+    "appleGpu": true
+  },
+  "shader": {
+    "ok": true,
+    "linked": true,
+    "linkLog": "",
+    "pixels": [
+      255,
+      0,
+      0,
+      255,
+      0,
+      255,
+      0,
+      255,
+      0,
+      0,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "vsCompiled": true,
+    "fsCompiled": true,
+    "vsLog": "",
+    "fsLog": "",
+    "readbackMatch": true,
+    "error": 0
+  },
+  "pageResources": {
+    "programs": 19,
+    "textures": 28,
+    "geometries": 52,
+    "memoryEstimate": {
+      "textures": 24,
+      "textureBytes": 111083520,
+      "geometryBytes": 6232864,
+      "geometries": 57
+    }
+  },
+  "passed": 6,
+  "failed": 2,
+  "blockedCount": 0,
+  "checksRun": 8,
+  "finishedAt": "2026-12-22T10:10:50.082Z",
+  "session": {
+    "id": "481D4360-D277-4922-A577-0F16B1B880FD",
+    "capabilities": {
+      "safari:deviceName": "iPhone 16 Pro",
+      "safari:platformVersion": "18.6",
+      "safari:automaticInspection": false,
+      "webkit:WebRTC": {
+        "DisableICECandidateFiltering": false,
+        "DisableInsecureMediaCapture": false
+      },
+      "webkit:alwaysAllowAutoplay": false,
+      "browserVersion": "18.6",
+      "safari:deviceType": "iPhone",
+      "strictFileInteractability": false,
+      "safari:useSimulator": true,
+      "browserName": "Safari",
+      "safari:deviceUDID": "FDBCA79A-8A44-4802-AC6C-4E574CCB166E",
+      "safari:automaticProfiling": false,
+      "safari:platformBuildVersion": "22G86",
+      "setWindowRect": false,
+      "acceptInsecureCerts": false,
+      "safari:experimentalWebSocketUrl": false,
+      "platformName": "iOS",
+      "safari:diagnose": false
+    }
+  }
+}

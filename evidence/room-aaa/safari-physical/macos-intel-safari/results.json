@@ -1,0 +1,148 @@
+{
+  "mission": "Parallel Mission 04 — Native Safari Validation",
+  "label": "macos-intel-safari",
+  "target": "macos",
+  "at": "2026-12-22T09:58:37.132Z",
+  "baseUrl": "http://127.0.0.1:8099",
+  "previewUrl": "https://code-studio-p3-84oq--preview.freemilk.app/",
+  "branch": "validation/safari-physical",
+  "testedCommit": "e943dc9c7b1bc1eb59e08c4424e889bec3c0e16a",
+  "driver": "http://127.0.0.1:4444",
+  "checks": [
+    {
+      "name": "safari: the session is native Safari.app driven by safaridriver, not WKWebView",
+      "status": "PASS",
+      "detail": "capabilities {\"safari:platformVersion\":\"15.8.3\",\"safari:automaticInspection\":false,\"webkit:WebRTC\":{\"DisableICECandidateFiltering\":false,\"DisableInsecureMediaCapture\":false},\"webkit:alwaysAllowAutoplay\":false,\"browserVersion\":\"27.2\",\"strictFileInteractability\":false,\"browserName\":\"Safari\",\"safari:useSimulator\":false,\"safari:platformBuildVersion\":\"24H241\",\"setWindowRect\":true,\"acceptInsecureCerts\":false,\"safari:automaticProfiling\":false,\"safari:experimentalWebSocketUrl\":false,\"platformName\":\"macOS\",\"safari:diagnose\":false}"
+    },
+    {
+      "name": "preview: the Preview URL opened directly in Safari.app",
+      "status": "FAIL",
+      "detail": "https://code-studio-p3-84oq--preview.freemilk.app/ · no renderer · no GL version"
+    },
+    {
+      "name": "checkout: the ONE ROOM page loaded in Safari.app on the mission baseline",
+      "status": "PASS",
+      "detail": "ONE ROOM · http://127.0.0.1:8099/"
+    },
+    {
+      "name": "webgl2: the page draws in a real WebGL2 context",
+      "status": "FAIL",
+      "detail": "WebGL2 false · no version · GLSL not reported"
+    },
+    {
+      "name": "gpu: the WebGL renderer reports Apple GPU (not a software renderer)",
+      "status": "FAIL",
+      "detail": "no renderer · vendor no vendor · software false · touch false · cores 4 · deviceMemory not reported"
+    },
+    {
+      "name": "run: the Safari.app validation reached its end",
+      "status": "FAIL",
+      "detail": "Error: POST /session/0EB6E3CB-6D59-485E-B148-8056D6BF9D70/execute/sync → HTTP 200 37442 {\"value\":{\"ok\":false,\"linked\":null,\"linkLog\":null,\"pixels\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"vsCompiled\":null,\"fsCompiled\":null,\"vsLog\":null,\"fsLog\":null,\"readbackMatch\":false,\"error\":37442}}\n    at wd (file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:78:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async file:///Users/runner/work/code-studio/code-studio/scripts/room-aaa-safari.mjs:578:22"
+    }
+  ],
+  "artifacts": {
+    "preview": {
+      "url": "https://code-studio-p3-84oq--preview.freemilk.app/",
+      "title": null,
+      "href": null,
+      "benchmark": null,
+      "mission": null,
+      "screenshot": "evidence/room-aaa/safari-physical/macos-intel-safari/preview.png"
+    }
+  },
+  "limitations": [],
+  "blocked": [],
+  "device": {
+    "vendor": "Apple Computer, Inc.",
+    "standalone": false,
+    "screen": {
+      "width": 1920,
+      "dpr": 1,
+      "height": 1080
+    },
+    "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+    "platform": "MacIntel",
+    "touch": false,
+    "hardwareConcurrency": 4,
+    "deviceMemoryGB": null,
+    "viewport": {
+      "width": 430,
+      "dpr": 1,
+      "height": 880
+    },
+    "visibility": "visible"
+  },
+  "deviceClassification": "Safari.app on macOS (real Safari app, not WKWebView and not a physical iPhone)",
+  "listeners": {
+    "canvas": true,
+    "installed": true
+  },
+  "benchmark": {
+    "deviceMemoryGB": null,
+    "maxSamples": null,
+    "renderer": null,
+    "language": "en-US",
+    "software": false,
+    "textureUnits": null,
+    "gpuTimer": false,
+    "vertexTextureUnits": null,
+    "vendor": null,
+    "webgl2": false,
+    "renderScale": 1,
+    "devicePixelRatio": 1,
+    "version": null,
+    "quality": "high",
+    "pixelRatio": null,
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+    "cores": 4,
+    "platform": "MacIntel",
+    "maxTextureSize": null,
+    "shadingLanguage": null,
+    "drawingBuffer": null,
+    "viewport": {
+      "width": 430,
+      "height": 880
+    },
+    "touch": false
+  },
+  "gpu": {
+    "renderer": null,
+    "vendor": null,
+    "software": false,
+    "webgl2": false,
+    "gpuTimer": false,
+    "maxTextureSize": null,
+    "maxSamples": null,
+    "drawingBuffer": null,
+    "pixelRatio": null,
+    "appleGpu": false
+  },
+  "passed": 2,
+  "failed": 4,
+  "blockedCount": 0,
+  "checksRun": 6,
+  "finishedAt": "2026-12-22T10:04:31.445Z",
+  "session": {
+    "id": "0EB6E3CB-6D59-485E-B148-8056D6BF9D70",
+    "capabilities": {
+      "safari:platformVersion": "15.8.3",
+      "safari:automaticInspection": false,
+      "webkit:WebRTC": {
+        "DisableICECandidateFiltering": false,
+        "DisableInsecureMediaCapture": false
+      },
+      "webkit:alwaysAllowAutoplay": false,
+      "browserVersion": "27.2",
+      "strictFileInteractability": false,
+      "browserName": "Safari",
+      "safari:useSimulator": false,
+      "safari:platformBuildVersion": "24H241",
+      "setWindowRect": true,
+      "acceptInsecureCerts": false,
+      "safari:automaticProfiling": false,
+      "safari:experimentalWebSocketUrl": false,
+      "platformName": "macOS",
+      "safari:diagnose": false
+    }
+  }
+}
