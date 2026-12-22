@@ -100,6 +100,12 @@ export function summarizeLongTasks(entries) {
  * 0.6 (306×664) of Mission 02. `restoreWindows` and `restoreMs` are the
  * hysteresis of the way back up, and `missWindows` is how many measured
  * windows in a row have to miss before a tier steps down at all.
+ *
+ * `shadowIntervalMs` is the fastest rate a tier redraws its static sun shadow
+ * map while a shadow caster really moves (Mission 03): high 120 ms, medium
+ * 170 ms, and 0 on low, which has no shadow map at all. A person walking
+ * across the hall no longer pays a full shadow pass on every frame, and an
+ * idle frame pays none.
  */
 export const RENDER_TIERS = Object.freeze({
   low: Object.freeze({
@@ -116,6 +122,7 @@ export const RENDER_TIERS = Object.freeze({
     missWindows: 1,
     restoreWindows: 6,
     restoreMs: 12000,
+    shadowIntervalMs: 0,
   }),
   medium: Object.freeze({
     targetFps: 45,
@@ -131,6 +138,7 @@ export const RENDER_TIERS = Object.freeze({
     missWindows: 2,
     restoreWindows: 4,
     restoreMs: 4000,
+    shadowIntervalMs: 170,
   }),
   high: Object.freeze({
     targetFps: 55,
@@ -146,6 +154,7 @@ export const RENDER_TIERS = Object.freeze({
     missWindows: 2,
     restoreWindows: 4,
     restoreMs: 5000,
+    shadowIntervalMs: 120,
   }),
 });
 
@@ -304,6 +313,25 @@ export function nextQualityScale(sample, state, profile) {
     missWindows: 0,
     goodWindows: 0,
   };
+}
+
+/**
+ * Whether a tier's static sun shadow map is due to be redrawn on this frame
+ * (Mission 03 shadows). `dirty` is true only when a shadow caster really
+ * changed silhouette (a person walked or was repositioned, an actor was added
+ * or removed); `now` and `lastAt` are the page's own clock in ms. The map is
+ * redrawn at most once per the tier's `shadowIntervalMs` — 120 ms on high,
+ * 170 ms on medium and never on low, which has no shadow map — so a walking
+ * person never pays a full shadow pass on every frame and an idle frame pays
+ * none. A missing or zero interval is "no shadow update" on that tier.
+ */
+export function shadowUpdateDue(dirty, now, lastAt, profile) {
+  if (!dirty) return false;
+  const interval = Number(profile?.shadowIntervalMs) || 0;
+  if (!(interval > 0)) return false;
+  if (!Number.isFinite(now)) return false;
+  const last = Number.isFinite(lastAt) ? lastAt : -Infinity;
+  return now - last >= interval;
 }
 
 /**
