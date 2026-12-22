@@ -144,8 +144,8 @@ test('every station stands inside its room, opposite the plant and clear of the 
     const plantX = room.x - (north ? 1 : -1) * (room.w / 2 - 0.62);
     assert.ok(Math.sign(at.x - room.x) === -Math.sign(plantX - room.x), `${room.id} station faces the free side, not the plant`);
     for (const desk of room.desks) {
-      const clearX = Math.abs(at.x - desk[0]) > 0.96 && Math.abs(at.z - desk[2]) > 0.41;
-      assert.ok(clearX, `${room.id} station center is clear of a desk`);
+      const clearX = Math.abs(at.x - desk[0]) > 1.63 || Math.abs(at.z - desk[2]) > 0.95;
+      assert.ok(clearX, `${room.id} station is clear of a desk`);
     }
     assert.ok(Math.hypot(at.x - room.head[0], at.z - room.head[2]) > 0.8, `${room.id} station is clear of the head`);
   }

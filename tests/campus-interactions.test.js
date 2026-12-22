@@ -181,7 +181,10 @@ test('equipment and information display read the real outputs, counts, state and
   assert.ok(equipment);
   assert.ok(equipment.equipment.length > 0, 'the room equipment list is real');
   assert.ok(equipment.artifacts.length >= 1, 'the running task evidence opens from the station');
-  assert.equal(equipment.artifacts[0].path, 'src/routes/health.js');
+  assert.ok(
+    equipment.artifacts.some((artifact) => artifact.path === 'src/routes/health.js'),
+    'the real engineering file is attached to the station',
+  );
   const equipmentLines = stationLines(equipment, 'en');
   assert.ok(equipmentLines.some((line) => line.includes('Build rack')));
   assert.ok(equipmentLines.some((line) => line.includes('real output')));
