@@ -1959,7 +1959,9 @@ function animateActors(now) {
         built.target = new THREE.Vector3(next.x, 0, next.z);
         // Arrival is read from the real position (atStand), not from Detour's
         // state flag: an agent already at its target can still report WALKING.
-        if (!built.navResting && place.x !== undefined && atStand(place, position, 0.4)) {
+        // The 0.75 m reach covers the chair's eroded border, where the
+        // nearest walkable polygon to the stand point can sit.
+        if (!built.navResting && place.x !== undefined && atStand(place, position, 0.75)) {
           // Arrived at the anchor: the seat is taken exactly (its position
           // and facing), and the crowd rests there until the state moves the
           // person again.
@@ -3346,6 +3348,7 @@ function installDiagnostics() {
                 goal: built.goal ? { x: round(built.goal.x), z: round(built.goal.z) } : null,
                 seated: Boolean(built.seated),
                 moving: Boolean(built.moving),
+                resting: Boolean(built.navResting),
                 corners: agent.corners().length,
                 behavior,
                 failure: built.navFailure || null,

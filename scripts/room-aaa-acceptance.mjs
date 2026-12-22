@@ -1088,9 +1088,9 @@ try {
         pairA.length >= 2 && clearanceA >= 0.2 && clearanceB >= 0.2,
         `closest two ${clearanceA} m then ${clearanceB} m · ${pairA.length} agents`,
       );
-      // An agent that is walking and is not resting at its seat has a live
+      // An agent that is walking and is not resting at its place has a live
       // move request: it must really move or turn on the mesh.
-      const movingAgents = pairA.filter((one) => one.state === 1 && !one.seated);
+      const movingAgents = pairA.filter((one) => one.state === 1 && !one.resting && !one.seated);
       const movedOnMesh = movingAgents.every((one) => {
         const b = pairB.find((other) => other.id === one.id);
         if (!b) return false;
