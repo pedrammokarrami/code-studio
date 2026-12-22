@@ -744,6 +744,33 @@ async function runViewport(browser, profile, rooms) {
     accessibility.small === 0 ? 'PASS' : 'FAIL',
     `${accessibility.small} small${accessibility.examples.length ? ` · ${accessibility.examples.join(' | ')}` : ''}`,
   );
+  const focusRing = await page.evaluate(() => {
+    let rules = 0;
+    for (const sheet of document.styleSheets) {
+      try {
+        for (const rule of sheet.cssRules || []) {
+          if (String(rule.selectorText || '').includes(':focus-visible')) rules += 1;
+        }
+      } catch {
+        /* a stylesheet from another origin is not readable; the page has none */
+      }
+    }
+    const control = document.querySelector('#rail button[data-action="room"]') || document.querySelector('button, a[href]');
+    let outlineStyle = null;
+    let outlineWidth = null;
+    if (control) {
+      control.focus({ preventScroll: true });
+      const style = getComputedStyle(control);
+      outlineStyle = style.outlineStyle;
+      outlineWidth = style.outlineWidth;
+    }
+    return { rules, focused: Boolean(control && document.activeElement === control), outlineStyle, outlineWidth };
+  });
+  record(
+    `viewport ${profile.name}: a visible focus ring is defined for real controls`,
+    focusRing.rules > 0 && focusRing.focused ? 'PASS' : campusCss ? 'FAIL' : 'PARTIAL',
+    `:focus-visible rules ${focusRing.rules} · focused ${focusRing.focused} · outline ${focusRing.outlineStyle || 'none'} ${focusRing.outlineWidth || ''}`.trim(),
+  );
   record(
     `viewport ${profile.name}: the page fits its viewport without horizontal overflow`,
     accessibility.overflow ? 'FAIL' : 'PASS',
