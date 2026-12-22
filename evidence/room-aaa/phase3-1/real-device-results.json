@@ -293,7 +293,7 @@
     "actionsBranch": "https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Aphase3%2Freal-device-performance",
     "preview": "https://code-studio-p3-84oq--preview.freemilk.app/",
     "report": "docs/character-art/aaa/PHASE3_1_REAL_DEVICE_REPORT.md",
-    "sustainedLog": "evidence/room-aaa/phase3-1/sustained-10min.log",
+    "sustainedLog": "evidence/room-aaa/phase3-1/sustained-10min.txt",
     "phase3Report": "docs/character-art/aaa/PHASE3_PERFORMANCE_REPORT.md",
     "phase3AfterEvidence": "evidence/room-aaa/phase3/after/report.json"
   }

@@ -5,7 +5,7 @@
 - Head before this Phase 3.1 commit: `6b70a4a` (on top of the Phase 3 code `d80ed24`/`12e9179`; `main` `18d604c` untouched; no merge, no deploy)
 - Preview tested on the real phone: https://code-studio-p3-84oq--preview.freemilk.app/ (built from the working tree of `code-studio-p3` at `6b70a4a`, the Phase 3 code: `window.oneRoom` has `profileReset`, `profile`, `overdraw`, `benchmark`)
 - Results file: `evidence/room-aaa/phase3-1/real-device-results.json`
-- Full 10-minute log: `evidence/room-aaa/phase3-1/sustained-10min.log`
+- Full 10-minute log: `evidence/room-aaa/phase3-1/sustained-10min.txt`
 - Actions (branch): https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Aphase3%2Freal-device-performance
 
 ## What was tested and on what
@@ -125,7 +125,7 @@ Kept separate, from the Phase 3 CI runs (software WebGL, ANGLE SwiftShader):
 ## Tests and repository state
 
 - Phase 3 acceptance on the Phase 3 code: **148 PASS / 0 FAIL** (CI run on `12e9179`); Phase 2 baseline 105 PASS preserved.
-- Node suites (`tests/room.test.js`, `tests/performance.test.js`) passed in that CI run; **no code changed in Phase 3.1**, so no new test run was needed; this Phase 3.1 commit only adds this report, `evidence/room-aaa/phase3-1/real-device-results.json`, `evidence/room-aaa/phase3-1/sustained-10min.log` and the four real-device screenshots.
+- Node suites (`tests/room.test.js`, `tests/performance.test.js`) passed in that CI run; **no code changed in Phase 3.1**, so no new test run was needed; this Phase 3.1 commit only adds this report, `evidence/room-aaa/phase3-1/real-device-results.json`, `evidence/room-aaa/phase3-1/sustained-10min.txt` and the four real-device screenshots.
 - Git status before this commit: on `phase3/real-device-performance`, working tree clean, up to date with `origin/phase3/real-device-performance` at `6b70a4a`; `main` is `18d604c`, untouched; no merge, no deploy.
 - Phase 3.1 commit: this docs/evidence commit on top of `6b70a4a` (see `git log` for its hash).
 - Actions: https://github.com/pedrammokarrami/code-studio/actions?query=branch%3Aphase3%2Freal-device-performance
