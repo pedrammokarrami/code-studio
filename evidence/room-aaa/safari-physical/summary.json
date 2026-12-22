@@ -1,6 +1,6 @@
 {
   "mission": "Parallel Mission 04 — Native Safari Validation",
-  "at": "2026-12-22T11:51:54.603Z",
+  "at": "2026-12-22T11:53:49.517Z",
   "baseline": "ce75990",
   "branch": "validation/safari-physical",
   "testedCommit": "c555c8355d09cc219c11f04edb9a60df5dcd7946",
@@ -91,71 +91,71 @@
       "id": "ios-simulator-safari",
       "label": "ios-simulator-safari",
       "target": "ios",
-      "deviceClassification": "Safari.app in an iPhone Simulator (real Safari app, not a physical iPhone)",
+      "deviceClassification": null,
       "status": "FAIL",
-      "passed": 14,
-      "failed": 16,
-      "blocked": 3,
-      "renderer": "Apple GPU",
-      "webgl2": true,
-      "software": false,
+      "passed": 0,
+      "failed": 1,
+      "blocked": 0,
+      "renderer": null,
+      "webgl2": null,
+      "software": null,
       "missionStatus": null,
       "sustainedSeconds": null,
       "items": [
         {
           "n": 1,
           "title": "Direct Preview in Safari.app",
-          "status": "FAIL"
+          "status": "BLOCKED"
         },
         {
           "n": 2,
           "title": "WebGL2 and Apple GPU",
-          "status": "PASS"
+          "status": "BLOCKED"
         },
         {
           "n": 3,
           "title": "Shader and Texture",
-          "status": "PASS"
+          "status": "BLOCKED"
         },
         {
           "n": 4,
           "title": "Camera and Animation",
-          "status": "FAIL"
+          "status": "BLOCKED"
         },
         {
           "n": 5,
           "title": "HUD, Touch and Pointer Events",
-          "status": "FAIL"
+          "status": "BLOCKED"
         },
         {
           "n": 6,
           "title": "Mission Composer, Reps and Approval",
-          "status": "FAIL"
+          "status": "BLOCKED"
         },
         {
           "n": 7,
           "title": "Low, Medium and High",
-          "status": "FAIL"
+          "status": "BLOCKED"
         },
         {
           "n": 8,
           "title": "Benchmark with defined measurement windows",
-          "status": "PASS"
+          "status": "BLOCKED"
         },
         {
           "n": 9,
           "title": "10-minute Low tier run",
-          "status": "FAIL"
+          "status": "BLOCKED"
         },
         {
           "n": 10,
           "title": "Background/Foreground and Context Recovery",
-          "status": "FAIL"
+          "status": "BLOCKED"
         },
         {
           "n": 11,
           "title": "Screenshot comparison with WKWebView",
-          "status": "PASS"
+          "status": "BLOCKED"
         },
         {
           "n": 12,
