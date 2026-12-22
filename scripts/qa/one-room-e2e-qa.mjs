@@ -51,6 +51,8 @@ const ROOT_CAUSE_NOTES = {
     'No webglcontextlost / webglcontextrestored handler exists in public/room/room.js. The page-global error listener writes the raw exception into #stopped and never clears it. On a real iPhone preview the restore path threw gl.getShaderPrecisionFormat is null (three.module.js getMaxPrecision).',
   'C3.3':
     'The shared #stopped banner is used both for the connection loss text and for raw script errors; a script error stays visible after the page recovers.',
+  'C3.4':
+    'three.js re-initialises its GL context after webglcontextrestored, but the scene lighting/PMREM environment and materials are not re-created by public/room/room.js: the restored frame is visibly darker and matches the pre-loss frame only partly (imgdiff layout ~66). Reloading the page restores the normal look, so the baseline screenshot itself matches.',
   'D6.3':
     'public/room/room.js api(): any fetch failure sets state.connected = false even when the EventSource journal is still open, and no SSE message arrives to set it back until the mission changes.',
   'E4.4': 'startVenture / reply / answer show error.message directly; a failed fetch shows the browser text "Failed to fetch" with no context.',
@@ -1824,6 +1826,12 @@ async function main() {
   );
 
   // WebGL context lost / restored.
+  await page.evaluate(() => {
+    window.oneRoom.setQuality('low');
+    window.oneRoom.setCamera('cinematic');
+  }).catch(() => {});
+  await wait(600);
+  await snap(page, 'C3-before', { png: true });
   const lossErrorsBefore = errors.page.length;
   const lossConsoleBefore = errors.console.length;
   const lossStart = await page
@@ -1897,6 +1905,7 @@ async function main() {
     })
     .catch(() => null);
   await snap(page, 'C3-context-restored');
+  await snap(page, 'C3-after', { png: true });
   const lossPageErrors = errors.page.slice(lossErrorsBefore);
   const lossConsoleErrors = errors.console.slice(lossConsoleBefore);
   check(
@@ -1927,9 +1936,32 @@ async function main() {
     short({ stoppedHidden: lossAfter?.stoppedHidden, stoppedText: lossAfter?.stoppedText, pageErrors: lossPageErrors }),
     'High',
   );
-  if (!lossAfter?.stoppedHidden || lossPageErrors.length) {
-    await openRoom(page).catch(() => {});
-  }
+  const restoreLayout = runImgDiff(
+    path.join(shotsDir, 'C3-before.png'),
+    path.join(shotsDir, 'C3-after.png'),
+    'layout',
+    path.join(shotsDir, 'C3-restore-layout-diff.png'),
+  );
+  const restorePixel = runImgDiff(
+    path.join(shotsDir, 'C3-before.png'),
+    path.join(shotsDir, 'C3-after.png'),
+    'pixel',
+    path.join(shotsDir, 'C3-restore-pixel-diff.png'),
+  );
+  check(
+    'C3.4',
+    'C. Rendering',
+    'after the real context restore the scene keeps its full lighting and textures (restored frame matches the frame before the loss)',
+    restoreLayout.ok && restoreLayout.score >= 85,
+    restoreLayout.ok
+      ? `layout similarity ${restoreLayout.score}% · pixel similarity ${restorePixel.score ?? '?'}% · verdict ${restoreLayout.verdict}`
+      : short(restoreLayout),
+    'Medium',
+  );
+  // Load the page cleanly before the visual-regression capture: the frame after
+  // a context restore is judged by C3.4, not against the baseline screenshot.
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 120000 }).catch(() => {});
+  await openRoom(page).catch(() => {});
 
   // Visual regression at a fixed state: completed Workout/Reps mission, low tier, cinematic, no sheets.
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -2897,8 +2929,8 @@ async function main() {
     'E1.7',
     'E. UX',
     'after reconnecting the room shows the current completed state, not the stale offline/discussion state',
-    onlineActivity?.founderActivity === 'completed' && onlineActivity?.brandStage === 'Launch',
-    short({ founder: onlineActivity?.founderActivity, stage: onlineActivity?.brandStage, server: onlineAfter?.mission?.status }),
+    onlineActivity?.founderActivity === 'completed' && onlineDom?.brandStage === 'Launch',
+    short({ founder: onlineActivity?.founderActivity, stage: onlineDom?.brandStage, server: onlineAfter?.mission?.status }),
     'Medium',
   );
 
