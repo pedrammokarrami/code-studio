@@ -359,6 +359,11 @@ async function handleApi(req, res, url) {
       maxRetries: settings.maxRetries,
       agentDriver: settings.agentDriver,
       provider: store.publicSettings(settings).provider,
+      // The Token Vault, when configured: the base URL and credential stay server-side.
+      vault: {
+        configured: Boolean(config.vault.baseUrl && config.vault.projectKey),
+        projectId: config.vault.projectId,
+      },
       // A site task runs on this server; the credential itself is never returned.
       remote: {
         host: server.host,

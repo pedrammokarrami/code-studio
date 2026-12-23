@@ -1,0 +1,34 @@
+name: Token Vault consumer tests
+
+# The Code Studio integration with the AIGAMERIA Universal Free Token Vault:
+# the adapter, the request contract, the refusal mapping and the unchanged
+# direct-provider path, over a real local HTTP stub.
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - 'server/token-vault.js'
+      - 'server/agents/llm.js'
+      - 'server/config.js'
+      - 'tests/token-vault.test.js'
+      - '.github/workflows/token-vault-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The Vault consumer modules parse
+        run: |
+          node --check server/token-vault.js
+          node --check server/agents/llm.js
+          node --check server/config.js
+      - name: Code Studio uses the Token Vault contract
+        run: node --test tests/token-vault.test.js

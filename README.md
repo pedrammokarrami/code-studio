@@ -228,6 +228,7 @@ The Code Studio blueprint, with the status of every requirement, is in
 | `FACTORY_MAX_RETRIES` | `2` | Retries per failing task |
 | `FACTORY_AGENT_DRIVER` | `auto` | `builtin`, `openhands`, `goose`, `opencode`, `jcode`, `acp` |
 | `PROVIDER_BASE_URL`, `PROVIDER_MODEL`, `PROVIDER_API_KEY` | empty | Any OpenAI-compatible endpoint |
+| `TOKEN_VAULT_BASE_URL`, `TOKEN_VAULT_PROJECT_KEY`, `TOKEN_VAULT_PROJECT_ID` | empty, `code-studio` | The AIGAMERIA Universal Free Token Vault. When set, the factory asks the Vault (its own project credential, no provider key and no model named here); see `server/token-vault.js` |
 | `GITHUB_TOKEN` | empty | Raises the GitHub search rate limit |
 | `REMOTE_HOST`, `REMOTE_PORT`, `REMOTE_USER`, `REMOTE_PASSWORD`, `REMOTE_KEY_PATH` | empty | The Linux server a site task runs its commands on. Kept in the environment, because a published container starts with an empty data directory |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | empty | The bot that reports every task as it finishes and turns a message into a mission |

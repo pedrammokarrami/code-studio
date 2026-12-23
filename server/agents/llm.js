@@ -4,7 +4,12 @@
  * Nothing here assumes a specific vendor. freecode.sh or any other service is
  * used only through an endpoint and key the operator configures in Settings;
  * the factory never guesses at an undocumented API.
+ *
+ * When the AIGAMERIA Universal Free Token Vault is configured
+ * (TOKEN_VAULT_BASE_URL + TOKEN_VAULT_PROJECT_KEY), the Vault is the model
+ * provider instead: this project holds no provider key and names no model.
  */
+import { completeWithVault, vaultConfig } from '../token-vault.js';
 export class ProviderError extends Error {
   constructor(message, { retryable = true } = {}) {
     super(message);
@@ -60,7 +65,11 @@ async function post(provider, body, { timeoutMs = 180000 } = {}) {
   return { text: content, usage: payload.usage || null };
 }
 
-export async function complete({ provider, system, user, maxTokens = 4000 }) {
+export async function complete({ provider, system, user, maxTokens = 4000, vault }) {
+  const vaultSettings = vault || vaultConfig();
+  if (vaultSettings && vaultSettings.enabled) {
+    return completeWithVault({ vault: vaultSettings, system, user, maxTokens });
+  }
   if (!hasProvider(provider)) throw new ProviderError('No model provider is configured.', { retryable: false });
   return post(provider, {
     max_tokens: maxTokens,

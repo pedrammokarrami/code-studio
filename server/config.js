@@ -20,6 +20,13 @@ export function loadConfig(env = process.env) {
       model: env.PROVIDER_MODEL || '',
       apiKey: env.PROVIDER_API_KEY || '',
     },
+    // The AIGAMERIA Universal Free Token Vault: only the base URL and this
+    // project's own credential. No provider key lives here when it is set.
+    vault: {
+      baseUrl: env.TOKEN_VAULT_BASE_URL || '',
+      projectKey: env.TOKEN_VAULT_PROJECT_KEY || '',
+      projectId: env.TOKEN_VAULT_PROJECT_ID || 'code-studio',
+    },
     githubToken: env.GITHUB_TOKEN || '',
     telegram: {
       token: env.TELEGRAM_BOT_TOKEN || '',
