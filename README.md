@@ -227,6 +227,7 @@ The Code Studio blueprint, with the status of every requirement, is in
 | `FACTORY_CONCURRENCY` | `3` | Parallel agents, 1–8 |
 | `FACTORY_MAX_RETRIES` | `2` | Retries per failing task |
 | `FACTORY_AGENT_DRIVER` | `auto` | `builtin`, `openhands`, `goose`, `opencode`, `jcode`, `acp` |
+| `PETROS_BASE_URL`, `PETROS_API_KEY`, `PETROS_MODEL` | empty, `petros-auto` | Petros Token Pools, the Aigameria AI pool. When the base URL and key are set the factory asks it first (model `petros-auto`), ahead of the Token Vault and any direct provider; keys are created in the pool's panel at `/admin` |
 | `PROVIDER_BASE_URL`, `PROVIDER_MODEL`, `PROVIDER_API_KEY` | empty | Any OpenAI-compatible endpoint |
 | `TOKEN_VAULT_BASE_URL`, `TOKEN_VAULT_PROJECT_KEY`, `TOKEN_VAULT_PROJECT_ID` | empty, `code-studio` | The AIGAMERIA Universal Free Token Vault. When set, the factory asks the Vault (its own project credential, no provider key and no model named here); see `server/token-vault.js` |
 | `GITHUB_TOKEN` | empty | Raises the GitHub search rate limit |

@@ -5,11 +5,24 @@
  * used only through an endpoint and key the operator configures in Settings;
  * the factory never guesses at an undocumented API.
  *
- * When the AIGAMERIA Universal Free Token Vault is configured
- * (TOKEN_VAULT_BASE_URL + TOKEN_VAULT_PROJECT_KEY), the Vault is the model
- * provider instead: this project holds no provider key and names no model.
+ * Order of preference:
+ *   1. Petros Token Pools (PETROS_BASE_URL + PETROS_API_KEY): the Aigameria AI
+ *      pool, answering as petros-auto (or PETROS_MODEL when set);
+ *   2. the AIGAMERIA Universal Free Token Vault (TOKEN_VAULT_BASE_URL +
+ *      TOKEN_VAULT_PROJECT_KEY): this project holds no provider key;
+ *   3. the configured OpenAI-compatible provider.
  */
 import { completeWithVault, vaultConfig } from '../token-vault.js';
+
+export function petrosConfig(env = process.env) {
+  let baseUrl = String(env.PETROS_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (baseUrl && !/\/v1$/i.test(baseUrl) && !/\/chat\/completions$/i.test(baseUrl)) {
+    baseUrl = `${baseUrl}/v1`;
+  }
+  const apiKey = String(env.PETROS_API_KEY || '').trim();
+  const model = String(env.PETROS_MODEL || 'petros-auto').trim() || 'petros-auto';
+  return { baseUrl, apiKey, model, enabled: Boolean(baseUrl && apiKey) };
+}
 export class ProviderError extends Error {
   constructor(message, { retryable = true } = {}) {
     super(message);
@@ -66,6 +79,19 @@ async function post(provider, body, { timeoutMs = 180000 } = {}) {
 }
 
 export async function complete({ provider, system, user, maxTokens = 4000, vault }) {
+  const petros = petrosConfig();
+  if (petros.enabled) {
+    return post(
+      { baseUrl: petros.baseUrl, model: petros.model, apiKey: petros.apiKey },
+      {
+        max_tokens: maxTokens,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+      },
+    );
+  }
   const vaultSettings = vault || vaultConfig();
   if (vaultSettings && vaultSettings.enabled) {
     return completeWithVault({ vault: vaultSettings, system, user, maxTokens });

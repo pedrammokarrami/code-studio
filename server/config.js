@@ -27,6 +27,14 @@ export function loadConfig(env = process.env) {
       projectKey: env.TOKEN_VAULT_PROJECT_KEY || '',
       projectId: env.TOKEN_VAULT_PROJECT_ID || 'code-studio',
     },
+    // Petros Token Pools: the Aigameria AI pool (OpenAI-compatible). When its
+    // base URL and API key are set it answers first, ahead of the Vault and
+    // any direct provider.
+    petros: {
+      baseUrl: env.PETROS_BASE_URL || '',
+      apiKey: env.PETROS_API_KEY || '',
+      model: env.PETROS_MODEL || 'petros-auto',
+    },
     githubToken: env.GITHUB_TOKEN || '',
     telegram: {
       token: env.TELEGRAM_BOT_TOKEN || '',

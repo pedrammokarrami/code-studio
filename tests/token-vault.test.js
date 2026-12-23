@@ -4,7 +4,14 @@ import test from 'node:test';
 import { complete, ProviderError } from '../server/agents/llm.js';
 import { completeWithVault, vaultConfig, vaultRequestBody } from '../server/token-vault.js';
 
-const ENV_NAMES = ['TOKEN_VAULT_BASE_URL', 'TOKEN_VAULT_PROJECT_KEY', 'TOKEN_VAULT_PROJECT_ID'];
+const ENV_NAMES = [
+  'TOKEN_VAULT_BASE_URL',
+  'TOKEN_VAULT_PROJECT_KEY',
+  'TOKEN_VAULT_PROJECT_ID',
+  'PETROS_BASE_URL',
+  'PETROS_API_KEY',
+  'PETROS_MODEL',
+];
 
 function withEnv(values) {
   const previous = {};
@@ -75,6 +82,47 @@ test('the Vault request body names no model or provider', () => {
   });
   assert.equal(JSON.stringify(body).toLowerCase().includes('nvidia'), false);
   assert.equal(JSON.stringify(body).toLowerCase().includes('model"'), false);
+});
+
+test('complete() asks Petros Token Pools first when it is configured', async () => {
+  const seen = [];
+  const stub = await startStub(({ request, body }) => {
+    seen.push({ method: request.method, url: request.url, headers: request.headers, body });
+    return {
+      status: 200,
+      body: {
+        choices: [{ message: { role: 'assistant', content: 'answer from petros' } }],
+        usage: { prompt_tokens: 7, completion_tokens: 4, total_tokens: 11 },
+      },
+    };
+  });
+  const restore = withEnv({
+    PETROS_BASE_URL: stub.url,
+    PETROS_API_KEY: 'pk_live_code_studio_test',
+    TOKEN_VAULT_BASE_URL: 'http://127.0.0.1:9',
+    TOKEN_VAULT_PROJECT_KEY: 'tva_should_not_be_called',
+  });
+  try {
+    const answer = await complete({
+      provider: { baseUrl: '', model: '', apiKey: '' },
+      system: 'system line',
+      user: 'user line',
+      maxTokens: 96,
+    });
+    assert.equal(answer.text, 'answer from petros');
+    assert.equal(answer.usage.total_tokens, 11);
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].method, 'POST');
+    assert.equal(seen[0].url, '/v1/chat/completions');
+    assert.equal(seen[0].headers.authorization, 'Bearer pk_live_code_studio_test');
+    assert.equal(seen[0].body.model, 'petros-auto');
+    assert.equal(seen[0].body.max_tokens, 96);
+    assert.equal(seen[0].body.messages[0].role, 'system');
+    assert.equal(seen[0].body.messages[1].content, 'user line');
+  } finally {
+    restore();
+    stub.server.close();
+  }
 });
 
 test('complete() asks the Token Vault with only the project credential when configured', async () => {

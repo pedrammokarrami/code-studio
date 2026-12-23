@@ -364,6 +364,11 @@ async function handleApi(req, res, url) {
         configured: Boolean(config.vault.baseUrl && config.vault.projectKey),
         projectId: config.vault.projectId,
       },
+      // Petros Token Pools, when configured: the AI pool answers before the Vault.
+      petros: {
+        configured: Boolean(config.petros.baseUrl && config.petros.apiKey),
+        model: config.petros.model,
+      },
       // A site task runs on this server; the credential itself is never returned.
       remote: {
         host: server.host,
