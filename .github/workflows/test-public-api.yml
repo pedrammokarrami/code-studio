@@ -212,7 +212,6 @@ jobs:
           set -euo pipefail
           ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2-)
           curl -fsS -m 15 -X DELETE "http://127.0.0.1:8097/admin/keys/$KID" -H "X-Admin-Token: $ADMIN" -o /dev/null || true
-          curl -fsS -m 15 -X DELETE "http://127.0.0.1:8097/admin/keys/6d2ca3063a8c" -H "X-Admin-Token: $ADMIN" -o /dev/null || true
           echo "temporary key revoked"
           REMOTE
           test "$test_status" = "0"
