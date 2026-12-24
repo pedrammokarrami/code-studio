@@ -79,13 +79,18 @@ jobs:
             exit 1
           fi
           systemctl reload nginx
+          sleep 1
           echo 'nginx reloaded for /v1, /ai-api and /admin'
+
+          # Talk to the local nginx with the public Host/SNI so DNS/hairpin
+          # behavior on the host cannot skew the checks.
+          pub() { curl --resolve aigameria.com:443:127.0.0.1 "$@"; }
 
           ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' .env | head -1 | cut -d= -f2-)
 
           echo '--- public /v1 index'
-          code=$(curl -s -o /tmp/api-v1.json -w '%{http_code}' -m 15 https://aigameria.com/v1)
-          echo "GET /v1 -> $code"
+          code=$(pub -s -o /tmp/api-v1.json -w '%{http_code}' -m 15 https://aigameria.com/v1 || echo 000)
+          echo "GET /v1 -> $code ($(wc -c < /tmp/api-v1.json) bytes)"
           test "$code" = "200"
           python3 - <<'PY'
           import json
@@ -95,11 +100,11 @@ jobs:
           PY
 
           echo '--- public docs and OpenAPI'
-          code=$(curl -s -o /tmp/api-docs.html -w '%{http_code}' -m 15 https://aigameria.com/v1/docs)
+          code=$(pub -s -o /tmp/api-docs.html -w '%{http_code}' -m 15 https://aigameria.com/v1/docs || echo 000)
           echo "GET /v1/docs -> $code"
           test "$code" = "200"
           grep -q '/v1/openapi.json' /tmp/api-docs.html
-          curl -fsS -m 15 https://aigameria.com/v1/openapi.json -o /tmp/api-openapi.json
+          pub -fsS -m 15 https://aigameria.com/v1/openapi.json -o /tmp/api-openapi.json
           python3 - <<'PY'
           import json
           paths = json.load(open('/tmp/api-openapi.json')).get('paths', {})
@@ -110,13 +115,13 @@ jobs:
           PY
 
           echo '--- unauthenticated call is refused'
-          code=$(curl -s -o /tmp/api-unauth.json -w '%{http_code}' -m 15 https://aigameria.com/v1/models)
+          code=$(pub -s -o /tmp/api-unauth.json -w '%{http_code}' -m 15 https://aigameria.com/v1/models || echo 000)
           echo "GET /v1/models without key -> $code"
           test "$code" = "401"
           grep -q 'invalid_api_key' /tmp/api-unauth.json
 
           echo '--- create a managed API key through the public admin API'
-          curl -fsS -m 15 -X POST https://aigameria.com/admin/keys \
+          pub -fsS -m 15 -X POST https://aigameria.com/admin/keys \
             -H "X-Admin-Token: $ADMIN" -H 'content-type: application/json' \
             -d '{"label":"Public API smoke test"}' -o /tmp/api-key.json
           KEY=$(python3 -c 'import json; print(json.load(open("/tmp/api-key.json"))["key"])')
@@ -124,7 +129,7 @@ jobs:
           test -n "$KEY"
           echo "managed key created: ${#KEY} chars, id $KID"
 
-          curl -fsS -m 15 https://aigameria.com/v1/models -H "Authorization: Bearer $KEY" -o /tmp/api-models.json
+          pub -fsS -m 15 https://aigameria.com/v1/models -H "Authorization: Bearer $KEY" -o /tmp/api-models.json
           python3 - <<'PY'
           import json
           data = json.load(open('/tmp/api-models.json'))
@@ -133,7 +138,7 @@ jobs:
           PY
 
           echo '--- CORS preflight'
-          curl -s -D /tmp/api-cors-headers.txt -o /dev/null -m 15 -X OPTIONS \
+          pub -s -D /tmp/api-cors-headers.txt -o /dev/null -m 15 -X OPTIONS \
             https://aigameria.com/v1/chat/completions \
             -H 'Origin: https://example.com' \
             -H 'Access-Control-Request-Method: POST' \
@@ -143,7 +148,7 @@ jobs:
           grep -iE '^(HTTP/|access-control-allow-origin|access-control-allow-headers)' /tmp/api-cors-headers.txt
 
           echo '--- non-streaming chat through the public API'
-          code=$(curl -s -o /tmp/api-chat.json -w '%{http_code}' -m 90 \
+          code=$(pub -s -o /tmp/api-chat.json -w '%{http_code}' -m 90 \
             -X POST https://aigameria.com/v1/chat/completions \
             -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
             -d '{"model":"petros-auto","max_tokens":32,"messages":[{"role":"user","content":"Reply with one short sentence saying the public API works."}]}' || echo 000)
@@ -159,7 +164,7 @@ jobs:
           PY
 
           echo '--- streaming chat (SSE) through the public API'
-          scode=$(curl -s -N -o /tmp/api-stream.txt -w '%{http_code}' -m 90 \
+          scode=$(pub -s -N -o /tmp/api-stream.txt -w '%{http_code}' -m 90 \
             -X POST https://aigameria.com/v1/chat/completions \
             -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
             -d '{"model":"petros-auto","stream":true,"max_tokens":24,"messages":[{"role":"user","content":"Say hi in two words."}]}' || echo 000)
@@ -171,9 +176,9 @@ jobs:
           head -c 200 /tmp/api-stream.txt; echo
 
           echo '--- revoke the key and confirm it is refused'
-          curl -fsS -m 15 -X DELETE "https://aigameria.com/admin/keys/$KID" \
+          pub -fsS -m 15 -X DELETE "https://aigameria.com/admin/keys/$KID" \
             -H "X-Admin-Token: $ADMIN" -o /dev/null
-          code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 https://aigameria.com/v1/models -H "Authorization: Bearer $KEY")
+          code=$(pub -s -o /dev/null -w '%{http_code}' -m 15 https://aigameria.com/v1/models -H "Authorization: Bearer $KEY" || echo 000)
           echo "revoked key /v1/models -> $code"
           test "$code" = "401"
 
