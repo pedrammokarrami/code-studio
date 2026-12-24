@@ -27,6 +27,21 @@ jobs:
           sudo apt-get update -qq || true
           sudo apt-get install -y -qq sshpass
 
+      - name: Show Petros provider health (no secrets)
+        run: |
+          set -euo pipefail
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'ADMIN=$(grep -E "^PETROS_ADMIN_TOKEN=" /opt/petros-token-pools/.env | head -1 | cut -d= -f2-); curl -fsS -m 10 http://127.0.0.1:8097/admin/health -H "X-Admin-Token: $ADMIN"' > /tmp/petros-health.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open('/tmp/petros-health.json'))
+          for p in d.get('providers', []):
+              if p.get('provider') in ('gemini', 'nvidia'):
+                  print('provider', p.get('provider'), 'configured=', p.get('configured'), 'key_source=', p.get('key_source'), 'last_error=', p.get('last_error_class'))
+                  for m in p.get('models', []):
+                      print('  model', m.get('model'), 'status=', m.get('status'), 'error_class=', m.get('error_class'), 'failures=', m.get('failures'))
+          PY
+
       - name: Run external API tests with a temporary key
         run: |
           set -euo pipefail
@@ -128,12 +143,14 @@ jobs:
           report('multi-turn history', status == 200 and 'ali' in content.lower(), f'http={status} answer={content[:80]!r}')
 
           # 8. explicit Gemini model
-          status, body, content, text = chat({'model': 'gemini-2.5-flash', 'max_tokens': 16, 'messages': [{'role': 'user', 'content': 'Reply with exactly: gemini-ok'}]})
-          report('explicit model gemini-2.5-flash', status == 200 and bool(content.strip()), f'http={status} model={body.get("model")} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r}')
+          status, body, content, text = chat({'model': 'gemini-2.5-flash', 'max_tokens': 32, 'messages': [{'role': 'user', 'content': 'Reply with exactly: gemini-ok'}]})
+          report('explicit model gemini-2.5-flash', status == 200 and bool(content.strip()), f'http={status} model={body.get("model")} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r} body={text[:120]!r}')
+          status, body, content, text = chat({'model': 'gemini-flash-latest', 'max_tokens': 32, 'messages': [{'role': 'user', 'content': 'Reply with exactly: gemini-ok'}]})
+          report('explicit model gemini-flash-latest', status == 200 and bool(content.strip()), f'http={status} model={body.get("model")} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r} body={text[:120]!r}')
 
-          # 9. explicit NVIDIA model
-          status, body, content, text = chat({'model': 'nvidia/nemotron-3.5-lightning-30b-a3b', 'max_tokens': 24, 'messages': [{'role': 'user', 'content': 'Reply with exactly: nvidia-ok'}]})
-          report('explicit model nvidia/nemotron-3.5-lightning-30b-a3b', status == 200 and bool(content.strip()), f'http={status} model={body.get("model")} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r}')
+          # 9. explicit NVIDIA model (known fast, non-reasoning-heavy)
+          status, body, content, text = chat({'model': 'poolside/laguna-xs-2.1', 'max_tokens': 32, 'messages': [{'role': 'user', 'content': 'Reply with exactly: nvidia-ok'}]})
+          report('explicit model poolside/laguna-xs-2.1', status == 200 and bool(content.strip()), f'http={status} model={body.get("model")} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r}')
 
           # 10. streaming (SSE)
           try:
