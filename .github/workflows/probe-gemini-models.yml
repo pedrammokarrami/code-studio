@@ -1,0 +1,46 @@
+name: Probe Gemini model ids
+
+# Read-only: tests which Gemini model ids the server's Gemini key accepts
+# through the OpenAI-compatible endpoint. Prints status and response snippet
+# only (never the key).
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/probe-gemini-models.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Check Gemini models
+        run: |
+          set -euo pipefail
+          cat > /tmp/probe-gemini.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          KEY=$(grep -E '^PETROS_GEMINI_API_KEY=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2-)
+          for m in gemini-3.8-flash gemini-3.8-flash-preview gemini-2.5-flash gemini-3-flash-preview gemini-flash-latest; do
+            code=$(curl -s -o /tmp/gem.json -w '%{http_code}' -m 30 \
+              https://generativelanguage.googleapis.com/v1beta/openai/chat/completions \
+              -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+              -d "{\"model\":\"$m\",\"max_tokens\":16,\"messages\":[{\"role\":\"user\",\"content\":\"Reply with one word: ok\"}]}" || echo 000)
+            echo "=== $m -> $code"
+            head -c 220 /tmp/gem.json; echo
+          done
+          REMOTE
+          chmod +x /tmp/probe-gemini.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/probe-gemini.sh
