@@ -142,11 +142,9 @@ jobs:
           status, body, content, _ = chat({'model': 'petros-auto', 'max_tokens': 16, 'messages': [{'role': 'user', 'content': 'My name is Ali.'}, {'role': 'assistant', 'content': 'Hi Ali!'}, {'role': 'user', 'content': 'What is my name? Reply with one word.'}]})
           report('multi-turn history', status == 200 and 'ali' in content.lower(), f'http={status} answer={content[:80]!r}')
 
-          # 8. explicit Gemini model
-          status, body, content, text = chat({'model': 'gemini-2.5-flash', 'max_tokens': 32, 'messages': [{'role': 'user', 'content': 'Reply with exactly: gemini-ok'}]})
-          report('explicit model gemini-2.5-flash', status == 200 and bool(content.strip()), f'http={status} model={body.get("model")} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r} body={text[:120]!r}')
-          status, body, content, text = chat({'model': 'gemini-flash-latest', 'max_tokens': 32, 'messages': [{'role': 'user', 'content': 'Reply with exactly: gemini-ok'}]})
-          report('explicit model gemini-flash-latest', status == 200 and bool(content.strip()), f'http={status} model={body.get("model")} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r} body={text[:120]!r}')
+          # 8. explicit Gemini model (current model id)
+          status, body, content, text = chat({'model': 'gemini-3.5-flash-lite', 'max_tokens': 32, 'messages': [{'role': 'user', 'content': 'Reply with exactly: gemini-ok'}]})
+          report('explicit model gemini-3.5-flash-lite', status == 200 and bool(content.strip()), f'http={status} model={body.get("model")} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r} body={text[:120]!r}')
 
           # 9. explicit NVIDIA model (known fast, non-reasoning-heavy)
           status, body, content, text = chat({'model': 'poolside/laguna-xs-2.1', 'max_tokens': 32, 'messages': [{'role': 'user', 'content': 'Reply with exactly: nvidia-ok'}]})
