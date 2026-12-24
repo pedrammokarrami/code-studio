@@ -52,15 +52,17 @@ jobs:
           test -n "$KID"
           echo "temporary key created (id $KID, ${#KEY} chars)"
 
+          set +e
           KEY="$KEY" python3 - <<'PY'
           import json, os, urllib.error, urllib.request
 
           BASE = 'https://aigameria.com/v1'
           KEY = os.environ['KEY']
+          UA = 'curl/8.5.0'
           results = []
 
           def call(method, path, body=None, token=KEY, extra=None, timeout=120):
-              headers = {'Accept': 'application/json'}
+              headers = {'Accept': 'application/json', 'User-Agent': UA}
               if token:
                   headers['Authorization'] = 'Bearer ' + token
               data = None
@@ -134,57 +136,68 @@ jobs:
           report('explicit model nvidia/nemotron-3.5-lightning-30b-a3b', status == 200 and bool(content.strip()), f'http={status} model={body.get("model")} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r}')
 
           # 10. streaming (SSE)
-          stream_body = {'model': 'petros-auto', 'stream': True, 'max_tokens': 24, 'messages': [{'role': 'user', 'content': 'Write two short sentences about the sea.'}]}
-          headers = {'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Accept': 'text/event-stream'}
-          req = urllib.request.Request(BASE + '/chat/completions', data=json.dumps(stream_body).encode(), headers=headers, method='POST')
-          with urllib.request.urlopen(req, timeout=120) as resp:
-              raw = resp.read().decode('utf-8', 'replace')
-          events = []
-          done = False
-          streamed = ''
-          for line in raw.splitlines():
-              if not line.startswith('data: '):
-                  continue
-              payload = line[6:].strip()
-              if payload == '[DONE]':
-                  done = True
-                  continue
-              try:
-                  obj = json.loads(payload)
-              except Exception:
-                  continue
-              events.append(obj)
-              for choice in obj.get('choices') or []:
-                  streamed += ((choice.get('delta') or {}).get('content') or '')
-          report('streaming SSE', done and len(events) >= 2 and bool(streamed.strip()), f'events={len(events)} done={done} answer={streamed[:90]!r}')
+          try:
+              stream_body = {'model': 'petros-auto', 'stream': True, 'max_tokens': 24, 'messages': [{'role': 'user', 'content': 'Write two short sentences about the sea.'}]}
+              headers = {'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Accept': 'text/event-stream', 'User-Agent': UA}
+              req = urllib.request.Request(BASE + '/chat/completions', data=json.dumps(stream_body).encode(), headers=headers, method='POST')
+              with urllib.request.urlopen(req, timeout=120) as resp:
+                  raw = resp.read().decode('utf-8', 'replace')
+                  stream_status = resp.status
+              events = []
+              done = False
+              streamed = ''
+              for line in raw.splitlines():
+                  if not line.startswith('data: '):
+                      continue
+                  payload = line[6:].strip()
+                  if payload == '[DONE]':
+                      done = True
+                      continue
+                  try:
+                      obj = json.loads(payload)
+                  except Exception:
+                      continue
+                  events.append(obj)
+                  for choice in obj.get('choices') or []:
+                      streamed += ((choice.get('delta') or {}).get('content') or '')
+              report('streaming SSE', stream_status == 200 and done and len(events) >= 2 and bool(streamed.strip()), f'http={stream_status} events={len(events)} done={done} answer={streamed[:90]!r}')
+          except Exception as exc:
+              report('streaming SSE', False, f'error={exc}')
 
           # 11. CORS preflight
-          req = urllib.request.Request(
-              BASE + '/chat/completions',
-              headers={'Origin': 'https://example.com', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type'},
-              method='OPTIONS',
-          )
           try:
-              with urllib.request.urlopen(req, timeout=30) as resp:
-                  cors_status = resp.status
-                  cors_headers = dict(resp.headers)
-          except urllib.error.HTTPError as exc:
-              cors_status = exc.code
-              cors_headers = dict(exc.headers)
-          allow_origin = {k.lower(): v for k, v in cors_headers.items()}.get('access-control-allow-origin', '')
-          report('CORS preflight', cors_status in (200, 204) and allow_origin in ('*', 'https://example.com'), f'http={cors_status} allow-origin={allow_origin}')
+              req = urllib.request.Request(
+                  BASE + '/chat/completions',
+                  headers={'Origin': 'https://example.com', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type', 'User-Agent': UA},
+                  method='OPTIONS',
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      cors_status = resp.status
+                      cors_headers = dict(resp.headers)
+              except urllib.error.HTTPError as exc:
+                  cors_status = exc.code
+                  cors_headers = dict(exc.headers)
+              allow_origin = {k.lower(): v for k, v in cors_headers.items()}.get('access-control-allow-origin', '')
+              report('CORS preflight', cors_status in (200, 204) and allow_origin in ('*', 'https://example.com'), f'http={cors_status} allow-origin={allow_origin}')
+          except Exception as exc:
+              report('CORS preflight', False, f'error={exc}')
 
           passed = sum(1 for ok in results if ok)
           print(f'SUMMARY: {passed}/{len(results)} passed')
           if passed != len(results):
               raise SystemExit(1)
           PY
+          test_status=$?
+          set -e
 
           sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
             "KID='$KID' bash -s" <<'REMOTE'
           #!/usr/bin/env bash
           set -euo pipefail
           ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2-)
-          curl -fsS -m 15 -X DELETE "http://127.0.0.1:8097/admin/keys/$KID" -H "X-Admin-Token: $ADMIN" -o /dev/null
+          curl -fsS -m 15 -X DELETE "http://127.0.0.1:8097/admin/keys/$KID" -H "X-Admin-Token: $ADMIN" -o /dev/null || true
+          curl -fsS -m 15 -X DELETE "http://127.0.0.1:8097/admin/keys/6d2ca3063a8c" -H "X-Admin-Token: $ADMIN" -o /dev/null || true
           echo "temporary key revoked"
           REMOTE
+          test "$test_status" = "0"
