@@ -50,6 +50,23 @@ jobs:
           PKEY=$(grep -E '^PETROS_API_KEYS=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2- | cut -d, -f1)
           curl -sS -m 60 -o /tmp/petros-test.json -w 'petros chat -> %{http_code}\n' -X POST http://127.0.0.1:8097/v1/chat/completions -H "Authorization: Bearer $PKEY" -H 'content-type: application/json' -d '{"model":"petros-auto","messages":[{"role":"user","content":"Say ok in one word."}],"max_tokens":10}' || true
           head -c 400 /tmp/petros-test.json 2>/dev/null || true; echo
+          echo '== petros models'
+          PKEY=$(grep -E '^PETROS_API_KEYS=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2- | cut -d, -f1)
+          curl -sS -m 8 http://127.0.0.1:8097/v1/models -H "Authorization: Bearer $PKEY" | python3 -c '
+import json,sys
+try:
+    d=json.load(sys.stdin)
+    print([m.get("id") for m in (d.get("data") or [])])
+except Exception as e:
+    print("models parse failed", e)
+'
+          for model in gemini-3.5-flash-lite petros-auto; do
+            curl -sS -m 45 -o /tmp/petros-model-test.json -w "petros $model -> %{http_code} %{time_total}s\n" \
+              -X POST http://127.0.0.1:8097/v1/chat/completions \
+              -H "Authorization: Bearer $PKEY" -H 'content-type: application/json' \
+              -d "{\"model\":\"$model\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply only with this JSON: {\\\"ok\\\":true}\"}],\"max_tokens\":250}" || true
+            head -c 320 /tmp/petros-model-test.json 2>/dev/null || true; echo
+          done
           echo '== adk core logs since 15:35'
           docker logs --since 2026-12-24T15:35:00 aigameria-adk-backend 2>&1 | grep -E 'ai_core|analyze|router|petros|AllBridges|WARNING|ERROR' | head -120 || true
           echo '== petros logs'
