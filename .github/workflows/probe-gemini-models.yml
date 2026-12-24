@@ -35,7 +35,7 @@ jobs:
           KEY=$(grep -E '^PETROS_GEMINI_API_KEY=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2-)
           echo "key length: ${#KEY}"
           getent hosts generativelanguage.googleapis.com | head -3 || true
-          for m in gemini-3.8-flash gemini-2.5-flash gemini-flash-latest; do
+          for m in gemini-3.5-flash-lite; do
             rm -f /tmp/gem.json
             code=$(curl -4 -sS -o /tmp/gem.json -w '%{http_code}' -m 30 \
               https://generativelanguage.googleapis.com/v1beta/openai/chat/completions \
