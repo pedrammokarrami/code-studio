@@ -26,8 +26,11 @@ jobs:
           echo '== date'; date -u; uptime
           echo '== docker'; timeout 10 docker info 2>&1 | sed -n '1,12p' || true
           echo '== containers'; timeout 10 docker ps -a --format '{{.Names}} {{.Status}}' 2>&1 | head -20 || true
-          echo '== processes'; ps aux | grep -E 'docker|compose|pip|uvicorn|analyze' | grep -v grep | head -25 || true
+          echo '== images'; timeout 10 docker images --format '{{.Repository}}:{{.Tag}} {{.CreatedSince}}' 2>&1 | head -12 || true
+          echo '== compose'; (cd /opt/aigameria-v5.01/apps/api && timeout 10 docker compose ps 2>&1 | head -20) || true
+          echo '== processes'; ps aux | grep -E 'docker|compose|pip|buildkit|uvicorn|analyze' | grep -v grep | head -25 || true
           echo '== memory'; free -m || true
+          echo '== build logs'; journalctl -u docker -n 6 --no-pager 2>&1 | tail -6 || true
           echo '== logs tail'; tail -c 400 /tmp/ai-analyze.json 2>/dev/null || true; echo
           echo '== local health'; curl -sS -m 4 http://127.0.0.1:8095/api/v1/ai/health | head -c 300 || true; echo
           echo '== usage'; curl -sS -m 4 http://127.0.0.1:8095/api/v1/ai/usage | head -c 160 || true; echo
