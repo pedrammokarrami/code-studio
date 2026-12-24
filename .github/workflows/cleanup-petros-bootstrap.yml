@@ -1,0 +1,33 @@
+name: Remove the Petros hand-off file
+
+# Deletes the one-time Petros token hand-off file from the aigameria.com web
+# root once it has been read.
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/cleanup-petros-bootstrap.yml'
+  workflow_dispatch:
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Remove the hand-off files
+        run: |
+          set -euo pipefail
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'for d in /var/www/aigameria-hub /var/www/html /var/www/aigameria; do rm -f "$d"/petros-setup-*.txt; done; find /var/www -maxdepth 2 -name "petros-setup-*.txt" -print'
+          echo 'hand-off files removed'
