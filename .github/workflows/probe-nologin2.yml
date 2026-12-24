@@ -1,0 +1,41 @@
+name: Probe local and no-login endpoints from the server
+
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/probe-nologin2.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || { sudo apt-get update -qq; sudo apt-get install -y -qq sshpass; }
+      - name: Probe
+        run: |
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' <<'REMOTE'
+          echo '== local free gateway models no auth'
+          curl -sS -m 8 http://127.0.0.1:18900/v1/models | head -c 500; echo
+          echo '== local free gateway models auth aigameria'
+          curl -sS -m 8 http://127.0.0.1:18900/v1/models -H 'Authorization: Bearer aigameria' | head -c 1200; echo
+          echo '== local free gateway config env names'
+          grep -Eo '^[A-Z_]+' /opt/aigameria/.env | grep -Ei 'FREE|LLM|GATEWAY|OPENAI|COHERE|GROQ|GEMINI|MISTRAL' | sort -u | head -30
+          echo '== perchance verifyUser'
+          curl -sS -m 15 'https://text-generation.perchance.org/api/verifyUser?thread=0&__cacheBust=1' -A 'Mozilla/5.0' | head -c 500; echo
+          echo '== perchance generate page'
+          curl -sS -m 15 'https://perchance.org/ai-text-generator' -A 'Mozilla/5.0' | grep -oE 'userKey[^,]{0,80}|text-generation\.perchance\.org[^"'"'"']{0,120}|__data[^<]{0,160}' | head -8
+          echo '== ai horde'
+          curl -sS -m 10 'https://aihorde.net/api/v2/status/models?type=text' -A 'Mozilla/5.0' | head -c 400; echo
+          echo '== ch.at'
+          curl -sS -m 10 -o /tmp/chat.html -w 'ch.at http=%{http_code}\n' https://ch.at/ -A 'Mozilla/5.0'; head -c 300 /tmp/chat.html; echo
+          curl -sS -m 10 -o /tmp/chatapi.txt -w 'ch.at api http=%{http_code}\n' https://ch.at/api/models -A 'Mozilla/5.0'; head -c 300 /tmp/chatapi.txt; echo
+          REMOTE
