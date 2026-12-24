@@ -1,0 +1,49 @@
+name: Probe live AI services
+
+# Read-only look at which AI services run on the server, where their code
+# lives, and which repository revision each one runs.
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/probe-connect.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Read the live AI services
+        run: |
+          set -euo pipefail
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          echo '--- listening ports with processes'
+          remote 'ss -lntp 2>/dev/null | grep -E "LISTEN" | sort -k4 | head -60'
+          echo '--- AI-ish systemd units'
+          remote 'for u in aigameria-backend aigameria-api aigameria aigameria-free-llm aigameria-arena-adapter aigameria-wallet petrosub-backend; do echo "== $u"; systemctl cat "$u.service" 2>/dev/null | grep -E "^(WorkingDirectory|ExecStart|EnvironmentFile|Environment)=" | head -30; done'
+          echo '--- docker containers, ports and mounts'
+          remote 'docker ps --format "{{.Names}} | {{.Image}} | {{.Ports}}" 2>/dev/null; for c in $(docker ps --format "{{.Names}}" 2>/dev/null); do echo "== $c"; docker inspect -f "{{range .Mounts}}{{println .Source \" -> \" .Destination}}{{end}}" "$c" 2>/dev/null | head -10; done'
+          echo '--- deployment dirs git state'
+          remote 'for d in /srv/code-workspace/dispatch-hermes/aigameria-backend-v2 /opt/aigameria /opt/aigameria/backend-aigameria /opt/aigameria-v5.01 /opt/coaching-room /opt/aigameria-adk-backend /opt/aigameria/aigameria-free-ai-gateway /opt/dsh-our-free-model; do if [ -e "$d" ]; then echo "== $d"; if [ -d "$d/.git" ]; then git -C "$d" log -1 --format="HEAD %h %s" 2>/dev/null; git -C "$d" remote -v 2>/dev/null | head -2; git -C "$d" branch --show-current 2>/dev/null; else echo "not a git repo"; ls "$d" 2>/dev/null | head -8; fi; fi; done'
+          echo '--- env var names of live services'
+          remote 'for f in /srv/code-workspace/dispatch-hermes/aigameria-backend-v2/.env /opt/aigameria/.env /opt/aigameria/backend-aigameria/.env /opt/aigameria-v5.01/apps/api/.env /opt/coaching-room/.env /opt/coaching-room/backend-aigameria/.env /opt/aigameria-adk-backend/.env /opt/aigameria/aigameria-free-ai-gateway/.env; do if [ -f "$f" ]; then echo "== $f"; awk -F= "/^[A-Za-z_][A-Za-z0-9_]*=/{print \$1}" "$f" | grep -Ei "PETROS|GEMINI|NVIDIA|DEEPSEEK|OPENROUTER|POLLINATION|FREE_LLM|LOCAL_OPENAI|OPENAI|VAULT|GATEWAY|PORT" | tr "\n" " "; echo; fi; done'
+          echo '--- compose files and services'
+          remote 'for f in /opt/aigameria-v5.01/apps/api/docker-compose.yml /opt/coaching-room/backend-aigameria/docker-compose.yml /opt/aigameria/backend-aigameria/docker-compose.yml /opt/aigameria-adk-backend/docker-compose.yml /srv/code-workspace/dispatch-hermes/aigameria-backend-v2/docker-compose.yml; do if [ -f "$f" ]; then echo "== $f"; grep -E "container_name:|ports:|published:|target:|- \"[0-9]+" "$f" | head -25; fi; done'
+          echo '--- health of each AI port'
+          remote 'for p in 3000 8080 8090 8095 8096 18900; do printf "%s: " "$p"; curl -s -m 4 "http://127.0.0.1:$p/health" | head -c 180; echo; done'
+          echo '--- nginx aigameria vhost server blocks'
+          remote 'grep -nE "server_name|proxy_pass|location |root " /etc/nginx/sites-enabled/aigameria | head -80'
