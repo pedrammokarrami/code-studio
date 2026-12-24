@@ -1,0 +1,69 @@
+name: Discover no-login AI endpoints
+
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/discover-nologin.yml'
+  workflow_dispatch:
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch no-login AI sites and look for API endpoints
+        run: |
+          python3 - <<'PY'
+          import re, urllib.request, urllib.parse
+
+          UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          sites = [
+              ('nvidia-nim', 'https://build.nvidia.com/models'),
+              ('google-ai-mode', 'https://www.google.com/aimode'),
+              ('inception', 'https://chat.inceptionlabs.ai'),
+              ('brave-ask', 'https://search.brave.com/ask'),
+              ('ecosia', 'https://www.ecosia.org/ai-chat'),
+              ('motif', 'https://chat.motiftech.io/chat'),
+              ('solar', 'https://solar-chat.upstage.ai'),
+              ('ai2', 'https://playground.allenai.org'),
+              ('publicai', 'https://publicai.co/chat'),
+              ('sakana', 'https://chat.sakana.ai'),
+              ('perchance', 'https://perchance.org/ai-character-chat'),
+          ]
+          def get(url, limit=600000):
+              req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,application/javascript,*/*'})
+              with urllib.request.urlopen(req, timeout=25) as resp:
+                  return resp.status, resp.read(limit).decode('utf-8', 'replace')
+          for name, url in sites:
+              print('=' * 70)
+              print(name, url)
+              try:
+                  status, html = get(url)
+                  print('status', status, 'bytes', len(html))
+                  scripts = re.findall(r'''<script[^>]+src=["']([^"']+)["']''', html)
+                  scripts = [urllib.parse.urljoin(url, s) for s in scripts][:8]
+                  print('scripts', scripts[:8])
+                  inline = re.findall(r'''(?:fetch|axios\.(?:post|get))\s*\(\s*["']([^"']+)["']''', html)
+                  hints = re.findall(r'''["']([^"'\s]*(?:/api/|chat/completions|/completion|/conversation|/generate|/chat)[^"'\s]*)["']''', html)
+                  print('html endpoints', list(dict.fromkeys(inline + hints))[:20])
+                  for script in scripts:
+                      try:
+                          sstatus, js = get(script, 900000)
+                      except Exception as exc:
+                          print('  script fail', script, exc)
+                          continue
+                      if len(js) < 200:
+                          continue
+                      found = re.findall(r'''["'`]((?:https?:)?//[^"'`\s]{4,160}|/[^"'`\s]{2,120})["'`]''', js)
+                      keep = []
+                      for item in found:
+                          low = item.lower()
+                          if any(token in low for token in ('/api/', 'chat/completions', '/conversation', '/completion', '/generate', '/v1/', '/stream', 'graphql')):
+                              if item not in keep and not item.startswith('data:'):
+                                  keep.append(item)
+                              if len(keep) >= 14:
+                                  break
+                      print('  js', script[:100], 'size', len(js), 'candidates', keep)
+              except Exception as exc:
+                  print('FAILED', type(exc).__name__, exc)
+          PY
