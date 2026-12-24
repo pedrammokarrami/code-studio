@@ -1,0 +1,49 @@
+name: Repair the server docker socket
+
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/repair-docker.yml'
+      - '.github/workflows/probe-ai-core-host.yml'
+  workflow_dispatch:
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || { sudo apt-get update -qq; sudo apt-get install -y -qq sshpass; }
+      - name: Restore docker socket activation and start the daemon
+        run: |
+          set -euo pipefail
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' <<'REMOTE'
+          echo '== socket before'
+          systemctl is-active docker.socket 2>&1 || true
+          ls -l /run/docker.sock 2>&1 || true
+          echo '== starting the socket unit'
+          systemctl unmask docker.socket 2>&1 || true
+          systemctl start docker.socket 2>&1 || true
+          sleep 1
+          systemctl is-active docker.socket 2>&1 || true
+          ls -l /run/docker.sock 2>&1 || true
+          echo '== restarting docker'
+          timeout 40 systemctl restart docker 2>&1 || true
+          for i in $(seq 1 20); do
+            if timeout 5 docker info >/dev/null 2>&1; then echo 'docker is up'; break; fi
+            sleep 2
+          done
+          systemctl is-active docker 2>&1 || true
+          timeout 10 docker info 2>&1 | sed -n '1,16p' || true
+          timeout 10 docker ps -a --format '{{.Names}} {{.Status}}' 2>&1 | head -20 || true
+          echo '== local api'
+          sleep 2
+          curl -sS -m 4 http://127.0.0.1:8095/api/v1/ai/health | head -c 300 || true; echo
+          REMOTE
