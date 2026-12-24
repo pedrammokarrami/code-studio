@@ -36,16 +36,16 @@ jobs:
           echo '== petros health'; curl -sS -m 4 http://127.0.0.1:8097/health | head -c 400 || true; echo
           PETROS_ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2-)
           echo '== petros usage summary'
-          curl -sS -m 6 -H "X-Admin-Token: $PETROS_ADMIN" http://127.0.0.1:8097/admin/usage 2>/dev/null | python3 -c '
-import json,sys
-try:
-  d=json.load(sys.stdin)
-  print("totals", d.get("totals"))
-  for name, p in (d.get("providers") or {}).items():
-    print(name, "requests", p.get("requests"), "errors", p.get("errors"), "keys", p.get("keys"), "state", p.get("state"))
-except Exception as e:
-  print("usage parse failed", e)
-' 2>&1 || true
+          curl -sS -m 6 -H "X-Admin-Token: $PETROS_ADMIN" http://127.0.0.1:8097/admin/usage 2>/dev/null | python3 - <<'PY'
+          import json, sys
+          try:
+              d = json.load(sys.stdin)
+              print("totals", d.get("totals"))
+              for name, p in (d.get("providers") or {}).items():
+                  print(name, "requests", p.get("requests"), "errors", p.get("errors"), "keys", p.get("keys"), "state", p.get("state"))
+          except Exception as e:
+              print("usage parse failed", e)
+          PY
           echo '== petros chat test'
           PKEY=$(grep -E '^PETROS_API_KEYS=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2- | cut -d, -f1)
           curl -sS -m 60 -o /tmp/petros-test.json -w 'petros chat -> %{http_code}\n' -X POST http://127.0.0.1:8097/v1/chat/completions -H "Authorization: Bearer $PKEY" -H 'content-type: application/json' -d '{"model":"petros-auto","messages":[{"role":"user","content":"Say ok in one word."}],"max_tokens":10}' || true
