@@ -1,0 +1,215 @@
+name: Expose the public AI API on aigameria.com
+
+# Publishes Petros Token Pools' OpenAI-compatible API at https://aigameria.com/v1
+# (and /ai-api/v1), exposes the operator panel at /admin, and verifies the public
+# routes with real requests: a managed API key, non-streaming and streaming chat,
+# CORS preflight, docs, OpenAPI, and key revocation.
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/deploy-public-api.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-public-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Refuse to run without the server password
+        run: |
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty.' >&2
+            exit 1
+          fi
+
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Deploy the public API and nginx routes
+        run: |
+          set -euo pipefail
+          cat > /tmp/public-api-remote.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          mkdir -p /root/code-studio-backups
+
+          cd /opt/petros-token-pools
+          git fetch --depth 1 origin main
+          git checkout -qf FETCH_HEAD
+          git log -1 --format='petros code %h · %s'
+          grep -q 'get_swagger_ui_html' app/main.py
+          docker compose up -d --build
+          ok=0
+          for i in $(seq 1 40); do
+            if curl -fsS -m 5 http://127.0.0.1:8097/health > /tmp/petros-health.json 2>/dev/null; then ok=1; break; fi
+            sleep 3
+          done
+          if [ "$ok" != "1" ]; then
+            echo 'petros did not become healthy' >&2
+            docker compose logs --tail=80 api || true
+            exit 1
+          fi
+          cat /tmp/petros-health.json; echo
+
+          # nginx: separate snippet with /v1, /ai-api and /admin (idempotent).
+          cp /opt/petros-token-pools/deploy/nginx/aigameria-ai-api.conf /etc/nginx/snippets/aigameria-ai-api.conf
+          cfg=/etc/nginx/sites-enabled/aigameria
+          backup="/root/code-studio-backups/nginx-api-$(date -u +%Y%m%d-%H%M%S).conf"
+          cp "$cfg" "$backup"
+          if ! grep -q 'aigameria-ai-api.conf' "$cfg"; then
+            sed -i '0,/server_name[^;]*aigameria\.com[^;]*;/s//&\n    include \/etc\/nginx\/snippets\/aigameria-ai-api.conf;/' "$cfg"
+          fi
+          if ! nginx -t; then
+            cp "$backup" "$cfg"
+            nginx -t && systemctl reload nginx
+            echo 'nginx rejected the public API snippet; vhost restored' >&2
+            exit 1
+          fi
+          systemctl reload nginx
+          echo 'nginx reloaded for /v1, /ai-api and /admin'
+
+          ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' .env | head -1 | cut -d= -f2-)
+
+          echo '--- public /v1 index'
+          code=$(curl -s -o /tmp/api-v1.json -w '%{http_code}' -m 15 https://aigameria.com/v1)
+          echo "GET /v1 -> $code"
+          test "$code" = "200"
+          python3 - <<'PY'
+          import json
+          d = json.load(open('/tmp/api-v1.json'))
+          print('api_base:', d.get('api_base'), 'docs:', (d.get('endpoints') or {}).get('docs'))
+          assert d.get('api_base') == '/v1'
+          PY
+
+          echo '--- public docs and OpenAPI'
+          code=$(curl -s -o /tmp/api-docs.html -w '%{http_code}' -m 15 https://aigameria.com/v1/docs)
+          echo "GET /v1/docs -> $code"
+          test "$code" = "200"
+          grep -q '/v1/openapi.json' /tmp/api-docs.html
+          curl -fsS -m 15 https://aigameria.com/v1/openapi.json -o /tmp/api-openapi.json
+          python3 - <<'PY'
+          import json
+          paths = json.load(open('/tmp/api-openapi.json')).get('paths', {})
+          assert '/v1/chat/completions' in paths
+          assert '/v1/models' in paths
+          assert not any(p.startswith('/admin') for p in paths)
+          print('openapi paths:', ', '.join(sorted(paths)))
+          PY
+
+          echo '--- unauthenticated call is refused'
+          code=$(curl -s -o /tmp/api-unauth.json -w '%{http_code}' -m 15 https://aigameria.com/v1/models)
+          echo "GET /v1/models without key -> $code"
+          test "$code" = "401"
+          grep -q 'invalid_api_key' /tmp/api-unauth.json
+
+          echo '--- create a managed API key through the public admin API'
+          curl -fsS -m 15 -X POST https://aigameria.com/admin/keys \
+            -H "X-Admin-Token: $ADMIN" -H 'content-type: application/json' \
+            -d '{"label":"Public API smoke test"}' -o /tmp/api-key.json
+          KEY=$(python3 -c 'import json; print(json.load(open("/tmp/api-key.json"))["key"])')
+          KID=$(python3 -c 'import json; print(json.load(open("/tmp/api-key.json"))["record"]["id"])')
+          test -n "$KEY"
+          echo "managed key created: ${#KEY} chars, id $KID"
+
+          curl -fsS -m 15 https://aigameria.com/v1/models -H "Authorization: Bearer $KEY" -o /tmp/api-models.json
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/api-models.json'))
+          print('models returned:', len(data.get('data', [])))
+          assert len(data.get('data', [])) > 0
+          PY
+
+          echo '--- CORS preflight'
+          curl -s -D /tmp/api-cors-headers.txt -o /dev/null -m 15 -X OPTIONS \
+            https://aigameria.com/v1/chat/completions \
+            -H 'Origin: https://example.com' \
+            -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: authorization,content-type'
+          grep -qi '^access-control-allow-origin:' /tmp/api-cors-headers.txt
+          grep -qi 'authorization' /tmp/api-cors-headers.txt
+          grep -iE '^(HTTP/|access-control-allow-origin|access-control-allow-headers)' /tmp/api-cors-headers.txt
+
+          echo '--- non-streaming chat through the public API'
+          code=$(curl -s -o /tmp/api-chat.json -w '%{http_code}' -m 90 \
+            -X POST https://aigameria.com/v1/chat/completions \
+            -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
+            -d '{"model":"petros-auto","max_tokens":32,"messages":[{"role":"user","content":"Reply with one short sentence saying the public API works."}]}' || echo 000)
+          echo "POST /v1/chat/completions -> $code"
+          if [ "$code" != "200" ]; then head -c 600 /tmp/api-chat.json; echo; exit 1; fi
+          python3 - <<'PY'
+          import json
+          d = json.load(open('/tmp/api-chat.json'))
+          content = d['choices'][0]['message']['content']
+          print('answer:', content[:160].replace('\n', ' '))
+          print('served model:', d.get('model'), 'provider:', (d.get('petros') or {}).get('provider'))
+          assert content.strip()
+          PY
+
+          echo '--- streaming chat (SSE) through the public API'
+          scode=$(curl -s -N -o /tmp/api-stream.txt -w '%{http_code}' -m 90 \
+            -X POST https://aigameria.com/v1/chat/completions \
+            -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
+            -d '{"model":"petros-auto","stream":true,"max_tokens":24,"messages":[{"role":"user","content":"Say hi in two words."}]}' || echo 000)
+          echo "POST /v1/chat/completions stream -> $scode"
+          test "$scode" = "200"
+          grep -q '^data:' /tmp/api-stream.txt
+          grep -q 'data: \[DONE\]' /tmp/api-stream.txt
+          echo "stream data events: $(grep -c '^data:' /tmp/api-stream.txt)"
+          head -c 200 /tmp/api-stream.txt; echo
+
+          echo '--- revoke the key and confirm it is refused'
+          curl -fsS -m 15 -X DELETE "https://aigameria.com/admin/keys/$KID" \
+            -H "X-Admin-Token: $ADMIN" -o /dev/null
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 https://aigameria.com/v1/models -H "Authorization: Bearer $KEY")
+          echo "revoked key /v1/models -> $code"
+          test "$code" = "401"
+
+          rm -f /tmp/api-key.json /tmp/api-chat.json /tmp/api-stream.txt /tmp/api-models.json
+          echo 'the public AI API is live'
+          REMOTE
+          chmod +x /tmp/public-api-remote.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/public-api-remote.sh
+
+      - name: Verify the live endpoints from outside
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o live-v1.json -w '%{http_code}' -m 20 https://aigameria.com/v1)
+          echo "https://aigameria.com/v1 -> $code"
+          test "$code" = "200"
+          code=$(curl -s -o live-docs.html -w '%{http_code}' -m 20 https://aigameria.com/v1/docs)
+          echo "https://aigameria.com/v1/docs -> $code"
+          test "$code" = "200"
+          grep -q 'Petros Token Pools' live-docs.html
+          code=$(curl -s -o live-models-noauth.json -w '%{http_code}' -m 20 https://aigameria.com/v1/models)
+          echo "https://aigameria.com/v1/models without key -> $code"
+          test "$code" = "401"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://aigameria.com/ai-api/v1/models)
+          echo "https://aigameria.com/ai-api/v1/models without key -> $code"
+          test "$code" = "401"
+          code=$(curl -s -o live-admin.html -w '%{http_code}' -m 20 https://aigameria.com/admin)
+          echo "https://aigameria.com/admin -> $code"
+          test "$code" = "200"
+          grep -q 'Operator sign in' live-admin.html
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://aigameria.com/admin/keys)
+          echo "https://aigameria.com/admin/keys without token -> $code"
+          test "$code" = "401"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://aigameria.com/ai-admin)
+          echo "https://aigameria.com/ai-admin -> $code"
+          test "$code" = "200"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://aigameria.com/)
+          echo "https://aigameria.com/ -> $code"
+          test "$code" = "200"
+          echo 'all live endpoints answer'
