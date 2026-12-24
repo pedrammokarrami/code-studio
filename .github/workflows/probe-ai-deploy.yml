@@ -52,14 +52,15 @@ jobs:
           head -c 400 /tmp/petros-test.json 2>/dev/null || true; echo
           echo '== petros models'
           PKEY=$(grep -E '^PETROS_API_KEYS=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2- | cut -d, -f1)
-          curl -sS -m 8 http://127.0.0.1:8097/v1/models -H "Authorization: Bearer $PKEY" | python3 -c '
-import json,sys
-try:
-    d=json.load(sys.stdin)
-    print([m.get("id") for m in (d.get("data") or [])])
-except Exception as e:
-    print("models parse failed", e)
-'
+          curl -sS -m 8 http://127.0.0.1:8097/v1/models -H "Authorization: Bearer $PKEY" -o /tmp/petros-models.json || true
+          python3 - <<'PY'
+          import json
+          try:
+              d = json.load(open('/tmp/petros-models.json'))
+              print([m.get("id") for m in (d.get("data") or [])])
+          except Exception as e:
+              print("models parse failed", e)
+          PY
           for model in gemini-3.5-flash-lite petros-auto; do
             curl -sS -m 45 -o /tmp/petros-model-test.json -w "petros $model -> %{http_code} %{time_total}s\n" \
               -X POST http://127.0.0.1:8097/v1/chat/completions \
