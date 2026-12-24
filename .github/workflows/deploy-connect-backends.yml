@@ -1,0 +1,215 @@
+name: Connect live AI backends to Petros
+
+# Points every live Aigameria AI service on the Linux server at the Petros
+# Token Pools pool on 127.0.0.1:8097:
+#   - :8080 coach (/srv/.../aigameria-backend-v2, aigameria--backend-v2 main)
+#   - :8095 ADK fallback (container from /opt/aigameria-v5.01/apps/api)
+#   - :8090 site API coach enrichment (/opt/aigameria/backend-aigameria)
+# Adds the PETROS_* / AIGAMERIA_PETROS_* values from Petros's own .env and
+# verifies each service health and its petros-pool bridge. Rollback on failure.
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/deploy-connect-backends.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-connect-backends
+  cancel-in-progress: false
+
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Refuse to run without the server password
+        run: |
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty.' >&2
+            exit 1
+          fi
+
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Connect the backends on the server
+        run: |
+          set -euo pipefail
+          cat > /tmp/connect-backends-remote.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          mkdir -p /root/code-studio-backups
+          stamp=$(date -u +%Y%m%d-%H%M%S)
+
+          APIKEY=$(grep -E '^PETROS_API_KEYS=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2- | cut -d, -f1)
+          if [ -z "$APIKEY" ]; then echo 'Petros API key not found in .env' >&2; exit 1; fi
+          ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2-)
+          if ! curl -fsS -m 5 http://127.0.0.1:8097/health >/dev/null; then
+            echo 'Petros is not healthy on 8097' >&2; exit 1
+          fi
+
+          cat > /tmp/upsert_env.py <<'PY'
+          import pathlib, sys
+
+          path = pathlib.Path(sys.argv[1])
+          pairs = {}
+          for arg in sys.argv[2:]:
+              k, v = arg.split('=', 1)
+              pairs[k] = v
+          lines = path.read_text(encoding='utf-8').splitlines() if path.exists() else []
+          out, seen = [], set()
+          for line in lines:
+              if '=' in line and not line.lstrip().startswith('#'):
+                  k = line.split('=', 1)[0].strip()
+                  if k in pairs:
+                      out.append(f'{k}={pairs[k]}')
+                      seen.add(k)
+                      continue
+              out.append(line)
+          for k, v in pairs.items():
+              if k not in seen:
+                  out.append(f'{k}={v}')
+          path.write_text('\n'.join(out) + '\n', encoding='utf-8')
+          print('env updated:', path)
+          PY
+
+          petros_total() {
+            curl -s -m 10 http://127.0.0.1:8097/admin/usage -H "X-Admin-Token: $ADMIN" \
+              | python3 -c 'import sys,json; d=json.load(sys.stdin); print((d.get("totals") or {}).get("requests", 0))' 2>/dev/null \
+              || echo 0
+          }
+          before=$(petros_total)
+          echo "petros requests before: $before"
+
+          # ------------------------------------------------------------------
+          # 1. :8080 coach — aigameria--backend-v2 main (Petros bridge code).
+          # ------------------------------------------------------------------
+          dir=/srv/code-workspace/dispatch-hermes/aigameria-backend-v2
+          prev=$(git -C "$dir" rev-parse HEAD)
+          cp "$dir/.env" "/root/code-studio-backups/backend-v2-env-$stamp"
+          git -C "$dir" fetch --depth 1 origin main
+          git -C "$dir" checkout -qf FETCH_HEAD
+          git -C "$dir" log -1 --format='coach code %h · %s'
+          python3 /tmp/upsert_env.py "$dir/.env" \
+            "AIGAMERIA_PETROS_BASE_URL=http://127.0.0.1:8097" \
+            "AIGAMERIA_PETROS_API_KEY=$APIKEY" \
+            "AIGAMERIA_PETROS_MODEL=petros-auto"
+          "$dir/venv/bin/python" -c 'import ast, pathlib, sys; p = pathlib.Path(sys.argv[1]); [ast.parse(f.read_text()) for f in (p / "app").glob("*.py")]; print("coach PARSED")' "$dir"
+
+          systemctl restart aigameria-backend || true
+          ok=0
+          for i in $(seq 1 20); do
+            if curl -fsS -m 4 http://127.0.0.1:8080/health > /tmp/coach-health.json 2>/dev/null; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "$ok" != "1" ]; then
+            echo 'coach did not come up; rolling back' >&2
+            git -C "$dir" checkout -qf "$prev" || true
+            cp "/root/code-studio-backups/backend-v2-env-$stamp" "$dir/.env"
+            systemctl restart aigameria-backend || true
+            exit 1
+          fi
+          echo '--- :8080 health'
+          head -c 600 /tmp/coach-health.json; echo
+          if ! grep -q 'petros-pool' /tmp/coach-health.json; then
+            echo 'the coach health does not name the petros-pool bridge' >&2
+            exit 1
+          fi
+
+          echo '--- :8080 coach answers one question'
+          ask_code=$(curl -s -o /tmp/coach-ask.json -w '%{http_code}' -m 150 \
+            -X POST http://127.0.0.1:8080/api/v1/ask \
+            -H 'content-type: application/json' \
+            -d '{"question":"best sensitivity in Valorant","use_cache":false}' || echo 000)
+          echo "coach ask -> $ask_code"
+          head -c 400 /tmp/coach-ask.json; echo
+          if [ "$ask_code" != "200" ]; then echo 'the coach ask failed' >&2; exit 1; fi
+          grep -q '"markdown"' /tmp/coach-ask.json || { echo 'the coach answered without markdown' >&2; exit 1; }
+
+          # ------------------------------------------------------------------
+          # 2. :8095 ADK fallback container — aigameria-v5.01 API branch.
+          # ------------------------------------------------------------------
+          vdir=/opt/aigameria-v5.01
+          prevv=$(git -C "$vdir" rev-parse HEAD)
+          cp "$vdir/apps/api/.env" "/root/code-studio-backups/v501-api-env-$stamp"
+          git -C "$vdir" fetch --depth 1 origin mission/inxanity-archive-finalization
+          git -C "$vdir" checkout -qf FETCH_HEAD
+          git -C "$vdir" log -1 --format='adk fallback code %h · %s'
+          python3 /tmp/upsert_env.py "$vdir/apps/api/.env" \
+            "AIGAMERIA_PETROS_BASE_URL=http://127.0.0.1:8097" \
+            "AIGAMERIA_PETROS_API_KEY=$APIKEY" \
+            "AIGAMERIA_PETROS_MODEL=petros-auto"
+          cd "$vdir/apps/api"
+          if ! docker compose up -d --build; then
+            echo 'container build failed; restoring previous revision' >&2
+            git -C "$vdir" checkout -qf "$prevv" || true
+            cp "/root/code-studio-backups/v501-api-env-$stamp" "$vdir/apps/api/.env"
+            docker compose up -d || true
+            exit 1
+          fi
+          ok=0
+          for i in $(seq 1 40); do
+            if curl -fsS -m 4 http://127.0.0.1:8095/health > /tmp/adk-health.json 2>/dev/null; then ok=1; break; fi
+            sleep 3
+          done
+          if [ "$ok" != "1" ]; then
+            echo 'adk fallback did not come up; restoring previous revision' >&2
+            git -C "$vdir" checkout -qf "$prevv" || true
+            cp "/root/code-studio-backups/v501-api-env-$stamp" "$vdir/apps/api/.env"
+            docker compose up -d --build || true
+            exit 1
+          fi
+          echo '--- :8095 health'
+          head -c 600 /tmp/adk-health.json; echo
+          if ! grep -q 'petros-pool' /tmp/adk-health.json; then
+            echo 'the ADK fallback health does not name the petros-pool bridge' >&2
+            exit 1
+          fi
+
+          # ------------------------------------------------------------------
+          # 3. :8090 site API — Aipetros backend-aigameria llm_router.
+          # ------------------------------------------------------------------
+          bdir=/opt/aigameria/backend-aigameria
+          cp "$bdir/app/llm_router.py" "/root/code-studio-backups/aipetros-llm_router-$stamp.py"
+          cp "$bdir/.env" "/root/code-studio-backups/aipetros-api-env-$stamp"
+          curl -fsSL https://raw.githubusercontent.com/pedrammokarrami/aipetros-coach-room/petros-pool/backend-aigameria/app/llm_router.py -o /tmp/llm_router.new.py
+          grep -q 'PETROS_BASE_URL' /tmp/llm_router.new.py
+          "$bdir/.venv/bin/python" -c 'import ast; ast.parse(open("/tmp/llm_router.new.py").read()); print("router PARSED")'
+          cp /tmp/llm_router.new.py "$bdir/app/llm_router.py"
+          python3 /tmp/upsert_env.py "$bdir/.env" \
+            "PETROS_BASE_URL=http://127.0.0.1:8097" \
+            "PETROS_API_KEY=$APIKEY" \
+            "PETROS_MODEL=petros-auto"
+          (cd "$bdir" && .venv/bin/python -c 'import app.llm_router as m; print("router IMPORTED", hasattr(m, "generate_json"))')
+          systemctl restart aigameria-api || true
+          ok=0
+          for i in $(seq 1 20); do
+            if curl -s -o /dev/null -m 4 http://127.0.0.1:8090/ 2>/dev/null; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "$ok" != "1" ] || [ "$(systemctl is-active aigameria-api)" != "active" ]; then
+            echo 'site API did not come up; rolling back router' >&2
+            cp "/root/code-studio-backups/aipetros-llm_router-$stamp.py" "$bdir/app/llm_router.py"
+            cp "/root/code-studio-backups/aipetros-api-env-$stamp" "$bdir/.env"
+            systemctl restart aigameria-api || true
+            exit 1
+          fi
+          echo '--- :8090 service'
+          systemctl is-active aigameria-api
+          curl -s -o /dev/null -w 'site API http=%{http_code}\n' -m 5 http://127.0.0.1:8090/
+
+          after=$(petros_total)
+          echo "petros requests after: $after (before: $before)"
+          echo 'all live AI services are connected to Petros Token Pools'
+          REMOTE
+          chmod +x /tmp/connect-backends-remote.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/connect-backends-remote.sh
