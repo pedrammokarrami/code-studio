@@ -1,0 +1,99 @@
+name: Update Petros Gemini model
+
+# Deploys the current Petros main and sets PETROS_GEMINI_MODELS to the current
+# working Gemini model, then verifies an explicit Gemini completion.
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/set-petros-gemini-model.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: set-petros-gemini-model
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Set the Gemini model on the server
+        run: |
+          set -euo pipefail
+          cat > /tmp/set-gemini-model-remote.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          mkdir -p /root/code-studio-backups
+          cd /opt/petros-token-pools
+          cp .env "/root/code-studio-backups/petros-env-$(date -u +%Y%m%d-%H%M%S)"
+          git fetch --depth 1 origin main
+          git checkout -qf FETCH_HEAD
+          git log -1 --format='petros code %h · %s'
+          python3 - <<'PY'
+          import pathlib
+          path = pathlib.Path('/opt/petros-token-pools/.env')
+          lines = path.read_text(encoding='utf-8').splitlines()
+          out, found = [], False
+          for line in lines:
+              if line.startswith('PETROS_GEMINI_MODELS='):
+                  out.append('PETROS_GEMINI_MODELS=gemini-3.5-flash-lite')
+                  found = True
+              else:
+                  out.append(line)
+          if not found:
+              out.append('PETROS_GEMINI_MODELS=gemini-3.5-flash-lite')
+          path.write_text('\n'.join(out) + '\n', encoding='utf-8')
+          path.chmod(0o600)
+          print('PETROS_GEMINI_MODELS updated')
+          PY
+          docker compose up -d --build
+          ok=0
+          for i in $(seq 1 40); do
+            if curl -fsS -m 5 http://127.0.0.1:8097/health > /tmp/petros-health.json 2>/dev/null; then ok=1; break; fi
+            sleep 3
+          done
+          if [ "$ok" != "1" ]; then
+            echo 'petros did not become healthy' >&2
+            docker compose logs --tail=80 api || true
+            exit 1
+          fi
+          cat /tmp/petros-health.json; echo
+
+          APIKEY=$(grep -E '^PETROS_API_KEYS=' .env | head -1 | cut -d= -f2- | cut -d, -f1)
+          curl -fsS -m 15 http://127.0.0.1:8097/v1/models -H "Authorization: Bearer $APIKEY" -o /tmp/models.json
+          python3 - <<'PY'
+          import json
+          ids = [m.get('id') for m in json.load(open('/tmp/models.json')).get('data', [])]
+          print('gemini-3.5-flash-lite listed:', 'gemini-3.5-flash-lite' in ids)
+          assert 'gemini-3.5-flash-lite' in ids
+          PY
+          code=$(curl -s -o /tmp/gemini-chat.json -w '%{http_code}' -m 60 \
+            -X POST http://127.0.0.1:8097/v1/chat/completions \
+            -H "Authorization: Bearer $APIKEY" -H 'content-type: application/json' \
+            -d '{"model":"gemini-3.5-flash-lite","max_tokens":32,"messages":[{"role":"user","content":"Reply with exactly: gemini-ok"}]}' || echo 000)
+          echo "explicit gemini chat -> $code"
+          test "$code" = "200"
+          python3 - <<'PY'
+          import json
+          d = json.load(open('/tmp/gemini-chat.json'))
+          content = d['choices'][0]['message']['content']
+          print('answer:', content[:100].replace('\n', ' '), '| provider:', (d.get('petros') or {}).get('provider'))
+          assert content.strip()
+          PY
+          rm -f /tmp/gemini-chat.json
+          echo 'gemini model is live'
+          REMOTE
+          chmod +x /tmp/set-gemini-model-remote.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/set-gemini-model-remote.sh
