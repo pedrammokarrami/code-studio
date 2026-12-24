@@ -50,21 +50,23 @@ jobs:
           ids = [m.get("id") for m in (data.get("data") or [])]
           print("MODELS", ids)
           candidates = [
-              "poolside/laguna-xs-2.1",
-              "nvidia/nemotron-3-ultra-550b-a55b",
-              "nvidia/nemotron-3.5-lightning-30b-a3b",
-              "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-              "qwen/qwen4-35b-a3b",
-              "thinkingmachines/inkling-2-small",
-              "gemini-3.5-flash-lite",
-              "petros-auto",
+              ("nvidia/nemotron-3.5-lightning-30b-a3b", 700),
+              ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", 700),
+              ("nvidia/nemotron-3.5-lightning-30b-a3b", 1400),
+              ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", 1400),
           ]
-          for model in candidates:
-              if ids and model != "petros-auto" and model not in ids:
-                  print("SKIP", model, "(not listed)")
-                  continue
-              result = call(model, 'Reply only with this JSON: {"ok": true}', 200)
-              print(model, "->", result)
+          prompt = (
+              "AIGAMERIA.com is a gaming platform: games archive, Petros AI coach, console wall, Game Sub subtitles, "
+              "Social rooms, Arena matches, profile/wallet and creator tools. Design ONE AI capability: id=universal_search, "
+              "title=Universal AI Search. Return ONLY JSON with this shape and 2-3 short items per list: "
+              '{"id":"universal_search","title":"...","domain":"...","summary":"...","priority":1,"enabled":true,"status":"live",'
+              '"capabilities":["..."],"system_prompt":"25-50 words role + grounding + language rule","keywords":["incl Persian"],'
+              '"context_fields":["..."],"data_sources":["..."],"connects_to":["..."],"routes":["..."],'
+              '"actions":[{"id":"snake_case","label":"short"}],"workflow":"...","requirements":{"backend":["..."],"frontend":["..."]}}'
+          )
+          for model, cap in candidates:
+              result = call(model, prompt, cap)
+              print(model, cap, "->", result)
           PY
           rm -f /tmp/petros-key
           REMOTE
