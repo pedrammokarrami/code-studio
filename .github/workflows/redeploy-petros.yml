@@ -1,0 +1,76 @@
+name: Update Petros code
+
+# Pulls the latest Petros Token Pools main from the public mirror on the server
+# and rebuilds the API container, keeping the server's .env untouched, then
+# verifies the admin page and provider-key API.
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/redeploy-petros.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: redeploy-petros
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Rebuild Petros from the latest main
+        run: |
+          set -euo pipefail
+          cat > /tmp/petros-update-remote.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          cd /opt/petros-token-pools
+          git fetch --depth 1 origin main
+          git checkout -qf FETCH_HEAD
+          git log -1 --format='petros code %h · %s'
+          grep -q 'function cleanToken' app/ai_admin.html
+          docker compose up -d --build
+          ok=0
+          for i in $(seq 1 40); do
+            if curl -fsS -m 5 http://127.0.0.1:8097/health > /tmp/petros-health.json 2>/dev/null; then ok=1; break; fi
+            sleep 3
+          done
+          if [ "$ok" != "1" ]; then
+            echo 'petros did not become healthy' >&2
+            docker compose logs --tail=60 api || true
+            exit 1
+          fi
+          cat /tmp/petros-health.json; echo
+          ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' .env | head -1 | cut -d= -f2-)
+          code=$(curl -s -o /tmp/petros-keys.json -w '%{http_code}' -m 10 \
+            http://127.0.0.1:8097/ai-admin/api/provider-keys -H "X-Admin-Token: $ADMIN")
+          echo "provider-keys api -> $code"
+          test "$code" = "200"
+          curl -fsS -m 10 http://127.0.0.1:8097/ai-admin -o /tmp/petros-ai-admin.html
+          grep -q 'function cleanToken' /tmp/petros-ai-admin.html
+          echo 'the server serves the fixed admin page'
+          REMOTE
+          chmod +x /tmp/petros-update-remote.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/petros-update-remote.sh
+
+      - name: Verify the live page
+        run: |
+          set -euo pipefail
+          curl -fsS -m 20 https://aigameria.com/ai-admin > live-ai-admin.html
+          grep -q 'function cleanToken' live-ai-admin.html
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://aigameria.com/ai-admin/api/provider-keys)
+          echo "live /ai-admin/api without token -> $code"
+          test "$code" = "401"
+          echo 'the live /ai-admin page carries the fix'
