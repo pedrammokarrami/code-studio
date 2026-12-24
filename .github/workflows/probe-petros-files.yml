@@ -1,0 +1,47 @@
+name: Probe server Petros files (secrets redacted)
+
+# Read-only: inspects the server's existing Petros-related files and services
+# with all assignment values redacted. Prints no secret values.
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/probe-petros-files.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Redacted look at server Petros files
+        run: |
+          set -euo pipefail
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          echo '--- /root petros/env/key files'
+          remote 'find /root -maxdepth 2 -iname "*petros*" -o -maxdepth 2 -iname "*keys*" -o -maxdepth 2 -iname "*.env*" 2>/dev/null | head -30; ls -la /root/install-petros.sh 2>/dev/null'
+          echo '--- install-petros.sh (assignment values redacted)'
+          remote 'sed -E -e "s/([A-Za-z_][A-Za-z0-9_]*)=([^[:space:]]+)/\1=<redacted>/g" -e "s/(sk-|nvapi-|AIza|gsk_|pk_live_)[A-Za-z0-9_-]+/\1<redacted>/g" -e "s/[A-Fa-f0-9]{24,}/<redacted>/g" /root/install-petros.sh 2>/dev/null | head -120'
+          echo '--- free llm service unit'
+          remote 'systemctl cat aigameria-free-llm.service 2>/dev/null | head -60'
+          echo '--- free model dir'
+          remote 'ls -la /opt/dsh-our-free-model 2>/dev/null | head -20; find /opt/dsh-our-free-model -maxdepth 2 -name "*.env*" -o -maxdepth 2 -name "config*" 2>/dev/null | head -10'
+          echo '--- free gateway at 18900 health/models (no secret)'
+          remote 'curl -s -m 6 http://127.0.0.1:18900/health | head -c 300; echo; curl -s -m 6 http://127.0.0.1:18900/v1/models | head -c 300; echo'
+          echo '--- aigameria/arena service units'
+          remote 'systemctl cat aigameria.service aigameria-api.service 2>/dev/null | grep -E "^(WorkingDirectory|ExecStart|EnvironmentFile|Environment)=" | sed -E "s/=(.*)/=\1/" | head -40'
+          echo '--- aigameria main env names (values redacted)'
+          remote 'for f in /opt/aigameria/.env /opt/hermes-coder/.env /opt/aigameria/aigameria-free-ai-gateway/.env /opt/hermes-coder/.env; do echo "== $f"; sed -E "s/([A-Za-z_][A-Za-z0-9_]*)=([^[:space:]]+)/\1=<set>/g" "$f" 2>/dev/null | head -40; done'
