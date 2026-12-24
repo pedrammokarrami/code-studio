@@ -1,0 +1,49 @@
+name: Probe live service owners
+
+# Read-only: which compose projects, processes and directories own the live
+# AI ports, and how nginx routes the coach pages.
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/probe-connect2.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Read process and compose ownership
+        run: |
+          set -euo pipefail
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          echo '--- port owners'
+          remote 'ss -lntp 2>/dev/null | awk "/LISTEN/{print \$4, \$6}" | sort -u | head -60'
+          echo '--- docker compose label of running containers'
+          remote 'for c in $(docker ps --format "{{.Names}}" 2>/dev/null); do printf "%s: " "$c"; docker inspect -f "{{index .Config.Labels \"com.docker.compose.project.working_dir\"}} | {{index .Config.Labels \"com.docker.compose.project.config_files\"}}" "$c" 2>/dev/null; done'
+          echo '--- node/uvicorn processes with cwd'
+          remote 'for p in $(pgrep -f "uvicorn|tsx|node " | head -30); do printf "%s %s " "$p" "$(tr "\0" " " < /proc/$p/cmdline 2>/dev/null | cut -c1-140)"; readlink /proc/$p/cwd 2>/dev/null; done'
+          echo '--- nginx coach / ai locations'
+          remote 'grep -nA7 -E "location (/aigameria-ask/|/aigameria-ai/|/coach/|/ai-admin|/api/ )" /etc/nginx/sites-enabled/aigameria | head -120'
+          echo '--- server.ts AI usage in /opt/aigameria'
+          remote 'ls -la /opt/aigameria/server.ts 2>/dev/null; grep -nE "GEMINI|FREE_LLM|OPENROUTER|PETROS|pollinations|gemini|openai" /opt/aigameria/server.ts 2>/dev/null | head -20'
+          echo '--- coaching-room dir and service references'
+          remote 'systemctl list-units --type=service --state=running --no-pager 2>/dev/null | grep -Ei "coach|aipetros|voice|aigameria|petros" | head -20; ls -la /opt/coaching-room | head -20; find /etc/systemd/system -maxdepth 1 -name "*.service" | grep -Ei "coach|voice|petros" | head -20'
+          echo '--- v5.01 dir head and timestamps'
+          remote 'git -C /opt/aigameria-v5.01 log -1 --format="%h %ci %s"; stat -c "%y %n" /opt/aigameria-v5.01/apps/api/app/main.py /opt/aigameria-adk-backend/app/main.py /srv/code-workspace/dispatch-hermes/aigameria-backend-v2/app/main.py /opt/aigameria/backend-aigameria/app/main.py 2>/dev/null'
+          echo '--- aigameria-api service env file?'
+          remote 'systemctl cat aigameria-api.service 2>/dev/null | head -40; ls -la /opt/aigameria/backend-aigameria/.env 2>/dev/null'
