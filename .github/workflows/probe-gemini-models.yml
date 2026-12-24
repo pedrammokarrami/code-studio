@@ -31,15 +31,20 @@ jobs:
           set -euo pipefail
           cat > /tmp/probe-gemini.sh <<'REMOTE'
           #!/usr/bin/env bash
-          set -euo pipefail
+          set -uo pipefail
           KEY=$(grep -E '^PETROS_GEMINI_API_KEY=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2-)
-          for m in gemini-3.8-flash gemini-3.8-flash-preview gemini-2.5-flash gemini-3-flash-preview gemini-flash-latest; do
-            code=$(curl -s -o /tmp/gem.json -w '%{http_code}' -m 30 \
+          echo "key length: ${#KEY}"
+          getent hosts generativelanguage.googleapis.com | head -3 || true
+          for m in gemini-3.8-flash gemini-2.5-flash gemini-flash-latest; do
+            rm -f /tmp/gem.json
+            code=$(curl -4 -sS -o /tmp/gem.json -w '%{http_code}' -m 30 \
               https://generativelanguage.googleapis.com/v1beta/openai/chat/completions \
               -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
-              -d "{\"model\":\"$m\",\"max_tokens\":16,\"messages\":[{\"role\":\"user\",\"content\":\"Reply with one word: ok\"}]}" || echo 000)
-            echo "=== $m -> $code"
-            head -c 220 /tmp/gem.json; echo
+              -d "{\"model\":\"$m\",\"max_tokens\":16,\"messages\":[{\"role\":\"user\",\"content\":\"Reply with one word: ok\"}]}" 2>/tmp/gem.err)
+            rc=$?
+            echo "=== $m -> http=$code rc=$rc"
+            if [ -f /tmp/gem.json ]; then head -c 220 /tmp/gem.json; echo; fi
+            if [ -s /tmp/gem.err ]; then echo "err: $(head -c 200 /tmp/gem.err)"; fi
           done
           REMOTE
           chmod +x /tmp/probe-gemini.sh
