@@ -1,0 +1,102 @@
+name: Discover AI endpoints 2
+
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/discover-nologin2.yml'
+  workflow_dispatch:
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect JavaScript for endpoint and payload hints
+        run: |
+          python3 - <<'PY'
+          import re, urllib.request, urllib.parse
+
+          UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+
+          def get(url, limit=1500000):
+              req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': '*/*'})
+              with urllib.request.urlopen(req, timeout=25) as resp:
+                  return resp.read(limit).decode('utf-8', 'replace')
+
+          def snippets(text, patterns, width=220, limit=8):
+              found = []
+              for pat in patterns:
+                  for m in re.finditer(pat, text):
+                      start = max(0, m.start() - width)
+                      end = min(len(text), m.end() + width)
+                      piece = text[start:end].replace('\n', ' ')
+                      if piece not in found:
+                          found.append(piece)
+                      if len(found) >= limit:
+                          return found
+              return found
+
+          def report(name, url, patterns):
+              print('=' * 72)
+              print(name, url)
+              try:
+                  text = get(url)
+                  print('size', len(text))
+                  for s in snippets(text, patterns):
+                      print('  ...', s[:470])
+              except Exception as exc:
+                  print('FAILED', type(exc).__name__, exc)
+
+          report('solar-js', 'https://solar-chat.upstage.ai/assets/index-DPo15Ef9.js',
+                 [r'/api/agent/chat[^"\'` ]*', r'"stream"', r'fetch\([^)]{0,160}'])
+          report('motif-page-js', 'https://chat.motiftech.io/_next/static/chunks/app/(model)/chat/page-75d2ca9babbb22c8.js',
+                 [r'/api/[A-Za-z0-9_\-./${}:]+', r'fetch\([^)]{0,160}', r'chat/completions'])
+          report('publicai-chat-js', 'https://publicai.co/_next/static/chunks/app/chat/page-16821e95e9f77894.js?dpl=dpl_7ChLJDaT5JCNrSS7SiLaizBbhDoC',
+                 [r'https?://[^"\'` ]*(?:api|chat)[^"\'` ]*', r'/api/[A-Za-z0-9_\-./${}:]+', r'fetch\([^)]{0,160}'])
+          report('perchance-html', 'https://perchance.org/ai-character-chat',
+                 [r'text-generation[^"\'` ]*', r'/api/generate[^"\'` ]*', r'generateRaw[^;]{0,220}', r'__data[^"\'`]{0,80}'])
+          # Brave: inspect inline script blocks and meta for backend paths
+          try:
+              html = get('https://search.brave.com/ask')
+              print('=' * 72)
+              print('brave-ask html size', len(html))
+              for s in snippets(html, [r'ask/api[^"\'` ]*', r'/api/[A-Za-z0-9_\-./]+', r'fetch\([^)]{0,200}', r'stream[^"\'` ]{0,80}'], 220, 12):
+                  print('  ...', s[:470])
+              script_srcs = re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', html)
+              print('brave scripts', [urllib.parse.urljoin('https://search.brave.com/ask', s) for s in script_srcs][:6])
+              inline_blobs = re.findall(r'<script[^>]*>(.*?)</script>', html, re.S)
+              for blob in inline_blobs:
+                  for s in snippets(blob, [r'/api/[A-Za-z0-9_\-./]+', r'ask[^"\'` ]{0,80}'], 160, 4):
+                      print('  inline ...', s[:380])
+          except Exception as exc:
+              print('brave FAILED', exc)
+
+          # Sakana: scan every script chunk from the homepage HTML for API paths
+          try:
+              html = get('https://chat.sakana.ai')
+              scripts = [urllib.parse.urljoin('https://chat.sakana.ai', s) for s in re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', html)]
+              print('=' * 72)
+              print('sakana scripts', len(scripts))
+              seen = []
+              for src in scripts[:40]:
+                  try:
+                      js = get(src, 1200000)
+                  except Exception:
+                      continue
+                  for s in snippets(js, [r'/api/[A-Za-z0-9_\-./${}:]+', r'https?://[^"\'` ]*(?:api|chat)[^"\'` ]*', r'fetch\([^)]{0,180}'], 140, 5):
+                      if s not in seen:
+                          seen.append(s)
+                  if len(seen) >= 14:
+                      break
+              for s in seen[:14]:
+                  print('  ...', s[:430])
+          except Exception as exc:
+              print('sakana FAILED', exc)
+
+          # Ai2: endpoint/payload hints
+          report('ai2-js', 'https://playground.allenai.org/assets/index-CN6eNv5H.js',
+                 [r'https?://[^"\'` ]*api[^"\'` ]*', r'/api/[A-Za-z0-9_\-./${}:]+', r'chat/completions', r'fetch\([^)]{0,180}'])
+          # NVIDIA: a few likely chunks with playground/chat logic
+          report('nvidia-html', 'https://build.nvidia.com/models',
+                 [r'/api/[A-Za-z0-9_\-./${}:]+', r'integrate\.api\.nvidia[^"\'` ]*', r'infer[^"\'` ]{0,80}', r'fetch\([^)]{0,160}'], 200, 10)
+          PY
