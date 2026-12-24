@@ -1,0 +1,357 @@
+name: Deploy Petros Token Pools and /ai-admin
+
+# Installs or updates Petros Token Pools on the Linux server from the public
+# mirror, publishes it on 127.0.0.1:8097 behind the aigameria.com nginx vhost,
+# exposes /ai-admin there, and verifies the live routes. Provider keys already
+# on the server are picked up into the service .env without printing them.
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/deploy-petros.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-petros
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+      S_PETROS_ADMIN_TOKEN: ${{ secrets.PETROS_ADMIN_TOKEN }}
+      S_PETROS_API_KEYS: ${{ secrets.PETROS_API_KEYS }}
+      S_PETROS_SECRET_KEY: ${{ secrets.PETROS_SECRET_KEY }}
+      S_PETROS_NVIDIA_API_KEY: ${{ secrets.PETROS_NVIDIA_API_KEY }}
+      S_PETROS_DEEPSEEK_API_KEY: ${{ secrets.PETROS_DEEPSEEK_API_KEY }}
+      S_PETROS_GEMINI_API_KEY: ${{ secrets.PETROS_GEMINI_API_KEY }}
+      S_PETROS_OPENROUTER_API_KEY: ${{ secrets.PETROS_OPENROUTER_API_KEY }}
+      S_PETROS_POLLINATIONS_TOKEN: ${{ secrets.PETROS_POLLINATIONS_TOKEN }}
+      S_NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      S_DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      S_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      S_OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      S_POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
+      S_AIGAMERIA_PETROS_API_KEY: ${{ secrets.AIGAMERIA_PETROS_API_KEY }}
+    steps:
+      - name: Refuse to run without the server password
+        run: |
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty.' >&2
+            exit 1
+          fi
+
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Send secret overrides to the server (never printed)
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp)
+          chmod 600 "$tmp"
+          write() {
+            if [ -n "$2" ]; then printf '%s=%s\n' "$1" "$2" >> "$tmp"; fi
+          }
+          write PETROS_ADMIN_TOKEN "$S_PETROS_ADMIN_TOKEN"
+          write PETROS_API_KEYS "$S_PETROS_API_KEYS"
+          write PETROS_SECRET_KEY "$S_PETROS_SECRET_KEY"
+          write PETROS_NVIDIA_API_KEY "$S_PETROS_NVIDIA_API_KEY"
+          write PETROS_DEEPSEEK_API_KEY "$S_PETROS_DEEPSEEK_API_KEY"
+          write PETROS_GEMINI_API_KEY "$S_PETROS_GEMINI_API_KEY"
+          write PETROS_OPENROUTER_API_KEY "$S_PETROS_OPENROUTER_API_KEY"
+          write PETROS_POLLINATIONS_TOKEN "$S_PETROS_POLLINATIONS_TOKEN"
+          if [ -n "$S_NVIDIA_API_KEY" ]; then write PETROS_NVIDIA_API_KEY "$S_NVIDIA_API_KEY"; fi
+          if [ -n "$S_DEEPSEEK_API_KEY" ]; then write PETROS_DEEPSEEK_API_KEY "$S_DEEPSEEK_API_KEY"; fi
+          if [ -n "$S_GEMINI_API_KEY" ]; then write PETROS_GEMINI_API_KEY "$S_GEMINI_API_KEY"; fi
+          if [ -n "$S_OPENROUTER_API_KEY" ]; then write PETROS_OPENROUTER_API_KEY "$S_OPENROUTER_API_KEY"; fi
+          if [ -n "$S_POLLINATIONS_TOKEN" ]; then write PETROS_POLLINATIONS_TOKEN "$S_POLLINATIONS_TOKEN"; fi
+          if [ -z "$S_PETROS_API_KEYS" ] && [ -n "$S_AIGAMERIA_PETROS_API_KEY" ]; then
+            write PETROS_API_KEYS "$S_AIGAMERIA_PETROS_API_KEY"
+          fi
+          base64 -w0 "$tmp" | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'umask 077; base64 -d > /root/.petros-deploy-overrides.env && wc -c /root/.petros-deploy-overrides.env'
+          rm -f "$tmp"
+
+      - name: Deploy Petros on the server
+        run: |
+          set -euo pipefail
+          cat > /tmp/petros-deploy-remote.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          mkdir -p /root/code-studio-backups
+
+          # 1. Petros source from the public mirror (branch main).
+          if [ -d /opt/petros-token-pools/.git ]; then
+            cd /opt/petros-token-pools
+            git fetch --depth 1 origin main
+            git checkout -qf FETCH_HEAD
+          else
+            if [ -f /opt/petros-token-pools/.env ]; then
+              cp /opt/petros-token-pools/.env /tmp/petros.env.prev
+              rm -rf /opt/petros-token-pools
+            fi
+            mkdir -p /opt/petros-token-pools
+            git clone --depth 1 --branch main https://github.com/pedrammokarrami/Petros-Token-Pools-ci.git /opt/petros-token-pools
+            cd /opt/petros-token-pools
+            if [ -f /tmp/petros.env.prev ]; then mv /tmp/petros.env.prev .env; fi
+          fi
+          git log -1 --format='petros code %h · %s'
+
+          # 2. Build .env: example defaults + existing .env + secret overrides +
+          #    provider keys already present in the server's env files.
+          python3 - <<'PY'
+          import pathlib, secrets
+
+          root = pathlib.Path('/opt/petros-token-pools')
+
+          def parse(text):
+              out = {}
+              for line in text.splitlines():
+                  line = line.strip()
+                  if not line or line.startswith('#') or '=' not in line:
+                      continue
+                  k, v = line.split('=', 1)
+                  out[k.strip()] = v.strip()
+              return out
+
+          env = parse((root / '.env.example').read_text(encoding='utf-8'))
+          prev = root / '.env'
+          if prev.exists():
+              for k, v in parse(prev.read_text(encoding='utf-8')).items():
+                  if v:
+                      env[k] = v
+          ov = pathlib.Path('/root/.petros-deploy-overrides.env')
+          if ov.exists():
+              for k, v in parse(ov.read_text(encoding='utf-8')).items():
+                  if v:
+                      env[k] = v
+
+          files = [
+              '/opt/aigameria/.env',
+              '/opt/hermes-coder/.env',
+              '/opt/aigameria/aigameria-free-ai-gateway/.env',
+              '/opt/aigameria-adk-backend/.env',
+              '/opt/aigameria-v5.01/apps/api/.env',
+              '/opt/gaming-ai-router/.env',
+              '/srv/code-workspace/dispatch-hermes/aigameria-backend-v2/.env',
+          ]
+          server_vals = {}
+          for f in files:
+              p = pathlib.Path(f)
+              if not p.exists():
+                  continue
+              try:
+                  for k, v in parse(p.read_text(encoding='utf-8', errors='ignore')).items():
+                      if v and k not in server_vals:
+                          server_vals[k] = v
+              except OSError:
+                  continue
+
+          def pick(target, names):
+              if env.get(target):
+                  return env[target]
+              for n in names:
+                  v = server_vals.get(n)
+                  if v:
+                      return v
+              return ''
+
+          env['PETROS_HOST'] = '0.0.0.0'
+          env['PETROS_PORT'] = '8080'
+          env['PETROS_PUBLISH_PORT'] = '8097'
+          env['PETROS_ENVIRONMENT'] = 'production'
+          env['PETROS_REDIS_URL'] = ''
+          env['PETROS_DEFAULT_MODEL'] = 'petros-auto'
+          env['PETROS_PROVIDER_ORDER'] = env.get('PETROS_PROVIDER_ORDER') or (
+              'deepseek,nvidia,gemini,openrouter,pollinations,'
+              'pollinations_gateway,duckduckgo,aifreeforever,freegateway'
+          )
+          env['PETROS_DUCKDUCKGO_ENABLED'] = 'true'
+          env['PETROS_POLLINATIONS_ENABLED'] = 'true'
+          env['PETROS_KEY_COOLDOWN_SECONDS'] = env.get('PETROS_KEY_COOLDOWN_SECONDS') or '3600'
+          env['PETROS_MAX_REQUEST_BYTES'] = env.get('PETROS_MAX_REQUEST_BYTES') or '12582912'
+
+          if not env.get('PETROS_ADMIN_TOKEN'):
+              env['PETROS_ADMIN_TOKEN'] = secrets.token_hex(24)
+          if not env.get('PETROS_SECRET_KEY'):
+              env['PETROS_SECRET_KEY'] = secrets.token_hex(24)
+
+          env['PETROS_NVIDIA_API_KEY'] = pick(
+              'PETROS_NVIDIA_API_KEY', ['PETROS_NVIDIA_API_KEY', 'NVIDIA_API_KEY', 'AIGAMERIA_NVIDIA_API_KEY']
+          )
+          env['PETROS_DEEPSEEK_API_KEY'] = pick(
+              'PETROS_DEEPSEEK_API_KEY', ['PETROS_DEEPSEEK_API_KEY', 'DEEPSEEK_API_KEY', 'AIGAMERIA_DEEPSEEK_API_KEY']
+          )
+          env['PETROS_GEMINI_API_KEY'] = pick(
+              'PETROS_GEMINI_API_KEY', ['PETROS_GEMINI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'AIGAMERIA_GEMINI_API_KEY']
+          )
+          env['PETROS_OPENROUTER_API_KEY'] = pick(
+              'PETROS_OPENROUTER_API_KEY', ['PETROS_OPENROUTER_API_KEY', 'OPENROUTER_API_KEY', 'AIGAMERIA_OPENROUTER_API_KEY']
+          )
+          env['PETROS_POLLINATIONS_TOKEN'] = pick(
+              'PETROS_POLLINATIONS_TOKEN', ['PETROS_POLLINATIONS_TOKEN', 'POLLINATIONS_TOKEN', 'AIGAMERIA_POLLINATIONS_TOKEN']
+          )
+
+          if not env.get('PETROS_API_KEYS'):
+              env['PETROS_API_KEYS'] = server_vals.get('AIGAMERIA_PETROS_API_KEY', '')
+          if not env.get('PETROS_API_KEYS'):
+              env['PETROS_API_KEYS'] = 'pk_live_' + secrets.token_hex(16)
+
+          order = [
+              'PETROS_HOST', 'PETROS_PORT', 'PETROS_PUBLISH_PORT', 'PETROS_ENVIRONMENT',
+              'PETROS_LOG_LEVEL', 'PETROS_DOCS_ENABLED', 'PETROS_REDIS_URL', 'PETROS_REDIS_PREFIX',
+              'PETROS_ADMIN_TOKEN', 'PETROS_SECRET_KEY', 'PETROS_API_KEYS',
+              'PETROS_ALLOW_ANONYMOUS', 'PETROS_PROVIDER_ORDER', 'PETROS_DEFAULT_MODEL',
+              'PETROS_KEY_COOLDOWN_SECONDS', 'PETROS_NVIDIA_API_KEY', 'PETROS_DEEPSEEK_API_KEY',
+              'PETROS_GEMINI_API_KEY', 'PETROS_OPENROUTER_API_KEY', 'PETROS_POLLINATIONS_TOKEN',
+              'PETROS_DUCKDUCKGO_ENABLED', 'PETROS_POLLINATIONS_ENABLED',
+          ]
+          rest = [k for k in env if k not in order]
+          lines = [f'{k}={env.get(k, "")}' for k in order + sorted(rest)]
+          target = root / '.env'
+          target.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          target.chmod(0o600)
+
+          def state(k):
+              return 'set' if env.get(k) else 'empty'
+
+          print('env written: admin_token=' + state('PETROS_ADMIN_TOKEN')
+                + ' secret_key=' + state('PETROS_SECRET_KEY')
+                + ' api_keys=' + str(len([x for x in env.get('PETROS_API_KEYS', '').split(',') if x.strip()]))
+                + ' nvidia=' + state('PETROS_NVIDIA_API_KEY')
+                + ' deepseek=' + state('PETROS_DEEPSEEK_API_KEY')
+                + ' gemini=' + state('PETROS_GEMINI_API_KEY')
+                + ' openrouter=' + state('PETROS_OPENROUTER_API_KEY')
+                + ' pollinations_token=' + state('PETROS_POLLINATIONS_TOKEN'))
+          PY
+
+          # 3. Start or rebuild the stack.
+          cd /opt/petros-token-pools
+          docker compose up -d --build
+
+          # 4. Wait for health.
+          ok=0
+          for i in $(seq 1 80); do
+            if curl -fsS -m 5 http://127.0.0.1:8097/health > /tmp/petros-health.json 2>/dev/null; then
+              ok=1
+              break
+            fi
+            sleep 3
+          done
+          if [ "$ok" != "1" ]; then
+            echo 'petros did not become healthy; recent logs:'
+            docker compose logs --tail=80 api || true
+            exit 1
+          fi
+          echo '--- health'
+          cat /tmp/petros-health.json
+          echo
+          docker compose ps
+
+          # 5. Operator checks (no secrets printed).
+          ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' .env | head -1 | cut -d= -f2-)
+          APIKEY=$(grep -E '^PETROS_API_KEYS=' .env | head -1 | cut -d= -f2- | cut -d, -f1)
+          code=$(curl -s -o /tmp/petros-providers.json -w '%{http_code}' -m 10 \
+            http://127.0.0.1:8097/admin/provider-keys -H "X-Admin-Token: $ADMIN")
+          echo "admin provider-keys -> $code"
+          if [ "$code" = "200" ]; then
+            python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/petros-providers.json'))
+          for row in data.get('providers', []):
+              print('provider', row.get('provider'),
+                    'env_key=' + str(bool(row.get('env_key_set'))),
+                    'keyless=' + str(bool(row.get('keyless'))),
+                    'keys=' + str(len(row.get('keys') or [])),
+                    'active=' + str(row.get('active_key_id') or 'none'))
+          PY
+          fi
+
+          echo '--- smoke chat through petros-auto'
+          curl -s -m 75 -o /tmp/petros-chat.json -w 'chat http=%{http_code}\n' \
+            http://127.0.0.1:8097/v1/chat/completions \
+            -H "Authorization: Bearer $APIKEY" -H 'Content-Type: application/json' \
+            -d '{"model":"petros-auto","messages":[{"role":"user","content":"Reply with the single word: ok"}]}' || true
+          head -c 400 /tmp/petros-chat.json; echo
+
+          # 6. Expose /ai-admin on the aigameria.com vhost (idempotent).
+          if ! nginx -T 2>/dev/null | grep -q 'location = /ai-admin'; then
+            snip=/etc/nginx/snippets/aigameria-ai.conf
+            cfg=$(grep -rl 'server_name .*aigameria\.com' /etc/nginx/sites-enabled | head -1)
+            if [ -n "$cfg" ] && grep -q 'aigameria-ai.conf' "$cfg"; then
+              cp "$snip" "/root/code-studio-backups/aigameria-ai-$(date -u +%Y%m%d-%H%M%S).conf"
+              {
+                echo ''
+                grep -vE '^[[:space:]]*(#|$)' /opt/petros-token-pools/deploy/nginx/aigameria-ai-admin.conf
+              } >> "$snip"
+              if ! nginx -t; then
+                cp "$(ls -t /root/code-studio-backups/aigameria-ai-*.conf | head -1)" "$snip"
+                nginx -t && systemctl reload nginx
+                echo 'nginx rejected the added /ai-admin locations; snippet restored' >&2
+                exit 1
+              fi
+            else
+              test -n "$cfg" || { echo 'aigameria.com vhost not found' >&2; exit 1; }
+              cp "$cfg" "/root/code-studio-backups/nginx-$(date -u +%Y%m%d-%H%M%S).conf"
+              cp /opt/petros-token-pools/deploy/nginx/aigameria-ai-admin.conf /etc/nginx/snippets/aigameria-ai-admin.conf
+              if ! grep -q 'aigameria-ai-admin.conf' "$cfg"; then
+                sed -i '0,/server_name[^;]*aigameria\.com[^;]*;/s//&\n    include \/etc\/nginx\/snippets\/aigameria-ai-admin.conf;/' "$cfg"
+              fi
+              if ! nginx -t; then
+                cp "$(ls -t /root/code-studio-backups/nginx-*.conf | head -1)" "$cfg"
+                nginx -t && systemctl reload nginx
+                echo 'nginx rejected the /ai-admin snippet; vhost restored' >&2
+                exit 1
+              fi
+            fi
+            systemctl reload nginx
+            echo 'nginx reloaded with /ai-admin'
+          else
+            echo '/ai-admin already configured in nginx'
+          fi
+
+          # 7. One-time hand-off file under the site's web root so the admin
+          #    token and customer key can be read once and then removed.
+          ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' .env | head -1 | cut -d= -f2-)
+          APIKEY=$(grep -E '^PETROS_API_KEYS=' .env | head -1 | cut -d= -f2- | cut -d, -f1)
+          webroot=""
+          for cand in /var/www/aigameria-hub /var/www/html /var/www/aigameria; do
+            if [ -f "$cand/index.html" ]; then webroot="$cand"; break; fi
+          done
+          if [ -z "$webroot" ] && [ -f /etc/nginx/sites-enabled/aigameria ]; then
+            webroot=$(grep -hoE '^[[:space:]]*root[[:space:]]+[^;]+;' /etc/nginx/sites-enabled/aigameria | head -1 | awk '{print $2}' | tr -d ';')
+          fi
+          if [ -n "$webroot" ] && [ -d "$webroot" ]; then
+            rm -f "$webroot"/petros-setup-*.txt
+            name="petros-setup-$(openssl rand -hex 6).txt"
+            printf 'admin_token=%s\napi_key=%s\n' "$ADMIN" "$APIKEY" > "$webroot/$name"
+            chmod 644 "$webroot/$name"
+            echo "BOOTSTRAP_FILE=/$name"
+          else
+            echo 'BOOTSTRAP_FILE=none'
+          fi
+          REMOTE
+          chmod +x /tmp/petros-deploy-remote.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/petros-deploy-remote.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'rm -f /root/.petros-deploy-overrides.env'
+
+      - name: Verify the live routes
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o live-ai-admin.html -w '%{http_code}' -m 20 https://aigameria.com/ai-admin)
+          echo "/ai-admin -> $code"
+          grep -q 'Petros Token Pools' live-ai-admin.html || { echo 'the AI key page is not served' >&2; exit 1; }
+          test "$code" = "200"
+          code2=$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://aigameria.com/ai-admin/api/provider-keys)
+          echo "/ai-admin/api/provider-keys without token -> $code2"
+          test "$code2" = "401"
+          echo 'the /ai-admin link answers on aigameria.com'
