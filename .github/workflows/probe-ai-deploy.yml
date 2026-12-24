@@ -20,14 +20,19 @@ jobs:
         run: |
           if command -v sshpass >/dev/null; then exit 0; fi
           sudo apt-get install -y -qq sshpass || { sudo apt-get update -qq; sudo apt-get install -y -qq sshpass; }
-      - name: Read the deploy state
+      - name: Test the public ask endpoint from the runner
         run: |
-          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' <<'REMOTE'
-          date -u; uptime
-          docker ps --format '{{.Names}} {{.Status}}' | head -10
-          ps aux | grep -E 'compose|buildx|curl|uvicorn|python3' | grep -v grep | head -18
-          free -m
-          echo '-- analyze response'; tail -c 280 /tmp/ai-analyze.json 2>/dev/null; echo
-          echo '-- health'; curl -sS -m 4 http://127.0.0.1:8095/api/v1/ai/health | head -c 260; echo
-          echo '-- core logs'; docker logs --tail=12 aigameria-adk-backend 2>&1 | tail -12
-          REMOTE
+          set -euo pipefail
+          echo '== no user agent'
+          curl -sS -m 40 -D /tmp/h1 -o /tmp/b1 -w 'http=%{http_code}\n' -X POST https://aigameria.com/aigameria-ai/api/v1/ai/ask -H 'content-type: application/json' -d '{"feature":"coach","message":"Reply with ok.","max_tokens":1500}' || true
+          head -c 500 /tmp/h1; echo; head -c 300 /tmp/b1; echo
+          echo '== browser user agent'
+          curl -sS -m 40 -D /tmp/h2 -o /tmp/b2 -w 'http=%{http_code}\n' -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' -X POST https://aigameria.com/aigameria-ai/api/v1/ai/ask -H 'content-type: application/json' -H 'accept: application/json' -d '{"feature":"coach","message":"Reply with ok.","max_tokens":1500}' || true
+          head -c 500 /tmp/h2; echo; head -c 300 /tmp/b2; echo
+          echo '== browser user agent with origin'
+          curl -sS -m 40 -D /tmp/h3 -o /tmp/b3 -w 'http=%{http_code}\n' -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' -X POST https://aigameria.com/aigameria-ai/api/v1/ai/ask -H 'content-type: application/json' -H 'accept: application/json' -H 'origin: https://aigameria.com' -H 'referer: https://aigameria.com/' -d '{"feature":"coach","message":"Reply with ok.","max_tokens":1500}' || true
+          head -c 500 /tmp/h3; echo; head -c 300 /tmp/b3; echo
+      - name: Test locally on the server
+        run: |
+          set -euo pipefail
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'curl -sS -m 40 -D /tmp/lh -o /tmp/lb -w "local http=%{http_code}\n" -X POST http://127.0.0.1:8095/api/v1/ai/ask -H "content-type: application/json" -d "{\"feature\":\"coach\",\"message\":\"Reply with ok.\",\"max_tokens\":1500}" || true; head -c 400 /tmp/lh; echo; head -c 300 /tmp/lb; echo; curl -sS -m 20 https://aigameria.com/aigameria-ai/health | head -c 200; echo'
