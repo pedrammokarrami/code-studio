@@ -1,0 +1,190 @@
+name: Test the public AI API from outside
+
+# One-off verification: creates a temporary managed key on the server, calls
+# https://aigameria.com/v1 from the GitHub runner (a real external client) with
+# several prompts, auth failures, CORS, explicit models and streaming, then
+# revokes the key. Prints only results, never the key.
+on:
+  push:
+    branches: [feat/token-vault-integration]
+    paths:
+      - '.github/workflows/test-public-api.yml'
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Run external API tests with a temporary key
+        run: |
+          set -euo pipefail
+          cat > /tmp/create-test-key.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2-)
+          RESP=$(curl -fsS -m 15 -X POST http://127.0.0.1:8097/admin/keys \
+            -H "X-Admin-Token: $ADMIN" -H 'content-type: application/json' \
+            -d '{"label":"External API test (temporary)"}')
+          python3 - "$RESP" <<'PY'
+          import json, sys
+          d = json.loads(sys.argv[1])
+          print('KEY=' + d['key'])
+          print('KID=' + d['record']['id'])
+          PY
+          REMOTE
+          chmod +x /tmp/create-test-key.sh
+          out=$(sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/create-test-key.sh)
+          KEY=$(printf '%s\n' "$out" | sed -n 's/^KEY=//p')
+          KID=$(printf '%s\n' "$out" | sed -n 's/^KID=//p')
+          test -n "$KEY"
+          test -n "$KID"
+          echo "temporary key created (id $KID, ${#KEY} chars)"
+
+          KEY="$KEY" python3 - <<'PY'
+          import json, os, urllib.error, urllib.request
+
+          BASE = 'https://aigameria.com/v1'
+          KEY = os.environ['KEY']
+          results = []
+
+          def call(method, path, body=None, token=KEY, extra=None, timeout=120):
+              headers = {'Accept': 'application/json'}
+              if token:
+                  headers['Authorization'] = 'Bearer ' + token
+              data = None
+              if body is not None:
+                  data = json.dumps(body).encode('utf-8')
+                  headers['Content-Type'] = 'application/json'
+              if extra:
+                  headers.update(extra)
+              req = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=timeout) as resp:
+                      return resp.status, resp.read().decode('utf-8', 'replace'), dict(resp.headers)
+              except urllib.error.HTTPError as exc:
+                  return exc.code, exc.read().decode('utf-8', 'replace'), dict(exc.headers)
+
+          def report(name, ok, detail):
+              results.append(ok)
+              print(('PASS' if ok else 'FAIL') + ' | ' + name + ' | ' + detail[:220])
+
+          def chat(payload, token=KEY):
+              status, text, _ = call('POST', '/chat/completions', payload, token=token)
+              body = {}
+              try:
+                  body = json.loads(text)
+              except Exception:
+                  pass
+              content = (((body.get('choices') or [{}])[0].get('message') or {}).get('content') or '')
+              return status, body, content, text
+
+          # 1. authentication failures
+          status, text, _ = call('GET', '/models', token=None)
+          report('GET /models without key', status == 401 and 'invalid_api_key' in text, f'http={status} body={text[:120]}')
+          status, text, _ = call('GET', '/models', token='wrong-key')
+          report('GET /models wrong key', status == 401 and 'invalid_api_key' in text, f'http={status} body={text[:120]}')
+
+          # 2. model list with the key
+          status, text, _ = call('GET', '/models')
+          ids = []
+          try:
+              ids = [m.get('id') for m in json.loads(text).get('data', [])]
+          except Exception:
+              pass
+          report('GET /models with key', status == 200 and 'petros-auto' in ids, f'http={status} models={len(ids)} sample={ids[:4]}')
+
+          # 3. malformed request
+          status, body, _, text = chat({'model': 'petros-auto'})
+          report('POST /chat/completions missing messages', status == 400 and (body.get('error') or {}).get('code') == 'invalid_request', f'http={status} body={text[:140]}')
+
+          # 4. simple math
+          status, body, content, _ = chat({'model': 'petros-auto', 'max_tokens': 16, 'messages': [{'role': 'user', 'content': 'What is 17 + 25? Reply with just the number.'}]})
+          report('math question (petros-auto)', status == 200 and '42' in content, f'http={status} provider={((body.get("petros") or {}).get("provider"))} model={body.get("model")} answer={content[:80]!r}')
+
+          # 5. Persian question
+          status, body, content, _ = chat({'model': 'petros-auto', 'max_tokens': 64, 'messages': [{'role': 'user', 'content': 'پایتخت ایران کجا است؟ فقط نام شهر را بگو.'}]})
+          report('Persian question (petros-auto)', status == 200 and ('تهران' in content), f'http={status} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r}')
+
+          # 6. system role
+          status, body, content, _ = chat({'model': 'petros-auto', 'max_tokens': 16, 'messages': [{'role': 'system', 'content': 'Answer with exactly one word: yes or no.'}, {'role': 'user', 'content': 'Is 2 an even number?'}]})
+          report('system prompt obeyed', status == 200 and content.strip().lower().startswith('yes'), f'http={status} answer={content[:80]!r}')
+
+          # 7. multi-turn history
+          status, body, content, _ = chat({'model': 'petros-auto', 'max_tokens': 16, 'messages': [{'role': 'user', 'content': 'My name is Ali.'}, {'role': 'assistant', 'content': 'Hi Ali!'}, {'role': 'user', 'content': 'What is my name? Reply with one word.'}]})
+          report('multi-turn history', status == 200 and 'ali' in content.lower(), f'http={status} answer={content[:80]!r}')
+
+          # 8. explicit Gemini model
+          status, body, content, text = chat({'model': 'gemini-2.5-flash', 'max_tokens': 16, 'messages': [{'role': 'user', 'content': 'Reply with exactly: gemini-ok'}]})
+          report('explicit model gemini-2.5-flash', status == 200 and bool(content.strip()), f'http={status} model={body.get("model")} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r}')
+
+          # 9. explicit NVIDIA model
+          status, body, content, text = chat({'model': 'nvidia/nemotron-3.5-lightning-30b-a3b', 'max_tokens': 24, 'messages': [{'role': 'user', 'content': 'Reply with exactly: nvidia-ok'}]})
+          report('explicit model nvidia/nemotron-3.5-lightning-30b-a3b', status == 200 and bool(content.strip()), f'http={status} model={body.get("model")} provider={((body.get("petros") or {}).get("provider"))} answer={content[:80]!r}')
+
+          # 10. streaming (SSE)
+          stream_body = {'model': 'petros-auto', 'stream': True, 'max_tokens': 24, 'messages': [{'role': 'user', 'content': 'Write two short sentences about the sea.'}]}
+          headers = {'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Accept': 'text/event-stream'}
+          req = urllib.request.Request(BASE + '/chat/completions', data=json.dumps(stream_body).encode(), headers=headers, method='POST')
+          with urllib.request.urlopen(req, timeout=120) as resp:
+              raw = resp.read().decode('utf-8', 'replace')
+          events = []
+          done = False
+          streamed = ''
+          for line in raw.splitlines():
+              if not line.startswith('data: '):
+                  continue
+              payload = line[6:].strip()
+              if payload == '[DONE]':
+                  done = True
+                  continue
+              try:
+                  obj = json.loads(payload)
+              except Exception:
+                  continue
+              events.append(obj)
+              for choice in obj.get('choices') or []:
+                  streamed += ((choice.get('delta') or {}).get('content') or '')
+          report('streaming SSE', done and len(events) >= 2 and bool(streamed.strip()), f'events={len(events)} done={done} answer={streamed[:90]!r}')
+
+          # 11. CORS preflight
+          req = urllib.request.Request(
+              BASE + '/chat/completions',
+              headers={'Origin': 'https://example.com', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type'},
+              method='OPTIONS',
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  cors_status = resp.status
+                  cors_headers = dict(resp.headers)
+          except urllib.error.HTTPError as exc:
+              cors_status = exc.code
+              cors_headers = dict(exc.headers)
+          allow_origin = {k.lower(): v for k, v in cors_headers.items()}.get('access-control-allow-origin', '')
+          report('CORS preflight', cors_status in (200, 204) and allow_origin in ('*', 'https://example.com'), f'http={cors_status} allow-origin={allow_origin}')
+
+          passed = sum(1 for ok in results if ok)
+          print(f'SUMMARY: {passed}/{len(results)} passed')
+          if passed != len(results):
+              raise SystemExit(1)
+          PY
+
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "KID='$KID' bash -s" <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' /opt/petros-token-pools/.env | head -1 | cut -d= -f2-)
+          curl -fsS -m 15 -X DELETE "http://127.0.0.1:8097/admin/keys/$KID" -H "X-Admin-Token: $ADMIN" -o /dev/null
+          echo "temporary key revoked"
+          REMOTE
