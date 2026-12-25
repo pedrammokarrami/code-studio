@@ -1,0 +1,120 @@
+name: Deploy Petros connect page
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/deploy-petros-connect.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-aipetros
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+
+      - name: Upload and run the connect page deployment script
+        run: |
+          set -euo pipefail
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty.' >&2
+            exit 1
+          fi
+          cat > /tmp/deploy-connect.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          APP=/opt/petros-aipetros/app
+          PY=/opt/petros-aipetros/venv/bin/python
+
+          echo '--- fetch latest main'
+          git -C "$APP" fetch --depth 1 origin main
+          git -C "$APP" reset --hard FETCH_HEAD
+          git -C "$APP" log -1 --oneline
+          test -f "$APP/app/connect.html"
+
+          echo '--- compile check'
+          "$PY" -m py_compile "$APP/app/main.py"
+
+          echo '--- restart service'
+          systemctl restart petros-aipetros.service
+          READY=0
+          for i in $(seq 1 40); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8098/health >/tmp/petros-health.json 2>/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          cat /tmp/petros-health.json; echo
+          systemctl is-active petros-aipetros.service
+          if [ "$READY" != "1" ]; then
+            journalctl -u petros-aipetros.service -n 60 --no-pager
+            exit 1
+          fi
+
+          echo '--- internal page checks'
+          curl -fsS --max-time 5 http://127.0.0.1:8098/connect -o /tmp/petros-connect.html
+          grep -q 'Petros Token Pools' /tmp/petros-connect.html && echo connect_title_ok
+          grep -q 'اتصال' /tmp/petros-connect.html && echo connect_fa_ok
+          grep -q '/admin/connect' /tmp/petros-connect.html && echo connect_admin_fetch_ok
+          curl -fsS --max-time 5 -H 'Accept: text/html' -o /tmp/petros-root.html -w 'root_html status=%{http_code} type=%{content_type}\n' http://127.0.0.1:8098/
+          grep -q 'data-i18n="title"' /tmp/petros-root.html && echo root_browser_html_ok
+          curl -fsS --max-time 5 -o /tmp/petros-root.json -w 'root_json status=%{http_code} type=%{content_type}\n' http://127.0.0.1:8098/
+          head -c 300 /tmp/petros-root.json; echo
+
+          echo '--- admin connect check'
+          "$PY" - <<'PY'
+          import httpx
+          from pathlib import Path
+          env = {}
+          for line in Path('/opt/petros-aipetros/.env').read_text().splitlines():
+              if '=' in line and not line.lstrip().startswith('#'):
+                  key, value = line.split('=', 1)
+                  env[key.strip()] = value.strip()
+          token = env.get('PETROS_ADMIN_TOKEN', '').strip()
+          base = 'http://127.0.0.1:8098'
+          noauth = httpx.get(base + '/admin/connect', timeout=10)
+          print('admin_connect_noauth_status', noauth.status_code)
+          response = httpx.get(base + '/admin/connect', headers={'X-Admin-Token': token}, timeout=10)
+          print('admin_connect_status', response.status_code)
+          if response.status_code == 200:
+              body = response.json()
+              print(
+                  'api_base=', body.get('api_base'),
+                  'env_key_count=', body.get('env_key_count'),
+                  'api_key_present=', bool(body.get('api_key')),
+                  'managed_keys=', len(body.get('managed_keys') or []),
+                  'default_model=', body.get('default_model'),
+                  'models=', len(body.get('models') or []),
+              )
+          else:
+              print('admin_connect_body', response.text[:200])
+          PY
+
+          echo '--- public checks'
+          curl -fsS --max-time 10 -o /dev/null -w 'public_connect status=%{http_code} type=%{content_type}\n' https://aipetros.xyz/connect
+          curl -fsS --max-time 10 -o /dev/null -w 'public_root_browser status=%{http_code} type=%{content_type}\n' -H 'Accept: text/html' https://aipetros.xyz/
+          curl -fsS --max-time 10 https://aipetros.xyz/ | head -c 240; echo
+          curl -fsS --max-time 10 https://aipetros.xyz/health; echo
+
+          echo '--- service status'
+          systemctl is-active petros-aipetros.service petros-aipetros-redis.service
+          curl -fsS --max-time 3 http://127.0.0.1:8097/health || true
+          echo
+          REMOTE
+          chmod +x /tmp/deploy-connect.sh
+          base64 -w0 /tmp/deploy-connect.sh | sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'base64 -d > /tmp/deploy-connect.sh && chmod 700 /tmp/deploy-connect.sh'
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'bash /tmp/deploy-connect.sh'
