@@ -1,0 +1,97 @@
+name: Probe GrexLabs router API
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/probe-grexlabs.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install sshpass
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+      - name: Probe GrexLabs keyless models from the server
+        run: |
+          set -euo pipefail
+          cat > /tmp/probe-grexlabs.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          /opt/petros-aipetros/venv/bin/python - <<'PY'
+          import asyncio, json, time
+          import httpx
+
+          BASE = 'https://www.grexlabs.in/api/v1'
+
+          async def main():
+              async with httpx.AsyncClient(timeout=30.0) as client:
+                  for url in (BASE + '/models', 'https://www.grexlabs.in/gen/models'):
+                      r = await client.get(url, headers={'Accept': 'application/json', 'User-Agent': 'petros-router-probe/1.0'})
+                      print('GET', url, 'status=', r.status_code, 'content-type=', r.headers.get('content-type'))
+                      try:
+                          data = r.json()
+                          items = data.get('data') if isinstance(data, dict) else None
+                          if isinstance(items, list):
+                              ids = [str(i.get('id')) for i in items if isinstance(i, dict)]
+                              free = [i for i in ids if i.endswith(':free') or i == 'auto:free']
+                              print('model count=', len(ids), 'free count=', len(free), 'free ids=', free)
+                          else:
+                              print('body head=', str(data)[:300])
+                      except Exception:
+                          print('body head=', r.text[:300])
+                  candidates = ['auto:free', 'deepseek/deepseek-v4:free', 'nvidia/nemotron-3-ultra-550b-a55b:free', 'openai/gpt-5.5:free']
+                  system = (
+                      'You are the model router inside Petros Token Pools. Choose the single best target model for the task '
+                      'from ALLOWED_MODELS. Rules: only choose an exact id from ALLOWED_MODELS; use coding-specialized models '
+                      'for programming, reasoning models for math/logic, vision models for images; do not always pick the first. '
+                      'Return ONLY JSON: {"model":"<id>","reason":"<short reason>"}.'
+                  )
+                  user = (
+                      'ALLOWED_MODELS:\n'
+                      '- openai-fast | provider pollinations | fast general chat\n'
+                      '- aihorde-auto | provider aihorde | community models, slower\n'
+                      '- openai/gpt-6.3-astra | provider pollinations_gateway | strongest model, coding and reasoning, tools\n'
+                      'TASK_SIGNAL: {"has_tools": false, "has_image": false, "message_count": 1, '
+                      '"latest_user_text": "Write a Python function to parse JSON and explain a tricky bug."}\n'
+                      'Choose one model id from ALLOWED_MODELS.'
+                  )
+                  for model in candidates:
+                      t0 = time.perf_counter()
+                      try:
+                          r = await client.post(
+                              BASE + '/chat/completions',
+                              headers={'Content-Type': 'application/json', 'User-Agent': 'petros-router-probe/1.0'},
+                              json={'model': model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}], 'temperature': 0, 'max_tokens': 120, 'stream': False},
+                          )
+                          elapsed = int((time.perf_counter() - t0) * 1000)
+                          try:
+                              body = r.json()
+                          except Exception:
+                              body = None
+                          if isinstance(body, dict):
+                              content = (((body.get('choices') or [{}])[0].get('message') or {}).get('content') or '')
+                              print(f'ROUTE model={model} status={r.status_code} elapsed_ms={elapsed} body_model={body.get("model")!r} usage={body.get("usage")} content={content[:400]!r} error={body.get("error")}')
+                          else:
+                              print(f'ROUTE model={model} status={r.status_code} elapsed_ms={elapsed} raw={r.text[:300]!r}')
+                      except Exception as exc:
+                          print(f'ROUTE model={model} EXCEPTION {type(exc).__name__}: {exc}')
+
+          asyncio.run(main())
+          PY
+          REMOTE
+          chmod +x /tmp/probe-grexlabs.sh
+          base64 -w0 /tmp/probe-grexlabs.sh | sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'base64 -d > /tmp/probe-grexlabs.sh && chmod 700 /tmp/probe-grexlabs.sh'
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'bash /tmp/probe-grexlabs.sh'
