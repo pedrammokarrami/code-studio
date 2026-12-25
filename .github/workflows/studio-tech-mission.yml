@@ -1,0 +1,80 @@
+name: Run the Aigameria technical repair mission
+
+# Starts the technical-repair mission inside the installed Code Studio and waits
+# for its real report. Code Studio itself executes every task over ssh on the
+# server; no page, stylesheet or template of the site is changed.
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/studio-tech-mission.yml'
+  workflow_dispatch:
+
+jobs:
+  mission:
+    name: Code Studio fixes the live technical faults
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Create the mission, wait for its tasks, print its evidence
+        env:
+          HOST: 193.239.84.138
+          PORT: '6579'
+          SSH_USER: root
+          SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          cat > mission-remote.sh <<'SH'
+          set -euo pipefail
+          echo '--- the factory is up and its ssh session works'
+          curl -fsS -m 10 http://127.0.0.1:8181/api/health; echo
+          curl -sS -m 30 -X POST http://127.0.0.1:8181/api/remote/test -H 'content-type: application/json' -d '{}' | head -c 400; echo
+          echo '--- start the technical repair mission from Code Studio itself'
+          cat > /tmp/tech-mission.json <<'JSON'
+          {"prompt":"Aigameria technical repair: fix the proven technical faults of the live site over ssh and do not change UI or UX.","title":"Aigameria technical repair (no UI change)"}
+          JSON
+          resp=$(curl -sS -m 30 -X POST http://127.0.0.1:8181/api/missions -H 'content-type: application/json' --data-binary @/tmp/tech-mission.json)
+          echo "$resp" | head -c 600; echo
+          id=$(printf '%s' "$resp" | python3 -c 'import sys,json; print(json.load(sys.stdin)["mission"]["id"])')
+          echo "mission id: $id"
+          status=''
+          for attempt in $(seq 1 120); do
+            curl -sS -m 20 "http://127.0.0.1:8181/api/missions/$id" > /tmp/tech-mission-state.json
+            status=$(python3 -c 'import json; print(json.load(open("/tmp/tech-mission-state.json"))["mission"]["status"])')
+            echo "attempt $attempt: $status"
+            case "$status" in COMPLETED|FAILED|BLOCKED|CANCELLED) break ;; esac
+            sleep 5
+          done
+          echo '--- what Code Studio did and measured'
+          python3 - <<'PY'
+          import json
+          m = json.load(open('/tmp/tech-mission-state.json'))['mission']
+          print('MISSION', m.get('status'), '|', m.get('title'))
+          print('PROGRESS', (m.get('progress') or {}).get('completed'), '/', (m.get('progress') or {}).get('total'))
+          for t in m.get('tasks') or []:
+              print('TASK', t.get('id'), t.get('status'), (t.get('note') or '')[:160])
+              ev = t.get('evidence') or {}
+              for c in ev.get('commands') or []:
+                  print('  CMD', c.get('id'), 'exit', c.get('exitCode'), 'OK' if c.get('ok') else 'NOT VERIFIED', (c.get('note') or '')[:120])
+                  out = (c.get('output') or '').strip().splitlines()
+                  if out:
+                      print('  OUT', ' / '.join(out[-3:])[:420])
+              for ch in ev.get('checks') or []:
+                  print('  CHECK', ch.get('id'), ch.get('detail'), 'OK' if ch.get('ok') else 'FAIL')
+          if m.get('error'):
+              print('ERROR', m.get('error'))
+          PY
+          echo '--- the mission report'
+          curl -sS -m 20 "http://127.0.0.1:8181/api/missions/$id/report" | head -c 4000; echo
+          test "$status" = 'COMPLETED'
+          SH
+          ssh_run 'bash -s' < mission-remote.sh
