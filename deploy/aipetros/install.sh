@@ -460,6 +460,12 @@ location = /ai-admin { return 301 https://$host$request_uri; }
 location ^~ /ai-admin/ { return 301 https://$host$request_uri; }
 NGINXHTTP
 
+grep -q 'proxy_buffering off;' "$NGINX_SNIPPET"
+grep -q 'gzip off;' "$NGINX_SNIPPET"
+grep -q 'proxy_read_timeout 300s;' "$NGINX_SNIPPET"
+grep -q 'client_max_body_size 12m;' "$NGINX_SNIPPET"
+echo "nginx streaming config PASS: proxy_buffering off, gzip off, 300s streaming timeout, 12m body limit"
+
 python3 - <<'PY'
 import pathlib
 path = pathlib.Path('/etc/nginx/sites-available/aipetros')
