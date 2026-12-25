@@ -1,0 +1,92 @@
+name: Deploy Petros Token Pools on aipetros.xyz
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/deploy-aipetros.yml'
+      - 'deploy/aipetros/**'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-aipetros
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Check deployment scripts
+        run: |
+          set -euo pipefail
+          bash -n deploy/aipetros/install.sh
+          python3 -m py_compile deploy/aipetros/verify.py deploy/aipetros/sdk_test.py
+          echo 'deployment scripts parse cleanly'
+
+      - name: Deploy and verify on the server
+        run: |
+          set -euo pipefail
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty.' >&2
+            exit 1
+          fi
+          base64 -w0 deploy/aipetros/install.sh | sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'base64 -d > /tmp/aipetros-install.sh && chmod 700 /tmp/aipetros-install.sh'
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'bash /tmp/aipetros-install.sh'
+
+      - name: Install the OpenAI SDK on the runner
+        run: python3 -m pip install --quiet --disable-pip-version-check openai
+
+      - name: Run external API acceptance tests and OpenAI SDK test
+        run: |
+          set -euo pipefail
+          fetch_env() {
+            sshpass -p "$SSH_PASSWORD" ssh \
+              -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+              "grep -E '^$1=' /opt/petros-aipetros/.env | head -1 | cut -d= -f2-"
+          }
+          API_KEY=$(fetch_env PETROS_API_KEYS | cut -d, -f1)
+          ADMIN_TOKEN=$(fetch_env PETROS_ADMIN_TOKEN)
+          if [ -z "$API_KEY" ] || [ -z "$ADMIN_TOKEN" ]; then
+            echo 'Could not read the independent aipetros credentials from the server.' >&2
+            exit 1
+          fi
+          echo "::add-mask::$API_KEY"
+          echo "::add-mask::$ADMIN_TOKEN"
+          export API_KEY ADMIN_TOKEN
+          export PETROS_BASE_URL=https://aipetros.xyz/v1
+          python3 deploy/aipetros/verify.py
+          python3 deploy/aipetros/sdk_test.py
+
+      - name: Final service status and logs
+        if: success()
+        run: |
+          set -euo pipefail
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "set -e; echo '--- systemd'; systemctl is-active petros-aipetros.service petros-aipetros-redis.service; systemctl show petros-aipetros.service -p ActiveState -p SubState -p MainPID -p MemoryCurrent -p CPUUsageNSec; echo '--- redis'; redis-cli -h 127.0.0.1 -p 8102 ping; echo '--- nginx'; nginx -t 2>&1; echo '--- journal (app)'; journalctl -u petros-aipetros.service -n 15 --no-pager; echo '--- journal (redis)'; journalctl -u petros-aipetros-redis.service -n 5 --no-pager; echo '--- backup'; ls -1t /opt/petros-aipetros/backups | head -1; echo '--- docker containers untouched'; docker ps --format '{{.Names}} {{.Status}}'"
+
+      - name: Keep external evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aipetros-evidence
+          path: aipetros-evidence/
+          if-no-files-found: warn

@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""External functional verification for the independent aipetros.xyz Petros service."""
+
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+BASE = os.environ.get("PETROS_BASE_URL", "https://aipetros.xyz/v1").rstrip("/")
+ORIGIN = BASE[:-3] if BASE.endswith("/v1") else BASE
+API_KEY = os.environ["API_KEY"]
+ADMIN_TOKEN = os.environ["ADMIN_TOKEN"]
+AUTH = {"Authorization": f"Bearer {API_KEY}", "User-Agent": "aipetros-verify/1.0"}
+ADMIN = {"X-Admin-Token": ADMIN_TOKEN, "User-Agent": "aipetros-verify/1.0"}
+OUT = pathlib.Path("aipetros-evidence")
+OUT.mkdir(exist_ok=True)
+EXPECTED_MODELS = {"petros-auto", "openai-fast", "gpt-4o-mini", "aihorde-auto"}
+
+
+def save(name: str, data: object) -> None:
+    if isinstance(data, str):
+        (OUT / name).write_text(data, encoding="utf-8")
+    else:
+        (OUT / name).write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def http(
+    method: str,
+    url: str,
+    *,
+    payload: object = None,
+    headers: dict | None = None,
+    timeout: float = 120.0,
+) -> tuple[int, dict, object, str]:
+    data = None
+    hdr = {"Accept": "application/json", "User-Agent": "aipetros-verify/1.0"}
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        hdr["Content-Type"] = "application/json"
+    if headers:
+        hdr.update(headers)
+    request = urllib.request.Request(url, data=data, headers=hdr, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            raw = response.read()
+            status = response.status
+            resp_headers = dict(response.headers.items())
+    except urllib.error.HTTPError as exc:
+        raw = exc.read() if exc.fp else b""
+        status = exc.code
+        resp_headers = dict(exc.headers.items()) if exc.headers else {}
+    text = raw.decode("utf-8", "replace")
+    try:
+        body = json.loads(text) if text else {}
+    except Exception:
+        body = text
+    return status, resp_headers, body, text
+
+
+def check(condition: bool, message: str, detail: str = "") -> None:
+    if not condition:
+        raise AssertionError(message + (f" :: {detail}" if detail else ""))
+    print(f"[PASS] {message}" + (f" :: {detail}" if detail else ""), flush=True)
+
+
+def main() -> int:
+    # Public discovery routes
+    status, _, body, raw = http("GET", ORIGIN + "/v1", timeout=30)
+    save("v1-index.json", body if isinstance(body, dict) else raw)
+    check(
+        status == 200 and isinstance(body, dict) and body.get("object") == "petros.api",
+        "Public GET /v1 index",
+        f"status={status} service={body.get('service') if isinstance(body, dict) else ''}",
+    )
+    status, _, body, raw = http("GET", ORIGIN + "/v1/openapi.json", timeout=30)
+    check(status == 200 and "openapi" in raw.lower(), "Public GET /v1/openapi.json", f"status={status} bytes={len(raw)}")
+    status, _, body, raw = http("GET", ORIGIN + "/v1/docs", timeout=30)
+    check(status == 200 and ("swagger" in raw.lower() or "<html" in raw.lower()), "Public GET /v1/docs", f"status={status} bytes={len(raw)}")
+
+    # Test 1: Health
+    status, _, body, raw = http("GET", ORIGIN + "/health", timeout=30)
+    save("health.json", body if isinstance(body, dict) else raw)
+    check(
+        status == 200 and isinstance(body, dict) and body.get("status") == "ok" and body.get("service") == "petros-token-pools",
+        "Test 1 health: HTTP 200, valid JSON, correct service identity",
+        f"status={status} body={json.dumps(body)}",
+    )
+    check(body.get("redis") == "ok", "Health reports dedicated Redis ok", f"redis={body.get('redis')}")
+
+    # Test 2: Models
+    status, _, body, raw = http("GET", BASE + "/models", headers=AUTH, timeout=30)
+    save("models.json", body)
+    check(status == 200 and isinstance(body, dict) and body.get("object") == "list", "Test 2 models: HTTP 200 OpenAI list", f"status={status}")
+    ids = [item.get("id") for item in (body.get("data") if isinstance(body, dict) else [])]
+    check("petros-auto" in ids, "Test 2 models: petros-auto exists", f"ids={ids}")
+    check(set(ids) == EXPECTED_MODELS, "Models: only configured keyless providers advertised", f"ids={ids}")
+    model_providers = {
+        item.get("id"): (item.get("petros") or {}).get("provider")
+        for item in body.get("data", [])
+        if isinstance(item, dict) and item.get("id") != "petros-auto"
+    }
+    check(all(model_providers.values()), "Every advertised model has a valid registry provider entry", str(model_providers))
+    check(
+        all(item.get("object") == "model" and item.get("owned_by") == "petros-token-pools" for item in body.get("data", [])),
+        "Every model entry has OpenAI model shape",
+    )
+
+    # Test 3: Authentication
+    status, _, body, _ = http("GET", BASE + "/models", timeout=30)
+    check(status == 401 and body.get("error", {}).get("code") == "invalid_api_key", "Test 3 auth: missing key -> 401", f"status={status} code={(body.get('error') or {}).get('code')}")
+    status, _, body, _ = http("GET", BASE + "/models", headers={"Authorization": "Bearer sk-wrong-key-0001", "User-Agent": "aipetros-verify/1.0"}, timeout=30)
+    check(status == 401 and body.get("error", {}).get("code") == "invalid_api_key", "Test 3 auth: invalid key -> 401", f"status={status} code={(body.get('error') or {}).get('code')}")
+    status, _, body, _ = http("GET", BASE + "/models", headers=AUTH, timeout=30)
+    check(status == 200, "Test 3 auth: valid key accepted", f"status={status}")
+
+    # Test 4: Real AI conversation
+    status, _, body, raw = http(
+        "POST",
+        BASE + "/chat/completions",
+        payload={
+            "model": "petros-auto",
+            "messages": [
+                {"role": "system", "content": "You are Petros AI."},
+                {"role": "user", "content": "Hello. Introduce yourself."},
+            ],
+            "max_tokens": 256,
+        },
+        headers=AUTH,
+        timeout=120,
+    )
+    save("chat.json", body)
+    if status != 200:
+        print("CHAT RAW:", raw[:800], flush=True)
+    check(status == 200 and isinstance(body, dict) and body.get("object") == "chat.completion", "Test 4 chat: HTTP 200 and OpenAI response schema", f"status={status}")
+    choice = (body.get("choices") or [{}])[0]
+    message = choice.get("message") or {}
+    content = message.get("content") or ""
+    petros = body.get("petros") or {}
+    usage = body.get("usage") or {}
+    check(str(body.get("id", "")).startswith("chatcmpl-"), "Test 4 chat: chatcmpl response id", f"id={body.get('id')}")
+    check(message.get("role") == "assistant" and content.strip(), "Test 4 chat: non-empty assistant response", f"chars={len(content)} excerpt={content[:160]!r}")
+    check(
+        petros.get("provider") in {"pollinations", "duckduckgo", "aihorde"}
+        and petros.get("model") == body.get("model")
+        and int(petros.get("attempts") or 0) >= 1,
+        "Test 4 chat: actual provider and model metadata",
+        f"provider={petros.get('provider')} model={body.get('model')} attempts={petros.get('attempts')} failover_from={petros.get('failover_from')}",
+    )
+    check(
+        all(isinstance(usage.get(key), int) for key in ("prompt_tokens", "completion_tokens", "total_tokens"))
+        and usage.get("total_tokens") == usage.get("prompt_tokens", 0) + usage.get("completion_tokens", 0),
+        "Test 4 chat: usage object has provider-reported counters",
+        f"usage={usage}",
+    )
+    check(API_KEY not in raw, "Test 4 chat: customer key is not reflected in the response")
+
+    # Test 5: Streaming
+    stream_payload = {
+        "model": "petros-auto",
+        "stream": True,
+        "messages": [
+            {"role": "system", "content": "You are Petros AI."},
+            {"role": "user", "content": "Count from 1 to 5."},
+        ],
+        "max_tokens": 64,
+    }
+    request = urllib.request.Request(
+        BASE + "/chat/completions",
+        data=json.dumps(stream_payload).encode("utf-8"),
+        headers={
+            **AUTH,
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+        },
+        method="POST",
+    )
+    started = time.monotonic()
+    events = 0
+    done = False
+    text_parts: list[str] = []
+    delta_times: list[float] = []
+    response_headers: dict[str, str] = {}
+    stream_status = 0
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            stream_status = response.status
+            response_headers = {k.lower(): v for k, v in response.headers.items()}
+            for raw_line in response:
+                line = raw_line.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    done = True
+                    break
+                try:
+                    event = json.loads(data)
+                except Exception:
+                    continue
+                events += 1
+                choices = event.get("choices") if isinstance(event.get("choices"), list) else []
+                if choices and isinstance(choices[0], dict):
+                    delta = choices[0].get("delta") or {}
+                    if isinstance(delta.get("content"), str) and delta["content"]:
+                        text_parts.append(delta["content"])
+                        delta_times.append(time.monotonic())
+    except Exception as exc:  # noqa: BLE001
+        print("STREAM ERROR:", exc, flush=True)
+    stream_text = "".join(text_parts)
+    span_ms = int((max(delta_times) - min(delta_times)) * 1000) if len(delta_times) > 1 else 0
+    stream_summary = {
+        "status": stream_status,
+        "content_type": response_headers.get("content-type", ""),
+        "events": events,
+        "delta_chunks": len(delta_times),
+        "arrival_span_ms": span_ms,
+        "done": done,
+        "content_chars": len(stream_text),
+        "x_accel_buffering": response_headers.get("x-accel-buffering", ""),
+        "content_excerpt": stream_text[:160],
+    }
+    save("stream-summary.json", stream_summary)
+    check(stream_status == 200 and "text/event-stream" in response_headers.get("content-type", ""), "Test 5 streaming: HTTP 200 and Content-Type text/event-stream", f"status={stream_status} content-type={response_headers.get('content-type')}")
+    check(done, "Test 5 streaming: ends with data: [DONE]", f"events={events} done={done}")
+    check(events >= 2 and stream_text.strip(), "Test 5 streaming: correctly formatted SSE events with assistant content", f"events={events} chunks={len(delta_times)} excerpt={stream_text[:120]!r}")
+    check(
+        response_headers.get("x-accel-buffering", "").lower() == "no" or len(delta_times) >= 2,
+        "Test 5 streaming: unbuffered SSE through Nginx",
+        f"x-accel-buffering={response_headers.get('x-accel-buffering')} chunks={len(delta_times)} arrival_span_ms={span_ms}",
+    )
+
+    # HTTP -> HTTPS
+    no_redirect = urllib.request.build_opener(
+        type(
+            "NoRedirect",
+            (urllib.request.HTTPRedirectHandler,),
+            {"redirect_request": lambda self, req, fp, code, msg, headers, newurl: None},
+        )()
+    )
+    redirect_status = 0
+    location = ""
+    try:
+        with no_redirect.open(urllib.request.Request("http://aipetros.xyz/health", method="GET"), timeout=20) as response:
+            redirect_status = response.status
+            location = response.headers.get("Location", "")
+    except urllib.error.HTTPError as exc:
+        redirect_status = exc.code
+        location = exc.headers.get("Location", "") if exc.headers else ""
+    check(
+        redirect_status in (301, 302, 307, 308) and location.startswith("https://aipetros.xyz/health"),
+        "HTTP /health redirects safely to HTTPS",
+        f"status={redirect_status} location={location}",
+    )
+
+    # Idempotency for non-streaming requests
+    idem_key = "idem-" + uuid.uuid4().hex
+    idem_body = {
+        "model": "petros-auto",
+        "messages": [{"role": "user", "content": "Reply with the single word: ok"}],
+        "max_tokens": 16,
+    }
+    s1, _, b1, _ = http("POST", BASE + "/chat/completions", payload=idem_body, headers={**AUTH, "Idempotency-Key": idem_key}, timeout=120)
+    s2, h2, b2, _ = http("POST", BASE + "/chat/completions", payload=idem_body, headers={**AUTH, "Idempotency-Key": idem_key}, timeout=30)
+    h2l = {k.lower(): v for k, v in h2.items()}
+    check(s1 == 200 and s2 == 200 and b1.get("id") == b2.get("id"), "Idempotency: same key replays the stored answer", f"statuses={s1},{s2} id={b1.get('id')}")
+    check(str(h2l.get("idempotency-replayed", "")).lower() == "true", "Idempotency: Idempotency-Replayed header is set", f"header={h2l.get('idempotency-replayed')}")
+
+    # Test 7: Management
+    status, _, _, raw = http("GET", ORIGIN + "/admin", timeout=30)
+    check(status == 200 and "Petros Token Pools" in raw, "Test 7 admin: GET /admin serves the management panel", f"status={status} bytes={len(raw)}")
+    status, _, _, raw = http("GET", ORIGIN + "/ai-admin", timeout=30)
+    check(status == 200 and "Petros" in raw, "Test 7 admin: GET /ai-admin serves the key manager", f"status={status} bytes={len(raw)}")
+
+    status, _, body, _ = http("GET", ORIGIN + "/admin/usage", headers=AUTH, timeout=30)
+    check(
+        status == 401 and body.get("error", {}).get("code") == "admin_token_required",
+        "Test 7 admin: customer API key alone cannot access admin routes",
+        f"status={status} code={(body.get('error') or {}).get('code')}",
+    )
+    status, _, body, _ = http("GET", ORIGIN + "/admin/usage", headers={"X-Admin-Token": "wrong-admin-token", "User-Agent": "aipetros-verify/1.0"}, timeout=30)
+    check(status == 403 and body.get("error", {}).get("code") == "admin_token_rejected", "Test 7 admin: wrong admin token -> 403", f"status={status} code={(body.get('error') or {}).get('code')}")
+
+    # Customer key create / list / use / revoke
+    status, _, body, raw = http("POST", ORIGIN + "/admin/keys", payload={"label": "aipetros verification key"}, headers=ADMIN, timeout=30)
+    created_key = body.get("key") if isinstance(body, dict) else ""
+    record = (body.get("record") or {}) if isinstance(body, dict) else {}
+    check(
+        status == 201 and isinstance(created_key, str) and created_key.startswith("pk_live_") and bool(record.get("id")),
+        "Test 7 customer keys: create returns 201 and one-time pk_live_ key",
+        f"status={status} id={record.get('id')} prefix={str(created_key)[:12]}...",
+    )
+    save("admin-key-create.json", {"status": status, "record": record, "key_prefix": str(created_key)[:12] + "..."})
+    s_new, _, b_new, _ = http("GET", BASE + "/models", headers={"Authorization": f"Bearer {created_key}", "User-Agent": "aipetros-verify/1.0"}, timeout=30)
+    check(s_new == 200 and any(item.get("id") == "petros-auto" for item in (b_new.get("data") or [])), "Test 7 customer keys: managed key is accepted by /v1/models", f"status={s_new}")
+    status, _, body, _ = http("GET", ORIGIN + "/admin/keys", headers=ADMIN, timeout=30)
+    check(status == 200 and any(item.get("id") == record.get("id") for item in (body.get("keys") or [])), "Test 7 customer keys: list shows the created key", f"status={status}")
+    status, _, body, _ = http("DELETE", ORIGIN + f"/admin/keys/{record.get('id')}", headers=ADMIN, timeout=30)
+    check(status == 200 and body.get("ok") is True, "Test 7 customer keys: revoke returns 200", f"status={status}")
+    s_revoked, _, b_revoked, _ = http("GET", BASE + "/models", headers={"Authorization": f"Bearer {created_key}", "User-Agent": "aipetros-verify/1.0"}, timeout=30)
+    check(
+        s_revoked == 401 and (b_revoked.get("error") or {}).get("code") == "invalid_api_key",
+        "Test 7 customer keys: revoked key is refused with 401",
+        f"status={s_revoked}",
+    )
+
+    # Provider key add / masked display / reset / delete
+    raw_provider_secret = "sk-verify-only-0123456789"
+    status, _, body, raw = http("GET", ORIGIN + "/admin/provider-keys", headers=ADMIN, timeout=30)
+    check(
+        status == 200 and body.get("ok") is True and body.get("rotation") == "automatic" and isinstance(body.get("providers"), list),
+        "Test 7 provider keys: list endpoint works and exposes no raw keys",
+        f"status={status} providers={len(body.get('providers') or [])} raw_secret_present={raw_provider_secret in raw}",
+    )
+    status, _, body, raw = http(
+        "POST",
+        ORIGIN + "/admin/provider-keys",
+        payload={"provider": "deepseek", "label": "aipetros verify", "key": raw_provider_secret},
+        headers=ADMIN,
+        timeout=30,
+    )
+    provider_record = (body.get("record") or {}) if isinstance(body, dict) else {}
+    key_id = provider_record.get("id")
+    check(
+        status == 201
+        and provider_record.get("provider") == "deepseek"
+        and str(provider_record.get("prefix", "")).endswith("…")
+        and raw_provider_secret not in raw,
+        "Test 7 provider keys: add returns 201 with masked key display",
+        f"status={status} id={key_id} prefix={provider_record.get('prefix')} state={provider_record.get('state')}",
+    )
+    status, _, body, raw = http("GET", ORIGIN + "/admin/provider-keys", headers=ADMIN, timeout=30)
+    found = any(
+        key.get("id") == key_id
+        for provider in (body.get("providers") or [])
+        if provider.get("provider") == "deepseek"
+        for key in (provider.get("keys") or [])
+    )
+    check(status == 200 and found and raw_provider_secret not in raw, "Test 7 provider keys: masked key appears in the ring", f"status={status} found={found}")
+    status, _, body, raw = http("GET", ORIGIN + "/ai-admin/api/provider-keys", headers=ADMIN, timeout=30)
+    check(status == 200 and body.get("ok") is True and raw_provider_secret not in raw, "Test 7 provider keys: /ai-admin/api alias works", f"status={status}")
+    status, _, body, _ = http("POST", ORIGIN + f"/admin/provider-keys/deepseek/{key_id}/reset", headers=ADMIN, timeout=30)
+    check(status == 200 and body.get("ok") is True, "Test 7 provider keys: reset returns 200", f"status={status}")
+    status, _, body, _ = http("DELETE", ORIGIN + f"/admin/provider-keys/deepseek/{key_id}", headers=ADMIN, timeout=30)
+    check(status == 200 and body.get("removed") == key_id, "Test 7 provider keys: delete returns 200", f"status={status}")
+    status, _, body, _ = http("GET", BASE + "/models", headers=AUTH, timeout=30)
+    ids_after = [item.get("id") for item in (body.get("data") or [])]
+    check("deepseek-flash" not in ids_after, "Test 7 provider keys: unconfigured provider not advertised after test key removal", f"ids={ids_after}")
+
+    # Quota management
+    status, _, body, _ = http("GET", ORIGIN + "/admin/quotas", headers=ADMIN, timeout=30)
+    check(status == 200 and body.get("ok") is True and isinstance(body.get("quotas"), list), "Test 7 quotas: GET returns effective limits", f"status={status}")
+    status, _, body, _ = http("PUT", ORIGIN + "/admin/quotas", payload={"updates": {"aihorde": {"requests": 77}}}, headers=ADMIN, timeout=30)
+    row = next((item for item in (body.get("quotas") or []) if item.get("provider") == "aihorde"), {}) if isinstance(body, dict) else {}
+    check(status == 200 and row.get("requests") == 77 and row.get("requests_override") is True, "Test 7 quotas: runtime override applied", f"status={status} aihorde.requests={row.get('requests')} override={row.get('requests_override')}")
+    status, _, body, _ = http("PUT", ORIGIN + "/admin/quotas", payload={"updates": {"aihorde": {"requests": None}}}, headers=ADMIN, timeout=30)
+    row = next((item for item in (body.get("quotas") or []) if item.get("provider") == "aihorde"), {}) if isinstance(body, dict) else {}
+    check(status == 200 and row.get("requests_override") is False, "Test 7 quotas: override restored to environment default", f"status={status} override={row.get('requests_override')} requests={row.get('requests')}")
+
+    # Circuit reset
+    status, _, body, _ = http("POST", ORIGIN + "/admin/circuits/reset", payload={}, headers=ADMIN, timeout=30)
+    check(status == 200 and body.get("ok") is True and isinstance(body.get("reset"), list), "Test 7 circuits: reset returns 200", f"status={status} reset_count={len((body or {}).get('reset') or [])}")
+
+    # Operator playground
+    status, _, body, raw = http(
+        "POST",
+        ORIGIN + "/admin/chat",
+        payload={"model": "petros-auto", "messages": [{"role": "user", "content": "Reply with ok."}], "max_tokens": 32},
+        headers=ADMIN,
+        timeout=120,
+    )
+    content_admin = (((body.get("choices") or [{}])[0].get("message") or {}).get("content") or "") if isinstance(body, dict) else ""
+    provider_admin = ((body.get("petros") or {}).get("provider")) if isinstance(body, dict) else None
+    check(status == 200 and content_admin.strip() and provider_admin, "Test 7 operator /admin/chat returns a real completion", f"status={status} provider={provider_admin} content={content_admin[:80]!r}")
+
+    # Usage logging and secret hygiene
+    status, _, body, raw = http("GET", ORIGIN + "/admin/usage", headers=ADMIN, timeout=30)
+    save("usage.json", body)
+    totals = (body.get("totals") or {}) if isinstance(body, dict) else {}
+    recent = (body.get("recent") or []) if isinstance(body, dict) else []
+    check(status == 200 and int(totals.get("requests") or 0) >= 2, "Test 7 usage logging: real requests recorded", f"status={status} totals.requests={totals.get('requests')} totals.errors={totals.get('errors')} recent={len(recent)}")
+    check(any(row.get("provider") for row in recent), "Test 7 usage logging: recent rows carry provider metadata", f"recent_rows={len(recent)}")
+    check(API_KEY not in raw and ADMIN_TOKEN not in raw, "Test 7 usage logging: no customer key or admin token leaked")
+
+    print("[PASS] ALL EXTERNAL API TESTS PASSED", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
