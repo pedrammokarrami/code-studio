@@ -252,7 +252,14 @@ def main() -> int:
     redirect_status = 0
     location = ""
     try:
-        with no_redirect.open(urllib.request.Request("http://aipetros.xyz/health", method="GET"), timeout=20) as response:
+        with no_redirect.open(
+            urllib.request.Request(
+                "http://aipetros.xyz/health",
+                headers={"User-Agent": "aipetros-verify/1.0", "Accept": "application/json"},
+                method="GET",
+            ),
+            timeout=20,
+        ) as response:
             redirect_status = response.status
             location = response.headers.get("Location", "")
     except urllib.error.HTTPError as exc:
