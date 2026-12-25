@@ -1,0 +1,202 @@
+name: Diagnose aipetros Pollinations Gateway integration
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/diagnose-aipetros-gateway.yml'
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install sshpass
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+
+      - name: Read-only runtime diagnosis
+        run: |
+          set -euo pipefail
+          cat > /tmp/diagnose-gateway.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set +e
+          APP=/opt/petros-aipetros
+          ENVFILE=$APP/.env
+          ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' "$ENVFILE" | head -1 | cut -d= -f2-)
+          APIKEY=$(grep -E '^PETROS_API_KEYS=' "$ENVFILE" | head -1 | cut -d= -f2- | cut -d, -f1)
+
+          echo '=== safe env overview ==='
+          python3 - <<'PY'
+          import pathlib
+          vals = {}
+          for line in pathlib.Path('/opt/petros-aipetros/.env').read_text(encoding='utf-8').splitlines():
+              if '=' in line and not line.strip().startswith('#'):
+                  k, v = line.split('=', 1)
+                  vals[k.strip()] = v.strip()
+          for k in [
+              'PETROS_PROVIDER_ORDER', 'PETROS_REDIS_URL', 'PETROS_REDIS_PREFIX',
+              'PETROS_DEFAULT_MODEL', 'PETROS_MAX_ATTEMPTS', 'PETROS_POLLINATIONS_ENABLED',
+              'PETROS_POLLINATIONS_BASE', 'PETROS_POLLINATIONS_MODEL', 'PETROS_POLLINATIONS_REFERRER',
+              'PETROS_POLLINATIONS_GATEWAY_BASE', 'PETROS_POLLINATIONS_GATEWAY_MODEL',
+              'PETROS_POLLINATIONS_GATEWAY_TIMEOUT', 'PETROS_POLLINATIONS_TIMEOUT',
+          ]:
+              print(f'{k}={vals.get(k)!r}')
+          for k in [
+              'PETROS_POLLINATIONS_TOKEN', 'PETROS_NVIDIA_API_KEY', 'PETROS_DEEPSEEK_API_KEY',
+              'PETROS_GEMINI_API_KEY', 'PETROS_OPENROUTER_API_KEY', 'PETROS_ADMIN_TOKEN', 'PETROS_SECRET_KEY',
+          ]:
+              print(f'{k}: set={bool(vals.get(k))} length={len(vals.get(k, ""))}')
+          for k in ['AIGAMERIA_POLLINATIONS_TOKEN', 'POLLINATIONS_TOKEN']:
+              print(f'{k}: set={bool(vals.get(k))} length={len(vals.get(k, ""))}')
+          PY
+
+          echo '=== admin provider keys (masked) ==='
+          curl -sS -m 10 http://127.0.0.1:8098/admin/provider-keys -H "X-Admin-Token: $ADMIN" -o /tmp/diag-pk.json
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/diag-pk.json'))
+          print('ok=', data.get('ok'), 'rotation=', data.get('rotation'), 'cooldown=', data.get('cooldown_seconds'))
+          for row in data.get('providers', []):
+              print('provider=', row.get('provider'), 'env_key_set=', row.get('env_key_set'),
+                    'keyless=', row.get('keyless'), 'active_key_id=', row.get('active_key_id'),
+                    'keys=', len(row.get('keys') or []))
+              for key in row.get('keys') or []:
+                  print('   key:', {k: key.get(k) for k in ('id', 'label', 'prefix', 'state', 'source', 'enabled', 'last_error_class')})
+          PY
+
+          echo '=== admin health (configured providers) ==='
+          curl -sS -m 10 http://127.0.0.1:8098/admin/health -H "X-Admin-Token: $ADMIN" -o /tmp/diag-health.json
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/diag-health.json'))
+          print('redis=', data.get('redis'))
+          for row in data.get('providers', []):
+              if row.get('configured') or row.get('provider') == 'pollinations_gateway':
+                  print(row.get('provider'), 'configured=', row.get('configured'), 'key_source=', row.get('key_source'),
+                        'models=', [(m.get('model'), m.get('status'), m.get('error_class')) for m in (row.get('models') or [])])
+          PY
+
+          echo '=== /v1/models ==='
+          curl -sS -m 10 http://127.0.0.1:8098/v1/models -H "Authorization: Bearer $APIKEY" -o /tmp/diag-models.json
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/diag-models.json'))
+          print([(item.get('id'), (item.get('petros') or {}).get('provider')) for item in data.get('data', [])])
+          PY
+
+          echo '=== redis aipetros keys ==='
+          redis-cli -h 127.0.0.1 -p 8102 --raw KEYS 'aipetros_pools:*' | sort
+          redis-cli -h 127.0.0.1 -p 8102 --raw GET aipetros_pools:provider_keys > /tmp/diag-redis-pk.json
+          python3 - <<'PY'
+          import json
+          try:
+              data = json.load(open('/tmp/diag-redis-pk.json'))
+          except Exception as exc:
+              print('redis provider_keys read error:', exc)
+              raise SystemExit(0)
+          print('stored provider names=', sorted((data.get('providers') or {}).keys()))
+          for name, items in (data.get('providers') or {}).items():
+              print('redis provider=', name, 'items=', [
+                  {'id': it.get('id'), 'label': it.get('label'), 'prefix': it.get('prefix'),
+                   'enabled': it.get('enabled', True), 'exhausted_until': it.get('exhausted_until', 0),
+                   'last_error_class': it.get('last_error_class', ''), 'secret_present': bool(it.get('secret')),
+                   'secret_len': len(str(it.get('secret') or ''))}
+                  for it in items
+              ])
+          PY
+
+          echo '=== runtime Python check ==='
+          (
+            cd "$APP/app"
+            set -a
+            . "$ENVFILE"
+            set +a
+            "$APP/venv/bin/python" - <<'PY'
+          import asyncio, httpx
+          from app.config import Settings
+          from app.store import StateStore
+          from app.keyring import ProviderKeyRing
+          from app.providers import build_providers
+
+          async def main():
+              settings = Settings()
+              print('provider_order_list=', settings.provider_order_list)
+              print('default_model=', settings.default_model, 'gateway_model=', settings.pollinations_gateway_model,
+                    'gateway_base=', settings.pollinations_gateway_base)
+              store = StateStore(settings)
+              await store.connect()
+              print('store redis_ok=', store.redis_ok, 'prefix=', settings.redis_prefix)
+              ring = ProviderKeyRing(settings, store)
+              await ring.refresh(force=True)
+              client = httpx.AsyncClient()
+              providers = build_providers(settings, client)
+              for name, provider in providers.items():
+                  provider.keyring = ring
+                  if name in ('pollinations', 'pollinations_gateway', 'deepseek', 'freegateway'):
+                      key_id, secret = await ring.active_key(name, provider.key)
+                      print(name, 'configured=', provider.configured,
+                            'has_keys=', ring.has_keys(name),
+                            'managed_usable=', len(ring._managed_usable(name)),
+                            'env_key_len=', len(provider.key),
+                            'active_key_id=', key_id, 'active_key_len=', len(secret),
+                            'base=', provider.base,
+                            'models=', [m.model for m in provider.models()])
+              await client.aclose()
+              await store.close()
+
+          asyncio.run(main())
+          PY
+          )
+
+          echo '=== legacy 8097 quick read (unchanged check) ==='
+          curl -sS -m 5 http://127.0.0.1:8097/health; echo
+
+          echo '=== opencode files and config ==='
+          ls -la /root/.config/opencode 2>/dev/null
+          ls -la /opt/opencode-smoke 2>/dev/null
+          stat -c '%a %U:%G %n' /root/.config/opencode/opencode.json /root/.config/opencode/petros.env 2>/dev/null
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path('/root/.config/opencode/opencode.json')
+          if not p.exists():
+              print('opencode.json missing')
+          else:
+              try:
+                  data = json.loads(p.read_text(encoding='utf-8'))
+              except Exception as exc:
+                  print('opencode.json parse error:', exc)
+                  raise SystemExit(0)
+              def redact(obj):
+                  if isinstance(obj, dict):
+                      out = {}
+                      for k, v in obj.items():
+                          if any(x in str(k).lower() for x in ('key', 'token', 'secret', 'password')) and isinstance(v, str) and not v.startswith('{env:'):
+                              out[k] = '***'
+                          else:
+                              out[k] = redact(v)
+                      return out
+                  if isinstance(obj, list):
+                      return [redact(x) for x in obj]
+                  return obj
+              print(json.dumps(redact(data), indent=2, ensure_ascii=False))
+          e = pathlib.Path('/root/.config/opencode/petros.env')
+          if e.exists():
+              print('petros.env keys=', [line.split('=', 1)[0].strip() for line in e.read_text(encoding='utf-8').splitlines() if '=' in line and not line.strip().startswith('#')])
+          PY
+          command -v opencode
+          opencode --version 2>&1 | head -3
+
+          echo '=== recent Petros logs ==='
+          journalctl -u petros-aipetros.service -n 50 --no-pager | tail -35
+
+          echo '=== done ==='
+          REMOTE
+          chmod +x /tmp/diagnose-gateway.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/diagnose-gateway.sh
