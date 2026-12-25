@@ -715,9 +715,14 @@ jobs:
           ssh_run "sed -i -E 's|app\\.css(\\?v=[A-Za-z0-9]+)?\"|app.css?v=$style\"|g;
                              s|app\\.js(\\?v=[A-Za-z0-9]+)?\"|app.js?v=$script\"|g' $TARGET/social/index.html &&
                    grep -n 'app\\.css\\|app\\.js' $TARGET/social/index.html"
-          if [ -n "$centre" ]; then
+          # The notification centre script is sent when the checkout has it; the
+          # page only names it when the front repository still tags it, so the
+          # version rewrite runs for a page that really carries the tag.
+          if [ -n "$centre" ] && grep -q 'notifications\.js' front-src/site/social/index.html; then
             ssh_run "sed -i -E 's|notifications\\.js(\\?v=[A-Za-z0-9]+)?\"|notifications.js?v=$centre\"|g' $TARGET/social/index.html &&
                      grep -n 'notifications\\.js' $TARGET/social/index.html"
+          elif [ -n "$centre" ]; then
+            echo 'the page names no notification centre: the tag is not added to it'
           fi
 
       - name: Read the live social page back
