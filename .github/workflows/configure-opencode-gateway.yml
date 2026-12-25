@@ -1,0 +1,168 @@
+name: Configure OpenCode for Petros Gateway and run end-to-end tests
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/configure-opencode-gateway.yml'
+  workflow_dispatch:
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install sshpass
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+      - name: Update opencode.json and run OpenCode end-to-end tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/configure-opencode-and-test.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set +e
+          APP=/opt/petros-aipetros
+          ENVFILE=$APP/.env
+          APIKEY=$(grep -E '^PETROS_API_KEYS=' "$ENVFILE" | head -1 | cut -d= -f2- | cut -d, -f1)
+          ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' "$ENVFILE" | head -1 | cut -d= -f2-)
+          STAMP=$(date -u +%Y%m%d-%H%M%S)
+          CFG=/root/.config/opencode/opencode.json
+          cp -a "$CFG" "/root/.config/opencode/opencode.json.backup-$STAMP"
+          chmod 600 "/root/.config/opencode/opencode.json.backup-$STAMP"
+          echo "backup: /root/.config/opencode/opencode.json.backup-$STAMP"
+
+          echo '=== update opencode.json (no credentials in JSON)'
+          python3 - <<'PY'
+          import json, pathlib
+          path = pathlib.Path('/root/.config/opencode/opencode.json')
+          data = json.loads(path.read_text(encoding='utf-8'))
+          provider = data.setdefault('providers', {}).setdefault('petros', {})
+          provider['name'] = provider.get('name') or 'Petros API'
+          provider['env'] = provider.get('env') or ['PETROS_API_KEY']
+          provider['package'] = provider.get('package') or '@opencode-ai/ai/providers/openai-compatible'
+          settings = provider.setdefault('settings', {})
+          settings['baseURL'] = 'https://aipetros.xyz/v1'
+          models = provider.setdefault('models', {})
+          existing_model = models.get('openai-fast') or {}
+          limit = existing_model.get('limit') or {'context': 131072, 'output': 8192}
+          models.clear()
+          models['openai/gpt-6.3-astra'] = {
+              'name': 'Petros Gateway GPT-6.3 Astra',
+              'limit': limit,
+          }
+          data['model'] = 'petros/openai/gpt-6.3-astra'
+          path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+          path.chmod(0o600)
+          print(json.dumps(data, indent=2, ensure_ascii=False))
+          PY
+
+          echo '=== confirm env file permissions (values not printed)'
+          stat -c '%a %U:%G %n' /root/.config/opencode/opencode.json /root/.config/opencode/petros.env
+          grep -o '^export [A-Z0-9_]*' /root/.config/opencode/petros.env
+
+          echo '=== pre-existing smoke directory'
+          ls -la /opt/opencode-smoke
+
+          OC_START=$(date +%s)
+          run_oc() {
+            local name="$1"; shift
+            echo "--- OpenCode test: $name"
+            (
+              set -a
+              . /root/.config/opencode/petros.env
+              set +a
+              cd /opt/opencode-smoke
+              timeout 180 opencode run --standalone --auto "$@"
+            ) > "/tmp/oc-$name.out" 2> "/tmp/oc-$name.err"
+            local code=$?
+            echo "exit_code=$code"
+            echo 'stdout tail:'
+            tail -c 1600 "/tmp/oc-$name.out"
+            echo
+            if [ -s "/tmp/oc-$name.err" ]; then
+              echo 'stderr tail:'
+              tail -c 1000 "/tmp/oc-$name.err"
+              echo
+            fi
+            return $code
+          }
+
+          run_oc basic "Reply with one short sentence: what API are you connected through?"
+          OC_BASIC=$?
+          run_oc longer "Write a clear explanation of roughly 110 words about how an OpenAI-compatible chat API routes a request through a gateway. Do not use tools."
+          OC_LONGER=$?
+          run_oc coding "Create a file named petros_gateway_smoke.txt in the current directory. The file must contain exactly this single line of text: Petros Gateway OK"
+          OC_CODING=$?
+
+          echo "exit codes: basic=$OC_BASIC longer=$OC_LONGER coding=$OC_CODING"
+          echo '=== coding task output file'
+          ls -la /opt/opencode-smoke
+          if [ -f /opt/opencode-smoke/petros_gateway_smoke.txt ]; then
+            echo 'file content:'
+            cat /opt/opencode-smoke/petros_gateway_smoke.txt
+            echo
+            python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('/opt/opencode-smoke/petros_gateway_smoke.txt')
+          content = p.read_text(encoding='utf-8', errors='replace').strip()
+          assert content == 'Petros Gateway OK', repr(content)
+          print('coding file content PASS')
+          PY
+          else
+            echo 'coding file missing'
+          fi
+
+          echo '=== OpenCode requests in Petros runtime logs'
+          journalctl -u petros-aipetros.service --since "@$OC_START" --no-pager > /tmp/oc-journal.txt
+          grep -E 'gen\.pollinations\.ai|provider=pollinations_gateway|provider=pollinations |resolved_model=openai-fast|status=502|HTTP/1\.1 (401|403|413|429|5[0-9][0-9])' /tmp/oc-journal.txt | tail -80
+          python3 - <<'PY'
+          text = open('/tmp/oc-journal.txt', encoding='utf-8', errors='replace').read()
+          lines = text.splitlines()
+          pool_lines = [l for l in lines if 'app.pool: request=' in l]
+          gateway_lines = [l for l in pool_lines if 'provider=pollinations_gateway' in l and 'resolved_model=openai/gpt-6.3-astra' in l]
+          wrong_provider = [l for l in pool_lines if 'provider=pollinations ' in l or 'resolved_model=openai-fast' in l]
+          failures = [l for l in pool_lines if 'success=False' in l or 'status=502' in l]
+          gateway_errors = [l for l in lines if 'gen.pollinations.ai' in l and any(f'HTTP/1.1 {c}' in l for c in ('401', '403', '413', '429'))]
+          gateway_5xx = [l for l in lines if 'gen.pollinations.ai' in l and 'HTTP/1.1 5' in l]
+          streams = [l for l in gateway_lines if 'stream=True' in l]
+          print('OpenCode window pool requests=', len(pool_lines),
+                'gateway_correct=', len(gateway_lines),
+                'wrong_provider_fallbacks=', len(wrong_provider),
+                'failed_pool_requests=', len(failures),
+                'gateway_4xx_errors=', len(gateway_errors),
+                'gateway_5xx_errors=', len(gateway_5xx),
+                'gateway_streaming_requests=', len(streams))
+          for l in wrong_provider:
+              print('WRONG:', l)
+          for l in failures:
+              print('FAIL:', l)
+          for l in gateway_errors + gateway_5xx:
+              print('UPSTREAM_ERR:', l)
+          assert len(gateway_lines) >= 1, 'no gateway requests seen in Petros logs'
+          assert not wrong_provider, wrong_provider
+          assert not failures, failures
+          assert not gateway_errors and not gateway_5xx, gateway_errors + gateway_5xx
+          print('Petros runtime routing PASS: provider=pollinations_gateway resolved_model=openai/gpt-6.3-astra, no 502, no fallback')
+          PY
+
+          echo '=== final service and health checks'
+          systemctl is-active petros-aipetros.service
+          curl -fsS -m 5 http://127.0.0.1:8098/health; echo
+          curl -sS -m 10 http://127.0.0.1:8098/v1/models -H "Authorization: Bearer $APIKEY" | python3 -c 'import json,sys; d=json.load(sys.stdin); print([(i.get("id"),(i.get("petros") or {}).get("provider")) for i in d.get("data",[])])'
+          curl -fsS -m 5 http://127.0.0.1:8097/health; echo
+
+          echo "exit codes summary: basic=$OC_BASIC longer=$OC_LONGER coding=$OC_CODING"
+          if [ "$OC_BASIC" != "0" ] || [ "$OC_LONGER" != "0" ] || [ "$OC_CODING" != "0" ]; then
+            echo 'OpenCode test failed'
+            exit 1
+          fi
+          test -f /opt/opencode-smoke/petros_gateway_smoke.txt
+          echo '=== done ==='
+          REMOTE
+          chmod +x /tmp/configure-opencode-and-test.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/configure-opencode-and-test.sh
