@@ -1,0 +1,49 @@
+name: Inspect aipetros nginx routes
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/inspect-aipetros-nginx.yml'
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install sshpass
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+      - name: Read nginx configuration for aipetros.xyz
+        run: |
+          set -euo pipefail
+          cat > /tmp/inspect-nginx.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          echo '--- nginx -T excerpts for aipetros.xyz'
+          nginx -T 2>/dev/null | awk '
+            /server_name .*aipetros\.xyz/ { show=1 }
+            show { print }
+            show && /^}/ { show=0; print "----" }
+          ' | head -200
+          echo '--- grep config files mentioning aipetros'
+          grep -RIl 'aipetros.xyz' /etc/nginx 2>/dev/null | head -20 || true
+          echo '--- current public responses'
+          for url in 'https://aipetros.xyz/connect' 'https://aipetros.xyz/get-ai' 'https://aipetros.xyz/admin' 'https://aipetros.xyz/v1' 'https://aipetros.xyz/health'; do
+            echo "== $url"
+            curl -sS --max-time 10 -o /tmp/body.out -w 'status=%{http_code} type=%{content_type}\n' "$url" || true
+            head -c 160 /tmp/body.out; echo
+          done
+          REMOTE
+          base64 -w0 /tmp/inspect-nginx.sh | sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'base64 -d > /tmp/inspect-nginx.sh && chmod 700 /tmp/inspect-nginx.sh'
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'bash /tmp/inspect-nginx.sh'
