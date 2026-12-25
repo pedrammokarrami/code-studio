@@ -249,9 +249,37 @@ jobs:
               client_max_body_size 4m;
           }
           CONF
-          if ! grep -q 'code-studio.conf' "$cfg"; then
-            sed -i '0,/server_name[^;]*aigameria\.com[^;]*;/s//&\n    include \/etc\/nginx\/snippets\/code-studio.conf;/' "$cfg"
-          fi
+          # The snippet belongs in the TLS server block, not in the port-80
+          # redirect that happens to hold the first server_name in the file.
+          python3 - "$cfg" <<'PY'
+          import re, sys
+          path = sys.argv[1]
+          lines = [l for l in open(path).read().splitlines(True) if 'code-studio.conf' not in l]
+          depth, start, blocks = 0, None, []
+          for i, line in enumerate(lines):
+              if start is None and re.match(r'\s*server\s*\{', line):
+                  start = i
+              depth += line.count('{') - line.count('}')
+              if start is not None and depth == 0:
+                  blocks.append((start, i))
+                  start = None
+          target = None
+          for a, b in blocks:
+              body = lines[a:b + 1]
+              if any(re.search(r'listen[^;]*\b443\b', l) for l in body) and any(
+                  re.search(r'server_name[^;]*aigameria\.com', l) for l in body
+              ):
+                  target = (a, b)
+                  break
+          if target is None:
+              raise SystemExit('no TLS server block for aigameria.com')
+          a, b = target
+          for i in range(a, b + 1):
+              if re.search(r'server_name[^;]*aigameria\.com', lines[i]):
+                  lines.insert(i + 1, '    include /etc/nginx/snippets/code-studio.conf;\n')
+                  break
+          open(path, 'w').write(''.join(lines))
+          PY
           grep -n 'code-studio.conf' "$cfg"
           if ! nginx -t; then
             cp "$backup" "$cfg"
@@ -267,6 +295,13 @@ jobs:
           echo "with the password /studio/ answers $auth"
           test "$auth" = '200' || { echo 'the factory is not served behind the door' >&2; exit 1; }
           grep -q 'What should I build?' /tmp/studio.html
+          js="$(curl -s -o /tmp/studio.js -w '%{http_code}' -m 10 -u "studio:$pass" https://aigameria.com/studio/app.js)"
+          css="$(curl -s -o /dev/null -w '%{http_code}' -m 10 -u "studio:$pass" https://aigameria.com/studio/app.css)"
+          health="$(curl -s -o /tmp/studio-health.json -w '%{http_code}' -m 10 -u "studio:$pass" https://aigameria.com/studio/api/health)"
+          echo "assets: app.js $js, app.css $css; health $health"
+          test "$js" = '200' && test "$css" = '200' && test "$health" = '200' || { echo 'the factory assets or API are not served under /studio/' >&2; exit 1; }
+          grep -q 'api/missions' /tmp/studio.js
+          grep -q 'autonomous-software-factory' /tmp/studio-health.json
           echo 'the factory is served at https://aigameria.com/studio/'
           SH
           ssh_run 'bash -s' < proxy-remote.sh
@@ -402,6 +437,7 @@ jobs:
             echo '--- what failed'
             grep -E '^not ok|Error|AssertionError' /tmp/code-studio-tests.log | head -30
           fi
+          exit "$status"
           SH
           ssh_run 'bash -s' < test-remote.sh
 

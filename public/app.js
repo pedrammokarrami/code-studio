@@ -693,20 +693,20 @@ function scheduleRefresh() {
 }
 
 async function refreshMission(id) {
-  const data = await api(`/api/missions/${id}`);
+  const data = await api(`api/missions/${id}`);
   if (!state.mission || state.mission.id !== id) return;
   state.mission = data.mission;
   render();
 }
 
 async function loadMissions() {
-  const data = await api('/api/missions');
+  const data = await api('api/missions');
   state.missions = data.missions;
   if (state.sheet === 'missions') renderSheet();
 }
 
 async function loadSettings() {
-  const [settings, system] = await Promise.all([api('/api/settings'), api('/api/system')]);
+  const [settings, system] = await Promise.all([api('api/settings'), api('api/system')]);
   state.settings = settings.settings;
   state.system = system;
   if (state.sheet === 'settings') renderSheet();
@@ -715,7 +715,7 @@ async function loadSettings() {
 async function loadReport() {
   if (!state.mission) return;
   try {
-    const data = await api(`/api/missions/${state.mission.id}/report`);
+    const data = await api(`api/missions/${state.mission.id}/report`);
     state.report = data.report;
   } catch {
     // No final report yet is not a dead end: say where the mission really is.
@@ -745,7 +745,7 @@ async function loadFiles() {
   state.fileContent = null;
   if (state.sheet === 'files') renderSheet();
   try {
-    const data = await api(`/api/missions/${state.mission.id}/files`);
+    const data = await api(`api/missions/${state.mission.id}/files`);
     state.files = data.files;
   } catch (error) {
     state.files = [];
@@ -757,7 +757,7 @@ async function loadFiles() {
 function connectStream(id) {
   if (state.stream) state.stream.close();
   if (typeof EventSource === 'undefined') return;
-  const stream = new EventSource(`/api/missions/${id}/events`);
+  const stream = new EventSource(`api/missions/${id}/events`);
   state.stream = stream;
   stream.onmessage = (event) => {
     let payload;
@@ -797,7 +797,7 @@ function connectStream(id) {
 
 async function openMission(id) {
   closeSheet();
-  const data = await api(`/api/missions/${id}`);
+  const data = await api(`api/missions/${id}`);
   state.mission = data.mission;
   state.report = null;
   if (state.stream) state.stream.close();
@@ -816,12 +816,12 @@ async function send(text) {
     const finished =
       state.mission && ['COMPLETED', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(state.mission.status);
     if (!state.mission || finished) {
-      const data = await api('/api/missions', { method: 'POST', body: { prompt } });
+      const data = await api('api/missions', { method: 'POST', body: { prompt } });
       state.mission = data.mission;
       connectStream(data.mission.id);
       render();
     } else {
-      await api(`/api/missions/${state.mission.id}/messages`, { method: 'POST', body: { text: prompt } });
+      await api(`api/missions/${state.mission.id}/messages`, { method: 'POST', body: { text: prompt } });
       scheduleRefresh();
     }
   } catch (error) {
@@ -847,7 +847,7 @@ document.addEventListener('submit', (event) => {
     event.preventDefault();
     const command = String(document.getElementById('remoteCommand')?.value || '').trim();
     if (!command) return;
-    api('/api/remote/run', { method: 'POST', body: { command } })
+    api('api/remote/run', { method: 'POST', body: { command } })
       .then((result) => {
         state.remoteRun = result;
         renderSheet();
@@ -862,7 +862,7 @@ document.addEventListener('submit', (event) => {
     event.preventDefault();
     // Read the fields by id: a number input must keep exactly what was typed.
     const field = (id) => String(document.getElementById(id)?.value ?? '');
-    api('/api/settings', {
+    api('api/settings', {
       method: 'PUT',
       body: {
         remote: {
@@ -890,7 +890,7 @@ document.addEventListener('submit', (event) => {
   if (form.id === 'settings-form') {
     event.preventDefault();
     const data = new FormData(form);
-    api('/api/settings', {
+    api('api/settings', {
       method: 'PUT',
       body: {
         concurrency: Number(data.get('concurrency')),
@@ -944,7 +944,7 @@ document.addEventListener('click', (event) => {
       break;
     case 'open-file':
       run(async () => {
-        const data = await api(`/api/missions/${state.mission.id}/file?path=${encodeURIComponent(trigger.dataset.path)}`);
+        const data = await api(`api/missions/${state.mission.id}/file?path=${encodeURIComponent(trigger.dataset.path)}`);
         state.fileContent = data;
         renderSheet();
       });
@@ -953,7 +953,7 @@ document.addEventListener('click', (event) => {
       run(async () => {
         state.sshTest = { running: true, command: 'ssh', output: 'Connecting…' };
         renderSheet();
-        state.sshTest = await api('/api/remote/test', { method: 'POST' });
+        state.sshTest = await api('api/remote/test', { method: 'POST' });
         renderSheet();
         toast(state.sshTest.ok ? 'SSH connected' : 'SSH did not connect — see the output');
       });
@@ -962,7 +962,7 @@ document.addEventListener('click', (event) => {
       run(async () => {
         state.selfTest = { running: true, counts: {}, output: 'Running node --test tests/ …', durationMs: 0 };
         renderSheet();
-        state.selfTest = await api('/api/system/self-test', { method: 'POST' });
+        state.selfTest = await api('api/system/self-test', { method: 'POST' });
         renderSheet();
         toast(state.selfTest.exitCode === 0 ? 'Self-test passed' : 'Self-test failed');
       });
@@ -1003,13 +1003,13 @@ nodes.runner.addEventListener('click', () => {
   if (!mission) return;
   const run = async () => {
     if (mission.running) {
-      await api(`/api/missions/${mission.id}/cancel`, { method: 'POST' });
+      await api(`api/missions/${mission.id}/cancel`, { method: 'POST' });
       toast('Cancelling after the running tasks finish');
     } else if (['COMPLETED', 'FAILED', 'BLOCKED'].includes(mission.status)) {
       openSheet('report', 'Mission report');
       return;
     } else {
-      await api(`/api/missions/${mission.id}/resume`, { method: 'POST' });
+      await api(`api/missions/${mission.id}/resume`, { method: 'POST' });
       toast('Resuming');
     }
     scheduleRefresh();
@@ -1049,9 +1049,9 @@ function rememberedRemote() {
 async function restoreRemote() {
   const saved = rememberedRemote();
   if (!saved || !saved.host || !saved.user) return false;
-  const current = await api('/api/settings');
+  const current = await api('api/settings');
   if (current.settings?.remote?.host) return false;
-  await api('/api/settings', { method: 'PUT', body: { remote: saved } });
+  await api('api/settings', { method: 'PUT', body: { remote: saved } });
   toast('Remote server restored');
   return true;
 }
@@ -1061,7 +1061,7 @@ async function restoreRemote() {
 (async () => {
   try {
     await restoreRemote().catch(() => {});
-    const data = await api('/api/missions');
+    const data = await api('api/missions');
     state.missions = data.missions;
     if (data.missions.length) {
       await openMission(data.missions[0].id);
