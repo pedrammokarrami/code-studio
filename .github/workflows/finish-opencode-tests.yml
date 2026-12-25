@@ -1,0 +1,157 @@
+name: Finish OpenCode Gateway tests with lightweight agent
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/finish-opencode-tests.yml'
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install sshpass
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+      - name: Configure lightweight agent and run longer + coding tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/finish-oc-tests.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          APP=/opt/petros-aipetros
+          ENVFILE=$APP/.env
+          APIKEY=$(grep -E '^PETROS_API_KEYS=' "$ENVFILE" | head -1 | cut -d= -f2- | cut -d, -f1)
+          CFG=/root/.config/opencode/opencode.json
+          STAMP=$(date -u +%Y%m%d-%H%M%S)
+          cp -a "$CFG" "/root/.config/opencode/opencode.json.backup-$STAMP"
+          chmod 600 "/root/.config/opencode/opencode.json.backup-$STAMP"
+          echo "backup: /root/.config/opencode/opencode.json.backup-$STAMP"
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path('/root/.config/opencode/opencode.json')
+          data = json.loads(p.read_text(encoding='utf-8'))
+          model = data['providers']['petros']['models']['openai/gpt-6.3-astra']
+          model['limit'] = {'context': 32768, 'output': 128}
+          data['default_agent'] = 'petros-light'
+          data.setdefault('agents', {})['petros-light'] = {
+              'description': 'Lightweight Petros Gateway agent for smoke tests',
+              'mode': 'primary',
+              'system': 'You are a concise assistant. Use the write tool when asked to create a file. Reply briefly.',
+              'permissions': [
+                  {'action': '*', 'resource': '*', 'effect': 'deny'},
+                  {'action': 'edit', 'resource': '*', 'effect': 'allow'},
+              ],
+          }
+          p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+          p.chmod(0o600)
+          print(json.dumps(data, indent=2, ensure_ascii=False))
+          PY
+          echo '=== reload OpenCode configuration'
+          timeout 15 opencode reload </dev/null 2>&1 | head -20 || true
+          echo '=== remove stale smoke file if present'
+          rm -f /opt/opencode-smoke/petros_gateway_smoke.txt
+          OC_START=$(date +%s)
+          run_oc() {
+            local name="$1"; shift
+            local code=0
+            echo "--- OpenCode test: $name"
+            (
+              set -a
+              . /root/.config/opencode/petros.env
+              set +a
+              cd /opt/opencode-smoke
+              timeout 180 opencode run --standalone --auto --title "petros-$name" "$@" </dev/null
+            ) > "/tmp/oc-light-$name.out" 2> "/tmp/oc-light-$name.err" || code=$?
+            echo "exit_code=$code"
+            echo 'stdout:'
+            cat "/tmp/oc-light-$name.out" | tail -c 1600
+            echo
+            if [ -s "/tmp/oc-light-$name.err" ]; then
+              echo 'stderr tail:'
+              tail -c 800 "/tmp/oc-light-$name.err"
+              echo
+            fi
+            return "$code"
+          }
+          OC_LONGER=0
+          OC_CODING=0
+          run_oc longer "Write a clear explanation of roughly 110 words about how an OpenAI-compatible chat API routes a request through a gateway. Do not use tools." || OC_LONGER=$?
+          run_oc coding "Use your write tool to create a file named petros_gateway_smoke.txt in the current directory. The file must contain exactly this single line of text: Petros Gateway OK. Actually create the file with your tool." || OC_CODING=$?
+          echo "exit codes: longer=$OC_LONGER coding=$OC_CODING"
+          echo '=== smoke directory'
+          ls -la /opt/opencode-smoke
+          if [ -f /opt/opencode-smoke/petros_gateway_smoke.txt ]; then
+            echo 'file content:'; cat /opt/opencode-smoke/petros_gateway_smoke.txt; echo
+          fi
+          echo '=== Petros runtime logs'
+          journalctl -u petros-aipetros.service --since "@$OC_START" --no-pager > /tmp/oc-light-journal.txt
+          grep -E 'gen\.pollinations\.ai|provider=pollinations_gateway|resolved_model=openai-fast|status=502|HTTP/1\.1 (401|403|413|429|5[0-9][0-9])' /tmp/oc-light-journal.txt | tail -80 || true
+          echo '=== assertions'
+          python3 - <<'PY'
+          import json, pathlib
+          text = open('/tmp/oc-light-journal.txt', encoding='utf-8', errors='replace').read()
+          lines = text.splitlines()
+          pool_lines = [l for l in lines if 'app.pool: request=' in l]
+          gateway_lines = [l for l in pool_lines if 'provider=pollinations_gateway' in l and 'resolved_model=openai/gpt-6.3-astra' in l]
+          wrong_provider = [l for l in pool_lines if 'provider=pollinations ' in l or 'resolved_model=openai-fast' in l]
+          failures = [l for l in pool_lines if 'success=False' in l or 'status=502' in l]
+          gateway_errors = [l for l in lines if 'gen.pollinations.ai' in l and any(f'HTTP/1.1 {c}' in l for c in ('401', '403', '413', '429'))]
+          gateway_5xx = [l for l in lines if 'gen.pollinations.ai' in l and 'HTTP/1.1 5' in l]
+          streams = [l for l in gateway_lines if 'stream=True' in l]
+          print('pool_requests=', len(pool_lines), 'gateway_correct=', len(gateway_lines),
+                'wrong_provider_fallbacks=', len(wrong_provider), 'failed_pool_requests=', len(failures),
+                'gateway_4xx=', len(gateway_errors), 'gateway_5xx=', len(gateway_5xx),
+                'gateway_streaming=', len(streams))
+          for l in pool_lines:
+              print('POOL:', l)
+          for l in wrong_provider:
+              print('WRONG:', l)
+          for l in failures:
+              print('FAIL:', l)
+          for l in gateway_errors + gateway_5xx:
+              print('UPSTREAM_ERR:', l)
+          assert len(gateway_lines) >= 2, 'expected gateway requests for longer and coding tests'
+          assert len(streams) >= 1, 'no streaming request observed'
+          assert not wrong_provider, wrong_provider
+          assert not failures, failures
+          assert not gateway_errors and not gateway_5xx, gateway_errors + gateway_5xx
+          longer = pathlib.Path('/tmp/oc-light-longer.out').read_text(encoding='utf-8', errors='replace')
+          coding = pathlib.Path('/tmp/oc-light-coding.out').read_text(encoding='utf-8', errors='replace')
+          print('longer chars=', len(longer.strip()), 'excerpt=', repr(longer.strip()[:240]))
+          print('coding chars=', len(coding.strip()), 'excerpt=', repr(coding.strip()[:240]))
+          for name, value in (('longer', longer), ('coding', coding)):
+              lowered = value.lower()
+              assert 'more than your balance' not in lowered, (name, value)
+              assert 'top up' not in lowered, (name, value)
+          assert len(longer.strip()) >= 200, 'longer answer is too short'
+          smoke_path = pathlib.Path('/opt/opencode-smoke/petros_gateway_smoke.txt')
+          assert smoke_path.exists(), 'coding output file missing'
+          smoke = smoke_path.read_text(encoding='utf-8', errors='replace').strip()
+          print('coding file=', repr(smoke))
+          assert smoke == 'Petros Gateway OK', repr(smoke)
+          print('OpenCode longer + coding tests PASS')
+          PY
+          echo '=== final health and service'
+          systemctl is-active petros-aipetros.service
+          curl -fsS -m 5 http://127.0.0.1:8098/health; echo
+          curl -sS -m 10 http://127.0.0.1:8098/v1/models -H "Authorization: Bearer $APIKEY" | python3 -c 'import json,sys; d=json.load(sys.stdin); print([(i.get("id"),(i.get("petros") or {}).get("provider")) for i in d.get("data",[])])'
+          curl -fsS -m 5 http://127.0.0.1:8097/health; echo
+          test "$OC_LONGER" = "0"
+          test "$OC_CODING" = "0"
+          echo '=== done ==='
+          REMOTE
+          chmod +x /tmp/finish-oc-tests.sh
+          base64 -w0 /tmp/finish-oc-tests.sh | sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'base64 -d > /tmp/finish-oc-tests.sh && chmod 700 /tmp/finish-oc-tests.sh'
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'bash /tmp/finish-oc-tests.sh'
