@@ -26,20 +26,12 @@ jobs:
           cat > /tmp/inspect-nginx.sh <<'REMOTE'
           #!/usr/bin/env bash
           set -euo pipefail
-          echo '--- nginx -T excerpts for aipetros.xyz'
-          nginx -T 2>/dev/null | awk '
-            /server_name .*aipetros\.xyz/ { show=1 }
-            show { print }
-            show && /^}/ { show=0; print "----" }
-          ' | head -200
-          echo '--- grep config files mentioning aipetros'
-          grep -RIl 'aipetros.xyz' /etc/nginx 2>/dev/null | head -20 || true
-          echo '--- current public responses'
-          for url in 'https://aipetros.xyz/connect' 'https://aipetros.xyz/get-ai' 'https://aipetros.xyz/admin' 'https://aipetros.xyz/v1' 'https://aipetros.xyz/health'; do
-            echo "== $url"
-            curl -sS --max-time 10 -o /tmp/body.out -w 'status=%{http_code} type=%{content_type}\n' "$url" || true
-            head -c 160 /tmp/body.out; echo
-          done
+          echo '--- aipetros-petros.conf'
+          cat /etc/nginx/snippets/aipetros-petros.conf
+          echo '--- aipetros-petros-http.conf'
+          cat /etc/nginx/snippets/aipetros-petros-http.conf
+          echo '--- include lines in aipetros site'
+          grep -n 'include\|location' /etc/nginx/sites-available/aipetros | head -80
           REMOTE
           base64 -w0 /tmp/inspect-nginx.sh | sshpass -p "$SSH_PASSWORD" ssh \
             -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
