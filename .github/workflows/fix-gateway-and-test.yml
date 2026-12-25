@@ -1,0 +1,260 @@
+name: Fix Petros Gateway key placement and verify direct API
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/fix-gateway-and-test.yml'
+  workflow_dispatch:
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install sshpass
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+      - name: Migrate encrypted key entry, restart Petros and run direct Gateway tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/fix-gateway-and-test.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          APP=/opt/petros-aipetros
+          ENVFILE=$APP/.env
+          STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+          BKDIR=$APP/backups/gateway-integration-$STAMP
+          mkdir -p "$BKDIR"
+          chmod 700 "$BKDIR"
+          echo "=== backup $BKDIR"
+          cp -a "$ENVFILE" "$BKDIR/env.before"
+          cp -a /root/.config/opencode/opencode.json "$BKDIR/opencode.json.before"
+          cp -a /root/.config/opencode/petros.env "$BKDIR/petros.env.before"
+          redis-cli -h 127.0.0.1 -p 8102 --raw GET aipetros_pools:provider_keys > "$BKDIR/provider_keys.redis.json"
+          chmod 600 "$BKDIR/env.before" "$BKDIR/opencode.json.before" "$BKDIR/petros.env.before" "$BKDIR/provider_keys.redis.json"
+
+          echo '=== migrate encrypted key entry pollinations -> pollinations_gateway'
+          cd "$APP/app"
+          set -a
+          . "$ENVFILE"
+          set +a
+          "$APP/venv/bin/python" - <<'PY'
+          import asyncio
+          from app.config import Settings
+          from app.store import StateStore
+          from app.keyring import PROVIDER_KEYS_STORE_KEY
+
+          async def main():
+              settings = Settings()
+              store = StateStore(settings)
+              await store.connect()
+              key = store.key(PROVIDER_KEYS_STORE_KEY)
+              raw = await store.get_json(key)
+              if not isinstance(raw, dict):
+                  raw = {"providers": {}, "env_exhausted": {}}
+              providers = raw.get("providers")
+              if not isinstance(providers, dict):
+                  providers = {}
+              src = list(providers.get("pollinations") or [])
+              dst = list(providers.get("pollinations_gateway") or [])
+              if src and not dst:
+                  providers["pollinations_gateway"] = src
+                  providers["pollinations"] = []
+                  raw["providers"] = providers
+                  await store.set_json(key, raw)
+                  print('moved encrypted entries=', [item.get('id') for item in src],
+                        'pollinations_count=0', 'gateway_count=', len(src))
+              elif dst:
+                  print('gateway already has keys; no move needed',
+                        'gateway_count=', len(dst), 'pollinations_count=', len(src))
+              else:
+                  print('no source key under pollinations; nothing moved')
+              await store.close()
+
+          asyncio.run(main())
+          PY
+
+          systemctl restart petros-aipetros.service
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS -m 2 http://127.0.0.1:8098/health >/dev/null 2>&1; then ok=1; break; fi
+            sleep 1
+          done
+          test "$ok" = "1"
+
+          echo '=== runtime verification (no secrets printed)'
+          "$APP/venv/bin/python" - <<'PY'
+          import asyncio, httpx
+          from app.config import Settings
+          from app.store import StateStore
+          from app.keyring import ProviderKeyRing
+          from app.providers import build_providers
+
+          async def main():
+              settings = Settings()
+              store = StateStore(settings)
+              await store.connect()
+              ring = ProviderKeyRing(settings, store)
+              await ring.refresh(force=True)
+              client = httpx.AsyncClient()
+              providers = build_providers(settings, client)
+              for name in ('pollinations_gateway', 'pollinations'):
+                  provider = providers[name]
+                  provider.keyring = ring
+                  key_id, secret = await ring.active_key(name, provider.key)
+                  print(name, 'configured=', provider.configured, 'has_keys=', ring.has_keys(name),
+                        'managed_usable=', len(ring._managed_usable(name)),
+                        'active_key_id=', key_id, 'active_key_len=', len(secret),
+                        'base=', provider.base, 'models=', [m.model for m in provider.models()])
+              await client.aclose()
+              await store.close()
+
+          asyncio.run(main())
+          PY
+
+          ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' "$ENVFILE" | head -1 | cut -d= -f2-)
+          APIKEY=$(grep -E '^PETROS_API_KEYS=' "$ENVFILE" | head -1 | cut -d= -f2- | cut -d, -f1)
+
+          echo '=== masked keyring after migration'
+          curl -sS -m 10 http://127.0.0.1:8098/admin/provider-keys -H "X-Admin-Token: $ADMIN" -o /tmp/after-pk.json
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/after-pk.json'))
+          for row in data.get('providers', []):
+              if row.get('provider') in ('pollinations', 'pollinations_gateway'):
+                  print(row.get('provider'), 'active_key_id=', row.get('active_key_id'), 'keys=', [
+                      {k: key.get(k) for k in ('id', 'label', 'prefix', 'state', 'enabled', 'source')}
+                      for key in row.get('keys') or []
+                  ])
+          PY
+
+          echo '=== /v1/models'
+          curl -sS -m 10 http://127.0.0.1:8098/v1/models -H "Authorization: Bearer $APIKEY" -o /tmp/after-models.json
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/after-models.json'))
+          items = [(i.get('id'), (i.get('petros') or {}).get('provider')) for i in data.get('data', [])]
+          print(items)
+          assert any(i[0] == 'openai/gpt-6.3-astra' and i[1] == 'pollinations_gateway' for i in items), items
+          print('models catalog PASS: openai/gpt-6.3-astra exposed via pollinations_gateway')
+          PY
+
+          START_EPOCH=$(date +%s)
+          echo '=== non-streaming Gateway completion through Petros'
+          CODE=$(curl -sS -m 60 -o /tmp/gw-chat.json -w '%{http_code}' \
+            http://127.0.0.1:8098/v1/chat/completions \
+            -H "Authorization: Bearer $APIKEY" -H 'Content-Type: application/json' \
+            -d '{"model":"openai/gpt-6.3-astra","messages":[{"role":"user","content":"Say ok in one word."}],"max_tokens":32}')
+          echo "non-stream http=$CODE"
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/gw-chat.json'))
+          petros = data.get('petros') or {}
+          content = (((data.get('choices') or [{}])[0].get('message') or {}).get('content') or '')
+          usage = data.get('usage') or {}
+          print('non-stream response: model=', data.get('model'), 'provider=', petros.get('provider'),
+                'resolved_model=', petros.get('model'), 'attempts=', petros.get('attempts'),
+                'failover_from=', petros.get('failover_from'), 'usage=', usage,
+                'content=', repr(content[:120]))
+          assert data.get('model') == 'openai/gpt-6.3-astra', data.get('model')
+          assert petros.get('provider') == 'pollinations_gateway', petros
+          assert petros.get('model') == 'openai/gpt-6.3-astra', petros
+          assert content.strip(), 'empty answer'
+          assert int(usage.get('total_tokens') or 0) > 0, usage
+          print('non-stream Gateway PASS')
+          PY
+
+          echo '=== streaming Gateway completion through Petros'
+          curl -sS -N -m 60 -D /tmp/gw-stream-headers.txt -o /tmp/gw-stream.txt \
+            http://127.0.0.1:8098/v1/chat/completions \
+            -H "Authorization: Bearer $APIKEY" -H 'Content-Type: application/json' \
+            -d '{"model":"openai/gpt-6.3-astra","stream":true,"messages":[{"role":"user","content":"Count from 1 to 3."}],"max_tokens":32}'
+          head -1 /tmp/gw-stream-headers.txt
+          grep -i '^content-type:' /tmp/gw-stream-headers.txt || true
+          python3 - <<'PY'
+          import json
+          events = 0
+          chunks = 0
+          content = ''
+          done = False
+          providers = set()
+          for line in open('/tmp/gw-stream.txt', encoding='utf-8'):
+              line = line.strip()
+              if not line.startswith('data:'):
+                  continue
+              data = line[5:].strip()
+              if data == '[DONE]':
+                  done = True
+                  break
+              try:
+                  event = json.loads(data)
+              except Exception:
+                  continue
+              events += 1
+              petros = event.get('petros') if isinstance(event.get('petros'), dict) else None
+              if petros and petros.get('provider'):
+                  providers.add(petros.get('provider'))
+              choices = event.get('choices') if isinstance(event.get('choices'), list) else []
+              if choices and isinstance(choices[0], dict):
+                  delta = choices[0].get('delta') or {}
+                  if isinstance(delta.get('content'), str) and delta['content']:
+                      chunks += 1
+                      content += delta['content']
+          print('stream events=', events, 'content_chunks=', chunks, 'done=', done,
+                'providers=', sorted(providers), 'content=', repr(content[:120]))
+          assert events >= 2 and done, (events, done)
+          assert chunks >= 1 and content.strip(), (chunks, content)
+          assert providers == {'pollinations_gateway'}, providers
+          print('streaming Gateway PASS')
+          PY
+
+          echo '=== recent runtime logs for the Gateway requests'
+          journalctl -u petros-aipetros.service --since "@$START_EPOCH" --no-pager > /tmp/gw-journal.txt
+          grep -E 'gen\.pollinations\.ai|provider=pollinations_gateway|resolved_model=openai/gpt-6\.3-astra' /tmp/gw-journal.txt | tail -20
+          python3 - <<'PY'
+          text = open('/tmp/gw-journal.txt', encoding='utf-8', errors='replace').read()
+          lines = [line for line in text.splitlines() if 'gen.pollinations.ai' in line or 'provider=pollinations_gateway' in line]
+          bad = [line for line in lines if any(f'HTTP/1.1 {code}' in line for code in ('401', '403', '413', '429')) or 'HTTP/1.1 5' in line]
+          print('gateway-related log lines=', len(lines), 'upstream_errors=', len(bad))
+          for line in bad:
+              print('BAD:', line)
+          assert lines and not bad, (lines, bad)
+          assert any('gen.pollinations.ai/v1/chat/completions' in line and 'HTTP/1.1 200' in line for line in lines), lines
+          assert any('provider=pollinations_gateway' in line and 'resolved_model=openai/gpt-6.3-astra' in line for line in lines), lines
+          print('log routing PASS: pollinations_gateway / openai/gpt-6.3-astra, no upstream 401/403/413/429/5xx')
+          PY
+
+          echo '=== petros-auto still works'
+          CODE=$(curl -sS -m 60 -o /tmp/auto-chat.json -w '%{http_code}' \
+            http://127.0.0.1:8098/v1/chat/completions \
+            -H "Authorization: Bearer $APIKEY" -H 'Content-Type: application/json' \
+            -d '{"model":"petros-auto","messages":[{"role":"user","content":"Say ok."}],"max_tokens":16}')
+          echo "petros-auto http=$CODE"
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/auto-chat.json'))
+          petros = data.get('petros') or {}
+          content = (((data.get('choices') or [{}])[0].get('message') or {}).get('content') or '')
+          print('petros-auto: provider=', petros.get('provider'), 'model=', petros.get('model'),
+                'attempts=', petros.get('attempts'), 'failover_from=', petros.get('failover_from'),
+                'content=', repr(content[:80]))
+          assert content.strip(), 'empty petros-auto answer'
+          PY
+
+          echo '=== opencode CLI info for configuration'
+          opencode --help 2>&1 | head -80
+          echo '--- opencode run help'
+          opencode run --help 2>&1 | head -80
+          echo '--- opencode path'
+          command -v opencode
+          readlink -f "$(command -v opencode)"
+          echo '=== done ==='
+          REMOTE
+          chmod +x /tmp/fix-gateway-and-test.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/fix-gateway-and-test.sh
