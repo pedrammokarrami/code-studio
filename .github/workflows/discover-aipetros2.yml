@@ -1,0 +1,86 @@
+name: Discover aipetros deployment (focused)
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/discover-aipetros2.yml'
+  workflow_dispatch:
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: DNS and HTTP from the runner
+        run: |
+          set +e
+          echo '--- getent aipetros.xyz'
+          getent hosts aipetros.xyz
+          echo '--- http://aipetros.xyz'
+          curl -sS -m 10 -D - -o /dev/null http://aipetros.xyz | head -20
+          echo '--- https://aipetros.xyz'
+          curl -sS -m 10 -D - -o /dev/null https://aipetros.xyz | head -20
+          echo '--- https root body'
+          curl -sS -m 10 https://aipetros.xyz/ 2>&1 | head -c 500; echo
+          echo '--- https /v1'
+          curl -sS -m 10 -D - https://aipetros.xyz/v1 2>&1 | head -20
+
+      - name: Focused read-only server discovery
+        run: |
+          set -euo pipefail
+          cat > /tmp/discover-aipetros2.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set +e
+          echo '=== resources ==='
+          nproc; free -m; df -h / | tail -1
+          echo '=== DNS aipetros ==='
+          getent ahosts aipetros.xyz
+          command -v dig >/dev/null && dig +short aipetros.xyz A && dig +short aipetros.xyz CNAME
+          echo '=== listening ports ==='
+          ss -ltnp
+          echo '=== candidate ports ==='
+          for p in 8098 8099 8101 8110; do ss -ltn "sport = :$p" | tail -n +2 | grep -q . && echo "$p busy" || echo "$p free"; done
+          echo '=== systemd petros units ==='
+          systemctl list-unit-files --no-pager | grep -Ei 'petros|aipetros|petrosub' || true
+          echo '=== nginx enabled ==='
+          ls -la /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null
+          echo '=== files mentioning aipetros ==='
+          grep -Rl 'aipetros.xyz' /etc/nginx 2>/dev/null
+          echo '=== aipetros vhost contents ==='
+          for f in $(grep -Rl 'aipetros.xyz' /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null); do echo "--- $f"; sed -n '1,240p' "$f"; done
+          echo '=== certbot ==='
+          certbot certificates 2>/dev/null | grep -E 'Certificate Name|Domains|Expiry|Certificate Path'
+          ls -la /etc/letsencrypt/live 2>/dev/null
+          echo '=== aipetros/petrosub dirs ==='
+          ls -ld /opt/petros-aipetros /opt/aipetros /opt/petrosub 2>/dev/null
+          ls -la /opt/petrosub 2>/dev/null | head -20
+          echo '=== running app services ==='
+          systemctl list-units --type=service --state=running --no-pager | grep -Ei 'petros|aipetros|petrosub|uvicorn|gunicorn|node' | head -30
+          echo '=== petrosub units ==='
+          systemctl cat petrosub 2>/dev/null | grep -E '^(Description|ExecStart|WorkingDirectory|EnvironmentFile)='
+          echo '=== redis ==='
+          redis-cli -h 127.0.0.1 -p 6379 ping 2>&1 | head -2
+          redis-cli -h 127.0.0.1 -p 6379 INFO server 2>/dev/null | grep -E 'redis_version|tcp_port'
+          redis-cli -h 127.0.0.1 -p 6379 INFO keyspace 2>/dev/null | head -10
+          echo '=== existing petros env selected ==='
+          grep -E '^PETROS_(PROVIDER_ORDER|PUBLISH_PORT|REDIS_PREFIX|AIHORDE_ENABLED|AIHORDE_MODEL|DUCKDUCKGO_ENABLED|POLLINATIONS_ENABLED|AIFREE_ENABLED)=' /opt/petros-token-pools/.env 2>/dev/null
+          echo '=== system python deps ==='
+          python3 -c 'import fastapi,uvicorn,httpx,pydantic_settings,redis,cryptography; print("deps ok")' 2>&1 | head -3
+          echo '=== aipetros ports served locally ==='
+          curl -sS -m 5 http://127.0.0.1:8098/health 2>&1 | head -c 200; echo
+          echo '=== done ==='
+          REMOTE
+          chmod +x /tmp/discover-aipetros2.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/discover-aipetros2.sh
