@@ -1,0 +1,53 @@
+name: Check OpenCode outputs and Gateway balance
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/check-opencode-outputs.yml'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install sshpass
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+      - name: Inspect outputs and direct gateway behavior
+        run: |
+          set -euo pipefail
+          cat > /tmp/check-oc-outputs.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set +e
+          APP=/opt/petros-aipetros
+          APIKEY=$(grep -E '^PETROS_API_KEYS=' "$APP/.env" | head -1 | cut -d= -f2- | cut -d, -f1)
+          for n in basic longer coding; do
+            echo "=== $n stdout"; cat "/tmp/oc-$n.out" 2>/dev/null; echo
+            echo "=== $n stderr"; cat "/tmp/oc-$n.err" 2>/dev/null; echo
+          done
+          echo '=== smoke dir'; ls -la /opt/opencode-smoke
+          echo '=== direct Petros Gateway small completion'
+          curl -sS -m 60 -o /tmp/gw-small.json -w 'http=%{http_code}\n' \
+            http://127.0.0.1:8098/v1/chat/completions \
+            -H "Authorization: Bearer $APIKEY" -H 'Content-Type: application/json' \
+            -d '{"model":"openai/gpt-6.3-astra","messages":[{"role":"user","content":"Say ok in one word."}],"max_tokens":32}'
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/gw-small.json'))
+          petros = data.get('petros') or {}
+          content = (((data.get('choices') or [{}])[0].get('message') or {}).get('content') or '')
+          print('model=', data.get('model'), 'provider=', petros.get('provider'), 'usage=', data.get('usage'), 'content=', repr(content[:200]))
+          PY
+          echo '=== recent Petros gateway logs'
+          journalctl -u petros-aipetros.service -n 60 --no-pager | grep -E 'gen\.pollinations\.ai|provider=pollinations_gateway|status=' | tail -30
+          echo '=== done ==='
+          REMOTE
+          chmod +x /tmp/check-oc-outputs.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/check-oc-outputs.sh
