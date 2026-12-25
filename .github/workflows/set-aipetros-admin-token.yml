@@ -1,0 +1,87 @@
+name: Set aipetros admin token
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/set-aipetros-admin-token.yml'
+  workflow_dispatch:
+
+jobs:
+  set-token:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+
+      - name: Update token on the server
+        run: |
+          set -euo pipefail
+          cat > /tmp/set-aipetros-token.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          APP=/opt/petros-aipetros
+          TS=$(date -u +%Y%m%dT%H%M%SZ)
+          cp -a "$APP/.env" "$APP/backups/admin-token-$TS.env"
+          chmod 600 "$APP/backups/admin-token-$TS.env"
+          python3 - <<'PY'
+          import pathlib
+          path = pathlib.Path('/opt/petros-aipetros/.env')
+          lines = path.read_text(encoding='utf-8').splitlines()
+          out = []
+          found = False
+          for line in lines:
+              if line.startswith('PETROS_ADMIN_TOKEN='):
+                  out.append('PETROS_ADMIN_TOKEN=Ped12345@')
+                  found = True
+              else:
+                  out.append(line)
+          if not found:
+              out.append('PETROS_ADMIN_TOKEN=Ped12345@')
+          path.write_text('\n'.join(out) + '\n', encoding='utf-8')
+          path.chmod(0o600)
+          print('PETROS_ADMIN_TOKEN updated')
+          PY
+          systemctl restart petros-aipetros.service
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS -m 2 http://127.0.0.1:8098/health >/dev/null 2>&1; then ok=1; break; fi
+            sleep 1
+          done
+          test "$ok" = "1"
+          code_new=$(curl -s -o /tmp/admin-usage-new.json -w '%{http_code}' \
+            http://127.0.0.1:8098/admin/usage -H 'X-Admin-Token: Ped12345@')
+          code_bad=$(curl -s -o /dev/null -w '%{http_code}' \
+            http://127.0.0.1:8098/admin/usage -H 'X-Admin-Token: wrong-token')
+          echo "origin /admin/usage new token=$code_new wrong token=$code_bad"
+          test "$code_new" = "200"
+          test "$code_bad" = "403"
+          python3 -c 'import json; d=json.load(open("/tmp/admin-usage-new.json")); assert d.get("ok") is True; print("origin admin API accepts the new token")'
+          systemctl is-active petros-aipetros.service
+          REMOTE
+          chmod +x /tmp/set-aipetros-token.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/set-aipetros-token.sh
+
+      - name: Verify public admin endpoints
+        run: |
+          set -euo pipefail
+          code_new=$(curl -s -o /tmp/public-provider-keys.json -w '%{http_code}' \
+            https://aipetros.xyz/ai-admin/api/provider-keys -H 'X-Admin-Token: Ped12345@')
+          code_bad=$(curl -s -o /dev/null -w '%{http_code}' \
+            https://aipetros.xyz/admin/usage -H 'X-Admin-Token: wrong-token')
+          echo "public /ai-admin/api/provider-keys new token=$code_new wrong token=$code_bad"
+          test "$code_new" = "200"
+          test "$code_bad" = "403"
+          curl -fsS -m 20 https://aipetros.xyz/admin/usage -H 'X-Admin-Token: Ped12345@' > /tmp/public-usage.json
+          python3 -c 'import json; d=json.load(open("/tmp/public-usage.json")); assert d.get("ok") is True; print("public /admin/usage accepts the new token; totals=", d.get("totals",{}).get("requests"))'
+          python3 -c 'import json; d=json.load(open("/tmp/public-provider-keys.json")); assert d.get("ok") is True and d.get("rotation")=="automatic"; print("public /ai-admin/api/provider-keys accepts the new token; providers=", len(d.get("providers",[])))'
+          code_page=$(curl -s -o /dev/null -w '%{http_code}' https://aipetros.xyz/ai-admin)
+          echo "public /ai-admin page=$code_page"
+          test "$code_page" = "200"
