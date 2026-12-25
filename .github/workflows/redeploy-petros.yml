@@ -41,6 +41,33 @@ jobs:
           git checkout -qf FETCH_HEAD
           git log -1 --format='petros code %h · %s'
           grep -q 'function cleanToken' app/ai_admin.html
+          if [ -f .env ]; then
+            python3 - <<'PY'
+          import pathlib, re
+          path = pathlib.Path('/opt/petros-token-pools/.env')
+          updates = {
+              'PETROS_PROVIDER_ORDER': 'freegateway,pollinations_gateway,pollinations,duckduckgo,aihorde,aifreeforever,deepseek,nvidia,gemini,openrouter',
+              'PETROS_AIHORDE_ENABLED': 'true',
+          }
+          lines = path.read_text(encoding='utf-8').splitlines()
+          seen = set()
+          out = []
+          for line in lines:
+              match = re.match(r'^([A-Z0-9_]+)=', line.strip())
+              if match and match.group(1) in updates:
+                  key = match.group(1)
+                  out.append(f'{key}={updates[key]}')
+                  seen.add(key)
+              else:
+                  out.append(line)
+          for key, value in updates.items():
+              if key not in seen:
+                  out.append(f'{key}={value}')
+          path.write_text('\n'.join(out) + '\n', encoding='utf-8')
+          path.chmod(0o600)
+          print('env updated: provider order is no-login first; ai horde enabled')
+          PY
+          fi
           docker compose up -d --build
           ok=0
           for i in $(seq 1 40); do
@@ -53,7 +80,50 @@ jobs:
             exit 1
           fi
           cat /tmp/petros-health.json; echo
+          grep -Eq '"total": *10' /tmp/petros-health.json
           ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' .env | head -1 | cut -d= -f2-)
+          APIKEY=$(grep -E '^PETROS_API_KEYS=' .env | head -1 | cut -d= -f2- | cut -d, -f1)
+          curl -fsS -m 10 http://127.0.0.1:8097/admin/health -H "X-Admin-Token: $ADMIN" -o /tmp/petros-admin-health.json
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/petros-admin-health.json'))
+          row = next((p for p in data.get('providers', []) if p.get('provider') == 'aihorde'), {})
+          print('aihorde health:', 'configured=' + str(row.get('configured')),
+                'key_source=' + str(row.get('key_source')),
+                'models=' + str([m.get('model') for m in (row.get('models') or [])]))
+          if not row.get('configured') or row.get('key_source') != 'keyless':
+              raise SystemExit('aihorde is not configured as keyless')
+          PY
+          curl -fsS -m 10 http://127.0.0.1:8097/v1/models -H "Authorization: Bearer $APIKEY" -o /tmp/petros-models.json
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/petros-models.json'))
+          ids = [item.get('id') for item in data.get('data', [])]
+          print('models include aihorde-auto:', 'aihorde-auto' in ids)
+          if 'aihorde-auto' not in ids:
+              raise SystemExit('aihorde-auto is missing from /v1/models')
+          PY
+          chat_code=0
+          for attempt in 1 2; do
+            chat_code=$(curl -s -m 120 -o /tmp/petros-aihorde-chat.json -w '%{http_code}' \
+              http://127.0.0.1:8097/v1/chat/completions \
+              -H "Authorization: Bearer $APIKEY" -H 'Content-Type: application/json' \
+              -d '{"model":"aihorde-auto","max_tokens":32,"messages":[{"role":"user","content":"Say ok in one word."}]}' || true)
+            echo "aihorde live call attempt $attempt -> $chat_code"
+            if [ "$chat_code" = "200" ]; then break; fi
+            sleep 3
+          done
+          head -c 400 /tmp/petros-aihorde-chat.json; echo
+          test "$chat_code" = "200"
+          python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/petros-aihorde-chat.json'))
+          provider = (data.get('petros') or {}).get('provider')
+          content = ((data.get('choices') or [{}])[0].get('message') or {}).get('content')
+          print('aihorde live reply provider=' + str(provider) + ' content=' + repr(content))
+          if provider != 'aihorde' or not content:
+              raise SystemExit('aihorde live reply did not come from aihorde')
+          PY
           code=$(curl -s -o /tmp/petros-keys.json -w '%{http_code}' -m 10 \
             http://127.0.0.1:8097/ai-admin/api/provider-keys -H "X-Admin-Token: $ADMIN")
           echo "provider-keys api -> $code"
