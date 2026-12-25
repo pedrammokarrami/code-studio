@@ -1,0 +1,192 @@
+name: Deploy Petros /get-ai page
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/deploy-petros-get-ai.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-aipetros
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+
+      - name: Upload and run the /get-ai deployment script
+        run: |
+          set -euo pipefail
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty.' >&2
+            exit 1
+          fi
+          cat > /tmp/deploy-get-ai.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          APP=/opt/petros-aipetros/app
+          PY=/opt/petros-aipetros/venv/bin/python
+          HTTPS_SNIPPET=/etc/nginx/snippets/aipetros-petros.conf
+          HTTP_SNIPPET=/etc/nginx/snippets/aipetros-petros-http.conf
+
+          echo '--- deploy app'
+          git -C "$APP" fetch --depth 1 origin main
+          git -C "$APP" reset --hard FETCH_HEAD
+          git -C "$APP" log -1 --oneline
+          test -f "$APP/app/connect.html"
+          "$PY" -m py_compile "$APP/app/main.py"
+
+          echo '--- backup and update nginx snippets'
+          TS=$(date -u +%Y%m%dT%H%M%SZ)
+          BACKUP=/opt/petros-aipetros/backups/nginx-get-ai-$TS
+          mkdir -p "$BACKUP"
+          cp -p "$HTTPS_SNIPPET" "$BACKUP/aipetros-petros.conf"
+          cp -p "$HTTP_SNIPPET" "$BACKUP/aipetros-petros-http.conf"
+          echo "nginx_backup=$BACKUP"
+
+          "$PY" - "$HTTPS_SNIPPET" "$HTTP_SNIPPET" <<'PY'
+          import sys
+          from pathlib import Path
+
+          https_path = Path(sys.argv[1])
+          http_path = Path(sys.argv[2])
+
+          https_block = """
+          # Public bilingual connection page (GET /get-ai, alias /connect).
+          location ^~ /get-ai {
+              proxy_pass http://127.0.0.1:8098;
+              proxy_http_version 1.1;
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+              proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+              proxy_set_header X-Forwarded-Proto $scheme;
+              proxy_set_header Connection "";
+              proxy_connect_timeout 5s;
+              proxy_read_timeout 60s;
+              access_log /var/log/nginx/aipetros-petros.access.log;
+          }
+          location ^~ /connect {
+              proxy_pass http://127.0.0.1:8098;
+              proxy_http_version 1.1;
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+              proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+              proxy_set_header X-Forwarded-Proto $scheme;
+              proxy_set_header Connection "";
+              proxy_connect_timeout 5s;
+              proxy_read_timeout 60s;
+              access_log /var/log/nginx/aipetros-petros.access.log;
+          }
+          """
+
+          http_block = """location = /get-ai { return 301 https://$host$request_uri; }
+          location ^~ /get-ai/ { return 301 https://$host$request_uri; }
+          location = /connect { return 301 https://$host$request_uri; }
+          location ^~ /connect/ { return 301 https://$host$request_uri; }
+          """
+
+          https_text = https_path.read_text(encoding='utf-8')
+          if 'location ^~ /get-ai' not in https_text:
+              https_path.write_text(https_text.rstrip('\n') + '\n' + https_block, encoding='utf-8')
+              print('https snippet updated')
+          else:
+              print('https snippet already has /get-ai')
+
+          http_text = http_path.read_text(encoding='utf-8')
+          if 'location = /get-ai' not in http_text:
+              http_path.write_text(http_text.rstrip('\n') + '\n' + http_block, encoding='utf-8')
+              print('http snippet updated')
+          else:
+              print('http snippet already has /get-ai')
+          PY
+
+          echo '--- nginx test'
+          if ! nginx -t; then
+            echo 'nginx test failed, restoring backups'
+            cp -p "$BACKUP/aipetros-petros.conf" "$HTTPS_SNIPPET"
+            cp -p "$BACKUP/aipetros-petros-http.conf" "$HTTP_SNIPPET"
+            nginx -t
+            exit 1
+          fi
+          systemctl reload nginx
+          echo 'nginx reloaded'
+
+          echo '--- restart petros'
+          systemctl restart petros-aipetros.service
+          READY=0
+          for i in $(seq 1 40); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8098/health >/tmp/petros-health.json 2>/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          cat /tmp/petros-health.json; echo
+          systemctl is-active petros-aipetros.service
+          if [ "$READY" != "1" ]; then
+            journalctl -u petros-aipetros.service -n 60 --no-pager
+            exit 1
+          fi
+
+          echo '--- internal page checks'
+          for path in get-ai connect; do
+            curl -fsS --max-time 5 "http://127.0.0.1:8098/$path" -o "/tmp/petros-$path.html"
+            grep -q 'data-i18n="title"' "/tmp/petros-$path.html" && echo "internal_${path}_title_ok"
+            grep -q 'اتصال' "/tmp/petros-$path.html" && echo "internal_${path}_fa_ok"
+          done
+          curl -fsS --max-time 5 http://127.0.0.1:8098/ -o /tmp/petros-root.json -w 'internal_root_json status=%{http_code} type=%{content_type}\n'
+          grep -q '"/get-ai"' /tmp/petros-root.json && echo internal_root_connect_link_ok
+
+          echo '--- public checks'
+          curl -sS --max-time 10 -o /tmp/public-get-ai.html -w 'public_get_ai status=%{http_code} type=%{content_type}\n' https://aipetros.xyz/get-ai
+          grep -q 'data-i18n="title"' /tmp/public-get-ai.html && echo public_get_ai_petros_page_ok
+          grep -q 'اتصال' /tmp/public-get-ai.html && echo public_get_ai_fa_ok
+          grep -q 'Petros Token Pools' /tmp/public-get-ai.html && echo public_get_ai_brand_ok
+          curl -sS --max-time 10 -o /tmp/public-connect.html -w 'public_connect status=%{http_code} type=%{content_type}\n' https://aipetros.xyz/connect
+          grep -q 'data-i18n="title"' /tmp/public-connect.html && echo public_connect_alias_ok
+          curl -sS --max-time 10 -o /dev/null -w 'http_get_ai status=%{http_code} redirect=%{redirect_url}\n' http://aipetros.xyz/get-ai
+          curl -sS --max-time 10 -o /tmp/public-root.html -w 'public_root status=%{http_code} type=%{content_type}\n' https://aipetros.xyz/
+          grep -q 'AI Petros Hub' /tmp/public-root.html && echo public_root_hub_ok
+          curl -sS --max-time 10 -o /dev/null -w 'public_admin status=%{http_code} type=%{content_type}\n' https://aipetros.xyz/admin
+          curl -sS --max-time 10 -o /dev/null -w 'public_v1 status=%{http_code} type=%{content_type}\n' https://aipetros.xyz/v1
+          curl -sS --max-time 10 https://aipetros.xyz/health; echo
+
+          echo '--- public admin connect check'
+          "$PY" - <<'PY'
+          import httpx
+          from pathlib import Path
+          env = {}
+          for line in Path('/opt/petros-aipetros/.env').read_text().splitlines():
+              if '=' in line and not line.lstrip().startswith('#'):
+                  key, value = line.split('=', 1)
+                  env[key.strip()] = value.strip()
+          token = env.get('PETROS_ADMIN_TOKEN', '').strip()
+          response = httpx.get('https://aipetros.xyz/admin/connect', headers={'X-Admin-Token': token}, timeout=20)
+          print('public_admin_connect_status', response.status_code)
+          if response.status_code == 200:
+              body = response.json()
+              print('api_base=', body.get('api_base'), 'api_key_present=', bool(body.get('api_key')), 'models=', len(body.get('models') or []))
+          else:
+              print('public_admin_connect_body', response.text[:200])
+          PY
+
+          echo '--- service status'
+          systemctl is-active nginx petros-aipetros.service petros-aipetros-redis.service
+          curl -fsS --max-time 3 http://127.0.0.1:8097/health || true
+          echo
+          REMOTE
+          chmod +x /tmp/deploy-get-ai.sh
+          base64 -w0 /tmp/deploy-get-ai.sh | sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'base64 -d > /tmp/deploy-get-ai.sh && chmod 700 /tmp/deploy-get-ai.sh'
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'bash /tmp/deploy-get-ai.sh'
