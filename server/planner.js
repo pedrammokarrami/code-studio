@@ -40,6 +40,12 @@ export async function planMission({ prompt, provider, lessons = [] }) {
     // guard and tests, on the server, over ssh: no provider needed.
     return { ...buildArchitecturePlan({ prompt, lessons }), selection, providerUsed: false };
   }
+  if (isTechRepairMission(prompt)) {
+    // Technical repair only: the live routes, the scripts and the API contract
+    // are checked on the server and the proven faults are repaired; no style,
+    // template or design file is changed.
+    return { ...buildTechRepairPlan({ lessons }), selection, providerUsed: false };
+  }
   if (isSiteMission(prompt)) {
     // A site-completion mission is measured on the live site; no provider needed.
     // What an earlier mission proved is planned again, as its own task.
@@ -545,6 +551,251 @@ export function buildSitePlan({ prompt, lessons = [] }) {
       ],
     },
     modules: [{ id: 'site', name: 'Live site', objective: 'Keep every public route answering and say what is missing' }],
+    tasks,
+    variables: {},
+  };
+}
+
+/**
+ * A technical-repair mission: the faults proven on the live server are fixed
+ * over ssh and every route is measured afterwards. It never edits a page, a
+ * stylesheet or a template: UI/UX is out of scope.
+ */
+export function isTechRepairMission(prompt) {
+  return /(tech[\s-]*repair|technical[\s-]*repair|تعمیر\s*فنی|فقط\s*فنی)/i.test(String(prompt || ''));
+}
+
+export function buildTechRepairPlan({ lessons = [] } = {}) {
+  const spec = (id, title, objective, checks, commands, deps = []) => ({
+    id,
+    level: 3,
+    moduleId: 'technical',
+    title,
+    objective,
+    deps,
+    inputs: [],
+    outputs: [],
+    files: [],
+    tests: [],
+    packages: [],
+    references: [],
+    acceptance: [objective],
+    subtasks: [{ id: `${id}.1`, objective, status: 'pending' }],
+    complexity: 1,
+    agentRole: 'remote',
+    status: 'PLANNED',
+    attempts: 0,
+    history: [],
+    evidence: null,
+    branch: null,
+    workspace: null,
+    note: '',
+    lease: null,
+    generator: 'site',
+    remoteSpec: { slug: 'aigameria-tech', checks, commands, patches: [] },
+  });
+
+  const scriptsCheck = [
+    'set -u',
+    'fail=0',
+    'for page in "https://aigameria.com/" "https://aigameria.com/game-sub/" "https://aigameria.com/social/"; do',
+    '  curl -fsS -m 15 "$page" -o /tmp/tech-page.html || { echo "PAGE_FAIL $page"; fail=1; continue; }',
+    '  for src in $(grep -oE \'src="[^"]+\\.js[^"]*"\' /tmp/tech-page.html | sed \'s/^src="//;s/"$//\'); do',
+    '    case "$src" in',
+    '      http*) url="$src" ;;',
+    '      /*) url="https://aigameria.com$src" ;;',
+    '      *) url="https://aigameria.com/${page#https://aigameria.com/}$src" ;;',
+    '    esac',
+    '    code=$(curl -s -m 20 -o /tmp/tech-script.js -w \'%{http_code} %{content_type}\' "$url")',
+    '    if ! printf \'%s\' "$code" | grep -q \'application/javascript\'; then echo "SCRIPT_FAIL $page $url $code"; fail=1; fi',
+    '    if grep -qi \'<!doctype html\\|<html\' /tmp/tech-script.js; then echo "HTML_FALLBACK $page $url"; fail=1; fi',
+    '  done',
+    'done',
+    '[ "$fail" = 0 ] && echo SCRIPTS_OK || exit 1',
+  ].join('\n');
+
+  const aiCoreGuard = [
+    'set -eu',
+    'target=/var/www/aigameria-hub/ai/ai-core.js',
+    'src=/opt/aigameria-v5.01/apps/web/ai-core.js',
+    'mkdir -p /root/code-studio-backups',
+    'if [ ! -f "$target" ] || ! grep -q \'AigameriaAI\' "$target"; then',
+    '  [ -f "$target" ] && cp -a "$target" "/root/code-studio-backups/ai-core.js.before-$(date +%s)" || true',
+    '  test -f "$src"',
+    '  cp -a "$src" "$target"',
+    'fi',
+    'node --check "$target"',
+    'chmod 644 "$target"',
+    'echo AI_CORE_OK',
+  ].join('\n');
+
+  const nginxAiStatic = [
+    'set -eu',
+    'mkdir -p /root/code-studio-backups',
+    'cat > /etc/nginx/snippets/aigameria-ai-static.conf <<\'CONF\'',
+    'location /ai/ {',
+    '    try_files $uri $uri/ =404;',
+    '}',
+    'CONF',
+    'cfg="$(grep -rl \'server_name .*aigameria\\.com\' /etc/nginx/sites-enabled | head -1)"',
+    'test -n "$cfg"',
+    'if ! grep -q \'aigameria-ai-static.conf\' "$cfg"; then',
+    '  cp "$cfg" "/root/code-studio-backups/nginx-ai-static-$(date +%s).conf"',
+    '  sed -i \'0,/server_name[^;]*aigameria\\.com[^;]*;/s//&\\n    include \\/etc\\/nginx\\/snippets\\/aigameria-ai-static.conf;/\' "$cfg"',
+    'fi',
+    'nginx -t 2>&1 | tail -1 | grep -q successful',
+    'systemctl reload nginx',
+    'echo AI_STATIC_OK',
+  ].join('\n');
+
+  const arenaGet = [
+    'set -eu',
+    'mkdir -p /root/code-studio-backups',
+    'python3 - <<\'PY\'',
+    'import shutil, time',
+    'marker = "  if (path === \'/api/v1/competitions/challenges\' && req.method === \'POST\') {"',
+    'added = ("  if (path === \'/api/v1/competitions/challenges\' && req.method === \'GET\') {\\n"',
+    '         "    const body = await bundle().catch(() => ({ matches: [] }));\\n"',
+    '         "    return send(res, 200, { ok: true, challenges: Array.isArray(body.matches) ? body.matches : [] });\\n"',
+    '         "  }\\n\\n")',
+    'for path in ["/opt/aigameria/arena-adapter/arena-adapter.js", "/opt/aigameria-v5.01/server/arena-adapter.js"]:',
+    '    try:',
+    '        text = open(path).read()',
+    '    except FileNotFoundError:',
+    '        continue',
+    '    if "path === \'/api/v1/competitions/challenges\' && req.method === \'GET\'" in text:',
+    '        continue',
+    '    if marker not in text:',
+    '        raise SystemExit("marker missing in " + path)',
+    '    shutil.copy2(path, "/root/code-studio-backups/" + path.rsplit("/", 1)[-1] + ".before-" + str(int(time.time())))',
+    '    open(path, "w").write(text.replace(marker, added + marker))',
+    'print("PATCHED")',
+    'PY',
+    'node --check /opt/aigameria/arena-adapter/arena-adapter.js',
+    'systemctl restart aigameria-arena-adapter',
+    'sleep 2',
+    'curl -fsS -m 10 http://127.0.0.1:8092/api/v1/competitions/challenges | grep -q \'"challenges"\'',
+    'echo ARENA_GET_OK',
+  ].join('\n');
+
+  const tasks = {
+    'T-tech-live': spec(
+      'T-tech-live',
+      'Measure the live technical routes',
+      'Every public route answers 200 and the AI core is served as JavaScript, not as the front page.',
+      [
+        { id: 'home', url: 'https://aigameria.com/', expect: 200 },
+        { id: 'ai-core', url: 'https://aigameria.com/ai/ai-core.js', expect: 200 },
+        { id: 'game-sub', url: 'https://aigameria.com/game-sub/', expect: 200 },
+        { id: 'social', url: 'https://aigameria.com/social/', expect: 200 },
+        { id: 'games', url: 'https://aigameria.com/api/v1/games', expect: 200 },
+        { id: 'search', url: 'https://aigameria.com/api/v1/search?q=gt', expect: 200 },
+        { id: 'arena', url: 'https://aigameria.com/api/v1/competitions', expect: 200 },
+      ],
+      [
+        { id: 'home', run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/", expect: '200' },
+        {
+          id: 'ai-core',
+          run:
+            "curl -s -o /tmp/tech-ai-core.js -w '%{http_code} %{content_type}' --max-time 10 https://aigameria.com/ai/ai-core.js; echo; grep -c 'AigameriaAI' /tmp/tech-ai-core.js",
+          expect: '200 application/javascript',
+        },
+        {
+          id: 'ai-missing',
+          run: "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://aigameria.com/ai/does-not-exist.js",
+          expect: '404',
+        },
+        {
+          id: 'game-sub-script',
+          run:
+            "curl -s -o /tmp/tech-game-sub.js -w '%{http_code} %{content_type}' --max-time 15 https://aigameria.com/game-sub/src/main.js; echo; node --check /tmp/tech-game-sub.js && echo GAME_SUB_JS_OK",
+          expect: 'application/javascript',
+        },
+        {
+          id: 'services',
+          run: 'systemctl is-active nginx && systemctl is-active aigameria-backend && systemctl is-active aigameria-wallet && systemctl is-active aigameria-arena-adapter && systemctl is-active code-studio',
+          expect: 'active',
+        },
+      ],
+      [],
+    ),
+    'T-tech-ai-core-guard': spec(
+      'T-tech-ai-core-guard',
+      'Keep /ai/ai-core.js and the /ai/ static rule in place',
+      'The AI core script exists on the server, parses, and a missing script under /ai/ answers 404.',
+      [
+        { id: 'ai-core', url: 'https://aigameria.com/ai/ai-core.js', expect: 200 },
+        { id: 'ai-missing', url: 'https://aigameria.com/ai/does-not-exist.js', expect: 404 },
+      ],
+      [
+        { id: 'ai-core', run: aiCoreGuard, expect: 'AI_CORE_OK' },
+        { id: 'ai-static', run: nginxAiStatic, expect: 'AI_STATIC_OK' },
+      ],
+      [],
+    ),
+    'T-tech-arena-get': spec(
+      'T-tech-arena-get',
+      'Give the arena challenges endpoint its read side',
+      'GET /api/v1/competitions/challenges answers 200 with the challenges the adapter already holds.',
+      [{ id: 'challenges', url: 'https://aigameria.com/api/v1/competitions/challenges', expect: 200 }],
+      [
+        { id: 'patch', run: arenaGet, expect: 'ARENA_GET_OK' },
+        {
+          id: 'live',
+          run:
+            "curl -fsS --max-time 15 https://aigameria.com/api/v1/competitions/challenges | grep -c '\"challenges\"'",
+          expect: '1',
+        },
+      ],
+      [],
+    ),
+    'T-tech-scripts': spec(
+      'T-tech-scripts',
+      'No page is served a script it cannot run',
+      'Every script a public page asks for answers 200 application/javascript and never an HTML fallback.',
+      [],
+      [{ id: 'scripts', run: scriptsCheck, expect: 'SCRIPTS_OK' }],
+      [],
+    ),
+    'T-tech-test': spec(
+      'T-tech-test',
+      'Report the technical repairs',
+      'nginx accepts its configuration and the repaired routes answer as expected.',
+      [
+        { id: 'home', url: 'https://aigameria.com/', expect: 200 },
+        { id: 'ai-core', url: 'https://aigameria.com/ai/ai-core.js', expect: 200 },
+        { id: 'game-sub', url: 'https://aigameria.com/game-sub/', expect: 200 },
+        { id: 'social', url: 'https://aigameria.com/social/', expect: 200 },
+        { id: 'arena', url: 'https://aigameria.com/api/v1/competitions/challenges', expect: 200 },
+      ],
+      [
+        { id: 'nginx', run: 'nginx -t 2>&1 | tail -1', expect: 'successful' },
+        { id: 'services', run: 'systemctl is-active nginx && systemctl is-active aigameria-arena-adapter && systemctl is-active code-studio', expect: 'active' },
+        { id: 'ai', run: "curl -s -o /dev/null -w '%{content_type}' --max-time 10 https://aigameria.com/ai/ai-core.js", expect: 'application/javascript' },
+      ],
+      ['T-tech-live', 'T-tech-ai-core-guard', 'T-tech-arena-get', 'T-tech-scripts'],
+    ),
+  };
+
+  return {
+    title: 'Aigameria — technical repair (no UI change)',
+    blueprint: {
+      id: 'aigameria-tech',
+      name: 'Aigameria technical repair',
+      summary:
+        'The confirmed server-side faults are repaired over ssh and every route is measured; no page, stylesheet or template is changed.',
+      stack: {
+        runtime: 'Node.js over SSH',
+        dependencies: [],
+        database: 'the site backend',
+        tests: 'curl, systemctl and nginx -t on the server',
+        ui: 'untouched',
+      },
+      reuse: [
+        { name: 'OpenSSH client', url: 'https://www.openssh.com', license: 'BSD', reason: 'The tasks run over the same ssh client the app already uses.' },
+      ],
+    },
+    modules: [{ id: 'technical', name: 'Technical repair', objective: 'Fix the proven technical faults without touching UI/UX' }],
     tasks,
     variables: {},
   };

@@ -148,7 +148,7 @@ jobs:
           DATA_DIR=$dir/data
           NODE_ENV=production
           REMOTE_HOST=127.0.0.1
-          REMOTE_PORT=22
+          REMOTE_PORT=6579
           REMOTE_USER=root
           ENV
           chmod 600 "$dir/studio.env"
@@ -463,6 +463,8 @@ jobs:
           done
           echo '--- the factory health, its own answer'
           curl -fsS -m 10 http://127.0.0.1:8181/api/health; echo
+          echo '--- what it can reach: its own remote session'
+          curl -s -m 20 -X POST http://127.0.0.1:8181/api/remote/test -H 'content-type: application/json' -d '{}' | head -c 400; echo
           echo '--- what it can reach: the account API it acts on'
           curl -s -o /dev/null -w 'users session: %{http_code}\n' -m 10 'https://aigameria.com/api/v1/users/session?token=probe'
           echo '--- restart survival'
