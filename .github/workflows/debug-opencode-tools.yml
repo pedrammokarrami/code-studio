@@ -1,0 +1,47 @@
+name: Debug OpenCode tools for Petros model
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/debug-opencode-tools.yml'
+  workflow_dispatch:
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install sshpass
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+      - name: Inspect OpenCode model capabilities and tools
+        run: |
+          set -euo pipefail
+          cat > /tmp/debug-oc.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set +e
+          echo '=== opencode.json ==='
+          cat /root/.config/opencode/opencode.json
+          echo '=== opencode models help ==='
+          opencode models --help 2>&1 | head -40
+          echo '=== opencode models grep petros ==='
+          timeout 20 opencode models 2>&1 | head -60
+          echo '=== opencode debug help ==='
+          opencode debug --help 2>&1 | head -60
+          echo '=== opencode log tail ==='
+          ls -la /root/.local/share/opencode/log 2>/dev/null
+          for f in /root/.local/share/opencode/log/*; do echo "--- $f"; tail -80 "$f"; done
+          echo '=== config backups ==='
+          ls -la /root/.config/opencode | tail -20
+          echo '=== session db strings tool ==='
+          ls -la /root/.local/share/opencode 2>/dev/null | head -15
+          echo '=== done ==='
+          REMOTE
+          chmod +x /tmp/debug-oc.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/debug-oc.sh
