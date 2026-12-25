@@ -160,7 +160,7 @@ values = {
     'PETROS_POLLINATIONS_GATEWAY_BASE': 'https://gen.pollinations.ai/v1',
     'PETROS_POLLINATIONS_GATEWAY_MODEL': 'openai/gpt-6.3-astra',
     'PETROS_POLLINATIONS_GATEWAY_TIMEOUT': '90',
-    'PETROS_DUCKDUCKGO_ENABLED': 'true',
+    'PETROS_DUCKDUCKGO_ENABLED': 'false',
     'PETROS_DUCKDUCKGO_BASE': 'https://duckduckgo.com',
     'PETROS_DUCKDUCKGO_MODEL': 'gpt-4o-mini',
     'PETROS_DUCKDUCKGO_TIMEOUT': '60',
@@ -220,6 +220,31 @@ PY
 else
   echo "existing .env kept unchanged"
 fi
+
+python3 - <<'PY'
+import pathlib
+path = pathlib.Path('/opt/petros-aipetros/.env')
+updates = {
+    # Live probe from this server returned HTTP 418 from DuckDuckGo; keep the
+    # adapter implemented but do not advertise an unverified provider.
+    'PETROS_DUCKDUCKGO_ENABLED': 'false',
+}
+lines = path.read_text(encoding='utf-8').splitlines()
+seen = set()
+out = []
+for line in lines:
+    if line.startswith('PETROS_DUCKDUCKGO_ENABLED='):
+        out.append('PETROS_DUCKDUCKGO_ENABLED=' + updates['PETROS_DUCKDUCKGO_ENABLED'])
+        seen.add('PETROS_DUCKDUCKGO_ENABLED')
+    else:
+        out.append(line)
+for key, value in updates.items():
+    if key not in seen:
+        out.append(f'{key}={value}')
+path.write_text('\n'.join(out) + '\n', encoding='utf-8')
+path.chmod(0o600)
+print('config checked: only live-verified keyless providers remain advertised')
+PY
 
 echo "=== dedicated redis"
 cat > "$APP_DIR/redis/redis.conf" <<'REDISCONF'
@@ -465,11 +490,21 @@ if ! nginx -t; then
   exit 1
 fi
 systemctl reload nginx
+sleep 1
 echo "nginx reloaded; origin TLS check:"
-curl -fsS --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/health; echo
+for i in $(seq 1 8); do
+  if ORIGIN_HEALTH=$(curl -fsS -m 5 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/health 2>/dev/null) && echo "$ORIGIN_HEALTH" | grep -q 'petros-token-pools'; then
+    echo "$ORIGIN_HEALTH"
+    break
+  fi
+  sleep 1
+done
+test -n "${ORIGIN_HEALTH:-}"
+echo "$ORIGIN_HEALTH" | grep -q '"service":"petros-token-pools"'
 echo "origin HTTP->HTTPS check:"
-curl -sS -o /dev/null -w 'status=%{http_code} redirect=%{redirect_url}\n' \
-  --resolve aipetros.xyz:80:127.0.0.1 http://aipetros.xyz/health
+HTTP_CHECK=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve aipetros.xyz:80:127.0.0.1 http://aipetros.xyz/health)
+echo "$HTTP_CHECK"
+echo "$HTTP_CHECK" | grep -q '^301 https://aipetros.xyz/health'
 
 echo "=== local real conversation through the deployed service"
 APIKEY=$(grep -E '^PETROS_API_KEYS=' "$APP_DIR/.env" | head -1 | cut -d= -f2- | cut -d, -f1)
@@ -522,22 +557,31 @@ FAIL_LOG="$APP_DIR/evidence/failover-uvicorn.log"
     PETROS_SECRET_KEY=failover-secret-key \
     PETROS_REDIS_URL= \
     PETROS_REDIS_PREFIX= \
-    PETROS_PROVIDER_ORDER=deepseek,pollinations \
+    PETROS_PROVIDER_ORDER=deepseek,pollinations,aihorde \
     PETROS_DEEPSEEK_API_KEY=sk-test-failover-not-real \
     PETROS_DEEPSEEK_BASE=http://127.0.0.1:9 \
     PETROS_DEEPSEEK_TIMEOUT=2 \
     PETROS_POLLINATIONS_ENABLED=true \
     PETROS_POLLINATIONS_BASE=https://text.pollinations.ai \
     PETROS_POLLINATIONS_MODEL=openai-fast \
+    PETROS_POLLINATIONS_REFERRER=aipetros-xyz \
     PETROS_DUCKDUCKGO_ENABLED=false \
-    PETROS_AIHORDE_ENABLED=false \
+    PETROS_AIHORDE_ENABLED=true \
+    PETROS_AIHORDE_BASE=https://aihorde.net/api/v2 \
+    PETROS_AIHORDE_API_KEY=0000000000 \
+    PETROS_AIHORDE_MODEL=aihorde-auto \
+    PETROS_AIHORDE_TIMEOUT=120 \
+    PETROS_AIHORDE_POLL_INTERVAL=2 \
+    PETROS_AIHORDE_MAX_CONTEXT=4096 \
     PETROS_AIFREE_ENABLED=false \
     PETROS_POLLINATIONS_GATEWAY_BASE= \
     PETROS_FREE_GATEWAY_BASE= \
-    PETROS_MAX_ATTEMPTS=2 \
+    PETROS_MAX_ATTEMPTS=3 \
     PETROS_FAILURE_THRESHOLD=2 \
     PETROS_DOCS_ENABLED=false \
     PETROS_RATE_LIMIT_PER_MINUTE=0 \
+    DEEPSEEK_API_KEY= NVIDIA_API_KEY= GEMINI_API_KEY= OPENROUTER_API_KEY= \
+    POLLINATIONS_TOKEN= AIGAMERIA_POLLINATIONS_TOKEN= FREE_LLM_BASE_URL= FREE_LLM_API_KEY= \
     "$APP_DIR/venv/bin/python" -m uvicorn app.main:app --host 127.0.0.1 --port "$FAIL_PORT" --log-level warning
 ) > "$FAIL_LOG" 2>&1 &
 FAIL_PID=$!
@@ -556,6 +600,10 @@ FAIL_CODE=$(curl -sS -m 120 -o /tmp/aipetros-failover.json -w '%{http_code}' \
   -H 'Authorization: Bearer sk-failover-test-key' -H 'Content-Type: application/json' \
   -d '{"model":"petros-auto","messages":[{"role":"user","content":"Say ok for the failover test."}],"max_tokens":32}' || true)
 echo "failover chat http=$FAIL_CODE"
+if [ "$FAIL_CODE" != "200" ]; then
+  echo "failover body: $(head -c 600 /tmp/aipetros-failover.json 2>/dev/null)"
+  tail -30 "$FAIL_LOG" || true
+fi
 curl -sS -m 10 "http://127.0.0.1:$FAIL_PORT/admin/usage" -H 'X-Admin-Token: failover-admin-token' > /tmp/aipetros-failover-usage.json || true
 kill "$FAIL_PID" 2>/dev/null || true
 wait "$FAIL_PID" 2>/dev/null || true
@@ -569,7 +617,7 @@ content = ((data.get('choices') or [{}])[0].get('message') or {}).get('content')
 failover_from = petros.get('failover_from') or []
 attempts_meta = petros.get('attempts')
 raw = open('/tmp/aipetros-failover.json').read()
-assert petros.get('provider') == 'pollinations', petros
+assert petros.get('provider') in {'pollinations', 'aihorde'}, petros
 assert any(str(x).startswith('deepseek:') for x in failover_from), failover_from
 assert int(attempts_meta or 0) >= 2, attempts_meta
 assert content.strip(), 'empty answer after failover'

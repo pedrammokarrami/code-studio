@@ -19,7 +19,7 @@ AUTH = {"Authorization": f"Bearer {API_KEY}", "User-Agent": "aipetros-verify/1.0
 ADMIN = {"X-Admin-Token": ADMIN_TOKEN, "User-Agent": "aipetros-verify/1.0"}
 OUT = pathlib.Path("aipetros-evidence")
 OUT.mkdir(exist_ok=True)
-EXPECTED_MODELS = {"petros-auto", "openai-fast", "gpt-4o-mini", "aihorde-auto"}
+EXPECTED_MODELS = {"petros-auto", "openai-fast", "aihorde-auto"}
 
 
 def save(name: str, data: object) -> None:
@@ -145,7 +145,7 @@ def main() -> int:
     check(str(body.get("id", "")).startswith("chatcmpl-"), "Test 4 chat: chatcmpl response id", f"id={body.get('id')}")
     check(message.get("role") == "assistant" and content.strip(), "Test 4 chat: non-empty assistant response", f"chars={len(content)} excerpt={content[:160]!r}")
     check(
-        petros.get("provider") in {"pollinations", "duckduckgo", "aihorde"}
+        petros.get("provider") in {"pollinations", "aihorde"}
         and petros.get("model") == body.get("model")
         and int(petros.get("attempts") or 0) >= 1,
         "Test 4 chat: actual provider and model metadata",
