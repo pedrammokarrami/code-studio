@@ -196,7 +196,15 @@ jobs:
           done
           test -n "$ok" || { echo 'the factory did not come up on 8181' >&2; journalctl -u code-studio -n 40 --no-pager >&2; exit 1; }
           echo
-          echo 'the factory answers on 8181'
+          # The factory runs its remote commands over OpenSSH; password login
+          # needs sshpass, which the server did not have.
+          if ! command -v sshpass >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sshpass >/dev/null 2>&1 || true
+            fi
+          fi
+          sshpass -V | head -1 || echo 'sshpass is not installed'
           SH
           ssh_run "BRANCH=$BRANCH bash -s" < install-remote.sh
           # The password goes in over stdin, never in a command line.
