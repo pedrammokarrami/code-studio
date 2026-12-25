@@ -41,7 +41,7 @@ jobs:
           model = data['providers']['petros']['models']['openai/gpt-6.3-astra']
           model['modelID'] = 'openai/gpt-6.3-astra'
           model['capabilities'] = {'tools': True, 'input': ['text'], 'output': ['text']}
-          model['limit'] = {'context': 32768, 'output': 8192}
+          model['limit'] = {'context': 32768, 'output': 512}
           p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
           p.chmod(0o600)
           print(json.dumps(data, indent=2, ensure_ascii=False))
@@ -130,6 +130,11 @@ jobs:
           print('longer output chars=', len(longer.strip()), 'excerpt=', repr(longer.strip()[:160]))
           assert basic.strip(), 'basic answer is empty'
           assert len(longer.strip()) >= 200, 'longer answer is too short'
+          for name, value in (('basic', basic), ('longer', longer)):
+              lowered = value.lower()
+              assert 'more than your balance' not in lowered, (name, value)
+              assert 'top up' not in lowered, (name, value)
+              assert 'contact whoever runs the app' not in lowered, (name, value)
           assert smoke == 'Petros Gateway OK', repr(smoke)
           print('OpenCode answer and coding-file checks PASS')
           cfg = json.loads(pathlib.Path('/root/.config/opencode/opencode.json').read_text(encoding='utf-8'))
@@ -142,6 +147,7 @@ jobs:
           model_cfg = cfg['providers']['petros']['models']['openai/gpt-6.3-astra']
           assert model_cfg.get('modelID') == 'openai/gpt-6.3-astra'
           assert model_cfg.get('capabilities', {}).get('tools') is True
+          assert model_cfg.get('limit', {}).get('output') == 512
           print('OpenCode config check PASS')
           PY
           echo '=== final service and health checks'
