@@ -12,6 +12,9 @@ on:
     branches: [ops/studio-private-install]
     paths:
       - '.github/workflows/studio-install.yml'
+      - 'server/**'
+      - 'public/**'
+      - 'tests/site-auth.test.js'
   workflow_dispatch:
 
 concurrency:
