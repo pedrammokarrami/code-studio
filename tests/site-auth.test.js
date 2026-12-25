@@ -23,12 +23,14 @@ test('the deploy publishes the account page, so a change of it reaches the site'
   );
   // The page was missing from the deploy once: the hub named a hash of a page
   // from December and the server kept it, so no change of this page was ever
-  // live. The deploy must watch it, send it, name it by its hash and read it.
+  // live. The deploy reads the front repository's page, checks it parses and
+  // carries the Game Sub panel, sends it, names it by its hash and reads it back.
   assert.match(workflow, /- 'site\/account\/\*\*'/, 'the page starts the deploy');
-  assert.match(workflow, /node --check site\/account\/account\.js/, 'and it must parse first');
-  assert.match(workflow, /send site\/account\/account\.js "\$TARGET\/js\/account\.js"/, 'it is written to the server');
-  assert.match(workflow, /md5sum site\/account\/account\.js/, 'named by its own hash');
-  assert.match(workflow, /sed -i -E 's\|\\\/js\\\/account/, 'the hub is re-pointed at it');
+  assert.match(workflow, /page=front-src\/site\/account\/account\.js/, 'the page is read from the front repository');
+  assert.match(workflow, /node --check "\$page"/, 'and it must parse first');
+  assert.match(workflow, /send "\$page" "\$TARGET\/js\/account\.js"/, 'it is written to the server');
+  assert.match(workflow, /md5sum "\$page"/, 'named by its own hash');
+  assert.ok(workflow.includes("sed -i -E 's|/js/account"), 'the hub is re-pointed at it');
   assert.match(workflow, /function islander/, 'and the live page is read back as the island one');
   assert.match(workflow, /account\.js\?v=\$version/, 'under the hash it was written with');
 });
@@ -97,8 +99,9 @@ test('the background is a free game, kept in the repository and served from this
   assert.match(source, /requestAnimationFrame/);
   assert.match(source, /function hud/, 'and its own bar for the record');
   const profile = source.slice(source.indexOf('if (mode === \'out\')'));
-  assert.match(profile.slice(0, 400), /profileInto/, 'the profile is the one page of that screen');
-  assert.doesNotMatch(profile.slice(0, 400), /level\(/, 'and the full screen game is not behind it');
+  const branch = profile.slice(0, profile.indexOf('return;'));
+  assert.match(branch, /profileInto/, 'the profile is the one page of that screen');
+  assert.doesNotMatch(branch, /level\(/, 'and the full screen game is not behind it');
 });
 
 test('the game\'s own page is kept here with its licence and its files', async () => {

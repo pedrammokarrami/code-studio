@@ -1,74 +1,99 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="night">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-<title>AIGAMERIA — Text-First Gaming Community & Squad Rooms</title>
-<meta name="description" content="Squad rooms, game clubs, the arena and the store: every list, every message and every player comes from the AIGAMERIA API.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>AIGAMERIA — Social Universe</title>
+<meta name="description" content="AIGAMERIA Social: live lounges, clubs, the arena and the store — every list, message and player comes from the AIGAMERIA API.">
 <meta name="application-name" content="AIGAMERIA">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0D091A">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/social/app.css?v=5">
+<meta name="theme-color" content="#0b0420">
+<link rel="stylesheet" href="/social/app.css?v=10">
 </head>
 <body>
 
 <svg class="defs" aria-hidden="true" focusable="false"><defs>
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-4.6v-6.2h-4.8V21H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-feed" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6" rx="2"/><rect x="3.5" y="12.5" width="10.5" height="7.5" rx="2"/><path d="M17 13v7"/><path d="M13.5 16.5h7"/></symbol>
   <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></symbol>
-  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="6.4"/><path d="m15.6 15.6 4.4 4.4"/></symbol>
-  <symbol id="i-social" viewBox="0 0 24 24"><path d="M4 5.6h10.4a2.6 2.6 0 0 1 2.6 2.6v4a2.6 2.6 0 0 1-2.6 2.6H8.7L5.2 18.4v-3.6H4a2.6 2.6 0 0 1-2.6-2.6v-4A2.6 2.6 0 0 1 4 5.6z"/><path d="M18.4 9.4h1.4a2.6 2.6 0 0 1 2.6 2.6v3a2.6 2.6 0 0 1-2.6 2.6h-.4V21l-3-3.4"/></symbol>
+  <symbol id="i-lounges" viewBox="0 0 24 24"><path d="M4 5.6h10.4a2.6 2.6 0 0 1 2.6 2.6v4a2.6 2.6 0 0 1-2.6 2.6H8.7L5.2 18.4v-3.6H4a2.6 2.6 0 0 1-2.6-2.6v-4A2.6 2.6 0 0 1 4 5.6z"/><path d="M18.4 9.4h1.4a2.6 2.6 0 0 1 2.6 2.6v3a2.6 2.6 0 0 1-2.6 2.6h-.4V21l-3-3.4"/></symbol>
+  <symbol id="i-social" viewBox="0 0 24 24"><circle cx="9.4" cy="8.6" r="3.6"/><path d="M3 20a6.4 6.4 0 0 1 12.8 0"/><path d="M17 5.6a3.4 3.4 0 0 1 0 6.4"/><path d="M18.4 14.4A5.6 5.6 0 0 1 22 20"/></symbol>
   <symbol id="i-alerts" viewBox="0 0 24 24"><path d="M6.6 9.6a5.4 5.4 0 0 1 10.8 0c0 4 1.4 5.8 2 6.4H4.6c.6-.6 2-2.4 2-6.4z"/><path d="M10.2 19a1.9 1.9 0 0 0 3.6 0"/></symbol>
-  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h10"/></symbol>
-  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6.4 9H3v6h3.4L11 19V5z"/><path d="M15.4 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h11"/><path d="M4 17h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="6.4"/><path d="m15.6 15.6 4.4 4.4"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M6 4.6h8v14.8H6z"/><path d="M14 12h5.4"/><path d="m16.8 9.2 2.8 2.8-2.8 2.8"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6.4 9H3v6h3.4L11 19V5z"/><path d="M15.4 9a4 4 0 0 1 0 6"/><path d="M18.4 6.6a7.6 7.6 0 0 1 0 10.8"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6.4 9H3v6h3.4L11 19V5z"/><path d="m21 9-5 6"/><path d="m16 9 5 6"/></symbol>
-  <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v10"/><path d="m8 10.4 4 4 4-4"/><path d="M5 19h14"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.4 5 7.4 12l7 7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.2 6.2 17.8 17.8"/><path d="M17.8 6.2 6.2 17.8"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M4.4 12 20 4.6l-7.4 15.4-1.9-6.3z"/><path d="m10.7 13.7 9.3-9.1"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.4v13.2"/><path d="M5.4 12h13.2"/></symbol>
-  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.2 6.2 17.8 17.8"/><path d="M17.8 6.2 6.2 17.8"/></symbol>
-  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9.4" cy="8.6" r="3.6"/><path d="M3 20a6.4 6.4 0 0 1 12.8 0"/><path d="M17 5.6a3.4 3.4 0 0 1 0 6.4"/><path d="M18.4 14.4A5.6 5.6 0 0 1 22 20"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.2S4.6 15.6 4.6 10.4A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.4 2.8c0 5.2-7.4 9.8-7.4 9.8z"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.6h10v15.8l-5-3.6-5 3.6z"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9.4 6 4 11.2l5.4 5.2"/><path d="M4.6 11.2h9.2a6 6 0 0 1 6 6v1.2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9.2 4.4h5.6l-1 5 2.6 3.4v1.6H7.6v-1.6L10.2 9.4z"/><path d="M12 14.4v5.4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9.4" cy="8.6" r="3.6"/><path d="M3 20a6.4 6.4 0 0 1 12.8 0"/><path d="M17 5.6a3.4 3.4 0 0 1 0 6.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.4 4.4L19 6.8"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9.4 5.4 6.6 6.6-6.6 6.6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.6 13.8 9l5.4 1.8-5.4 1.8L12 18l-1.8-5.4L4.8 10.8 10.2 9z"/><path d="M18.8 16.4 19.6 19l2.4.8-2.4.8-.8 2.4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1.4 1.4"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1.4-1.4"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7.6 4.4h8.8v4.2a4.4 4.4 0 0 1-8.8 0z"/><path d="M7.6 6H4.6v1.2a3 3 0 0 0 3 3"/><path d="M16.4 6h3v1.2a3 3 0 0 1-3 3"/><path d="M12 12.9v3.5"/><path d="M8.6 20.4h6.8"/></symbol>
   <symbol id="i-store" viewBox="0 0 24 24"><path d="M5.4 8h13.2l-1.2 12.4H6.6z"/><path d="M9.2 8V6.3a2.8 2.8 0 0 1 5.6 0V8"/></symbol>
-  <symbol id="i-arena" viewBox="0 0 24 24"><path d="M7.6 4.4h8.8v4.2a4.4 4.4 0 0 1-8.8 0z"/><path d="M7.6 6H4.6v1.2a3 3 0 0 0 3 3"/><path d="M16.4 6h3v1.2a3 3 0 0 1-3 3"/><path d="M12 12.9v3.5"/><path d="M8.6 20.4h6.8"/></symbol>
-  <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.8"/><path d="M4.7 20.4c.6-3.9 3.7-5.7 7.3-5.7s6.7 1.8 7.3 5.7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14"/><path d="M9.4 7V5.2h5.2V7"/><path d="m7 7 .8 12.4h8.4L17 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.6" y="8.6" width="10.8" height="10.8" rx="2"/><path d="M15 8.6V6a1.6 1.6 0 0 0-1.6-1.6H6A1.6 1.6 0 0 0 4.4 6v7.4A1.6 1.6 0 0 0 6 15h2.6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.4"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-5 4 4 2-2 3 3"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M19.4 12a7.4 7.4 0 0 1-12.8 5"/><path d="M4.6 12a7.4 7.4 0 0 1 12.8-5"/><path d="M17.4 3.6v3.6H13.8"/><path d="M6.6 20.4V16.8h3.6"/></symbol>
 </defs></svg>
 
-<!-- The room the page stands in: two lights and a lattice, drawn here and
-     never fetched, so the picture is the same on every phone. -->
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<!-- The living sky behind the interface: a WebGL canvas drawn by app.js and a
+     cascade of light for every browser that cannot run it. -->
+<canvas class="stage" id="stage" aria-hidden="true"></canvas>
+<div class="sky" aria-hidden="true">
+  <span class="sky-glow"></span>
+  <span class="sky-horizon"></span>
+  <span class="sky-grain"></span>
+</div>
+
+<a class="skip" href="#view">Skip to content</a>
 
 <header class="top">
-  <button class="icon-btn" id="menuBtn" type="button" aria-label="Menu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
-  <a class="wordmark" href="/" aria-label="AIGAMERIA home">AIGAMERIA</a>
+  <button class="key" id="menuBtn" type="button" aria-label="Open the menu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <a class="brand" href="/" aria-label="AIGAMERIA home"><i></i><span>AIGAMERIA</span><em>SOCIAL</em></a>
   <div class="top-actions">
-    <button class="icon-btn" id="installBtn" type="button" aria-label="Install the app" hidden><svg class="ic" aria-hidden="true"><use href="#i-install"/></svg></button>
-    <button class="icon-btn" id="soundBtn" type="button" aria-label="Mute the sounds" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button>
+    <a class="key exit" id="exitBtn" href="/" aria-label="Leave social and go back to AIGAMERIA"><svg class="ic" aria-hidden="true"><use href="#i-exit"/></svg></a>
+    <button class="key" id="soundBtn" type="button" aria-label="Mute the sounds" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button>
     <button class="avatar" id="meBtn" type="button" aria-label="Your profile"><span id="meFace">?</span></button>
   </div>
 </header>
 
-<main class="view" id="view" aria-live="polite"></main>
+<main class="view" id="view" tabindex="-1" aria-live="polite"></main>
 
-<nav class="dock" id="dock" aria-label="Sections">
-  <button type="button" data-tab="home" aria-current="true"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
-  <button type="button" data-tab="explore"><svg class="ic" aria-hidden="true"><use href="#i-explore"/></svg><span>Explore</span></button>
-  <button type="button" data-tab="find"><svg class="ic" aria-hidden="true"><use href="#i-find"/></svg><span>Find</span></button>
-  <button type="button" data-tab="social"><svg class="ic" aria-hidden="true"><use href="#i-social"/></svg><span>Social</span><b class="badge" id="socialBadge" hidden>0</b></button>
-  <button type="button" data-tab="alerts"><svg class="ic" aria-hidden="true"><use href="#i-alerts"/></svg><span>Alerts</span><b class="badge" id="alertBadge" hidden>0</b></button>
+<nav class="dock-wrap" aria-label="Sections">
+  <div class="dock" id="dock">
+    <button type="button" data-tab="feed" aria-current="true"><span class="dock-key"><svg class="ic" aria-hidden="true"><use href="#i-feed"/></svg></span><span class="dock-label">Feed</span></button>
+    <button type="button" data-tab="explore"><span class="dock-key"><svg class="ic" aria-hidden="true"><use href="#i-explore"/></svg></span><span class="dock-label">Explore</span></button>
+    <button type="button" data-tab="lounges"><span class="dock-key"><svg class="ic" aria-hidden="true"><use href="#i-lounges"/></svg></span><span class="dock-label">Lounges</span><b class="badge" id="loungeBadge" hidden>0</b></button>
+    <button type="button" data-tab="social"><span class="dock-key"><svg class="ic" aria-hidden="true"><use href="#i-social"/></svg></span><span class="dock-label">Social</span></button>
+    <button type="button" data-tab="alerts"><span class="dock-key"><svg class="ic" aria-hidden="true"><use href="#i-alerts"/></svg></span><span class="dock-label">Alerts</span><b class="badge" id="alertBadge" hidden>0</b></button>
+  </div>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
-  <div class="sheet-card" role="dialog" aria-modal="true" aria-label="Menu">
-    <header class="sheet-head"><h2 id="sheetTitle">Menu</h2><button class="icon-btn" id="sheetClose" type="button" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <header class="sheet-head"><h2 id="sheetTitle">Menu</h2><button class="key" id="sheetClose" type="button" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></header>
     <div class="sheet-body" id="sheetBody"></div>
   </div>
 </div>
 
-<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastClose" aria-label="Dismiss"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+<div class="lightbox" id="lightbox" hidden>
+  <div class="lightbox-card" role="dialog" aria-modal="true" aria-label="Image viewer">
+    <img id="lightboxImg" alt="">
+    <div class="lightbox-cap"><span id="lightboxCap"></span><button class="key" id="lightboxClose" type="button" aria-label="Close the picture"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  </div>
+</div>
 
-<script src="/social/notifications.js?v=1" defer></script>
-<script src="/social/app.js?v=4" defer></script>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastText"></span><button type="button" id="toastClose" aria-label="Dismiss"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+
+<script src="/ai/ai-core.js?v=1" defer></script>
+<script src="/social/app.js?v=11" defer></script>
 </body>
 </html>
