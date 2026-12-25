@@ -1,0 +1,58 @@
+name: Probe aipetros providers
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/probe-aipetros.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+      - name: Probe each provider and circuit state
+        run: |
+          set -euo pipefail
+          cat > /tmp/probe-aipetros.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set +e
+          APIKEY=$(grep -E '^PETROS_API_KEYS=' /opt/petros-aipetros/.env | head -1 | cut -d= -f2- | cut -d, -f1)
+          ADMIN=$(grep -E '^PETROS_ADMIN_TOKEN=' /opt/petros-aipetros/.env | head -1 | cut -d= -f2-)
+          for m in openai-fast gpt-4o-mini aihorde-auto; do
+            echo "=== model $m"
+            code=$(curl -sS -m 90 -o /tmp/probe-$m.json -w '%{http_code}' \
+              http://127.0.0.1:8098/v1/chat/completions \
+              -H "Authorization: Bearer $APIKEY" -H 'Content-Type: application/json' \
+              -d "{\"model\":\"$m\",\"messages\":[{\"role\":\"user\",\"content\":\"Say ok in one word.\"}],\"max_tokens\":32}")
+            echo "http=$code"
+            python3 - /tmp/probe-$m.json <<'PY'
+          import json, sys
+          try:
+              data = json.load(open(sys.argv[1]))
+          except Exception as exc:
+              print('parse error', exc)
+              raise SystemExit(0)
+          petros = data.get('petros') or {}
+          content = (((data.get('choices') or [{}])[0].get('message') or {}).get('content') or '')
+          err = data.get('error')
+          print('provider=', petros.get('provider'), 'model=', data.get('model'), 'attempts=', petros.get('attempts'),
+                'failover_from=', petros.get('failover_from'), 'usage=', data.get('usage'), 'error=', err,
+                'content=', repr(content[:100]))
+          PY
+          done
+          echo "=== admin health circuits"
+          curl -sS -m 10 http://127.0.0.1:8098/admin/health -H "X-Admin-Token: $ADMIN" | python3 -c 'import json,sys; d=json.load(sys.stdin); print([(p.get("provider"), p.get("configured"), [(m.get("model"), m.get("status"), m.get("error_class"), m.get("circuit_open_until")) for m in p.get("models", [])]) for p in d.get("providers", []) if p.get("configured")])'
+          echo "=== done ==="
+          REMOTE
+          chmod +x /tmp/probe-aipetros.sh
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'bash -s' < /tmp/probe-aipetros.sh
