@@ -708,7 +708,7 @@ export function buildTechRepairPlan({ lessons = [] } = {}) {
         {
           id: 'game-sub-script',
           run:
-            "curl -s -o /tmp/tech-game-sub.js -w '%{http_code} %{content_type}' --max-time 15 https://aigameria.com/game-sub/src/main.js; echo; node --check /tmp/tech-game-sub.js && echo GAME_SUB_JS_OK",
+            "curl -s -o /tmp/tech-game-sub.js -w '%{http_code} %{content_type}' --max-time 15 https://aigameria.com/game-sub/src/main.js; echo; cp /tmp/tech-game-sub.js /tmp/tech-game-sub.mjs && node --check /tmp/tech-game-sub.mjs && echo GAME_SUB_JS_OK",
           expect: 'application/javascript',
         },
         {

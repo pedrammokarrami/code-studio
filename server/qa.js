@@ -149,7 +149,7 @@ export async function runChecks({ dir, mission, emit = () => {} }) {
   const checks = [];
 
   // A site mission has no app to build or test: its own site reports are the checks.
-  if (mission?.blueprint?.id === 'aigameria-site') {
+  if (mission?.blueprint?.id === 'aigameria-site' || mission?.blueprint?.id === 'aigameria-tech') {
     const reports = await listTree(path.join(dir, 'site-reports'));
     const files = reports.filter((entry) => entry.type === 'file');
     const failing = [];

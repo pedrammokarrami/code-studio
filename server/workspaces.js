@@ -75,6 +75,7 @@ export function createWorkspaceManager({ store }) {
         mode = 'git';
         const head = await runCommand('git', ['rev-parse', '--verify', 'HEAD'], { cwd: layout.repo });
         if (head.exitCode !== 0) {
+          await runCommand('git', ['checkout', '-B', 'mission'], { cwd: layout.repo });
           await runCommand(
             'git',
             [
@@ -82,6 +83,8 @@ export function createWorkspaceManager({ store }) {
               'user.name=Software Factory',
               '-c',
               'user.email=factory@localhost',
+              '-c',
+              'commit.gpgsign=false',
               'commit',
               '--allow-empty',
               '-m',
@@ -90,6 +93,8 @@ export function createWorkspaceManager({ store }) {
             { cwd: layout.repo },
           );
         }
+        const branch = await runCommand('git', ['rev-parse', '--verify', 'refs/heads/mission'], { cwd: layout.repo });
+        if (branch.exitCode !== 0) mode = 'directory';
       }
     }
     modes.set(mission.id, mode);
@@ -107,7 +112,11 @@ export function createWorkspaceManager({ store }) {
       await runCommand('git', ['branch', '-D', branch], { cwd: repo });
       const created = await runCommand('git', ['worktree', 'add', '-f', dir, '-b', branch, 'mission'], { cwd: repo });
       if (created.exitCode !== 0) {
-        throw new WorkspaceError(`Could not create an isolated worktree for ${task.id}: ${created.output.trim()}`);
+        // A repository whose mission branch could not be used still gets an
+        // isolated directory, so one git quirk never stops every task.
+        await ensureDir(dir);
+        await copyTree(repo, dir);
+        return { dir, branch, mode: 'directory' };
       }
     } else {
       await ensureDir(dir);
@@ -155,11 +164,12 @@ export function createWorkspaceManager({ store }) {
   async function mergeTask(mission, task) {
     const { repo, mode } = await ensure(mission);
     const branch = task.branch || branchFor(task.id);
-    if (mode !== 'git') {
+    const taskMode = task.workspace?.mode || mode;
+    if (taskMode !== 'git') {
       const source = task.workspace?.dir;
       if (!source) return { status: 'failed', reason: 'no workspace' };
       await copyTree(source, repo);
-      return { status: 'merged', mode, commit: null };
+      return { status: 'merged', mode: taskMode, commit: null };
     }
     await runCommand('git', ['checkout', 'mission'], { cwd: repo });
     const merge = await runCommand('git', [
