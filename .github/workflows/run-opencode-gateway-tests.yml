@@ -29,6 +29,23 @@ jobs:
           APP=/opt/petros-aipetros
           ENVFILE=$APP/.env
           APIKEY=$(grep -E '^PETROS_API_KEYS=' "$ENVFILE" | head -1 | cut -d= -f2- | cut -d, -f1)
+          echo '=== update OpenCode model capabilities (tools enabled)'
+          STAMP=$(date -u +%Y%m%d-%H%M%S)
+          cp -a /root/.config/opencode/opencode.json "/root/.config/opencode/opencode.json.backup-$STAMP"
+          chmod 600 "/root/.config/opencode/opencode.json.backup-$STAMP"
+          echo "backup: /root/.config/opencode/opencode.json.backup-$STAMP"
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path('/root/.config/opencode/opencode.json')
+          data = json.loads(p.read_text(encoding='utf-8'))
+          model = data['providers']['petros']['models']['openai/gpt-6.3-astra']
+          model['modelID'] = 'openai/gpt-6.3-astra'
+          model['capabilities'] = {'tools': True, 'input': ['text'], 'output': ['text']}
+          model['limit'] = {'context': 32768, 'output': 8192}
+          p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+          p.chmod(0o600)
+          print(json.dumps(data, indent=2, ensure_ascii=False))
+          PY
           echo '=== reload OpenCode configuration'
           timeout 15 opencode reload </dev/null 2>&1 | head -20 || true
           echo '=== smoke directory before tests'
@@ -61,7 +78,7 @@ jobs:
           OC_CODING=0
           run_oc basic "Reply with one short sentence: what API are you connected through?" || OC_BASIC=$?
           run_oc longer "Write a clear explanation of roughly 110 words about how an OpenAI-compatible chat API routes a request through a gateway. Do not use tools." || OC_LONGER=$?
-          run_oc coding "Create a file named petros_gateway_smoke.txt in the current directory. The file must contain exactly this single line of text: Petros Gateway OK" || OC_CODING=$?
+          run_oc coding "Use your file-writing tool to create a file named petros_gateway_smoke.txt in the current directory. The file must contain exactly this single line of text: Petros Gateway OK. Do not just tell me the command — actually create the file with your tool." || OC_CODING=$?
           echo "exit codes: basic=$OC_BASIC longer=$OC_LONGER coding=$OC_CODING"
           echo '=== coding task output file'
           ls -la /opt/opencode-smoke
@@ -122,6 +139,9 @@ jobs:
           assert cfg.get('model') == 'petros/openai/gpt-6.3-astra'
           assert cfg['providers']['petros']['settings']['baseURL'] == 'https://aipetros.xyz/v1'
           assert list(cfg['providers']['petros']['models'].keys()) == ['openai/gpt-6.3-astra']
+          model_cfg = cfg['providers']['petros']['models']['openai/gpt-6.3-astra']
+          assert model_cfg.get('modelID') == 'openai/gpt-6.3-astra'
+          assert model_cfg.get('capabilities', {}).get('tools') is True
           print('OpenCode config check PASS')
           PY
           echo '=== final service and health checks'
