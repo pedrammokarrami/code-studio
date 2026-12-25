@@ -63,11 +63,13 @@ jobs:
           for t in m.get('tasks') or []:
               print('TASK', t.get('id'), t.get('status'), (t.get('note') or '')[:160])
               ev = t.get('evidence') or {}
-              for c in ev.get('commands') or []:
-                  print('  CMD', c.get('id'), 'exit', c.get('exitCode'), 'OK' if c.get('ok') else 'NOT VERIFIED', (c.get('note') or '')[:120])
+              for c in (ev.get('commands') or []) + (ev.get('serverCommands') or []):
+                  print('  CMD', c.get('id') or c.get('command', '')[:60], 'exit', c.get('exitCode'), 'OK' if c.get('ok') else 'NOT VERIFIED', (c.get('note') or '')[:120])
                   out = (c.get('output') or '').strip().splitlines()
                   if out:
                       print('  OUT', ' / '.join(out[-3:])[:420])
+              for p in ev.get('serverPatches') or []:
+                  print('  PATCH', p.get('file'), p.get('action'), 'OK' if p.get('ok') else 'FAIL', (p.get('note') or '')[:120])
               for ch in ev.get('checks') or []:
                   print('  CHECK', ch.get('id'), ch.get('detail'), 'OK' if ch.get('ok') else 'FAIL')
           if m.get('error'):
