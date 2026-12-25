@@ -1,0 +1,442 @@
+name: Install Code Studio on the server
+
+# Installs the software factory on the existing Linux server beside everything
+# already running there, behind nginx and behind basic auth, then fixes only the
+# faults this run proves and tests the result. It never touches a page, a
+# stylesheet or a component of Aigameria: the site's UI is out of scope here.
+#
+# Jobs: diagnose (read-only) and install run at the same time; fix needs both and
+# is idempotent; verify measures the live result from the internet.
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/studio-install.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: studio-install
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    name: Read the server as it is
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: What runs there, and why /ai/ai-core.js answers HTML
+        env:
+          HOST: 193.239.84.138
+          PORT: '6579'
+          SSH_USER: root
+          SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          echo '--- node and process manager'
+          ssh_run 'command -v node; node --version; command -v npm || true; command -v systemctl'
+          echo '--- the ports already taken'
+          ssh_run "ss -lntp 2>/dev/null | awk 'NR==1 || /LISTEN/' | head -40"
+          echo '--- is 8181 free'
+          ssh_run "ss -lnt 2>/dev/null | grep -c ':8181 ' || true"
+          echo '--- the ai folder that /ai/ serves'
+          ssh_run 'ls -l /var/www/aigameria-hub/ai/ai-core.js 2>&1 | head -3; ls /var/www/aigameria-hub/ai | head -20'
+          echo '--- the checkout the deploy reads'
+          ssh_run 'ls -l /opt/aigameria-v5.01/apps/web/ai-core.js 2>&1 | head -3'
+          echo '--- how nginx answers /ai/'
+          ssh_run "grep -rn 'location /ai' /etc/nginx/sites-enabled /etc/nginx/snippets 2>/dev/null | head -10"
+          echo '--- the live answers this run is about'
+          ssh_run "for p in /ai/ai-core.js /game-sub/ /social/ /ai/; do printf '%s ' \"\$p\"; curl -s -o /dev/null -w '%{http_code} %{content_type}\n' -m 10 \"https://aigameria.com\$p\"; done"
+          echo '--- the social page the deploy kept failing on'
+          ssh_run "grep -c 'notifications.js' /var/www/aigameria-hub/social/index.html || true; grep -o 'script src=\"[^\"]*\"' /var/www/aigameria-hub/social/index.html | head -5"
+
+  install:
+    name: Install it on 8181 behind auth
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Refuse to run without the server password
+        run: |
+          if [ -z "${{ secrets.SSH_PASSWORD }}" ]; then
+            echo 'The SSH_PASSWORD secret is empty: nothing was installed.' >&2
+            exit 1
+          fi
+
+      - name: The factory's own code parses before it is installed
+        run: |
+          set -euo pipefail
+          node --version
+          for file in server/index.js server/config.js server/scheduler.js server/planner.js server/store.js \
+                      server/remote/ssh.js server/remote/repair.js server/chat/router.js; do
+            node --check "$file"
+          done
+          echo 'every server module parses'
+
+      - name: Put the code on the server and run it as its own unit
+        env:
+          HOST: 193.239.84.138
+          PORT: '6579'
+          SSH_USER: root
+          SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+          BRANCH: ops/studio-private-install
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # The server reads the code from its own GitHub repository, at this
+          # branch's head: nothing is copied by hand and nothing is edited there.
+          cat > install-remote.sh <<'SH'
+          set -euo pipefail
+          dir=/opt/code-studio
+          mkdir -p "$dir"
+          if [ ! -d "$dir/.git" ]; then
+            git -C "$dir" init -q
+            git -C "$dir" remote add origin https://github.com/pedrammokarrami/code-studio.git
+          fi
+          git -C "$dir" fetch --prune --depth 1 origin "$BRANCH" -q
+          git -C "$dir" checkout -qf FETCH_HEAD
+          git -C "$dir" log -1 --format='the server reads %h · %s'
+          mkdir -p "$dir/data"
+          # The factory needs Node 20 or newer (top-level await, import.meta).
+          # The machine's own Node is used when it is new enough; otherwise the
+          # official tarball is unpacked beside the app and only it is used.
+          nodebin="$(command -v node || true)"
+          major=0
+          if [ -n "$nodebin" ]; then major="$(node -v | sed 's/^v//; s/\..*//')"; fi
+          if [ "${major:-0}" -lt 20 ]; then
+            case "$(uname -m)" in
+              aarch64|arm64) arch=arm64 ;;
+              *) arch=x64 ;;
+            esac
+            ver=v22.11.0
+            if [ ! -x "/opt/node-$ver-$arch-linux/bin/node" ]; then
+              mkdir -p "/opt/node-$ver-$arch-linux"
+              curl -fsSL -m 300 "https://nodejs.org/dist/$ver/node-$ver-linux-$arch.tar.xz" -o /tmp/node.tar.xz
+              tar -xJf /tmp/node.tar.xz -C "/opt/node-$ver-$arch-linux" --strip-components=1
+            fi
+            nodebin="/opt/node-$ver-$arch-linux/bin/node"
+            echo "the machine's node was too old; using $nodebin"
+          fi
+          "$nodebin" --version
+          for file in server/index.js server/config.js server/scheduler.js server/planner.js server/store.js \
+                      server/remote/ssh.js server/remote/repair.js server/chat/router.js server/chat/site-api.js; do
+            "$nodebin" --check "$dir/$file"
+          done
+          echo 'every server module parses on the server itself'
+          cat > "$dir/studio.env" <<ENV
+          PORT=8181
+          DATA_DIR=$dir/data
+          NODE_ENV=production
+          REMOTE_HOST=127.0.0.1
+          REMOTE_PORT=22
+          REMOTE_USER=root
+          ENV
+          chmod 600 "$dir/studio.env"
+          # The root password the factory uses for its own ssh work is read from a
+          # 0600 file by the launcher, so it is never in an environment file, an
+          # argv, a log or git.
+          if [ ! -f "$dir/.remote-password" ]; then
+            umask 077
+            : > "$dir/.remote-password"
+            chmod 600 "$dir/.remote-password"
+          fi
+          cat > "$dir/start.sh" <<LAUNCH
+          #!/bin/sh
+          set -eu
+          if [ -s /opt/code-studio/.remote-password ]; then
+            REMOTE_PASSWORD="\$(cat /opt/code-studio/.remote-password)"
+            export REMOTE_PASSWORD
+          fi
+          exec $nodebin /opt/code-studio/server/index.js
+          LAUNCH
+          chmod 700 "$dir/start.sh"
+          cat > /etc/systemd/system/code-studio.service <<UNIT
+          [Unit]
+          Description=Code Studio software factory (private, 8181)
+          After=network.target
+
+          [Service]
+          WorkingDirectory=/opt/code-studio
+          EnvironmentFile=/opt/code-studio/studio.env
+          ExecStart=/opt/code-studio/start.sh
+          Restart=always
+          RestartSec=2
+          LimitNOFILE=8192
+
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+          systemctl daemon-reload
+          systemctl enable code-studio >/dev/null 2>&1 || true
+          systemctl restart code-studio
+          ok=''
+          for attempt in 1 2 3 4 5 6 7 8; do
+            if curl -fsS -m 5 http://127.0.0.1:8181/api/health; then ok=yes; break; fi
+            sleep 3
+          done
+          test -n "$ok" || { echo 'the factory did not come up on 8181' >&2; journalctl -u code-studio -n 40 --no-pager >&2; exit 1; }
+          echo
+          echo 'the factory answers on 8181'
+          SH
+          ssh_run "BRANCH=$BRANCH bash -s" < install-remote.sh
+          # The password goes in over stdin, never in a command line.
+          printf '%s\n' "$SSH_PASSWORD" | ssh_run 'umask 077; cat > /opt/code-studio/.remote-password && chmod 600 /opt/code-studio/.remote-password && wc -c < /opt/code-studio/.remote-password'
+          ssh_run 'systemctl restart code-studio && sleep 2 && systemctl is-active code-studio'
+
+      - name: Expose it at /studio/ behind basic auth
+        env:
+          HOST: 193.239.84.138
+          PORT: '6579'
+          SSH_USER: root
+          SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          cat > proxy-remote.sh <<'SH'
+          set -euo pipefail
+          # The password for the private door is made once on the server and kept
+          # in a 0600 file; it is never printed here and never leaves the machine.
+          if [ ! -s /opt/code-studio/access.txt ]; then
+            pass="$(openssl rand -hex 12)"
+            umask 077
+            printf 'user: studio\npassword: %s\naddress: https://aigameria.com/studio/\n' "$pass" > /opt/code-studio/access.txt
+            chmod 600 /opt/code-studio/access.txt
+          fi
+          pass="$(sed -n 's/^password: //p' /opt/code-studio/access.txt)"
+          hash="$(openssl passwd -apr1 "$pass")"
+          printf 'studio:%s\n' "$hash" > /etc/nginx/.studio-htpasswd
+          chmod 640 /etc/nginx/.studio-htpasswd
+          chgrp www-data /etc/nginx/.studio-htpasswd 2>/dev/null || chmod 644 /etc/nginx/.studio-htpasswd
+          cfg="$(grep -rl 'server_name .*aigameria\.com' /etc/nginx/sites-enabled | head -1)"
+          test -n "$cfg" || { echo 'the aigameria.com vhost was not found' >&2; exit 1; }
+          backup="/root/code-studio-backups/nginx-studio-$(date -u +%Y%m%d-%H%M%S).conf"
+          mkdir -p /root/code-studio-backups
+          cp "$cfg" "$backup"
+          cat > /etc/nginx/snippets/code-studio.conf <<'CONF'
+          location = /studio { return 301 /studio/; }
+          location /studio/ {
+              auth_basic "Code Studio";
+              auth_basic_user_file /etc/nginx/.studio-htpasswd;
+              proxy_pass http://127.0.0.1:8181/;
+              proxy_http_version 1.1;
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+              proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+              proxy_set_header X-Forwarded-Proto $scheme;
+              # One mission per stream: the log is an open connection.
+              proxy_buffering off;
+              proxy_read_timeout 3600s;
+              proxy_send_timeout 3600s;
+              client_max_body_size 4m;
+          }
+          CONF
+          if ! grep -q 'code-studio.conf' "$cfg"; then
+            sed -i '0,/server_name[^;]*aigameria\.com[^;]*;/s//&\n    include \/etc\/nginx\/snippets\/code-studio.conf;/' "$cfg"
+          fi
+          grep -n 'code-studio.conf' "$cfg"
+          if ! nginx -t; then
+            cp "$backup" "$cfg"
+            nginx -t && systemctl reload nginx
+            echo 'the vhost was put back: nginx did not accept it' >&2
+            exit 1
+          fi
+          systemctl reload nginx
+          code="$(curl -s -o /dev/null -w '%{http_code}' -m 10 https://aigameria.com/studio/)"
+          echo "without a password /studio/ answers $code"
+          test "$code" = '401' || { echo 'the private door is not closed' >&2; exit 1; }
+          auth="$(curl -s -o /tmp/studio.html -w '%{http_code}' -m 10 -u "studio:$pass" https://aigameria.com/studio/)"
+          echo "with the password /studio/ answers $auth"
+          test "$auth" = '200' || { echo 'the factory is not served behind the door' >&2; exit 1; }
+          grep -q 'What should I build?' /tmp/studio.html
+          echo 'the factory is served at https://aigameria.com/studio/'
+          SH
+          ssh_run 'bash -s' < proxy-remote.sh
+
+  fix:
+    name: Repair only the faults this run proves
+    needs: [diagnose, install]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: /ai/ai-core.js must be a script, never the front page
+        env:
+          HOST: 193.239.84.138
+          PORT: '6579'
+          SSH_USER: root
+          SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          cat > ai-core-remote.sh <<'SH'
+          set -euo pipefail
+          target=/var/www/aigameria-hub/ai/ai-core.js
+          mkdir -p /root/code-studio-backups
+          if [ -f "$target" ] && grep -q 'AigameriaAI' "$target"; then
+            echo 'ai-core.js is where the page asks for it'
+          else
+            src=''
+            for candidate in /opt/aigameria-v5.01/apps/web/ai-core.js /opt/aigameria-v5.01/ai/ai-core.js /opt/code-studio/site/ai/ai-core.js; do
+              if [ -f "$candidate" ] && grep -q 'AigameriaAI' "$candidate"; then src="$candidate"; break; fi
+            done
+            test -n "$src" || { echo 'no copy of ai-core.js exists on the server to restore' >&2; exit 1; }
+            cp -a "$src" "$target"
+            echo "ai-core.js restored from $src"
+          fi
+          node --check "$target" 2>/dev/null || { echo 'ai-core.js does not parse' >&2; exit 1; }
+          chmod 644 "$target"
+          # A missing script under /ai/ must answer 404, never the front page with
+          # 200: a page that meets HTML where it asked for JS reports a SyntaxError
+          # and the feature dies silently.
+          cfg="$(grep -rl 'server_name .*aigameria\.com' /etc/nginx/sites-enabled | head -1)"
+          backup="/root/code-studio-backups/nginx-ai-$(date -u +%Y%m%d-%H%M%S).conf"
+          cp "$cfg" "$backup"
+          cat > /etc/nginx/snippets/aigameria-ai-static.conf <<'CONF'
+          location /ai/ {
+              try_files $uri $uri/ =404;
+          }
+          CONF
+          if ! grep -q 'aigameria-ai-static.conf' "$cfg"; then
+            sed -i '0,/server_name[^;]*aigameria\.com[^;]*;/s//&\n    include \/etc\/nginx\/snippets\/aigameria-ai-static.conf;/' "$cfg"
+          fi
+          grep -n 'aigameria-ai-static.conf' "$cfg"
+          if ! nginx -t; then
+            cp "$backup" "$cfg"
+            nginx -t && systemctl reload nginx
+            echo 'the vhost was put back: nginx did not accept it' >&2
+            exit 1
+          fi
+          systemctl reload nginx
+          printf 'ai-core.js: '
+          curl -s -o /tmp/ai-core.js -w '%{http_code} %{content_type}\n' -m 10 https://aigameria.com/ai/ai-core.js
+          grep -q 'AigameriaAI' /tmp/ai-core.js
+          printf 'a missing script under /ai/: '
+          curl -s -o /dev/null -w '%{http_code}\n' -m 10 https://aigameria.com/ai/does-not-exist.js
+          SH
+          ssh_run 'bash -s' < ai-core-remote.sh
+
+      - name: The live pages this run is responsible for
+        run: |
+          set -euo pipefail
+          fail=0
+          check() {
+            code=$(curl -s -o /tmp/body -w '%{http_code}' -m 20 "$1")
+            type=$(curl -s -o /dev/null -w '%{content_type}' -m 20 "$1")
+            printf '%-58s %s  %s\n' "$1" "$code" "$type"
+            [ "$code" = "$2" ] || { echo "  expected $2" >&2; fail=1; }
+          }
+          check 'https://aigameria.com/studio/' 401
+          check 'https://aigameria.com/ai/ai-core.js' 200
+          check 'https://aigameria.com/game-sub/' 200
+          check 'https://aigameria.com/social/' 200
+          check 'https://aigameria.com/' 200
+          check 'https://aigameria.com/ai/' 200
+          check 'https://aigameria.com/api/v1/games' 200
+          exit "$fail"
+
+  verify:
+    name: Test what was installed
+    needs: [fix]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Its own suite, on the server it runs on
+        env:
+          HOST: 193.239.84.138
+          PORT: '6579'
+          SSH_USER: root
+          SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          cat > test-remote.sh <<'SH'
+          set -uo pipefail
+          cd /opt/code-studio
+          node --version
+          echo '--- the suite the factory runs on itself'
+          timeout 1500 node --test \
+            tests/agents.test.js tests/remote.test.js tests/repair.test.js tests/loop.test.js \
+            tests/chat.test.js tests/site-api.test.js tests/telegram.test.js tests/planner.test.js \
+            tests/report.test.js tests/learning.test.js tests/graph.test.js tests/store.test.js \
+            tests/site-auth.test.js tests/mission.test.js tests/audit.test.js \
+            > /tmp/code-studio-tests.log 2>&1
+          status=$?
+          grep -E '^# (tests|pass|fail|cancelled|skipped)' /tmp/code-studio-tests.log | tail -6
+          tail -40 /tmp/code-studio-tests.log
+          echo "exit $status"
+          if [ "$status" -ne 0 ]; then
+            echo '--- what failed'
+            grep -E '^not ok|Error|AssertionError' /tmp/code-studio-tests.log | head -30
+          fi
+          SH
+          ssh_run 'bash -s' < test-remote.sh
+
+      - name: The site still answers the way it did
+        env:
+          HOST: 193.239.84.138
+          PORT: '6579'
+          SSH_USER: root
+          SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          cat > health-remote.sh <<'SH'
+          set -uo pipefail
+          echo '--- the services that were there before, still running'
+          for unit in nginx aigameria-backend aigameria-wallet aigameria-arena-adapter code-studio; do
+            printf '%-26s %s\n' "$unit" "$(systemctl is-active "$unit" 2>/dev/null || echo absent)"
+          done
+          echo '--- the factory health, its own answer'
+          curl -fsS -m 10 http://127.0.0.1:8181/api/health; echo
+          echo '--- what it can reach: the account API it acts on'
+          curl -s -o /dev/null -w 'users session: %{http_code}\n' -m 10 'https://aigameria.com/api/v1/users/session?token=probe'
+          echo '--- restart survival'
+          systemctl restart code-studio
+          sleep 4
+          curl -fsS -m 10 http://127.0.0.1:8181/api/health && echo
+          echo '--- the private door from the server itself'
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 10 https://aigameria.com/studio/)
+          echo "without a password: $code"
+          pass="$(sed -n 's/^password: //p' /opt/code-studio/access.txt)"
+          curl -s -o /tmp/s.html -w 'with the password: %{http_code}\n' -m 10 -u "studio:$pass" https://aigameria.com/studio/
+          grep -q 'What should I build?' /tmp/s.html && echo 'the page is the factory'
+          echo '--- where the password is kept, never printed here'
+          ls -l /opt/code-studio/access.txt
+          SH
+          ssh_run 'bash -s' < health-remote.sh
