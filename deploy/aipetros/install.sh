@@ -131,7 +131,7 @@ values = {
     'PETROS_CORS_ORIGINS': '*',
     'PETROS_DEFAULT_MODEL': 'petros-auto',
     'PETROS_PROVIDER_ORDER': (
-        'freegateway,pollinations_gateway,pollinations,duckduckgo,aihorde,'
+        'freegateway,freecode,pollinations_gateway,pollinations,duckduckgo,aihorde,'
         'aifreeforever,deepseek,nvidia,gemini,openrouter'
     ),
     'PETROS_DEFAULT_MAX_TOKENS': '1024',
@@ -178,6 +178,13 @@ values = {
     'PETROS_FREE_GATEWAY_BASE': '',
     'PETROS_FREE_GATEWAY_API_KEY': '',
     'PETROS_FREE_GATEWAY_TIMEOUT': '90',
+    # freecode.sh (free AI coding agent): enabled once an API key is set;
+    # coding tasks prefer it as router model and route target.
+    'PETROS_FREECODE_ENABLED': 'true',
+    'PETROS_FREECODE_BASE': 'https://freecode.sh/api/v1',
+    'PETROS_FREECODE_API_KEY': '',
+    'PETROS_FREECODE_MODELS': 'free,muse-ember,gpt-astra,ergo,gemini-neon',
+    'PETROS_FREECODE_TIMEOUT': '90',
     'PETROS_NVIDIA_API_KEY': '',
     'PETROS_NVIDIA_BASE': 'https://integrate.api.nvidia.com',
     'PETROS_NVIDIA_TIMEOUT': '60',
@@ -203,6 +210,8 @@ values = {
     'AIGAMERIA_POLLINATIONS_TOKEN': '',
     'FREE_LLM_BASE_URL': '',
     'FREE_LLM_API_KEY': '',
+    'FREECODE_API_KEY': '',
+    'FREECODE_TOKEN': '',
 }
 env_path = root / '.env'
 env_path.write_text('\n'.join(f'{k}={v}' for k, v in values.items()) + '\n', encoding='utf-8')
@@ -228,14 +237,24 @@ updates = {
     # Live probe from this server returned HTTP 418 from DuckDuckGo; keep the
     # adapter implemented but do not advertise an unverified provider.
     'PETROS_DUCKDUCKGO_ENABLED': 'false',
+    # freecode.sh (coding tasks prefer it once PETROS_FREECODE_API_KEY is set).
+    'PETROS_PROVIDER_ORDER': (
+        'freegateway,freecode,pollinations_gateway,pollinations,duckduckgo,aihorde,'
+        'aifreeforever,deepseek,nvidia,gemini,openrouter'
+    ),
+    'PETROS_FREECODE_ENABLED': 'true',
+    'PETROS_FREECODE_BASE': 'https://freecode.sh/api/v1',
+    'PETROS_FREECODE_MODELS': 'free,muse-ember,gpt-astra,ergo,gemini-neon',
+    'PETROS_FREECODE_TIMEOUT': '90',
 }
 lines = path.read_text(encoding='utf-8').splitlines()
 seen = set()
 out = []
 for line in lines:
-    if line.startswith('PETROS_DUCKDUCKGO_ENABLED='):
-        out.append('PETROS_DUCKDUCKGO_ENABLED=' + updates['PETROS_DUCKDUCKGO_ENABLED'])
-        seen.add('PETROS_DUCKDUCKGO_ENABLED')
+    name, sep, _value = line.partition('=')
+    if sep and name in updates and not line.lstrip().startswith('#'):
+        out.append(f'{name}={updates[name]}')
+        seen.add(name)
     else:
         out.append(line)
 for key, value in updates.items():
@@ -348,7 +367,7 @@ h = json.load(open('/tmp/aipetros-health.json'))
 assert h.get('status') == 'ok'
 assert h.get('service') == 'petros-token-pools'
 assert h.get('redis') == 'ok'
-assert h.get('providers', {}).get('total') == 10
+assert h.get('providers', {}).get('total') == 11
 print('health identity PASS:', h)
 PY
 
@@ -588,6 +607,7 @@ FAIL_LOG="$APP_DIR/evidence/failover-uvicorn.log"
     PETROS_RATE_LIMIT_PER_MINUTE=0 \
     DEEPSEEK_API_KEY= NVIDIA_API_KEY= GEMINI_API_KEY= OPENROUTER_API_KEY= \
     POLLINATIONS_TOKEN= AIGAMERIA_POLLINATIONS_TOKEN= FREE_LLM_BASE_URL= FREE_LLM_API_KEY= \
+    FREECODE_API_KEY= FREECODE_TOKEN= \
     "$APP_DIR/venv/bin/python" -m uvicorn app.main:app --host 127.0.0.1 --port "$FAIL_PORT" --log-level warning
 ) > "$FAIL_LOG" 2>&1 &
 FAIL_PID=$!
