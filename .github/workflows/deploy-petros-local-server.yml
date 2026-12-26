@@ -1,0 +1,197 @@
+name: Deploy and verify Petros local server
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/deploy-petros-local-server.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-aipetros
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass || true
+
+      - name: Upload and run the local server deployment script
+        run: |
+          set -euo pipefail
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty.' >&2
+            exit 1
+          fi
+          cat > /tmp/deploy-local-server.sh <<'REMOTE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          APP=/opt/petros-aipetros/app
+          PY=/opt/petros-aipetros/venv/bin/python
+
+          echo '--- deploy app'
+          git -C "$APP" fetch --depth 1 origin main
+          git -C "$APP" reset --hard FETCH_HEAD
+          git -C "$APP" log -1 --oneline
+          test -f "$APP/app/connect.html"
+          test -f "$APP/app/get_ai_sw.js"
+          "$PY" -m py_compile "$APP/app/main.py"
+
+          echo '--- restart petros'
+          systemctl restart petros-aipetros.service
+          READY=0
+          for i in $(seq 1 40); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8098/health >/tmp/petros-health.json 2>/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          cat /tmp/petros-health.json; echo
+          systemctl is-active petros-aipetros.service
+          if [ "$READY" != "1" ]; then
+            journalctl -u petros-aipetros.service -n 60 --no-pager
+            exit 1
+          fi
+
+          echo '--- internal checks'
+          curl -fsS --max-time 5 http://127.0.0.1:8098/get-ai -o /tmp/local-get-ai.html
+          grep -q 'id="local-url"' /tmp/local-get-ai.html && echo internal_page_ok
+          grep -q 'id="local-key"' /tmp/local-get-ai.html && echo internal_key_field_ok
+          curl -fsS --max-time 5 -D /tmp/local-sw-headers.txt http://127.0.0.1:8098/get-ai/sw.js -o /tmp/local-sw.js
+          grep -qi '^service-worker-allowed: /get-ai' /tmp/local-sw-headers.txt && echo internal_sw_scope_header_ok
+          grep -q 'petros-local-config' /tmp/local-sw.js && echo internal_sw_script_ok
+          curl -sS --max-time 5 -o /dev/null -D /tmp/local-connect-headers.txt http://127.0.0.1:8098/connect
+          grep -qi '^location: /get-ai' /tmp/local-connect-headers.txt && echo internal_redirect_ok
+
+          echo '--- public checks'
+          curl -sS --max-time 10 -o /tmp/public-get-ai.html -w 'public_get_ai status=%{http_code} type=%{content_type}\n' https://aipetros.xyz/get-ai
+          grep -q 'id="local-url"' /tmp/public-get-ai.html && echo public_page_ok
+          grep -q 'id="local-key"' /tmp/public-get-ai.html && echo public_key_field_ok
+          curl -sS --max-time 10 -D /tmp/public-sw-headers.txt -o /tmp/public-sw.js -w 'public_sw status=%{http_code} type=%{content_type}\n' https://aipetros.xyz/get-ai/sw.js
+          grep -qi '^service-worker-allowed: /get-ai' /tmp/public-sw-headers.txt && echo public_sw_scope_header_ok
+          grep -q 'petros-local-config' /tmp/public-sw.js && echo public_sw_script_ok
+          curl -sS --max-time 10 -o /dev/null -w 'public_connect status=%{http_code} redirect=%{redirect_url}\n' https://aipetros.xyz/connect
+          curl -sS --max-time 10 https://aipetros.xyz/health; echo
+
+          echo '--- service status'
+          systemctl is-active nginx petros-aipetros.service petros-aipetros-redis.service
+          REMOTE
+          chmod +x /tmp/deploy-local-server.sh
+          base64 -w0 /tmp/deploy-local-server.sh | sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'base64 -d > /tmp/deploy-local-server.sh && chmod 700 /tmp/deploy-local-server.sh'
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'bash /tmp/deploy-local-server.sh'
+
+      - name: Probe upstream CORS headers from the runner
+        run: |
+          set -euo pipefail
+          echo '--- Pollinations CORS preflight'
+          curl -sS -D - -o /dev/null --max-time 20 -X OPTIONS https://text.pollinations.ai/openai \
+            -H 'Origin: https://aipetros.xyz' \
+            -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: content-type' | head -25 || true
+          echo '--- GrexLabs CORS preflight'
+          curl -sS -D - -o /dev/null --max-time 20 -X OPTIONS https://www.grexlabs.in/api/v1/chat/completions \
+            -H 'Origin: https://aipetros.xyz' \
+            -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: content-type' | head -25 || true
+
+  browser:
+    runs-on: ubuntu-latest
+    needs: deploy
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright Chromium
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Verify the local server in a real Chromium browser
+        run: |
+          set -euo pipefail
+          cat > /tmp/verify_local.py <<'PY'
+          import json
+          from playwright.sync_api import sync_playwright
+
+          URL = 'https://aipetros.xyz/get-ai'
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(args=['--no-sandbox'])
+              context = browser.new_context()
+              page = context.new_page()
+              console_messages = []
+              page.on('console', lambda msg: console_messages.append(f'{msg.type}: {msg.text}'))
+              page.goto(URL, wait_until='domcontentloaded')
+              page.wait_for_selector('#fields:not([hidden])', timeout=45000)
+              page.wait_for_function("document.getElementById('local-url').textContent.length > 0", timeout=45000)
+              data = page.evaluate("""() => ({
+                  url: document.getElementById('local-url').textContent,
+                  key: document.getElementById('local-key').textContent,
+                  status: document.getElementById('status').textContent,
+                  controller: Boolean(navigator.serviceWorker.controller)
+              })""")
+              print('page_data', json.dumps({**data, 'key': data['key'][:16] + '…'}))
+              assert data['url'].startswith('https://aipetros.xyz/get-ai/u/'), data['url']
+              assert data['url'].endswith('/v1'), data['url']
+              assert data['key'].startswith('pk_local_'), data['key']
+              assert data['controller'] is True, data
+
+              models = page.evaluate("""async ({url, key}) => {
+                  const res = await fetch(url + '/models', { headers: { Authorization: 'Bearer ' + key } });
+                  const body = await res.json();
+                  return { status: res.status, body };
+              }""", {'url': data['url'], 'key': data['key']})
+              ids = [m.get('id') for m in (models.get('body', {}).get('data') or [])]
+              print('models_status', models['status'], 'ids', ids)
+              assert models['status'] == 200, models
+              assert 'petros-auto' in ids
+
+              wrong = page.evaluate("""async ({url}) => {
+                  const res = await fetch(url + '/models', { headers: { Authorization: 'Bearer wrong-key' } });
+                  let body = null;
+                  try { body = await res.json(); } catch (e) {}
+                  return { status: res.status, body };
+              }""", {'url': data['url']})
+              print('wrong_key_status', wrong['status'], json.dumps(wrong.get('body')))
+              assert wrong['status'] == 401, wrong
+              assert wrong['body']['error']['code'] == 'invalid_api_key', wrong
+
+              completion = page.evaluate("""async ({url, key}) => {
+                  try {
+                      const res = await fetch(url + '/chat/completions', {
+                          method: 'POST',
+                          headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ model: 'petros-auto', messages: [{ role: 'user', content: 'Say OK.' }], max_tokens: 16 })
+                      });
+                      let body = null;
+                      try { body = await res.json(); } catch (e) {}
+                      return { status: res.status, body };
+                  } catch (e) {
+                      return { error: String(e) };
+                  }
+              }""", {'url': data['url'], 'key': data['key']})
+              print('completion', completion.get('status'), json.dumps(completion)[:600])
+
+              page.reload(wait_until='domcontentloaded')
+              page.wait_for_selector('#fields:not([hidden])', timeout=45000)
+              data2 = page.evaluate("""() => ({
+                  url: document.getElementById('local-url').textContent,
+                  key: document.getElementById('local-key').textContent
+              })""")
+              print('reload_same', data2['url'] == data['url'] and data2['key'] == data['key'])
+              assert data2['url'] == data['url'] and data2['key'] == data['key']
+              print('console_messages', json.dumps(console_messages[:20]))
+              browser.close()
+          print('PLAYWRIGHT_LOCAL_SERVER_OK')
+          PY
+          python3 /tmp/verify_local.py
