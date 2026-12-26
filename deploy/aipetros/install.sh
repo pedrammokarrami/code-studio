@@ -663,6 +663,36 @@ assert isinstance(usage.get('input_tokens'), int) and isinstance(usage.get('outp
 print('local /v1/messages PASS: stop_reason=' + str(data.get('stop_reason')) + ' content=' + repr(text[:80]))
 PY
 
+echo "=== anonymous Idempotency-Key replay through the deployed service"
+IDEM_KEY="deploy-idem-$(date +%s)-$RANDOM"
+IDEM_A=000
+for i in 1 2 3; do
+  IDEM_A=$(curl -sS -m 90 -o /tmp/aipetros-idem-a.json -w '%{http_code}' \
+    "http://127.0.0.1:$PORT/v1/chat/completions" \
+    -H 'Content-Type: application/json' \
+    -H "Idempotency-Key: $IDEM_KEY" \
+    -d '{"model":"petros-auto","messages":[{"role":"user","content":"Reply with the single word: ok"}],"max_tokens":32}' || true)
+  echo "idempotency first attempt $i http=$IDEM_A"
+  if [ "$IDEM_A" = "200" ]; then break; fi
+  sleep 5
+done
+test "$IDEM_A" = "200"
+IDEM_B=$(curl -sS -m 60 -D /tmp/aipetros-idem-b.headers -o /tmp/aipetros-idem-b.json -w '%{http_code}' \
+  "http://127.0.0.1:$PORT/v1/chat/completions" \
+  -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: $IDEM_KEY" \
+  -d '{"model":"petros-auto","messages":[{"role":"user","content":"Reply with the single word: ok"}],"max_tokens":32}' || true)
+echo "idempotency replay http=$IDEM_B"
+test "$IDEM_B" = "200"
+grep -qi '^idempotency-replayed: true' /tmp/aipetros-idem-b.headers
+python3 - <<'PY'
+import json
+first = json.load(open('/tmp/aipetros-idem-a.json'))
+second = json.load(open('/tmp/aipetros-idem-b.json'))
+assert first.get('id') and first.get('id') == second.get('id'), (first.get('id'), second.get('id'))
+print('anonymous idempotency replay PASS: id=' + str(first.get('id')))
+PY
+
 echo "=== usage persistence across a controlled app restart"
 USAGE_BEFORE=$(curl -fsS -m 10 "http://127.0.0.1:$PORT/admin/usage" -H "X-Admin-Token: $ADMIN_TOKEN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["totals"]["requests"])')
 systemctl restart petros-aipetros.service
