@@ -13,13 +13,24 @@ import uuid
 
 BASE = os.environ.get("PETROS_BASE_URL", "https://aipetros.xyz/v1").rstrip("/")
 ORIGIN = BASE[:-3] if BASE.endswith("/v1") else BASE
-API_KEY = os.environ["API_KEY"]
+API_KEY = os.environ.get("API_KEY", "")
 ADMIN_TOKEN = os.environ["ADMIN_TOKEN"]
-AUTH = {"Authorization": f"Bearer {API_KEY}", "User-Agent": "aipetros-verify/1.0"}
+AUTH = {"User-Agent": "aipetros-verify/1.0"}
+if API_KEY:
+    AUTH["Authorization"] = f"Bearer {API_KEY}"
 ADMIN = {"X-Admin-Token": ADMIN_TOKEN, "User-Agent": "aipetros-verify/1.0"}
 OUT = pathlib.Path("aipetros-evidence")
 OUT.mkdir(exist_ok=True)
-EXPECTED_MODELS = {"petros-auto", "openai-fast", "aihorde-auto"}
+EXPECTED_MODELS = {
+    "petros-auto",
+    "openai-fast",
+    "aihorde-auto",
+    "free",
+    "muse-ember",
+    "gpt-astra",
+    "ergo",
+    "gemini-neon",
+}
 
 
 def save(name: str, data: object) -> None:
@@ -110,13 +121,13 @@ def main() -> int:
         "Every model entry has OpenAI model shape",
     )
 
-    # Test 3: Authentication
+    # Test 3: Open gateway (no API key required; a key is optional)
     status, _, body, _ = http("GET", BASE + "/models", timeout=30)
-    check(status == 401 and body.get("error", {}).get("code") == "invalid_api_key", "Test 3 auth: missing key -> 401", f"status={status} code={(body.get('error') or {}).get('code')}")
-    status, _, body, _ = http("GET", BASE + "/models", headers={"Authorization": "Bearer sk-wrong-key-0001", "User-Agent": "aipetros-verify/1.0"}, timeout=30)
-    check(status == 401 and body.get("error", {}).get("code") == "invalid_api_key", "Test 3 auth: invalid key -> 401", f"status={status} code={(body.get('error') or {}).get('code')}")
+    check(status == 200, "Test 3 auth: missing key -> 200 (open gateway)", f"status={status}")
+    status, _, body, _ = http("GET", BASE + "/models", headers={"Authorization": "Bearer sk-placeholder-for-openai-sdk", "User-Agent": "aipetros-verify/1.0"}, timeout=30)
+    check(status == 200, "Test 3 auth: placeholder key -> 200 (served anonymously)", f"status={status}")
     status, _, body, _ = http("GET", BASE + "/models", headers=AUTH, timeout=30)
-    check(status == 200, "Test 3 auth: valid key accepted", f"status={status}")
+    check(status == 200, "Test 3 auth: optional key accepted", f"status={status}")
 
     # Test 4: Real AI conversation
     status, _, body, raw = http(
@@ -317,8 +328,8 @@ def main() -> int:
     check(status == 200 and body.get("ok") is True, "Test 7 customer keys: revoke returns 200", f"status={status}")
     s_revoked, _, b_revoked, _ = http("GET", BASE + "/models", headers={"Authorization": f"Bearer {created_key}", "User-Agent": "aipetros-verify/1.0"}, timeout=30)
     check(
-        s_revoked == 401 and (b_revoked.get("error") or {}).get("code") == "invalid_api_key",
-        "Test 7 customer keys: revoked key is refused with 401",
+        s_revoked == 200 and isinstance(b_revoked, dict) and b_revoked.get("object") == "list",
+        "Test 7 customer keys: revoked key still answered anonymously on the open gateway",
         f"status={s_revoked}",
     )
 

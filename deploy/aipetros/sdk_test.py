@@ -10,7 +10,7 @@ from openai import OpenAI
 
 def main() -> int:
     base_url = os.environ.get("PETROS_BASE_URL", "https://aipetros.xyz/v1")
-    api_key = os.environ["API_KEY"]
+    api_key = os.environ.get("API_KEY") or "sk-placeholder-open-gateway"
     client = OpenAI(base_url=base_url, api_key=api_key, timeout=120.0)
 
     response = client.chat.completions.create(

@@ -64,11 +64,13 @@ jobs:
           }
           API_KEY=$(fetch_env PETROS_API_KEYS | cut -d, -f1)
           ADMIN_TOKEN=$(fetch_env PETROS_ADMIN_TOKEN)
-          if [ -z "$API_KEY" ] || [ -z "$ADMIN_TOKEN" ]; then
+          if [ -z "$ADMIN_TOKEN" ]; then
             echo 'Could not read the independent aipetros credentials from the server.' >&2
             exit 1
           fi
-          echo "::add-mask::$API_KEY"
+          if [ -n "$API_KEY" ]; then
+            echo "::add-mask::$API_KEY"
+          fi
           echo "::add-mask::$ADMIN_TOKEN"
           export API_KEY ADMIN_TOKEN
           export PETROS_BASE_URL=https://aipetros.xyz/v1

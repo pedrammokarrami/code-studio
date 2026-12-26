@@ -113,7 +113,6 @@ if [ ! -f "$APP_DIR/.env" ]; then
 import pathlib, secrets
 
 root = pathlib.Path('/opt/petros-aipetros')
-api_key = 'pk_live_' + secrets.token_urlsafe(24)
 admin_token = 'aipetros-admin-' + secrets.token_hex(24)
 secret_key = secrets.token_hex(32)
 values = {
@@ -124,8 +123,10 @@ values = {
     'PETROS_DOCS_ENABLED': 'true',
     'PETROS_REDIS_URL': 'redis://127.0.0.1:8102/0',
     'PETROS_REDIS_PREFIX': 'aipetros_pools:',
-    'PETROS_API_KEYS': api_key,
-    'PETROS_ALLOW_ANONYMOUS': 'false',
+    # The public /v1 API works without any key; a key is optional (only the
+    # browser local server on /get-ai generates one for itself).
+    'PETROS_API_KEYS': '',
+    'PETROS_ALLOW_ANONYMOUS': 'true',
     'PETROS_ADMIN_TOKEN': admin_token,
     'PETROS_SECRET_KEY': secret_key,
     'PETROS_CORS_ORIGINS': '*',
@@ -219,12 +220,12 @@ env_path.chmod(0o600)
 creds = root / 'credentials.txt'
 creds.write_text(
     'base_url=https://aipetros.xyz/v1\n'
-    f'api_key={api_key}\n'
+    'api_key=(none required; the gateway is open)\n'
     f'admin_token={admin_token}\n',
     encoding='utf-8',
 )
 creds.chmod(0o600)
-print('created .env and credentials.txt; api key prefix=' + api_key[:12])
+print('created .env and credentials.txt (open gateway: no API key required)')
 PY
 else
   echo "existing .env kept unchanged"
@@ -237,7 +238,11 @@ updates = {
     # Live probe from this server returned HTTP 418 from DuckDuckGo; keep the
     # adapter implemented but do not advertise an unverified provider.
     'PETROS_DUCKDUCKGO_ENABLED': 'false',
-    # freecode.sh (coding tasks prefer it once PETROS_FREECODE_API_KEY is set).
+    # The gateway works without any key; the only key generated is the browser
+    # local server key on /get-ai (pk_local_…).
+    'PETROS_ALLOW_ANONYMOUS': 'true',
+    'PETROS_API_KEYS': '',
+    # freecode.sh (coding tasks prefer it; keyless, an auth refusal rests it).
     'PETROS_PROVIDER_ORDER': (
         'freegateway,freecode,pollinations_gateway,pollinations,duckduckgo,aihorde,'
         'aifreeforever,deepseek,nvidia,gemini,openrouter'
@@ -403,6 +408,50 @@ location ^~ /v1/ {
     client_max_body_size 12m;
     access_log /var/log/nginx/aipetros-petros.access.log;
 }
+location = /get-ai {
+    proxy_pass http://127.0.0.1:8098;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 30s;
+    access_log /var/log/nginx/aipetros-petros.access.log;
+}
+location ^~ /get-ai/ {
+    proxy_pass http://127.0.0.1:8098;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 30s;
+    access_log /var/log/nginx/aipetros-petros.access.log;
+}
+location = /connect {
+    proxy_pass http://127.0.0.1:8098;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 30s;
+    access_log /var/log/nginx/aipetros-petros.access.log;
+}
+location ^~ /connect/ {
+    proxy_pass http://127.0.0.1:8098;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 30s;
+    access_log /var/log/nginx/aipetros-petros.access.log;
+}
 location = /health {
     proxy_pass http://127.0.0.1:8098;
     proxy_http_version 1.1;
@@ -477,6 +526,10 @@ location = /admin { return 301 https://$host$request_uri; }
 location ^~ /admin/ { return 301 https://$host$request_uri; }
 location = /ai-admin { return 301 https://$host$request_uri; }
 location ^~ /ai-admin/ { return 301 https://$host$request_uri; }
+location = /get-ai { return 301 https://$host$request_uri; }
+location ^~ /get-ai/ { return 301 https://$host$request_uri; }
+location = /connect { return 301 https://$host$request_uri; }
+location ^~ /connect/ { return 301 https://$host$request_uri; }
 NGINXHTTP
 
 grep -q 'proxy_buffering off;' "$NGINX_SNIPPET"
@@ -531,12 +584,20 @@ HTTP_CHECK=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve a
 echo "$HTTP_CHECK"
 echo "$HTTP_CHECK" | grep -q '^301 https://aipetros.xyz/health'
 
-echo "=== local real conversation through the deployed service"
-APIKEY=$(grep -E '^PETROS_API_KEYS=' "$APP_DIR/.env" | head -1 | cut -d= -f2- | cut -d, -f1)
+echo "=== public /get-ai local server page through nginx"
+curl -fsS -m 10 https://aipetros.xyz/get-ai -o /tmp/aipetros-public-get-ai.html
+grep -q 'id="local-url"' /tmp/aipetros-public-get-ai.html
+grep -q 'id="local-key"' /tmp/aipetros-public-get-ai.html
+curl -fsS -m 10 -D /tmp/aipetros-public-sw-headers.txt https://aipetros.xyz/get-ai/sw.js -o /tmp/aipetros-public-sw.js
+grep -qi '^service-worker-allowed: /get-ai' /tmp/aipetros-public-sw-headers.txt
+grep -q 'petros-local-config' /tmp/aipetros-public-sw.js
+echo "public /get-ai and /get-ai/sw.js served by petros-token-pools PASS"
+
+echo "=== local real conversation through the deployed service (no API key)"
 ADMIN_TOKEN=$(grep -E '^PETROS_ADMIN_TOKEN=' "$APP_DIR/.env" | head -1 | cut -d= -f2-)
 CHAT_CODE=$(curl -sS -m 90 -o /tmp/aipetros-local-chat.json -w '%{http_code}' \
   "http://127.0.0.1:$PORT/v1/chat/completions" \
-  -H "Authorization: Bearer $APIKEY" -H 'Content-Type: application/json' \
+  -H 'Content-Type: application/json' \
   -d '{"model":"petros-auto","messages":[{"role":"system","content":"You are Petros AI."},{"role":"user","content":"Hello. Introduce yourself."}],"max_tokens":64}' || true)
 echo "local chat http=$CHAT_CODE"
 test "$CHAT_CODE" = "200"
@@ -672,7 +733,7 @@ meta = f"""# Petros Token Pools on aipetros.xyz
 - Internal port: 8098 (127.0.0.1)
 - Dedicated Redis: 127.0.0.1:8102
 - systemd services: petros-aipetros.service, petros-aipetros-redis.service
-- Public Base URL: https://aipetros.xyz/v1
+- Public Base URL: https://aipetros.xyz/v1 (open: no API key required)
 - Credentials (root only, mode 600): /opt/petros-aipetros/credentials.txt
 - Backup of this deployment: {backup}
 - Rollback: sudo bash {backup}/rollback.sh
