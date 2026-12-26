@@ -585,12 +585,26 @@ echo "$HTTP_CHECK"
 echo "$HTTP_CHECK" | grep -q '^301 https://aipetros.xyz/health'
 
 echo "=== public /get-ai local server page through nginx"
-curl -fsS -m 10 https://aipetros.xyz/get-ai -o /tmp/aipetros-public-get-ai.html
-grep -q 'id="local-url"' /tmp/aipetros-public-get-ai.html
-grep -q 'id="local-key"' /tmp/aipetros-public-get-ai.html
-curl -fsS -m 10 -D /tmp/aipetros-public-sw-headers.txt https://aipetros.xyz/get-ai/sw.js -o /tmp/aipetros-public-sw.js
-grep -qi '^service-worker-allowed: /get-ai' /tmp/aipetros-public-sw-headers.txt
-grep -q 'petros-local-config' /tmp/aipetros-public-sw.js
+GET_AI_OK=0
+for i in $(seq 1 10); do
+  curl -fsS -m 10 "https://aipetros.xyz/get-ai?deploy=$STAMP" -H 'Cache-Control: no-cache' -o /tmp/aipetros-public-get-ai.html || true
+  if grep -q 'id="local-url"' /tmp/aipetros-public-get-ai.html && grep -q 'id="local-key"' /tmp/aipetros-public-get-ai.html; then
+    GET_AI_OK=1
+    break
+  fi
+  sleep 3
+done
+test "$GET_AI_OK" = "1"
+SW_OK=0
+for i in $(seq 1 10); do
+  curl -fsS -m 10 "https://aipetros.xyz/get-ai/sw.js?deploy=$STAMP" -H 'Cache-Control: no-cache' -D /tmp/aipetros-public-sw-headers.txt -o /tmp/aipetros-public-sw.js || true
+  if grep -qi '^service-worker-allowed: /get-ai' /tmp/aipetros-public-sw-headers.txt && grep -q 'petros-local-config' /tmp/aipetros-public-sw.js; then
+    SW_OK=1
+    break
+  fi
+  sleep 3
+done
+test "$SW_OK" = "1"
 echo "public /get-ai and /get-ai/sw.js served by petros-token-pools PASS"
 
 echo "=== local real conversation through the deployed service (no API key)"
