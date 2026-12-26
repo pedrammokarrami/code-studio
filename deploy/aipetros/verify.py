@@ -87,6 +87,32 @@ def check(condition: bool, message: str, detail: str = "") -> None:
     print(f"[PASS] {message}" + (f" :: {detail}" if detail else ""), flush=True)
 
 
+def post_json_with_retry(
+    url: str,
+    payload: object,
+    *,
+    headers: dict | None = None,
+    timeout: float = 120.0,
+    attempts: int = 3,
+) -> tuple[int, dict, object, str]:
+    """POST JSON and retry transient upstream/edge failures (5xx, timeouts)."""
+    last: tuple[int, dict, object, str] = (0, {}, {}, "")
+    for index in range(attempts):
+        try:
+            last = http("POST", url, payload=payload, headers=headers, timeout=timeout)
+        except Exception as exc:  # noqa: BLE001
+            print(f"POST retry {index + 1} error: {exc}", flush=True)
+            time.sleep(5)
+            continue
+        status, _, _, raw = last
+        if status == 200 or 400 <= status < 500:
+            return last
+        print(f"POST retry {index + 1} status={status} raw={raw[:200]!r}", flush=True)
+        if index + 1 < attempts:
+            time.sleep(5)
+    return last
+
+
 def main() -> int:
     # Public discovery routes
     status, _, body, raw = http("GET", ORIGIN + "/v1", timeout=30)
@@ -138,10 +164,9 @@ def main() -> int:
     check(status == 200, "Test 3 auth: optional key accepted", f"status={status}")
 
     # Test 4: Real AI conversation
-    status, _, body, raw = http(
-        "POST",
+    status, _, body, raw = post_json_with_retry(
         BASE + "/chat/completions",
-        payload={
+        {
             "model": "petros-auto",
             "messages": [
                 {"role": "system", "content": "You are Petros AI."},
@@ -298,7 +323,7 @@ def main() -> int:
         "messages": [{"role": "user", "content": "Reply with the single word: ok"}],
         "max_tokens": 16,
     }
-    s1, _, b1, _ = http("POST", BASE + "/chat/completions", payload=idem_body, headers={**AUTH, "Idempotency-Key": idem_key}, timeout=120)
+    s1, _, b1, _ = post_json_with_retry(BASE + "/chat/completions", idem_body, headers={**AUTH, "Idempotency-Key": idem_key}, timeout=120)
     s2, h2, b2, _ = http("POST", BASE + "/chat/completions", payload=idem_body, headers={**AUTH, "Idempotency-Key": idem_key}, timeout=30)
     h2l = {k.lower(): v for k, v in h2.items()}
     check(s1 == 200 and s2 == 200 and b1.get("id") == b2.get("id"), "Idempotency: same key replays the stored answer", f"statuses={s1},{s2} id={b1.get('id')}")
@@ -400,10 +425,9 @@ def main() -> int:
     check(status == 200 and body.get("ok") is True and isinstance(body.get("reset"), list), "Test 7 circuits: reset returns 200", f"status={status} reset_count={len((body or {}).get('reset') or [])}")
 
     # Operator playground
-    status, _, body, raw = http(
-        "POST",
+    status, _, body, raw = post_json_with_retry(
         ORIGIN + "/admin/chat",
-        payload={"model": "petros-auto", "messages": [{"role": "user", "content": "Reply with ok."}], "max_tokens": 32},
+        {"model": "petros-auto", "messages": [{"role": "user", "content": "Reply with ok."}], "max_tokens": 32},
         headers=ADMIN,
         timeout=120,
     )
