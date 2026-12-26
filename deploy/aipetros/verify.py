@@ -30,6 +30,14 @@ EXPECTED_MODELS = {
     "gpt-astra",
     "ergo",
     "gemini-neon",
+    "openai/gpt-6.3-astra",
+}
+# Keyless providers that can answer a petros-auto request on this deployment.
+EXPECTED_CHAT_PROVIDERS = {
+    "pollinations",
+    "aihorde",
+    "freecode",
+    "pollinations_gateway",
 }
 
 
@@ -156,7 +164,7 @@ def main() -> int:
     check(str(body.get("id", "")).startswith("chatcmpl-"), "Test 4 chat: chatcmpl response id", f"id={body.get('id')}")
     check(message.get("role") == "assistant" and content.strip(), "Test 4 chat: non-empty assistant response", f"chars={len(content)} excerpt={content[:160]!r}")
     check(
-        petros.get("provider") in {"pollinations", "aihorde"}
+        petros.get("provider") in EXPECTED_CHAT_PROVIDERS
         and petros.get("model") == body.get("model")
         and int(petros.get("attempts") or 0) >= 1,
         "Test 4 chat: actual provider and model metadata",
@@ -168,7 +176,8 @@ def main() -> int:
         "Test 4 chat: usage object has provider-reported counters",
         f"usage={usage}",
     )
-    check(API_KEY not in raw, "Test 4 chat: customer key is not reflected in the response")
+    if API_KEY:
+        check(API_KEY not in raw, "Test 4 chat: customer key is not reflected in the response")
 
     # Test 5: Streaming
     stream_payload = {
@@ -409,7 +418,7 @@ def main() -> int:
     recent = (body.get("recent") or []) if isinstance(body, dict) else []
     check(status == 200 and int(totals.get("requests") or 0) >= 2, "Test 7 usage logging: real requests recorded", f"status={status} totals.requests={totals.get('requests')} totals.errors={totals.get('errors')} recent={len(recent)}")
     check(any(row.get("provider") for row in recent), "Test 7 usage logging: recent rows carry provider metadata", f"recent_rows={len(recent)}")
-    check(API_KEY not in raw and ADMIN_TOKEN not in raw, "Test 7 usage logging: no customer key or admin token leaked")
+    check(ADMIN_TOKEN not in raw and (not API_KEY or API_KEY not in raw), "Test 7 usage logging: no customer key or admin token leaked")
 
     print("[PASS] ALL EXTERNAL API TESTS PASSED", flush=True)
     return 0
