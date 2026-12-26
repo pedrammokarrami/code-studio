@@ -609,11 +609,16 @@ echo "public /get-ai and /get-ai/sw.js served by petros-token-pools PASS"
 
 echo "=== local real conversation through the deployed service (no API key)"
 ADMIN_TOKEN=$(grep -E '^PETROS_ADMIN_TOKEN=' "$APP_DIR/.env" | head -1 | cut -d= -f2-)
-CHAT_CODE=$(curl -sS -m 90 -o /tmp/aipetros-local-chat.json -w '%{http_code}' \
-  "http://127.0.0.1:$PORT/v1/chat/completions" \
-  -H 'Content-Type: application/json' \
-  -d '{"model":"petros-auto","messages":[{"role":"system","content":"You are Petros AI."},{"role":"user","content":"Hello. Introduce yourself."}],"max_tokens":64}' || true)
-echo "local chat http=$CHAT_CODE"
+CHAT_CODE=000
+for i in 1 2 3; do
+  CHAT_CODE=$(curl -sS -m 90 -o /tmp/aipetros-local-chat.json -w '%{http_code}' \
+    "http://127.0.0.1:$PORT/v1/chat/completions" \
+    -H 'Content-Type: application/json' \
+    -d '{"model":"petros-auto","messages":[{"role":"system","content":"You are Petros AI."},{"role":"user","content":"Hello. Introduce yourself."}],"max_tokens":64}' || true)
+  echo "local chat attempt $i http=$CHAT_CODE"
+  if [ "$CHAT_CODE" = "200" ]; then break; fi
+  sleep 5
+done
 test "$CHAT_CODE" = "200"
 python3 - <<'PY'
 import json
