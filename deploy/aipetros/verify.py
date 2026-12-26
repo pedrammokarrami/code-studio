@@ -127,6 +127,23 @@ def main() -> int:
     status, _, body, raw = http("GET", ORIGIN + "/v1/docs", timeout=30)
     check(status == 200 and ("swagger" in raw.lower() or "<html" in raw.lower()), "Public GET /v1/docs", f"status={status} bytes={len(raw)}")
 
+    # Public local server page (/get-ai) and its service worker
+    status, _, _, raw = http("GET", ORIGIN + "/get-ai", timeout=30)
+    check(
+        status == 200 and 'id="local-url"' in raw and 'id="local-key"' in raw,
+        "Public GET /get-ai serves the local server page",
+        f"status={status} bytes={len(raw)}",
+    )
+    status, sw_response_headers, _, raw = http("GET", ORIGIN + "/get-ai/sw.js", timeout=30)
+    sw_headers = {k.lower(): v for k, v in sw_response_headers.items()}
+    check(
+        status == 200
+        and sw_headers.get("service-worker-allowed") == "/get-ai"
+        and "petros-local-config" in raw,
+        "Public GET /get-ai/sw.js carries the /get-ai scope header",
+        f"status={status} allowed={sw_headers.get('service-worker-allowed')} bytes={len(raw)}",
+    )
+
     # Test 1: Health
     status, _, body, raw = http("GET", ORIGIN + "/health", timeout=30)
     save("health.json", body if isinstance(body, dict) else raw)
