@@ -303,6 +303,117 @@ def main() -> int:
             flush=True,
         )
 
+    # Test 5b: Anthropic Messages API (Claude Code) — non-streaming and streaming
+    claude_model = "claude-sonnet-4-5-20250929"
+    messages_headers = {
+        "x-api-key": "petros-open",
+        "anthropic-version": "2023-06-01",
+        "User-Agent": "aipetros-verify/1.0",
+    }
+    messages_status, _, messages_body, _ = post_json_with_retry(
+        ORIGIN + "/v1/messages",
+        {
+            "model": claude_model,
+            "max_tokens": 64,
+            "messages": [{"role": "user", "content": "Reply with the single word: ok"}],
+        },
+        headers=messages_headers,
+        timeout=120,
+    )
+    if not isinstance(messages_body, dict):
+        messages_body = {}
+    save("messages.json", messages_body)
+    messages_text = "".join(
+        str(block.get("text") or "")
+        for block in (messages_body.get("content") or [])
+        if isinstance(block, dict) and block.get("type") == "text"
+    )
+    messages_usage = messages_body.get("usage") or {}
+    check(
+        messages_status == 200
+        and messages_body.get("type") == "message"
+        and messages_body.get("role") == "assistant"
+        and messages_body.get("model") == claude_model
+        and bool(messages_text.strip()),
+        "Test 5b Anthropic Messages API: HTTP 200, message with assistant text",
+        f"status={messages_status} model={messages_body.get('model')} excerpt={messages_text[:120]!r}",
+    )
+    check(
+        isinstance(messages_usage.get("input_tokens"), int)
+        and isinstance(messages_usage.get("output_tokens"), int),
+        "Test 5b Anthropic Messages API: usage has input_tokens and output_tokens",
+        f"usage={messages_usage}",
+    )
+
+    # Streaming through /v1/messages (what Claude Code always uses)
+    messages_request = urllib.request.Request(
+        ORIGIN + "/v1/messages",
+        data=json.dumps(
+            {
+                "model": claude_model,
+                "max_tokens": 64,
+                "stream": True,
+                "messages": [{"role": "user", "content": "Count from 1 to 5."}],
+            }
+        ).encode("utf-8"),
+        headers={
+            **messages_headers,
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+        },
+        method="POST",
+    )
+    anthropic_events: list[str] = []
+    anthropic_text = ""
+    anthropic_stream_status = 0
+    anthropic_stream_type = ""
+    try:
+        with urllib.request.urlopen(messages_request, timeout=120) as response:
+            anthropic_stream_status = response.status
+            anthropic_stream_type = response.headers.get("Content-Type", "")
+            current_event = ""
+            for raw_line in response:
+                line = raw_line.decode("utf-8", "replace").strip()
+                if line.startswith("event:"):
+                    current_event = line[len("event:") :].strip()
+                elif line.startswith("data:"):
+                    data_text = line[len("data:") :].strip()
+                    try:
+                        event = json.loads(data_text)
+                    except Exception:
+                        continue
+                    name = current_event or str(event.get("type") or "")
+                    if name:
+                        anthropic_events.append(name)
+                    if name == "content_block_delta":
+                        delta = event.get("delta") or {}
+                        if isinstance(delta.get("text"), str):
+                            anthropic_text += delta["text"]
+                    if name == "message_stop":
+                        break
+                    current_event = ""
+    except Exception as exc:  # noqa: BLE001
+        print("MESSAGES STREAM ERROR:", exc, flush=True)
+    save(
+        "messages-stream-summary.json",
+        {
+            "status": anthropic_stream_status,
+            "content_type": anthropic_stream_type,
+            "events": anthropic_events[:40],
+            "content_chars": len(anthropic_text),
+            "content_excerpt": anthropic_text[:160],
+        },
+    )
+    check(
+        anthropic_stream_status == 200
+        and "text/event-stream" in anthropic_stream_type
+        and "message_start" in anthropic_events
+        and "message_stop" in anthropic_events
+        and bool(anthropic_text.strip()),
+        "Test 5b Anthropic Messages API streaming: message_start ... message_stop with text deltas",
+        f"status={anthropic_stream_status} events={len(anthropic_events)} text_chars={len(anthropic_text)}",
+    )
+
     # HTTP -> HTTPS
     no_redirect = urllib.request.build_opener(
         type(

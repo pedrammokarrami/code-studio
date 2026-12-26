@@ -251,6 +251,10 @@ updates = {
     'PETROS_FREECODE_BASE': 'https://freecode.sh/api/v1',
     'PETROS_FREECODE_MODELS': 'free,muse-ember,gpt-astra,ergo,gemini-neon',
     'PETROS_FREECODE_TIMEOUT': '90',
+    # Claude Code (Anthropic Messages API) keeps long conversations with many
+    # tool round-trips: allow enough messages and input context for coding.
+    'PETROS_MAX_MESSAGES': '400',
+    'PETROS_MAX_INPUT_CHARS': '2000000',
 }
 lines = path.read_text(encoding='utf-8').splitlines()
 seen = set()
@@ -630,6 +634,33 @@ assert petros.get('provider'), 'missing provider metadata'
 print('local chat PASS: provider=' + str(petros.get('provider')) +
       ' model=' + str(data.get('model')) + ' attempts=' + str(petros.get('attempts')) +
       ' content=' + repr(content[:80]))
+PY
+
+echo "=== local Anthropic Messages API (Claude Code) through the deployed service"
+MESSAGES_CODE=000
+for i in 1 2 3; do
+  MESSAGES_CODE=$(curl -sS -m 120 -o /tmp/aipetros-local-messages.json -w '%{http_code}' \
+    "http://127.0.0.1:$PORT/v1/messages" \
+    -H 'Content-Type: application/json' \
+    -H 'anthropic-version: 2023-06-01' \
+    -H 'x-api-key: petros-open' \
+    -d '{"model":"claude-sonnet-4-5-20250929","max_tokens":64,"messages":[{"role":"user","content":"Reply with the single word: ok"}]}' || true)
+  echo "local /v1/messages attempt $i http=$MESSAGES_CODE"
+  if [ "$MESSAGES_CODE" = "200" ]; then break; fi
+  sleep 5
+done
+test "$MESSAGES_CODE" = "200"
+python3 - <<'PY'
+import json
+data = json.load(open('/tmp/aipetros-local-messages.json'))
+assert data.get('type') == 'message', data
+assert data.get('role') == 'assistant', data
+assert data.get('model') == 'claude-sonnet-4-5-20250929', data.get('model')
+text = ''.join(block.get('text', '') for block in data.get('content') or [] if block.get('type') == 'text')
+assert text.strip(), 'empty Anthropic message text'
+usage = data.get('usage') or {}
+assert isinstance(usage.get('input_tokens'), int) and isinstance(usage.get('output_tokens'), int), usage
+print('local /v1/messages PASS: stop_reason=' + str(data.get('stop_reason')) + ' content=' + repr(text[:80]))
 PY
 
 echo "=== usage persistence across a controlled app restart"
