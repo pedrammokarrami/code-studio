@@ -1,0 +1,55 @@
+name: Petros Call diagnostics
+
+# Reads the live Petros Call container logs and outbound command queue over ssh.
+# Run it from the Actions tab or push a change to this file.
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/petros-call-diagnostics.yml'
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Read the live logs and command queue
+        run: |
+          set -euo pipefail
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty.' >&2
+            exit 1
+          fi
+          cat > diagnose.sh <<'SH'
+          set -euo pipefail
+          echo '--- recent logs'
+          docker logs --tail 400 petros-call 2>&1 || true
+          echo '--- devices and commands'
+          python3 - <<'PY'
+          import json
+          s = json.load(open('/opt/petros-call/data/store.json'))
+          print('devices:', json.dumps([{k: d.get(k) for k in ('token', 'platform', 'name', 'seenAt')} for d in s.get('devices', [])], indent=1))
+          cmds = s.get('commands', [])
+          print('command count:', len(cmds))
+          for c in cmds[-15:]:
+              print(json.dumps({k: c.get(k) for k in ('id', 'deviceId', 'kind', 'phone', 'text', 'status', 'error', 'createdAt', 'deliveredAt', 'finishedAt')}, ensure_ascii=False))
+          PY
+          SH
+          base64 -w0 diagnose.sh | sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'base64 -d > /tmp/petros-diagnose.sh'
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'bash /tmp/petros-diagnose.sh'
