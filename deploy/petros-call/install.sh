@@ -5,7 +5,6 @@
 set -euo pipefail
 
 APP_DIR=/opt/petros-call
-PORT=8099
 CONTAINER=petros-call
 IMAGE=petros-call:latest
 REPO_URL=https://github.com/pedrammokarrami/Ai-petros-call.git
@@ -13,6 +12,11 @@ STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 VHOST_SRC=/etc/nginx/sites-available/aipetros
 NGINX_SNIPPET=/etc/nginx/snippets/aipetros-petros-call.conf
 NGINX_HTTP_SNIPPET=/etc/nginx/snippets/aipetros-petros-call-http.conf
+PORT_FILE="$APP_DIR/.port"
+
+port_in_use() {
+  ss -ltn "sport = :$1" | tail -n +2 | grep -q .
+}
 
 echo "=== preflight"
 command -v docker >/dev/null
@@ -20,24 +24,39 @@ command -v nginx >/dev/null
 test -f "$VHOST_SRC"
 grep -q 'server_name aipetros.xyz' "$VHOST_SRC"
 nginx -t >/tmp/petros-call-nginx-preflight.log 2>&1
-if [ ! -f "$APP_DIR/.petros-call-owned" ]; then
-  if [ -e "$APP_DIR" ]; then
-    echo "ERROR: $APP_DIR exists without the ownership marker; refusing to touch it" >&2
-    exit 2
+if [ ! -f "$APP_DIR/.petros-call-owned" ] && [ -e "$APP_DIR" ]; then
+  echo "ERROR: $APP_DIR exists without the ownership marker; refusing to touch it" >&2
+  exit 2
+fi
+if [ -f "$PORT_FILE" ]; then
+  PORT=$(cat "$PORT_FILE")
+  if port_in_use "$PORT"; then
+    if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+      echo "ERROR: recorded port $PORT is in use by another service" >&2
+      exit 2
+    fi
   fi
-  if ss -ltn "sport = :$PORT" | tail -n +2 | grep -q .; then
-    echo "ERROR: port $PORT is already in use; refusing to continue" >&2
-    exit 2
-  fi
-  echo "preflight port free: $PORT"
+  echo "preflight: reusing recorded port $PORT"
 else
-  echo "preflight: existing owned installation detected"
+  PORT=""
+  for candidate in 8103 8113 8123 8133 8143 8153 8163 8173; do
+    if ! port_in_use "$candidate"; then
+      PORT="$candidate"
+      break
+    fi
+  done
+  if [ -z "$PORT" ]; then
+    echo "ERROR: no free port found in the 8103-8173 range" >&2
+    exit 2
+  fi
+  echo "preflight: picked free port $PORT"
 fi
 echo "preflight PASS"
 
 echo "=== directories, backups, env"
 mkdir -p "$APP_DIR/data" "$APP_DIR/logs" "$APP_DIR/backups/$STAMP"
 touch "$APP_DIR/.petros-call-owned"
+echo "$PORT" > "$PORT_FILE"
 cp -a "$VHOST_SRC" "$APP_DIR/backups/$STAMP/aipetros.vhost"
 if [ -f "$APP_DIR/.env" ]; then
   cp -a "$APP_DIR/.env" "$APP_DIR/backups/$STAMP/.env.before"
@@ -110,7 +129,7 @@ cat > "$NGINX_SNIPPET" <<'NGINX'
 # Petros Call (Relay SMS bridge) on aipetros.xyz/petros-call.
 location = /petros-call { return 301 /petros-call/; }
 location ^~ /petros-call/ {
-    proxy_pass http://127.0.0.1:8099;
+    proxy_pass http://127.0.0.1:__PORT__;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
@@ -127,6 +146,8 @@ location ^~ /petros-call/ {
     access_log /var/log/nginx/aipetros-petros-call.access.log;
 }
 NGINX
+sed -i "s/__PORT__/$PORT/" "$NGINX_SNIPPET"
+grep -q "proxy_pass http://127.0.0.1:$PORT;" "$NGINX_SNIPPET"
 
 cat > "$NGINX_HTTP_SNIPPET" <<'NGINXHTTP'
 location = /petros-call { return 301 https://$host$request_uri; }
