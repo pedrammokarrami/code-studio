@@ -149,6 +149,7 @@ echo "source commit: $(git -C "$APP_DIR/app" log -1 --format='%h %s')"
 
 echo "=== docker image"
 docker build -t "$IMAGE" "$APP_DIR/app"
+docker image prune -f >/dev/null 2>&1 || true
 
 echo "=== docker container"
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
