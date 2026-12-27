@@ -110,6 +110,17 @@ jobs:
           curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
             | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["ok"] and s["paired"] and s["auth"]["required"], s; print("paired state PASS")'
 
+          echo "--- unpair ends the session"
+          UNPAIR_JSON=$(curl -fsS -m 15 -X POST "$BASE/api/pair" -H 'content-type: application/json' -d "{\"code\":\"$CODE\"}")
+          UNPAIR_TOKEN=$(echo "$UNPAIR_JSON" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["token"], b; print(b["token"])')
+          curl -fsS -m 15 -X POST -H "Authorization: Bearer $UNPAIR_TOKEN" "$BASE/api/pair/logout" \
+            | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"], b; print("logout PASS")'
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 -H "Authorization: Bearer $UNPAIR_TOKEN" "$BASE/api/state")
+          echo "unpaired session /api/state -> $STATUS"
+          test "$STATUS" = "401"
+          curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
+            | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["ok"], s; print("other session still paired PASS")'
+
           sign_and_post() {
             local body="$1"
             local ts sig
