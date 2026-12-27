@@ -651,6 +651,17 @@ echo "public /get-ai and /get-ai/sw.js served by petros-token-pools PASS"
 echo "=== local real conversation through the deployed service (no API key)"
 ADMIN_TOKEN=$(grep -E '^PETROS_ADMIN_TOKEN=' "$APP_DIR/.env" | head -1 | cut -d= -f2-)
 
+echo "=== reset circuits left open by older releases"
+curl -fsS -m 10 -X POST "http://127.0.0.1:$PORT/admin/circuits/reset" \
+  -H "X-Admin-Token: $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{}' \
+  -o /tmp/aipetros-circuits-reset.json
+python3 - <<'PY'
+import json
+data = json.load(open('/tmp/aipetros-circuits-reset.json'))
+assert data.get('ok') is True and data.get('reset'), data
+print('circuits reset PASS: ' + ','.join(str(name) for name in data['reset']))
+PY
+
 echo "=== provider credential check (default chain must be keyless)"
 curl -fsS -m 10 "http://127.0.0.1:$PORT/admin/provider-keys" \
   -H "X-Admin-Token: $ADMIN_TOKEN" -o /tmp/aipetros-provider-keys.json
