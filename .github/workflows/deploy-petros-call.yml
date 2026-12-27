@@ -87,6 +87,7 @@ jobs:
           APK_BYTES=$(wc -c < /tmp/petros-call.apk)
           test "$APK_BYTES" -gt 1000000
           head -c 2 /tmp/petros-call.apk | grep -q 'PK'
+          sha256sum /tmp/petros-call.apk
           echo "apk download PASS: $APK_BYTES bytes"
 
           echo "--- phone pairing (rotating 6-digit code)"
