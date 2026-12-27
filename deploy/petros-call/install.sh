@@ -111,7 +111,7 @@ docker ps --filter "name=$CONTAINER" --format '{{.Names}} {{.Status}} {{.Ports}}
 
 HEALTH=""
 for i in $(seq 1 45); do
-  if HEALTH=$(curl -fsS -m 3 "http://127.0.0.1:$PORT/api/health" 2>/dev/null) && echo "$HEALTH" | grep -q 'petros-call'; then
+  if HEALTH=$(curl -fsS -m 3 "http://127.0.0.1:$PORT/petros-call/api/health" 2>/dev/null) && echo "$HEALTH" | grep -q 'petros-call'; then
     break
   fi
   sleep 1
