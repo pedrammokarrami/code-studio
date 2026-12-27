@@ -4,7 +4,7 @@
 
 علت‌های شکست واقعی Claude Code پیدا و در working tree هر دو مخزن اصلاح شدند. اصلاحات این مرحله شامل این موارد است:
 
-1. شناسهٔ مدل CLI از `petros-auto` به `claude-sonnet-4-5-20250929` تغییر کرد تا Claude Code هشدار «مدل ناشناخته» ندهد؛ Petros این شناسهٔ Anthropic ناشناخته را به `petros-auto` نگاشت می‌کند.
+1. شناسهٔ مدل CLI به `claude-sonnet-5-6` تغییر کرد (مدل جاری Claude Code؛ نسخهٔ ۴.۵ در ۳۰ نوامبر ۲۰۲۶ بازنشسته شده بود و هشدار می‌داد) تا Claude Code هشدار مدل ندهد؛ Petros این شناسهٔ Anthropic ناشناخته را به `petros-auto` نگاشت می‌کند.
 2. ترتیب خودکار پیش‌فرض و نصب aipetros به `freecode,pollinations,aihorde` محدود شد تا `pollinations_gateway` (که با موجودی حساب کار می‌کند) در مسیر پیش‌فرض نباشد.
 3. **باگ اصلی زنجیرهٔ failover رفع شد:** در `app/pool.py` قبلاً همهٔ مدل‌های اولین provider پشت سر هم در صف می‌آمدند و با `PETROS_MAX_ATTEMPTS=3` پنج مدل FreeCode کل سهمیهٔ تلاش را پر می‌کرد و پوشنیشنز/aihorde هرگز امتحان نمی‌شدند. اکنون کاندیدها بین providerها به‌صورت round-robin درهم می‌آیند (اولین مدل هر provider قبل از مدل دوم هر provider) و بعد از خطای provider-level مثل `auth`/`balance`/`forbidden` بقیهٔ کاندیدهای همان provider در همان درخواست رد می‌شوند. در نتیجه 401 از FreeCode فوراً به pollinations کلاسیک می‌رسد.
 4. **مرز «بدون credential» سخت شد:** علاوه بر خالی‌کردن توکن‌ها و کلیدهای محیطی در `.env`، installer اکنون کلید `provider_keys` را از Redis اختصاصی aipetros پاک می‌کند (کلیدهای panel قبلی بر توکن محیطی مقدم بودند و مسیر pollinations کلاسیک/FreeCode آن‌ها را می‌فرستادند). سپس هم installer و هم `verify.py` از `/admin/provider-keys` بررسی می‌کنند که هیچ provider کلید محیطی یا کلید مدیریت‌شده نداشته باشد.
@@ -49,4 +49,4 @@
    `curl -fsSL https://raw.githubusercontent.com/pedrammokarrami/Petros-Token-Pools-ci/main/examples/claude_code_setup.sh -o /tmp/petros-claude-setup.sh && bash /tmp/petros-claude-setup.sh`
    سپس در همان ترمینال `source ~/.bashrc` (یا ترمینال جدید) اجرا کنید تا `ANTHROPIC_MODEL` و `API_TIMEOUT_MS` و `unset ANTHROPIC_API_KEY` اعمال شوند.
 3. یک اجرای واقعی Claude Code (نه curl) با prompt کدنویسی که خواندن فایل/tool-use را اجبار کند انجام دهید. در درخواست‌های tool دار ممکن است تا حدود ۴۵ ثانیه در انتظار پنجرهٔ Pollinations بماند (سرور داخل همان درخواست صبر می‌کند و دوباره تلاش می‌کند) و بعد پاسخ می‌دهد؛ در صورت عبور از سقف انتظار، خطای قابل‌retry `429/503` با `Retry-After` برمی‌گردد.
-4. اگر هشدار «مدل ناشناخته» با `claude-sonnet-4-5-20250929` باقی ماند، نسخهٔ Claude Code روی Ubuntu را به‌روز کنید؛ توجه کنید که `ANTHROPIC_SMALL_FAST_MODEL` هم در settings/bashrc روی همان شناسه است.
+4. اگر هشدار مدل با `claude-sonnet-5-6` باقی ماند، نسخهٔ Claude Code روی Ubuntu را به‌روز کنید؛ توجه کنید که `ANTHROPIC_SMALL_FAST_MODEL` هم در settings/bashrc روی همان شناسه است.

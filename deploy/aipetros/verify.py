@@ -325,7 +325,7 @@ def main() -> int:
         )
 
     # Test 5b: Anthropic Messages API (Claude Code) — non-streaming and streaming
-    claude_model = "claude-sonnet-4-5-20250929"
+    claude_model = "claude-sonnet-5-6"
     messages_headers = {
         "x-api-key": "petros-open",
         "anthropic-version": "2023-06-01",

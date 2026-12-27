@@ -242,6 +242,9 @@ updates = {
     # Only unauthenticated routes are allowed in auto-routing on this service.
     'PETROS_PROVIDER_ORDER': 'freecode,pollinations,aihorde',
     'PETROS_MAX_ATTEMPTS': '3',
+    # A tool request may wait out Pollinations' 45s anonymous window.
+    'PETROS_REQUEST_TIMEOUT': '90',
+    'PETROS_POLLINATIONS_TIMEOUT': '90',
     'PETROS_FREECODE_ENABLED': 'true',
     'PETROS_FREECODE_BASE': 'https://freecode.sh/api/v1',
     'PETROS_FREECODE_API_KEY': '',
@@ -270,7 +273,10 @@ updates = {
     'GEMINI_API_KEY': '',
     'OPENROUTER_API_KEY': '',
     # Keep router requests on the public free route; do not inherit custom
-    # tokened routers or a previous router chain from an older .env.
+    # tokened routers or a previous router chain from an older .env. The
+    # router is off on aipetros because it has a single tool-capable provider
+    # and its fallback calls would spend the same Pollinations 45s window.
+    'PETROS_ROUTER_ENABLED': 'false',
     'PETROS_ROUTER_BASE': 'https://www.grexlabs.in/api/v1',
     'PETROS_ROUTER_MODEL': 'deepseek/deepseek-v4:free',
     'PETROS_ROUTER_API_KEY': '',
@@ -707,7 +713,7 @@ for i in 1 2 3; do
     -H 'Content-Type: application/json' \
     -H 'anthropic-version: 2023-06-01' \
     -H 'x-api-key: petros-open' \
-    -d '{"model":"claude-sonnet-4-5-20250929","max_tokens":64,"messages":[{"role":"user","content":"Reply with the single word: ok"}]}' || true)
+    -d '{"model":"claude-sonnet-5-6","max_tokens":64,"messages":[{"role":"user","content":"Reply with the single word: ok"}]}' || true)
   echo "local /v1/messages attempt $i http=$MESSAGES_CODE"
   if [ "$MESSAGES_CODE" = "200" ]; then break; fi
   sleep 5
@@ -718,7 +724,7 @@ import json
 data = json.load(open('/tmp/aipetros-local-messages.json'))
 assert data.get('type') == 'message', data
 assert data.get('role') == 'assistant', data
-assert data.get('model') == 'claude-sonnet-4-5-20250929', data.get('model')
+assert data.get('model') == 'claude-sonnet-5-6', data.get('model')
 text = ''.join(block.get('text', '') for block in data.get('content') or [] if block.get('type') == 'text')
 assert text.strip(), 'empty Anthropic message text'
 usage = data.get('usage') or {}
