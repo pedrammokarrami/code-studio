@@ -127,6 +127,30 @@ jobs:
           curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $API_TOKEN" "$BASE/api/threads/$THREAD" >/dev/null
           echo "cleanup PASS"
 
+          echo "--- call event round trip"
+          CALL_ID="call-probe-$RANDOM"
+          NOW_ISO=$(date -u +%FT%TZ)
+          sign_and_post() {
+            local body="$1"
+            local ts sig
+            printf '%s' "$body" > /tmp/petros-call-probe.json
+            ts=$(date +%s)
+            sig=$(BODY="$body" TS="$ts" SECRET="$WEBHOOK_SECRET" python3 -c 'import hashlib,hmac,os; print(hmac.new(os.environ["SECRET"].encode(), (os.environ["BODY"] + os.environ["TS"]).encode(), hashlib.sha256).hexdigest())')
+            curl -fsS -m 15 -X POST "$BASE/api/inbox" \
+              -H 'content-type: application/json' \
+              -H "X-Timestamp: $ts" \
+              -H "X-Signature: $sig" \
+              --data-binary @/tmp/petros-call-probe.json
+          }
+          sign_and_post "{\"event\":\"call:incoming\",\"payload\":{\"callId\":\"$CALL_ID\",\"number\":\"+15550001111\",\"startedAt\":\"$NOW_ISO\"}}" \
+            | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["callId"], b; print("call incoming PASS")'
+          sign_and_post "{\"event\":\"call:ended\",\"payload\":{\"callId\":\"$CALL_ID\",\"answered\":true,\"durationSec\":7}}" \
+            | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["direction"]=="incoming", b; print("call ended PASS")'
+          curl -fsS -m 15 -H "Authorization: Bearer $API_TOKEN" "$BASE/api/state" \
+            | python3 -c "import json,sys; s=json.load(sys.stdin); c=[x for x in s.get('calls',[]) if x['id']=='$CALL_ID']; assert c and c[0]['durationSec']==7, s.get('calls'); print('call state PASS')"
+          curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $API_TOKEN" "$BASE/api/calls/$CALL_ID" >/dev/null
+          echo "call cleanup PASS"
+
           echo "--- http to https redirect"
           CODE=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://aipetros.xyz/petros-call/)
           echo "$CODE"
