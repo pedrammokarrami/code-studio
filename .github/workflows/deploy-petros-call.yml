@@ -193,6 +193,10 @@ jobs:
             | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"], b; print("sms ack PASS")'
           curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
             | OUT_THREAD="$OUT_THREAD" OUT_TEXT="$OUT_TEXT" python3 -c 'import json,os,sys; s=json.load(sys.stdin); t=[x for x in s["threads"] if x["id"]==os.environ["OUT_THREAD"]][0]; m=[x for x in t["messages"] if x["text"]==os.environ["OUT_TEXT"]][0]; assert m["status"]=="Server-Routed", m; print("outbound sms sent PASS")'
+          signed_post /api/commands/ack "{\"deviceId\":\"$PROBE_ID\",\"id\":\"$CMD_ID\",\"ok\":true,\"delivered\":true}" \
+            | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"], b; print("delivery report PASS")'
+          curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
+            | OUT_THREAD="$OUT_THREAD" OUT_TEXT="$OUT_TEXT" python3 -c 'import json,os,sys; s=json.load(sys.stdin); t=[x for x in s["threads"] if x["id"]==os.environ["OUT_THREAD"]][0]; m=[x for x in t["messages"] if x["text"]==os.environ["OUT_TEXT"]][0]; assert m["status"]=="Delivered", m; print("outbound sms delivered PASS")'
           curl -fsS -m 15 -X POST "$BASE/api/call" -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
             -d "{\"phone\":\"$OUT_SENDER\"}" > /tmp/petros-call-call.json
           CALL_ID=$(python3 -c 'import json,sys; b=json.load(open("/tmp/petros-call-call.json")); assert b.get("queued") and b.get("callId"), b; print(b["callId"]); print("call command queued PASS", file=sys.stderr)')
