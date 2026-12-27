@@ -140,6 +140,16 @@ jobs:
           curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $TOKEN" "$BASE/api/threads/$THREAD" >/dev/null
           echo "cleanup PASS"
 
+          echo "--- history import round trip"
+          NOW_MS=$(($(date +%s) * 1000))
+          HISTORY=$(sign_and_post "{\"event\":\"sms:import\",\"deviceId\":\"$PROBE_ID\",\"payload\":{\"messages\":[{\"id\":\"imp-in-$RANDOM\",\"sender\":\"+15557770001\",\"message\":\"history in probe\",\"at\":$NOW_MS,\"direction\":\"in\"},{\"id\":\"imp-out-$RANDOM\",\"sender\":\"+15557770001\",\"message\":\"history out probe\",\"at\":$((NOW_MS + 5000)),\"direction\":\"out\"}]}}")
+          echo "$HISTORY"
+          echo "$HISTORY" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["imported"]==2, b; print("history import PASS")'
+          HISTORY_THREAD=$(curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
+            | python3 -c 'import json,sys; s=json.load(sys.stdin); t=[x for x in s["threads"] if any(m["text"]=="history out probe" for m in x["messages"])]; assert t, "history thread missing"; print(t[0]["id"])')
+          curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $TOKEN" "$BASE/api/threads/$HISTORY_THREAD" >/dev/null
+          echo "history cleanup PASS"
+
           echo "--- call event round trip"
           CALL_ID="call-probe-$RANDOM"
           NOW_ISO=$(date -u +%FT%TZ)
