@@ -121,17 +121,22 @@ jobs:
           curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
             | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["ok"], s; print("other session still paired PASS")'
 
-          sign_and_post() {
-            local body="$1"
+          signed_post() {
+            local path="$1"
+            local body="$2"
             local ts sig
             printf '%s' "$body" > /tmp/petros-call-probe.json
             ts=$(date +%s)
             sig=$(BODY="$body" TS="$ts" SECRET="$PROBE_SECRET" python3 -c 'import hashlib,hmac,os; print(hmac.new(os.environ["SECRET"].encode(), (os.environ["BODY"] + os.environ["TS"]).encode(), hashlib.sha256).hexdigest())')
-            curl -fsS -m 15 -X POST "$BASE/api/inbox" \
+            curl -fsS -m 15 -X POST "$BASE$path" \
               -H 'content-type: application/json' \
               -H "X-Timestamp: $ts" \
               -H "X-Signature: $sig" \
               --data-binary @/tmp/petros-call-probe.json
+          }
+
+          sign_and_post() {
+            signed_post /api/inbox "$1"
           }
 
           echo "--- webhook signature and sms round trip"
@@ -172,6 +177,35 @@ jobs:
             | python3 -c "import json,sys; s=json.load(sys.stdin); c=[x for x in s.get('calls',[]) if x['id']=='$CALL_ID']; assert c and c[0]['durationSec']==7, s.get('calls'); print('call state PASS')"
           curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $TOKEN" "$BASE/api/calls/$CALL_ID" >/dev/null
           echo "call cleanup PASS"
+
+          echo "--- outbound sms and call commands"
+          OUT_SENDER="+1556$(date +%H%M%S)"
+          OUT_TEXT="Outbound from web $(date -u +%FT%TZ)"
+          OUTBOUND=$(sign_and_post "{\"event\":\"sms:received\",\"deviceId\":\"$PROBE_ID\",\"payload\":{\"messageId\":\"deploy-out-$RANDOM\",\"sender\":\"$OUT_SENDER\",\"message\":\"seed for outbound\"}}")
+          OUT_THREAD=$(echo "$OUTBOUND" | python3 -c 'import json,sys; print(json.load(sys.stdin)["threadId"])')
+          curl -fsS -m 15 -X POST "$BASE/api/send" -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d "{\"threadId\":\"$OUT_THREAD\",\"text\":\"$OUT_TEXT\"}" > /tmp/petros-call-send.json
+          OUT_THREAD="$OUT_THREAD" OUT_TEXT="$OUT_TEXT" python3 -c 'import json,os; s=json.load(open("/tmp/petros-call-send.json")); t=next(x for x in s["threads"] if x["id"]==os.environ["OUT_THREAD"]); m=[x for x in t["messages"] if x["text"]==os.environ["OUT_TEXT"]]; assert m and m[0]["status"]=="Sending", m; print("web send queued PASS")'
+          POLL=$(signed_post /api/commands/poll "{\"deviceId\":\"$PROBE_ID\"}")
+          CMD_ID=$(echo "$POLL" | OUT_TEXT="$OUT_TEXT" python3 -c 'import json,os,sys; b=json.load(sys.stdin); c=[x for x in b.get("commands",[]) if x.get("kind")=="sms" and x.get("text")==os.environ["OUT_TEXT"]]; assert c, b; print(c[0]["id"]); print("sms command poll PASS", file=sys.stderr)')
+          signed_post /api/commands/ack "{\"deviceId\":\"$PROBE_ID\",\"id\":\"$CMD_ID\",\"ok\":true}" \
+            | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"], b; print("sms ack PASS")'
+          curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
+            | OUT_THREAD="$OUT_THREAD" OUT_TEXT="$OUT_TEXT" python3 -c 'import json,os,sys; s=json.load(sys.stdin); t=[x for x in s["threads"] if x["id"]==os.environ["OUT_THREAD"]][0]; m=[x for x in t["messages"] if x["text"]==os.environ["OUT_TEXT"]][0]; assert m["status"]=="Server-Routed", m; print("outbound sms sent PASS")'
+          curl -fsS -m 15 -X POST "$BASE/api/call" -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d "{\"phone\":\"$OUT_SENDER\"}" > /tmp/petros-call-call.json
+          CALL_ID=$(python3 -c 'import json; b=json.load(open("/tmp/petros-call-call.json")); assert b.get("queued") and b.get("callId"), b; print(b["callId"]); print("call command queued PASS", file=sys.stderr)')
+          POLL=$(signed_post /api/commands/poll "{\"deviceId\":\"$PROBE_ID\"}")
+          CALL_CMD=$(echo "$POLL" | CALL_ID="$CALL_ID" python3 -c 'import json,os,sys; b=json.load(sys.stdin); c=[x for x in b.get("commands",[]) if x.get("kind")=="call" and x.get("callId")==os.environ["CALL_ID"]]; assert c, b; print(c[0]["id"]); print("call command poll PASS", file=sys.stderr)')
+          signed_post /api/commands/ack "{\"deviceId\":\"$PROBE_ID\",\"id\":\"$CALL_CMD\",\"ok\":true}" > /dev/null
+          OUT_ISO=$(date -u +%FT%TZ)
+          signed_post /api/inbox "{\"event\":\"call:outgoing\",\"deviceId\":\"$PROBE_ID\",\"payload\":{\"callId\":\"$CALL_ID\",\"number\":\"$OUT_SENDER\",\"startedAt\":\"$OUT_ISO\",\"direction\":\"outgoing\"}}" > /dev/null
+          signed_post /api/inbox "{\"event\":\"call:ended\",\"deviceId\":\"$PROBE_ID\",\"payload\":{\"callId\":\"$CALL_ID\",\"answered\":true,\"durationSec\":12,\"direction\":\"outgoing\"}}" > /dev/null
+          curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
+            | CALL_ID="$CALL_ID" python3 -c 'import json,os,sys; s=json.load(sys.stdin); c=[x for x in s.get("calls",[]) if x["id"]==os.environ["CALL_ID"]]; assert c and c[0]["direction"]=="outgoing" and c[0]["durationSec"]==12, s.get("calls"); print("outbound call PASS")'
+          curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $TOKEN" "$BASE/api/threads/$OUT_THREAD" > /dev/null
+          curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $TOKEN" "$BASE/api/calls/$CALL_ID" > /dev/null
+          echo "outbound cleanup PASS"
 
           echo "--- http to https redirect"
           REDIR=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://aipetros.xyz/petros-call/)
