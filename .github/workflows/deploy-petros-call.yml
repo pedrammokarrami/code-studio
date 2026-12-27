@@ -77,8 +77,6 @@ jobs:
             echo 'Could not read the Petros Call credentials from the server.' >&2
             exit 1
           fi
-          echo "::add-mask::$API_TOKEN"
-          echo "::add-mask::$WEBHOOK_SECRET"
           export API_TOKEN WEBHOOK_SECRET
 
           echo "--- health"
