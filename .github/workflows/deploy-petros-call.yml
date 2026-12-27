@@ -194,7 +194,7 @@ jobs:
             | OUT_THREAD="$OUT_THREAD" OUT_TEXT="$OUT_TEXT" python3 -c 'import json,os,sys; s=json.load(sys.stdin); t=[x for x in s["threads"] if x["id"]==os.environ["OUT_THREAD"]][0]; m=[x for x in t["messages"] if x["text"]==os.environ["OUT_TEXT"]][0]; assert m["status"]=="Server-Routed", m; print("outbound sms sent PASS")'
           curl -fsS -m 15 -X POST "$BASE/api/call" -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
             -d "{\"phone\":\"$OUT_SENDER\"}" > /tmp/petros-call-call.json
-          CALL_ID=$(python3 -c 'import json; b=json.load(open("/tmp/petros-call-call.json")); assert b.get("queued") and b.get("callId"), b; print(b["callId"]); print("call command queued PASS", file=sys.stderr)')
+          CALL_ID=$(python3 -c 'import json,sys; b=json.load(open("/tmp/petros-call-call.json")); assert b.get("queued") and b.get("callId"), b; print(b["callId"]); print("call command queued PASS", file=sys.stderr)')
           POLL=$(signed_post /api/commands/poll "{\"deviceId\":\"$PROBE_ID\"}")
           CALL_CMD=$(echo "$POLL" | CALL_ID="$CALL_ID" python3 -c 'import json,os,sys; b=json.load(sys.stdin); c=[x for x in b.get("commands",[]) if x.get("kind")=="call" and x.get("callId")==os.environ["CALL_ID"]]; assert c, b; print(c[0]["id"]); print("call command poll PASS", file=sys.stderr)')
           signed_post /api/commands/ack "{\"deviceId\":\"$PROBE_ID\",\"id\":\"$CALL_CMD\",\"ok\":true}" > /dev/null
