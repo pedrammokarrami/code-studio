@@ -13,7 +13,7 @@
 7. **محدودیت واقعی Pollinations کلاسیک:** پاسخ `402 FREE_LIMIT` (یک پاسخ هر ۴۵ ثانیه برای هر شبکه) قبلاً `balance` و provider-level حساب می‌شد و مدار provider را یک ساعت باز می‌کرد. اکنون `rate_limited` است و `Retry-After` خودش (مثلاً ۳۸ ثانیه) رعایت می‌شود.
 8. **درخواست‌های tool دار (Claude Code)** دیگر به providerهای بدون tool-calling (`aihorde`, `duckduckgo`, `aifreeforever`) fail over نمی‌کنند؛ اگر provider دارای tool در دسترس نباشد پاسخ قابل‌retry با `429/503` و `Retry-After` برمی‌گردد، نه پاسخ متنی بدون tool از AI Horde. `verify.py` هم این رفتار را در تست ۵ج بررسی می‌کند.
 
-این تغییرات روی سرور زنده اعمال شده‌اند: deploy اول (`a7e03be`) و deploy دوم (`ca0b32a`) با موفقیت گذشتند، CI مخزن Petros برای هر دو commit (`da43328` و `6b7798a`) شامل test، redis، docker و live-providers سبز است، و تست ۵ج `verify.py` روی سرویس زنده پاس شد.
+این تغییرات روی سرور زنده اعمال شده‌اند: deployهای `a7e03be`، `ca0b32a` و `a1a64f4` با موفقیت گذشتند. commit کد Petros روی سرور `37b7c92` است و `install.sh` بعد از هر deploy مدارهای بازِ قبلی Redis را هم ریست می‌کند. CI مخزن Petros (test, redis, docker, live-providers) برای commitهای کد سبز است و تست‌های زندهٔ `verify.py` از جمله 2b، 5b و 5c پاس شده‌اند. درخواست streamy `/v1/messages` با tools روی سرویس زنده هم 200 با پاسخ `message_start ... message_stop` گرفت.
 
 ## نکتهٔ مهم دربارهٔ freecode.sh
 
@@ -29,8 +29,8 @@
 
 | مخزن | شاخه | تغییرات محلی |
 |---|---|---|
-| `Petros-Token-Pools` | `main` | commit `6b7798a` روی mirror push شد؛ هر دو commit `da43328` و `6b7798a` CI سبز دارند (test, redis, docker, live-providers) و روی سرور deploy شده‌اند |
-| `code-studio` | `ops/studio-private-install` | deploy دوم (`ca0b32a`) با موفقیت گذشت (۱m۳۴s)؛ `install.sh`، `verify.py` (شامل تست ۵ج) و این سند commit و push شده‌اند |
+| `Petros-Token-Pools` | `main` | commit `37b7c92` روی سرور deploy است؛ scriptهای Claude Code در commitهای `e66bc4f` و `51666fa` (مدل جدید، `API_TIMEOUT_MS=600000`، `unset ANTHROPIC_API_KEY`) به mirror push شده‌اند |
+| `code-studio` | `ops/studio-private-install` | deploy سوم (`a1a64f4`) موفق بود (۲m۳۵s) و مدارهای قدیمی را ریست کرد؛ این سند به‌روزرسانی شده است |
 
 `code-studio/deploy/aipetros/install.sh` سورس Petros را از `https://github.com/pedrammokarrami/Petros-Token-Pools-ci.git` شاخهٔ `main` می‌گیرد. پس ترتیب درست این است: اول Petros به mirror push و سبز شدن CI، سپس push تغییرات `code-studio` برای deploy.
 
@@ -44,7 +44,9 @@
 
 ## چه چیزهایی هنوز باید بررسی شوند
 
-1. تست‌های آفلاین Petros در CI mirror سبز شده‌اند (test, redis, docker, live-providers) و deploy دوم هم تست‌های زندهٔ `verify.py` از جمله Test 2b، 5b و 5c را پاس کرده است.
-2. روی Ubuntu دوباره `examples/claude_code_setup.sh` را اجرا کنید تا `~/.claude/settings.json` و `.bashrc` از `petros-auto` به `claude-sonnet-4-5-20250929` به‌روزرسانی شوند.
-3. یک اجرای واقعی Claude Code (نه curl) با prompt کدنویسی که خواندن فایل/tool-use را اجبار کند انجام دهید و provider metadata و نبود درخواست به `pollinations_gateway` را بررسی کنید. با محدودیت ۴۵ثانیه‌ای Pollinations، انتظار داشته باشید در درخواست‌های tool دار گاهی خطای قابل‌retry (`429/503` با `Retry-After`) برگردد و Claude Code دوباره تلاش کند.
+1. تست‌های آفلاین Petros در CI mirror سبز شده‌اند (test, redis, docker, live-providers) و deploy سوم هم تست‌های زندهٔ `verify.py` از جمله Test 2b، 5b و 5c را پاس کرده است.
+2. اسکریپت قدیمی روی Ubuntu هنوز مقدار `petros-auto` را می‌نوشت و `API_TIMEOUT_MS` نداشت. اسکریپت به‌روز را از mirror اجرا کنید:
+   `curl -fsSL https://raw.githubusercontent.com/pedrammokarrami/Petros-Token-Pools-ci/main/examples/claude_code_setup.sh -o /tmp/petros-claude-setup.sh && bash /tmp/petros-claude-setup.sh`
+   سپس در همان ترمینال `source ~/.bashrc` (یا ترمینال جدید) اجرا کنید تا `ANTHROPIC_MODEL` و `API_TIMEOUT_MS` و `unset ANTHROPIC_API_KEY` اعمال شوند.
+3. یک اجرای واقعی Claude Code (نه curl) با prompt کدنویسی که خواندن فایل/tool-use را اجبار کند انجام دهید. در درخواست‌های tool دار ممکن است تا حدود ۴۵ ثانیه در انتظار پنجرهٔ Pollinations بماند (سرور داخل همان درخواست صبر می‌کند و دوباره تلاش می‌کند) و بعد پاسخ می‌دهد؛ در صورت عبور از سقف انتظار، خطای قابل‌retry `429/503` با `Retry-After` برمی‌گردد.
 4. اگر هشدار «مدل ناشناخته» با `claude-sonnet-4-5-20250929` باقی ماند، نسخهٔ Claude Code روی Ubuntu را به‌روز کنید؛ توجه کنید که `ANTHROPIC_SMALL_FAST_MODEL` هم در settings/bashrc روی همان شناسه است.
