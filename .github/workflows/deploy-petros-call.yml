@@ -62,21 +62,10 @@ jobs:
           path: petros-call-credentials.txt
           if-no-files-found: error
 
-      - name: Verify the public URL, token auth and signed webhook
+      - name: Verify the public URL, the phone pairing flow and signed events
         run: |
           set -euo pipefail
           BASE=https://aipetros.xyz/petros-call
-          fetch_env() {
-            sshpass -p "$SSH_PASSWORD" ssh \
-              -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
-              "grep -E '^$1=' /opt/petros-call/.env | head -1 | cut -d= -f2-"
-          }
-          PAIR_CODE=$(fetch_env PAIR_CODE)
-          if [ -z "$PAIR_CODE" ]; then
-            echo 'Could not read the Petros Call pair code from the server.' >&2
-            exit 1
-          fi
-          export PAIR_CODE
 
           echo "--- health"
           HEALTH=$(curl -fsS -m 15 "$BASE/api/health")
@@ -100,70 +89,73 @@ jobs:
           head -c 2 /tmp/petros-call.apk | grep -q 'PK'
           echo "apk download PASS: $APK_BYTES bytes"
 
-          echo "--- 6-digit pair code"
-          CODE=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 "$BASE/api/state")
-          echo "unsigned /api/state -> $CODE"
-          test "$CODE" = "401"
-          CODE=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 -H "Authorization: Bearer wrong" "$BASE/api/state")
-          echo "wrong code -> $CODE"
-          test "$CODE" = "401"
-          curl -fsS -m 15 -H "Authorization: Bearer $PAIR_CODE" "$BASE/api/state" \
-            | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["ok"] and s["auth"]["required"], s; print("authorized state PASS:", len(s["threads"]), "threads")'
+          echo "--- phone pairing (rotating 6-digit code)"
+          PROBE_ID=android-deployprobe
+          PROBE_SECRET=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+          curl -fsS -m 15 -X POST "$BASE/api/pair/register" -H 'content-type: application/json' \
+            -d "{\"deviceId\":\"$PROBE_ID\",\"secret\":\"$PROBE_SECRET\",\"name\":\"Deploy probe\"}" \
+            | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"], b; print("register PASS")'
+          CODE=$(PAIR_SECRET="$PROBE_SECRET" python3 -c 'import hashlib,hmac,os,time; secret=os.environ["PAIR_SECRET"].encode(); counter=int(time.time()//60); digest=hmac.new(secret, ("petros-pair:%d" % counter).encode(), hashlib.sha256).digest(); print(str(int.from_bytes(digest[:4], "big") % 1000000).zfill(6))')
+          PAIR_JSON=$(curl -fsS -m 15 -X POST "$BASE/api/pair" -H 'content-type: application/json' -d "{\"code\":\"$CODE\"}")
+          echo "$PAIR_JSON" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["token"] and b["deviceId"]=="android-deployprobe", b; print("pair PASS")'
+          TOKEN=$(echo "$PAIR_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
 
-          echo "--- webhook signature"
-          SENDER="+1555$(date +%H%M%S)"
-          TEXT="CI deploy probe $(date -u +%FT%TZ)"
-          BODY="{\"event\":\"sms:received\",\"payload\":{\"messageId\":\"deploy-$RANDOM\",\"sender\":\"$SENDER\",\"message\":\"$TEXT\"}}"
-          printf '%s' "$BODY" > /tmp/webhook.json
-          CODE=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 -X POST "$BASE/api/inbox" \
-            -H 'content-type: application/json' --data-binary @/tmp/webhook.json)
-          echo "unsigned webhook -> $CODE"
-          test "$CODE" = "401"
-          TS=$(date +%s)
-          SIG=$(BODY="$BODY" TS="$TS" SECRET="$PAIR_CODE" python3 -c 'import hashlib,hmac,os; print(hmac.new(os.environ["SECRET"].encode(), (os.environ["BODY"] + os.environ["TS"]).encode(), hashlib.sha256).hexdigest())')
-          INBOUND=$(curl -fsS -m 15 -X POST "$BASE/api/inbox" \
-            -H 'content-type: application/json' \
-            -H "X-Timestamp: $TS" \
-            -H "X-Signature: $SIG" \
-            --data-binary @/tmp/webhook.json)
-          echo "$INBOUND"
-          echo "$INBOUND" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["threadId"], b; print("signed webhook PASS")'
-          THREAD=$(echo "$INBOUND" | python3 -c 'import json,sys; print(json.load(sys.stdin)["threadId"])')
+          echo "--- session auth"
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 "$BASE/api/state")
+          echo "unsigned /api/state -> $STATUS"
+          test "$STATUS" = "401"
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 -H "Authorization: Bearer wrong" "$BASE/api/state")
+          echo "wrong token -> $STATUS"
+          test "$STATUS" = "401"
+          curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
+            | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["ok"] and s["paired"] and s["auth"]["required"], s; print("paired state PASS")'
 
-          echo "--- state round trip"
-          curl -fsS -m 15 -H "Authorization: Bearer $PAIR_CODE" "$BASE/api/state" \
-            | python3 -c "import json,sys; s=json.load(sys.stdin); t=[x for x in s['threads'] if x['id']=='$THREAD']; assert t and t[0]['messages'][-1]['text']=='$TEXT', s.get('error'); print('state PASS:', t[0]['name'], '| messages:', len(t[0]['messages']))"
-          curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $PAIR_CODE" "$BASE/api/threads/$THREAD" >/dev/null
-          echo "cleanup PASS"
-
-          echo "--- call event round trip"
-          CALL_ID="call-probe-$RANDOM"
-          NOW_ISO=$(date -u +%FT%TZ)
           sign_and_post() {
             local body="$1"
             local ts sig
             printf '%s' "$body" > /tmp/petros-call-probe.json
             ts=$(date +%s)
-            sig=$(BODY="$body" TS="$ts" SECRET="$PAIR_CODE" python3 -c 'import hashlib,hmac,os; print(hmac.new(os.environ["SECRET"].encode(), (os.environ["BODY"] + os.environ["TS"]).encode(), hashlib.sha256).hexdigest())')
+            sig=$(BODY="$body" TS="$ts" SECRET="$PROBE_SECRET" python3 -c 'import hashlib,hmac,os; print(hmac.new(os.environ["SECRET"].encode(), (os.environ["BODY"] + os.environ["TS"]).encode(), hashlib.sha256).hexdigest())')
             curl -fsS -m 15 -X POST "$BASE/api/inbox" \
               -H 'content-type: application/json' \
               -H "X-Timestamp: $ts" \
               -H "X-Signature: $sig" \
               --data-binary @/tmp/petros-call-probe.json
           }
-          sign_and_post "{\"event\":\"call:incoming\",\"payload\":{\"callId\":\"$CALL_ID\",\"number\":\"+15550001111\",\"startedAt\":\"$NOW_ISO\"}}" \
+
+          echo "--- webhook signature and sms round trip"
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 -X POST "$BASE/api/inbox" \
+            -H 'content-type: application/json' \
+            -d "{\"event\":\"sms:received\",\"deviceId\":\"$PROBE_ID\",\"payload\":{\"sender\":\"+15550001\",\"message\":\"unsigned\"}}")
+          echo "unsigned webhook -> $STATUS"
+          test "$STATUS" = "401"
+          SENDER="+1555$(date +%H%M%S)"
+          TEXT="CI deploy probe $(date -u +%FT%TZ)"
+          INBOUND=$(sign_and_post "{\"event\":\"sms:received\",\"deviceId\":\"$PROBE_ID\",\"payload\":{\"messageId\":\"deploy-$RANDOM\",\"sender\":\"$SENDER\",\"message\":\"$TEXT\"}}")
+          echo "$INBOUND"
+          echo "$INBOUND" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["threadId"], b; print("signed webhook PASS")'
+          THREAD=$(echo "$INBOUND" | python3 -c 'import json,sys; print(json.load(sys.stdin)["threadId"])')
+          curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
+            | python3 -c "import json,sys; s=json.load(sys.stdin); t=[x for x in s['threads'] if x['id']=='$THREAD']; assert t and t[0]['messages'][-1]['text']=='$TEXT', s.get('error'); print('state PASS:', t[0]['name'], '| messages:', len(t[0]['messages']))"
+          curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $TOKEN" "$BASE/api/threads/$THREAD" >/dev/null
+          echo "cleanup PASS"
+
+          echo "--- call event round trip"
+          CALL_ID="call-probe-$RANDOM"
+          NOW_ISO=$(date -u +%FT%TZ)
+          sign_and_post "{\"event\":\"call:incoming\",\"deviceId\":\"$PROBE_ID\",\"payload\":{\"callId\":\"$CALL_ID\",\"number\":\"+15550001111\",\"startedAt\":\"$NOW_ISO\"}}" \
             | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["callId"], b; print("call incoming PASS")'
-          sign_and_post "{\"event\":\"call:ended\",\"payload\":{\"callId\":\"$CALL_ID\",\"answered\":true,\"durationSec\":7}}" \
+          sign_and_post "{\"event\":\"call:ended\",\"deviceId\":\"$PROBE_ID\",\"payload\":{\"callId\":\"$CALL_ID\",\"answered\":true,\"durationSec\":7}}" \
             | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["direction"]=="incoming", b; print("call ended PASS")'
-          curl -fsS -m 15 -H "Authorization: Bearer $PAIR_CODE" "$BASE/api/state" \
+          curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
             | python3 -c "import json,sys; s=json.load(sys.stdin); c=[x for x in s.get('calls',[]) if x['id']=='$CALL_ID']; assert c and c[0]['durationSec']==7, s.get('calls'); print('call state PASS')"
-          curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $PAIR_CODE" "$BASE/api/calls/$CALL_ID" >/dev/null
+          curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $TOKEN" "$BASE/api/calls/$CALL_ID" >/dev/null
           echo "call cleanup PASS"
 
           echo "--- http to https redirect"
-          CODE=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://aipetros.xyz/petros-call/)
-          echo "$CODE"
-          echo "$CODE" | grep -q '^301 https://aipetros.xyz/petros-call/'
+          REDIR=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://aipetros.xyz/petros-call/)
+          echo "$REDIR"
+          echo "$REDIR" | grep -q '^301 https://aipetros.xyz/petros-call/'
           echo "redirect PASS"
 
       - name: Service status and logs

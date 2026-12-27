@@ -127,11 +127,13 @@ env_path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
 credentials = pathlib.Path('/opt/petros-call/credentials.txt')
 credentials.write_text(
-    'Petros Call pair code\n'
-    'Pair code: %s\n'
-    'App URL: https://aipetros.xyz/petros-call/?code=%s\n'
-    'Android app: enter the same 6 digits in the Pair code field.\n'
-    % (pair_code, pair_code),
+    'Petros Call\n'
+    'App URL: https://aipetros.xyz/petros-call/\n'
+    'Pairing: open the Android app and type the 6-digit code it shows (it changes every minute) '
+    'in the web app.\n'
+    'Android APK: https://aipetros.xyz/petros-call/petros-call.apk\n'
+    'Master code for scripts (Bearer): %s\n'
+    % pair_code,
     encoding='utf-8',
 )
 credentials.chmod(0o600)
