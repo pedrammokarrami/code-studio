@@ -23,6 +23,9 @@ OUT = pathlib.Path("aipetros-evidence")
 OUT.mkdir(exist_ok=True)
 EXPECTED_MODELS = {
     "petros-auto",
+    "upstage/solar-mini-4-5-free",
+    "recursive/flint-v1.1:free",
+    "kilo-auto/free",
     "openai-fast",
     "aihorde-auto",
     "free",
@@ -32,7 +35,7 @@ EXPECTED_MODELS = {
     "gemini-neon",
 }
 # Providers allowed to answer petros-auto on this no-account deployment.
-EXPECTED_CHAT_PROVIDERS = {"freecode", "pollinations", "aihorde"}
+EXPECTED_CHAT_PROVIDERS = {"kilo", "freecode", "pollinations", "aihorde"}
 
 
 def save(name: str, data: object) -> None:
@@ -473,7 +476,7 @@ def main() -> int:
     tool_error = tool_body_d.get("error") if isinstance(tool_body_d.get("error"), dict) else {}
     if tool_status == 200:
         check(
-            tool_provider in {"pollinations", "freecode"},
+            tool_provider in {"kilo", "pollinations", "freecode"},
             "Test 5c tool request: answered only by a tool-capable provider",
             f"provider={tool_provider}",
         )

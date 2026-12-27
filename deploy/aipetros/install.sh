@@ -131,7 +131,7 @@ values = {
     'PETROS_SECRET_KEY': secret_key,
     'PETROS_CORS_ORIGINS': '*',
     'PETROS_DEFAULT_MODEL': 'petros-auto',
-    'PETROS_PROVIDER_ORDER': 'freecode,pollinations,aihorde',
+    'PETROS_PROVIDER_ORDER': 'kilo,pollinations,aihorde,freecode',
     'PETROS_DEFAULT_MAX_TOKENS': '1024',
     'PETROS_MAX_TOKENS_CAP': '8192',
     'PETROS_MAX_MESSAGES': '100',
@@ -149,6 +149,13 @@ values = {
     'PETROS_PROVIDER_DAILY_REQUESTS': '',
     'PETROS_PROVIDER_DAILY_TOKENS': '',
     # Independent keyless providers: no AIGAMERIA credentials are reused.
+    'PETROS_KILO_ENABLED': 'true',
+    'PETROS_KILO_BASE': 'https://ai-gateway.kilo.ai/api/v1',
+    'PETROS_KILO_API_KEY': '',
+    'PETROS_KILO_MODELS': (
+        'upstage/solar-mini-4-5-free,recursive/flint-v1.1:free,kilo-auto/free'
+    ),
+    'PETROS_KILO_TIMEOUT': '120',
     'PETROS_POLLINATIONS_ENABLED': 'true',
     'PETROS_POLLINATIONS_BASE': 'https://text.pollinations.ai',
     'PETROS_POLLINATIONS_MODEL': 'openai-fast',
@@ -210,6 +217,7 @@ values = {
     'FREE_LLM_API_KEY': '',
     'FREECODE_API_KEY': '',
     'FREECODE_TOKEN': '',
+    'KILO_API_KEY': '',
 }
 env_path = root / '.env'
 env_path.write_text('\n'.join(f'{k}={v}' for k, v in values.items()) + '\n', encoding='utf-8')
@@ -240,11 +248,21 @@ updates = {
     'PETROS_ALLOW_ANONYMOUS': 'true',
     'PETROS_API_KEYS': '',
     # Only unauthenticated routes are allowed in auto-routing on this service.
-    'PETROS_PROVIDER_ORDER': 'freecode,pollinations,aihorde',
+    # Kilo Gateway free models come first: no key, tools and large context, so
+    # tasks do not have to be squeezed under Pollinations' 16k/45s limits.
+    'PETROS_PROVIDER_ORDER': 'kilo,pollinations,aihorde,freecode',
     'PETROS_MAX_ATTEMPTS': '3',
     # A tool request may wait out Pollinations' 45s anonymous window.
     'PETROS_REQUEST_TIMEOUT': '90',
     'PETROS_POLLINATIONS_TIMEOUT': '90',
+    'PETROS_KILO_ENABLED': 'true',
+    'PETROS_KILO_BASE': 'https://ai-gateway.kilo.ai/api/v1',
+    'PETROS_KILO_API_KEY': '',
+    'PETROS_KILO_MODELS': (
+        'upstage/solar-mini-4-5-free,recursive/flint-v1.1:free,kilo-auto/free'
+    ),
+    'PETROS_KILO_TIMEOUT': '120',
+    'KILO_API_KEY': '',
     'PETROS_FREECODE_ENABLED': 'true',
     'PETROS_FREECODE_BASE': 'https://freecode.sh/api/v1',
     'PETROS_FREECODE_API_KEY': '',
@@ -419,7 +437,7 @@ h = json.load(open('/tmp/aipetros-health.json'))
 assert h.get('status') == 'ok'
 assert h.get('service') == 'petros-token-pools'
 assert h.get('redis') == 'ok'
-assert h.get('providers', {}).get('total') == 11
+assert h.get('providers', {}).get('total') == 12
 print('health identity PASS:', h)
 PY
 
@@ -730,7 +748,7 @@ assert text.strip(), 'empty Anthropic message text'
 usage = data.get('usage') or {}
 assert isinstance(usage.get('input_tokens'), int) and isinstance(usage.get('output_tokens'), int), usage
 provider = (data.get('petros') or {}).get('provider')
-assert provider in {'freecode', 'pollinations', 'aihorde'}, 'unsafe or missing provider: ' + str(provider)
+assert provider in {'kilo', 'freecode', 'pollinations', 'aihorde'}, 'unsafe or missing provider: ' + str(provider)
 print('local /v1/messages PASS: provider=' + str(provider) + ' stop_reason=' + str(data.get('stop_reason')) + ' content=' + repr(text[:80]))
 PY
 
@@ -821,7 +839,7 @@ FAIL_LOG="$APP_DIR/evidence/failover-uvicorn.log"
     PETROS_RATE_LIMIT_PER_MINUTE=0 \
     DEEPSEEK_API_KEY= NVIDIA_API_KEY= GEMINI_API_KEY= OPENROUTER_API_KEY= \
     POLLINATIONS_TOKEN= AIGAMERIA_POLLINATIONS_TOKEN= FREE_LLM_BASE_URL= FREE_LLM_API_KEY= \
-    FREECODE_API_KEY= FREECODE_TOKEN= \
+    FREECODE_API_KEY= FREECODE_TOKEN= KILO_API_KEY= \
     "$APP_DIR/venv/bin/python" -m uvicorn app.main:app --host 127.0.0.1 --port "$FAIL_PORT" --log-level warning
 ) > "$FAIL_LOG" 2>&1 &
 FAIL_PID=$!
