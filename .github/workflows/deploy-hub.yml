@@ -106,10 +106,8 @@ jobs:
             [ -f "$asset" ] || continue
             send "$asset" "$T/assets/aistudio/$(basename "$asset")" "$T/assets/aistudio"
           done
-          # The room the AI core slides in is kept where the site has always
-          # served it; the front page opens /coach/ from its own room.
-          send site/ai/coach-room.js "$T/js/coach-room.js" "$T/js"
-          send site/ai/coach-room.css "$T/css/coach-room.css" "$T/css"
+          # The Coach is the AI core's own page at /coach/ (the copy is made
+          # with the core below), so no second room is sent beside it.
           # The hub's own portrait-phone page, when the repository carries one.
           if [ -d front-src/site/hub/mobile ]; then
             while IFS= read -r -d '' file; do
@@ -538,20 +536,9 @@ jobs:
              else
                echo 'the source intro film is not on the server';
              fi"
-          # The one object its chat calls is the hub's own adapter.
-          base64 -w0 site/ai/ai-adapter.js | ssh_run \
-            "base64 -d > /var/www/aigameria-hub/ai/ai-adapter.js"
-          # The adapter is loaded after the core, so the chat finds it at once.
-          ssh_run "grep -q 'ai-adapter' /var/www/aigameria-hub/ai/index.html ||
-                   sed -i 's|</body>|  <script src=\"./ai-adapter.js\"></script>\n</body>|' /var/www/aigameria-hub/ai/index.html"
-          # The page names the adapter's own version, so a changed adapter is
-          # never served from a browser's cache under the old one.
-          version=$(md5sum site/ai/ai-adapter.js | cut -c1-8)
-          ssh_run "sed -i -E 's|ai-adapter\\.js(\\?v=[A-Za-z0-9]+)?\"|ai-adapter.js?v=$version\"|' /var/www/aigameria-hub/ai/index.html &&
-                   grep -n 'ai-adapter' /var/www/aigameria-hub/ai/index.html"
           # The core keeps its own body of light: no company after another. Its
           # gallery module is replaced by one that shows a mark only when a game
-          # is named, and the page is given the room it slides in from the right.
+          # is named.
           base64 -w0 site/ai/ai-core-logo-cycle.js | ssh_run \
             "base64 -d > /var/www/aigameria-hub/ai/src/ai/logo-cycle.js"
           # The core's own module is named by its version too, so a browser that
@@ -566,151 +553,51 @@ jobs:
           ssh_run "sed -i -E 's|\\./src/styles\\.css(\\?v=[A-Za-z0-9]+)?\"|./src/styles.css?v=$core\"|; s|\\./src/main\\.js(\\?v=[A-Za-z0-9]+)?\"|./src/main.js?v=$core\"|' /var/www/aigameria-hub/ai/index.html &&
                    grep -n 'src/main.js' /var/www/aigameria-hub/ai/index.html &&
                    grep -n 'src/styles.css' /var/www/aigameria-hub/ai/index.html"
-          # The room's two files are written as they are, and the page names
-          # them by their version, so a browser that kept the old page never
-          # shows an old room.
-          node --check site/ai/coach-room.js
-          base64 -w0 site/ai/coach-room.js | ssh_run \
-            "base64 -d > /var/www/aigameria-hub/ai/coach-room.js"
-          base64 -w0 site/ai/coach-room.css | ssh_run \
-            "base64 -d > /var/www/aigameria-hub/ai/coach-room.css"
-          room=$(cat site/ai/coach-room.js site/ai/coach-room.css | md5sum | cut -c1-8)
-          # The page is patched by a script of its own that runs on the server,
-          # so no line of it is ever read by two shells. One line that a shell
-          # read instead of sed once named the room's files "coach-room.1", and
-          # the server answers a name it does not have with the page itself: the
-          # room never loaded, so no company mark and no picture of the game
-          # ever came up. The tags are written again from the page, so a page
-          # that was patched before is never patched twice.
-          cat > room-tags.sh <<'ROOM_TAGS'
-          set -eu
-          # The page and its version come in the environment, so nothing of them
-          # is ever read by a shell as an argument or as a line of the script.
-          page="$ROOM_PAGE"
-          version="$ROOM_VERSION"
-          sed -i '/coach-room/d' "$page"
-          sed -i "s|</head>|  <link rel=\"stylesheet\" href=\"./coach-room.css?v=$version\">\n</head>|" "$page"
-          sed -i "s|</body>|  <script src=\"./coach-room.js?v=$version\" defer></script>\n</body>|" "$page"
-          grep -n 'coach-room' "$page"
-          grep -q "coach-room.css?v=$version\"" "$page"
-          grep -q "coach-room.js?v=$version\"" "$page"
-          test "$(grep -c 'coach-room' "$page")" = 2
-          ROOM_TAGS
-          ssh_run "ROOM_PAGE=/var/www/aigameria-hub/ai/index.html ROOM_VERSION=$room sh" < room-tags.sh
-
-      # The coach room's toolchain is Node 24: Vite 8 and the package's own
-      # engines need it, and the machine's own Node may be older.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
-      - name: Build the coach room from its repository
-        run: |
-          set -euo pipefail
-          # The room is not a page written here: it is the coach room
-          # repository at its latest main, built the way the site serves it
-          # (`/coach/`), so the room is that project and nothing else. The
-          # room's own repository is not one this account can push to, so its
-          # public mirror is the one read, at the same source.
-          git clone --depth 1 --branch main https://github.com/pedrammokarrami/aipetros-coach-room.git coach-src
-          git -C coach-src log -1 --format='coach room commit %H · %ad'
-          cd coach-src
-          npm install --no-audit --no-fund --ignore-scripts
-          npx vite build --base=/coach/
-          # The built page is the creation workspace, not the old lesson room:
-          # its assets are named under /coach/ and its bundle carries the
-          # creation page and the core the visitor touches.
-          grep -q '/coach/assets/' dist/index.html
-          grep -q 'Game Coaching Academy' dist/index.html
-          asset=$(grep -o '/coach/assets/[A-Za-z0-9._-]*\.js' dist/index.html | head -1)
-          test -n "$asset" || { echo 'the built coach room points at no bundle' >&2; exit 1; }
-          grep -q 'coach-page' "dist/${asset#/coach/}" \
-            || { echo 'the built coach room is not the creation page' >&2; exit 1; }
-          grep -q 'creation-core' "dist/${asset#/coach/}" \
-            || { echo 'the built coach room has no creation core' >&2; exit 1; }
-          grep -q 'media-insights' "dist/${asset#/coach/}" \
-            || { echo 'the built coach room has no media reading' >&2; exit 1; }
-          tar czf ../coach.tgz -C dist .
-          echo '--- the built coach room'
-          ls dist
-
-      - name: Publish the coach room
-        run: |
-          set -euo pipefail
-          ssh_run() {
-            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
-          }
-          base64 -w0 coach.tgz | ssh_run \
-            "stamp=\$(date -u +%Y%m%d-%H%M%S) &&
-             mkdir -p /root/code-studio-backups &&
-             cp -a /var/www/aigameria-hub/coach /root/code-studio-backups/coach-\$stamp 2>/dev/null || true;
-             base64 -d > /tmp/coach.tgz &&
-             rm -rf /var/www/aigameria-hub/coach &&
-             mkdir -p /var/www/aigameria-hub/coach &&
-             tar xzf /tmp/coach.tgz -C /var/www/aigameria-hub/coach &&
-             ls /var/www/aigameria-hub/coach"
-          # The room's page is the built creation workspace itself: the old
-          # lesson script is not added beside it any more, because the page
-          # opens its own workspace, core and preview.
-          ssh_run "grep -q '/coach/assets/' /var/www/aigameria-hub/coach/index.html &&
-                   grep -q 'Game Coaching Academy' /var/www/aigameria-hub/coach/index.html &&
-                   test \"\$(grep -c 'coach-read-game' /var/www/aigameria-hub/coach/index.html)\" = 0 &&
+          # The Coach room is the same page as the core, served at /coach/: its
+          # own script adds <base href="/ai/"> and reads its room from the
+          # address, so Ask and Coach stay one page with two doors.
+          ssh_run "mkdir -p /var/www/aigameria-hub/coach &&
+                   cp -f /var/www/aigameria-hub/ai/index.html /var/www/aigameria-hub/coach/index.html &&
+                   grep -q 'id=\"lensShelf\"' /var/www/aigameria-hub/coach/index.html &&
                    ls -l /var/www/aigameria-hub/coach/index.html"
-          echo 'the coach room is the repository, live'
+          echo 'the AI core and the Coach room are the one page'
 
       - name: Read the live coach room back
         run: |
           set -euo pipefail
-          # The room is asked for until the one served is the one just written:
-          # a server that keeps the last page for a moment is read again, not
-          # taken for a page that is not there. The old room's title carried
-          # "AI Petros" too, so the new academy's name is what is waited for.
+          # The Coach room is the core's page at /coach/, so what is served
+          # there must carry the room shelf and the core script.
           served=''
           for attempt in 1 2 3 4 5 6; do
             bust=$(date +%s)
             curl --http1.1 --retry 3 --retry-all-errors -fsS \
               "https://aigameria.com/coach/?deploy=$bust" > live-coach.html || true
-            asset=$(grep -o '/coach/assets/[A-Za-z0-9._-]*\.js' live-coach.html | head -1 || true)
-            if grep -q 'Game Coaching Academy' live-coach.html \
-              && test -n "$asset" \
-              && ! grep -q 'coach-read-game' live-coach.html; then
-              bust=$(date +%s)
-              curl --http1.1 --retry 3 --retry-all-errors -fsS \
-                "https://aigameria.com${asset}?deploy=$bust" > live-coach.js || true
-              if grep -q 'coach-page' live-coach.js \
-                && grep -q 'creation-core' live-coach.js \
-                && grep -q 'media-insights' live-coach.js; then
-                served='yes'
-                break
-              fi
+            if grep -q 'id="lensShelf"' live-coach.html \
+              && grep -q 'id="lensBadge"' live-coach.html \
+              && grep -q 'src/main.js' live-coach.html; then
+              served='yes'
+              break
             fi
             echo "the room served is not the one just written: attempt $attempt"
             sleep 10
           done
-          echo '--- the coach room that is served now'
+          echo '--- the Coach room that is served now'
           head -c 400 live-coach.html
-          grep -q 'Game Coaching Academy' live-coach.html \
-            || { echo 'the coach room is not served' >&2; exit 1; }
-          grep -q '/coach/assets/' live-coach.html \
-            || { echo 'the coach room points at no bundle' >&2; exit 1; }
-          asset=$(grep -o '/coach/assets/[A-Za-z0-9._-]*\.js' live-coach.html | head -1)
-          test -n "$asset" || { echo 'the coach room points at no bundle' >&2; exit 1; }
-          # The old lesson script is not on the page any more: the creation
-          # workspace is the room, not the lesson popup the page used to add.
-          if grep -q 'coach-read-game' live-coach.html; then
-            echo 'the coach room still carries the old lesson script' >&2
-            exit 1
-          fi
-          grep -q 'coach-page' live-coach.js \
-            || { echo 'the coach room serves no creation page' >&2; exit 1; }
-          grep -q 'creation-core' live-coach.js \
-            || { echo 'the coach room serves no creation core' >&2; exit 1; }
-          grep -q 'media-insights' live-coach.js \
-            || { echo 'the coach room serves no media reading' >&2; exit 1; }
-          grep -q 'media-add' live-coach.js \
-            || { echo 'the coach room has no add photo or video button' >&2; exit 1; }
+          grep -q 'id="lensShelf"' live-coach.html \
+            || { echo 'the Coach room is not served' >&2; exit 1; }
+          grep -q 'src/main.js' live-coach.html \
+            || { echo 'the Coach room names no core script' >&2; exit 1; }
+          # The page resolves its files beside the core at /ai/ from its base,
+          # so the script it loads is the core's own at /ai/src/main.js.
+          bust=$(date +%s)
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/src/main.js?deploy=$bust" > live-coach-core.js
+          grep -q 'setLens' live-coach-core.js \
+            || { echo 'the Coach room serves no room switch' >&2; exit 1; }
+          grep -q 'createLensHalo\\|lens-halo' live-coach-core.js \
+            || { echo 'the Coach room serves no lens halo' >&2; exit 1; }
           test -n "$served" || { echo 'the room served is still the old one' >&2; exit 1; }
-          echo "the coach room is the creation workspace: $asset"
+          echo 'the coach room is the core page, with Ask and Coach'
 
       - name: Publish the social page
         run: |
@@ -1004,7 +891,8 @@ jobs:
           echo '--- the AI core that is served now'
           head -c 400 live-ai.html
           grep -q 'src/main.js' live-ai.html || { echo 'the AI core page is not served' >&2; exit 1; }
-          grep -q 'ai-adapter.js' live-ai.html || { echo 'the AI core has no adapter' >&2; exit 1; }
+          grep -q 'id="lensShelf"' live-ai.html || { echo 'the AI core carries no room shelf' >&2; exit 1; }
+          grep -q 'id="lensBadge"' live-ai.html || { echo 'the AI core carries no room badge' >&2; exit 1; }
           # The page puts a Persian answer into Persian words itself, through this
           # one path, so the translator must answer through the site.
           curl -fsS -m 20 "https://aigameria.com/translate/translate_a/single?client=gtx&dt=t&sl=en&tl=fa&q=best%20sensitivity" > translated.json
@@ -1025,41 +913,31 @@ jobs:
       - name: Read the AI core's room back
         run: |
           set -euo pipefail
-          # The room is what shows the game's company mark and the picture of
-          # the game behind it, so it must be the file the page names, served
-          # as a script: a name the server does not have is answered with the
-          # page itself, and a page read as a script shows no mark at all.
+          # The room shelf and its badge are the core page's own: Ask and
+          # Coach are one page with two doors, and the Coach room at /coach/
+          # is a copy of this same page.
           for attempt in 1 2 3 4 5 6; do
             bust=$(date +%s)
             curl --http1.1 --retry 3 --retry-all-errors -fsS \
               "https://aigameria.com/ai/?deploy=$bust" > live-ai.html || true
-            if grep -q 'coach-room.js' live-ai.html; then break; fi
+            if grep -q 'id="lensShelf"' live-ai.html; then break; fi
             echo "the AI core served is not the one just written: attempt $attempt"
             sleep 10
           done
-          script=$(grep -o '\./coach-room\.js?v=[A-Za-z0-9]*' live-ai.html | head -1)
-          style=$(grep -o '\./coach-room\.css?v=[A-Za-z0-9]*' live-ai.html | head -1)
-          echo "the AI core names its room: $script $style"
-          test -n "$script" || { echo 'the AI core names no room script' >&2; exit 1; }
-          test -n "$style" || { echo 'the AI core names no room style' >&2; exit 1; }
-          if grep -q 'coach-room\.1' live-ai.html; then
-            echo 'the AI core names a file the server does not have' >&2
-            exit 1
-          fi
+          grep -q 'id="lensShelf"' live-ai.html \
+            || { echo 'the AI core carries no room shelf' >&2; exit 1; }
+          grep -q 'id="lensBadge"' live-ai.html \
+            || { echo 'the AI core carries no room badge' >&2; exit 1; }
           bust=$(date +%s)
           curl --http1.1 --retry 3 --retry-all-errors -fsS \
-            "https://aigameria.com/ai/${script#./}&deploy=$bust" > live-room.js
+            "https://aigameria.com/ai/src/ai/lens-halo.js?deploy=$bust" > live-lens-halo.js
+          grep -q 'createLensHalo' live-lens-halo.js \
+            || { echo 'the core is served with no lens halo' >&2; exit 1; }
           curl --http1.1 --retry 3 --retry-all-errors -fsS \
-            "https://aigameria.com/ai/${style#./}&deploy=$bust" > live-room.css
-          test -s live-room.js && test -s live-room.css \
-            || { echo 'the room is not served' >&2; exit 1; }
-          grep -q 'AigameriaRoom' live-room.js \
-            || { echo 'the room is served as no script' >&2; exit 1; }
-          grep -q 'aigameria:game' live-room.js \
-            || { echo 'the room listens for no game' >&2; exit 1; }
-          grep -q 'coach-backdrop' live-room.css \
-            || { echo 'the room is served as no style' >&2; exit 1; }
-          echo 'the AI core loads its room, and the room is served as it was written'
+            "https://aigameria.com/ai/src/ai/shaders/core.js?deploy=$bust" > live-core-shader.js
+          grep -q 'uCoach' live-core-shader.js \
+            || { echo 'the core is served with no crystal room' >&2; exit 1; }
+          echo 'the AI core carries its rooms, and the Coach lens is served'
           # The conversation is part of that page: the core's own stylesheet and
           # script are read back as the server serves them, so a chat left as plain
           # words under the core is a failed deploy, not a matter of taste.
@@ -1076,8 +954,8 @@ jobs:
             || { echo 'the conversation is served as no script' >&2; exit 1; }
           echo 'the AI core writes its conversation into the page'
           # The console wall beside the core is served from the same repository:
-          # its page, its catalog and the store adapter that reads the games
-          # from the AIGAMERIA server (/api/v1/games).
+          # its page, its catalog and the archive source that reads the games
+          # from the AIGAMERIA archive (/api/catalog/archive).
           bust=$(date +%s)
           curl --http1.1 --retry 3 --retry-all-errors -fsS \
             "https://aigameria.com/ai/console.html?deploy=$bust" > live-console.html
@@ -1088,14 +966,10 @@ jobs:
           grep -q '"ps5"' live-catalog.json \
             || { echo 'the console catalog is not served' >&2; exit 1; }
           curl --http1.1 --retry 3 --retry-all-errors -fsS \
-            "https://aigameria.com/ai/game-library/store-adapter.js?deploy=$bust" > live-store-adapter.js
-          grep -q '/api/v1/games' live-store-adapter.js \
-            || { echo 'the console stores read no AIGAMERIA server' >&2; exit 1; }
-          curl --http1.1 --retry 3 --retry-all-errors -fsS \
-            "https://aigameria.com/api/v1/games?deploy=$bust" > live-games.json
-          grep -q '"games"' live-games.json \
-            || { echo 'the AIGAMERIA server game list does not answer' >&2; exit 1; }
-          echo 'the console wall is served, and its stores read the AIGAMERIA server'
+            "https://aigameria.com/ai/game-library/archive-source.js?deploy=$bust" > live-archive-source.js
+          grep -q '/api/catalog/archive' live-archive-source.js \
+            || { echo 'the console stores read no AIGAMERIA archive' >&2; exit 1; }
+          echo 'the console wall is served, and its stores read the AIGAMERIA archive'
 
       - name: The coach on 8095 reads its code from its own repository
         run: |
