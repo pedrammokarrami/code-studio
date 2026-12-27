@@ -129,7 +129,7 @@ jobs:
             printf '%s' "$body" > /tmp/petros-call-probe.json
             ts=$(date +%s)
             sig=$(BODY="$body" TS="$ts" SECRET="$PROBE_SECRET" python3 -c 'import hashlib,hmac,os; print(hmac.new(os.environ["SECRET"].encode(), (os.environ["BODY"] + os.environ["TS"]).encode(), hashlib.sha256).hexdigest())')
-            curl -fsS -m 15 -X POST "$BASE$path" \
+            curl -fsS -m 15 --retry 2 --retry-delay 1 -X POST "$BASE$path" \
               -H 'content-type: application/json' \
               -H "X-Timestamp: $ts" \
               -H "X-Signature: $sig" \
