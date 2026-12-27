@@ -441,6 +441,49 @@ def main() -> int:
         f"status={anthropic_stream_status} events={len(anthropic_events)} text_chars={len(anthropic_text)}",
     )
 
+    # Test 5c: a Claude Code tool request never answers from a tool-less provider.
+    # Pollinations' anonymous tier allows one reply per 45s, so a retryable
+    # 429/503 is the expected honest answer when its window is exhausted.
+    tool_status, tool_headers, tool_body, raw = http(
+        "POST",
+        ORIGIN + "/v1/messages",
+        payload={
+            "model": claude_model,
+            "max_tokens": 64,
+            "messages": [{"role": "user", "content": "Read README.md with the Read tool."}],
+            "tools": [
+                {
+                    "name": "Read",
+                    "description": "Read a file",
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {"file_path": {"type": "string"}},
+                        "required": ["file_path"],
+                    },
+                }
+            ],
+        },
+        headers=messages_headers,
+        timeout=120,
+    )
+    tool_headers_l = {k.lower(): v for k, v in tool_headers.items()}
+    save("messages-tool-request.json", tool_body if isinstance(tool_body, dict) else raw[:2000])
+    tool_body_d = tool_body if isinstance(tool_body, dict) else {}
+    tool_provider = (tool_body_d.get("petros") or {}).get("provider")
+    tool_error = tool_body_d.get("error") if isinstance(tool_body_d.get("error"), dict) else {}
+    if tool_status == 200:
+        check(
+            tool_provider in {"pollinations", "freecode"},
+            "Test 5c tool request: answered only by a tool-capable provider",
+            f"provider={tool_provider}",
+        )
+    else:
+        check(
+            tool_status in (429, 503) and bool(tool_headers_l.get("retry-after")),
+            "Test 5c tool request: retryable error with retry-after when no tool provider is free",
+            f"status={tool_status} retry-after={tool_headers_l.get('retry-after')} error={tool_error}",
+        )
+
     # HTTP -> HTTPS
     no_redirect = urllib.request.build_opener(
         type(

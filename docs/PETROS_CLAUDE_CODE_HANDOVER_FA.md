@@ -10,8 +10,10 @@
 4. **مرز «بدون credential» سخت شد:** علاوه بر خالی‌کردن توکن‌ها و کلیدهای محیطی در `.env`، installer اکنون کلید `provider_keys` را از Redis اختصاصی aipetros پاک می‌کند (کلیدهای panel قبلی بر توکن محیطی مقدم بودند و مسیر pollinations کلاسیک/FreeCode آن‌ها را می‌فرستادند). سپس هم installer و هم `verify.py` از `/admin/provider-keys` بررسی می‌کنند که هیچ provider کلید محیطی یا کلید مدیریت‌شده نداشته باشد.
 5. تست smoke اسکریپت setup در صورت خطا یا provider خارج از allowlist با exit غیرصفر شکست می‌خورد. دو تست regression در `tests/test_anthropic.py` اضافه شد: یکی مسیر کاملاً keyless بدون هدر Authorization، و دیگری اینکه وجود توکن Pollinations باعث انتخاب `pollinations_gateway` نمی‌شود (و در عین حال نشان می‌دهد توکن مشترک به مسیر کلاسیک فرستاده می‌شود).
 6. مستندات (`README.md`, `.env.example`, `docs/PROVIDERS.md`, `docs/API_FA.md` و `docs/API.md`) با رفتار واقعی هم‌راستا شدند: FreeCode بدون کلید موفق فرض نمی‌شود، ترتیب round-robin توضیح داده شده، و مشترک‌بودن `PETROS_POLLINATIONS_TOKEN` بین مسیر کلاسیک و gateway ثبت شده است.
+7. **محدودیت واقعی Pollinations کلاسیک:** پاسخ `402 FREE_LIMIT` (یک پاسخ هر ۴۵ ثانیه برای هر شبکه) قبلاً `balance` و provider-level حساب می‌شد و مدار provider را یک ساعت باز می‌کرد. اکنون `rate_limited` است و `Retry-After` خودش (مثلاً ۳۸ ثانیه) رعایت می‌شود.
+8. **درخواست‌های tool دار (Claude Code)** دیگر به providerهای بدون tool-calling (`aihorde`, `duckduckgo`, `aifreeforever`) fail over نمی‌کنند؛ اگر provider دارای tool در دسترس نباشد پاسخ قابل‌retry با `429/503` و `Retry-After` برمی‌گردد، نه پاسخ متنی بدون tool از AI Horde. `verify.py` هم این رفتار را در تست ۵ج بررسی می‌کند.
 
-این تغییرات هنوز روی سرور زنده اعمال نشده‌اند؛ مرحلهٔ بعدی commit/push مخزن Petros به mirror، اجرای CI، سپس deploy با workflow موجود در `code-studio` است.
+این تغییرات روی سرور زنده اعمال شده‌اند (deploy اول با موفقیت گذشت)؛ commit دوم `6b7798a` در حال اجرای CI است و بعد از سبز شدن باید یک بار دیگر deploy شود.
 
 ## نکتهٔ مهم دربارهٔ freecode.sh
 
@@ -27,10 +29,17 @@
 
 | مخزن | شاخه | تغییرات محلی |
 |---|---|---|
-| `Petros-Token-Pools` | `main` | commit `da43328` روی mirror (`Petros-Token-Pools-ci`) push شد؛ CI در حال اجراست |
-| `code-studio` | `ops/studio-private-install` | `deploy/aipetros/install.sh` و `verify.py` modified؛ این سند untracked؛ push به این شاخه workflow `deploy-aipetros.yml` را اجرا می‌کند |
+| `Petros-Token-Pools` | `main` | commit `da43328` با CI سبز push و deploy شد؛ commit `6b7798a` (tool-capability + FREE_LIMIT) push شده و CI آن در حال اجراست |
+| `code-studio` | `ops/studio-private-install` | deploy اول (`a7e03be`) موفق بود (۲m۱۸s)؛ تست ۵ج به `verify.py` اضافه شد و آمادهٔ commit/push برای deploy دوم است |
 
 `code-studio/deploy/aipetros/install.sh` سورس Petros را از `https://github.com/pedrammokarrami/Petros-Token-Pools-ci.git` شاخهٔ `main` می‌گیرد. پس ترتیب درست این است: اول Petros به mirror push و سبز شدن CI، سپس push تغییرات `code-studio` برای deploy.
+
+## محدودیت واقعی مسیر بدون کلید
+
+- بررسی زنده در تاریخ استقرار نشان داد Pollinations کلاسیک بدون توکن، مدل `openai-fast` را با ابزار (`tools: true`) سرو می‌کند اما در سطح شبکهٔ رایگان فقط **یک پاسخ در هر ۴۵ ثانیه** می‌دهد (`402 FREE_LIMIT` با هدر `Retry-After` ~۳۸ ثانیه).
+- `freecode.sh` بدون account key همچنان `401 {"error":"unauthorized"}` می‌دهد.
+- `aihorde` و `duckduckgo` و `aifreeforever` tool-calling ندارند؛ اکنون در درخواست‌های دارای `tools` رد می‌شوند تا Claude Code پاسخ متنیِ بدون tool نگیرد. بنابراین در مسیر فعلی، Claude Code فقط وقتی مستقیم پاسخ می‌گیرد که پنجرهٔ ۴۵ثانیه‌ای Pollinations آزاد باشد؛ در غیر این صورت خطای قابل‌retry (`429/503` با `Retry-After`) می‌گیرد.
+- اگر اجرای روان‌تر Claude Code لازم است، باید یا سهمیهٔ Pollinations با یک API key رایگان بالاتر برود (که با سیاست فعلیِ پاک‌کردن credentialها در installer باید بازبینی شود) یا FreeCode با account key فعال شود. این تصمیم عمداً به مالک سرویس واگذار شده و هیچ کلیدی بدون درخواست اضافه نشده است.
 
 ## چه چیزهایی هنوز باید بررسی شوند
 
