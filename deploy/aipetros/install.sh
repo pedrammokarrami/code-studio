@@ -388,7 +388,8 @@ echo "dedicated redis PONG on 127.0.0.1:$REDIS_PORT"
 # which would otherwise take precedence over the empty environment tokens
 # (Pollinations classic and FreeCode both use them before the env fallback).
 REDIS_PREFIX=$(grep -E '^PETROS_REDIS_PREFIX=' "$APP_DIR/.env" | head -1 | cut -d= -f2- || true)
-REDIS_PREFIX=${REDIS_PREFIX:-aipetros_pools:}
+# Fall back to the app's own default when an older .env has no prefix line.
+REDIS_PREFIX=${REDIS_PREFIX:-petros_pools:}
 KEYRING_KEY="${REDIS_PREFIX}provider_keys"
 redis-cli -h 127.0.0.1 -p "$REDIS_PORT" DEL "$KEYRING_KEY" >/dev/null
 test "$(redis-cli -h 127.0.0.1 -p "$REDIS_PORT" EXISTS "$KEYRING_KEY")" = "0"
