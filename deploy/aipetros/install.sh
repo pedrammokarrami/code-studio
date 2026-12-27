@@ -131,10 +131,7 @@ values = {
     'PETROS_SECRET_KEY': secret_key,
     'PETROS_CORS_ORIGINS': '*',
     'PETROS_DEFAULT_MODEL': 'petros-auto',
-    'PETROS_PROVIDER_ORDER': (
-        'freegateway,freecode,pollinations_gateway,pollinations,duckduckgo,aihorde,'
-        'aifreeforever,deepseek,nvidia,gemini,openrouter'
-    ),
+    'PETROS_PROVIDER_ORDER': 'freecode,pollinations,aihorde',
     'PETROS_DEFAULT_MAX_TOKENS': '1024',
     'PETROS_MAX_TOKENS_CAP': '8192',
     'PETROS_MAX_MESSAGES': '100',
@@ -242,15 +239,43 @@ updates = {
     # local server key on /get-ai (pk_local_…).
     'PETROS_ALLOW_ANONYMOUS': 'true',
     'PETROS_API_KEYS': '',
-    # freecode.sh (coding tasks prefer it; keyless, an auth refusal rests it).
-    'PETROS_PROVIDER_ORDER': (
-        'freegateway,freecode,pollinations_gateway,pollinations,duckduckgo,aihorde,'
-        'aifreeforever,deepseek,nvidia,gemini,openrouter'
-    ),
+    # Only unauthenticated routes are allowed in auto-routing on this service.
+    'PETROS_PROVIDER_ORDER': 'freecode,pollinations,aihorde',
+    'PETROS_MAX_ATTEMPTS': '3',
     'PETROS_FREECODE_ENABLED': 'true',
     'PETROS_FREECODE_BASE': 'https://freecode.sh/api/v1',
+    'PETROS_FREECODE_API_KEY': '',
     'PETROS_FREECODE_MODELS': 'free,muse-ember,gpt-astra,ergo,gemini-neon',
     'PETROS_FREECODE_TIMEOUT': '90',
+    'FREECODE_API_KEY': '',
+    'FREECODE_TOKEN': '',
+    'PETROS_POLLINATIONS_ENABLED': 'true',
+    'PETROS_POLLINATIONS_TOKEN': '',
+    'POLLINATIONS_TOKEN': '',
+    'AIGAMERIA_POLLINATIONS_TOKEN': '',
+    'PETROS_AIHORDE_ENABLED': 'true',
+    'PETROS_AIFREE_ENABLED': 'false',
+    'PETROS_FREE_GATEWAY_BASE': '',
+    'PETROS_FREE_GATEWAY_API_KEY': '',
+    'FREE_LLM_BASE_URL': '',
+    'FREE_LLM_API_KEY': '',
+    # No provider keys on this no-account deployment (keyed providers are not
+    # in PETROS_PROVIDER_ORDER; clear old keys so nothing can leak in later).
+    'PETROS_NVIDIA_API_KEY': '',
+    'PETROS_DEEPSEEK_API_KEY': '',
+    'PETROS_GEMINI_API_KEY': '',
+    'PETROS_OPENROUTER_API_KEY': '',
+    'NVIDIA_API_KEY': '',
+    'DEEPSEEK_API_KEY': '',
+    'GEMINI_API_KEY': '',
+    'OPENROUTER_API_KEY': '',
+    # Keep router requests on the public free route; do not inherit custom
+    # tokened routers or a previous router chain from an older .env.
+    'PETROS_ROUTER_BASE': 'https://www.grexlabs.in/api/v1',
+    'PETROS_ROUTER_MODEL': 'deepseek/deepseek-v4:free',
+    'PETROS_ROUTER_API_KEY': '',
+    'PETROS_ROUTER_FALLBACK_MODELS': '',
+    'PETROS_ROUTER_CHAIN': '',
     # Claude Code (Anthropic Messages API) keeps long conversations with many
     # tool round-trips: allow enough messages and input context for coding.
     'PETROS_MAX_MESSAGES': '400',
@@ -357,6 +382,17 @@ for i in $(seq 1 20); do
 done
 test "$ok" = "1"
 echo "dedicated redis PONG on 127.0.0.1:$REDIS_PORT"
+
+# The auto-routing chain on this deployment must use no provider credentials.
+# Clearing the managed key ring removes keys added by an older panel install,
+# which would otherwise take precedence over the empty environment tokens
+# (Pollinations classic and FreeCode both use them before the env fallback).
+REDIS_PREFIX=$(grep -E '^PETROS_REDIS_PREFIX=' "$APP_DIR/.env" | head -1 | cut -d= -f2- || true)
+REDIS_PREFIX=${REDIS_PREFIX:-aipetros_pools:}
+KEYRING_KEY="${REDIS_PREFIX}provider_keys"
+redis-cli -h 127.0.0.1 -p "$REDIS_PORT" DEL "$KEYRING_KEY" >/dev/null
+test "$(redis-cli -h 127.0.0.1 -p "$REDIS_PORT" EXISTS "$KEYRING_KEY")" = "0"
+echo "managed provider key ring cleared (${KEYRING_KEY})"
 
 systemctl restart petros-aipetros.service
 ok=0
@@ -613,6 +649,21 @@ echo "public /get-ai and /get-ai/sw.js served by petros-token-pools PASS"
 
 echo "=== local real conversation through the deployed service (no API key)"
 ADMIN_TOKEN=$(grep -E '^PETROS_ADMIN_TOKEN=' "$APP_DIR/.env" | head -1 | cut -d= -f2-)
+
+echo "=== provider credential check (default chain must be keyless)"
+curl -fsS -m 10 "http://127.0.0.1:$PORT/admin/provider-keys" \
+  -H "X-Admin-Token: $ADMIN_TOKEN" -o /tmp/aipetros-provider-keys.json
+python3 - <<'PY'
+import json
+data = json.load(open('/tmp/aipetros-provider-keys.json'))
+rows = {row.get('provider'): row for row in (data.get('providers') or []) if isinstance(row, dict)}
+assert rows, 'empty provider key list'
+for name, row in rows.items():
+    assert row.get('env_key_set') is False, f'{name} still has an environment key'
+    assert row.get('keys') == [], f'{name} still has managed keys: {row.get("keys")}'
+print('no-credential provider check PASS: no env or key ring key for ' + ', '.join(sorted(rows)))
+PY
+
 CHAT_CODE=000
 for i in 1 2 3; do
   CHAT_CODE=$(curl -sS -m 90 -o /tmp/aipetros-local-chat.json -w '%{http_code}' \
@@ -660,7 +711,9 @@ text = ''.join(block.get('text', '') for block in data.get('content') or [] if b
 assert text.strip(), 'empty Anthropic message text'
 usage = data.get('usage') or {}
 assert isinstance(usage.get('input_tokens'), int) and isinstance(usage.get('output_tokens'), int), usage
-print('local /v1/messages PASS: stop_reason=' + str(data.get('stop_reason')) + ' content=' + repr(text[:80]))
+provider = (data.get('petros') or {}).get('provider')
+assert provider in {'freecode', 'pollinations', 'aihorde'}, 'unsafe or missing provider: ' + str(provider)
+print('local /v1/messages PASS: provider=' + str(provider) + ' stop_reason=' + str(data.get('stop_reason')) + ' content=' + repr(text[:80]))
 PY
 
 echo "=== anonymous Idempotency-Key replay through the deployed service"
@@ -728,6 +781,7 @@ FAIL_LOG="$APP_DIR/evidence/failover-uvicorn.log"
     PETROS_DEEPSEEK_BASE=http://127.0.0.1:9 \
     PETROS_DEEPSEEK_TIMEOUT=2 \
     PETROS_POLLINATIONS_ENABLED=true \
+    PETROS_POLLINATIONS_TOKEN= \
     PETROS_POLLINATIONS_BASE=https://text.pollinations.ai \
     PETROS_POLLINATIONS_MODEL=openai-fast \
     PETROS_POLLINATIONS_REFERRER=aipetros-xyz \

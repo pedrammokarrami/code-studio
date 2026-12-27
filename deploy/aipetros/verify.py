@@ -30,15 +30,9 @@ EXPECTED_MODELS = {
     "gpt-astra",
     "ergo",
     "gemini-neon",
-    "openai/gpt-6.3-astra",
 }
-# Keyless providers that can answer a petros-auto request on this deployment.
-EXPECTED_CHAT_PROVIDERS = {
-    "pollinations",
-    "aihorde",
-    "freecode",
-    "pollinations_gateway",
-}
+# Providers allowed to answer petros-auto on this no-account deployment.
+EXPECTED_CHAT_PROVIDERS = {"freecode", "pollinations", "aihorde"}
 
 
 def save(name: str, data: object) -> None:
@@ -170,6 +164,33 @@ def main() -> int:
     check(
         all(item.get("object") == "model" and item.get("owned_by") == "petros-token-pools" for item in body.get("data", [])),
         "Every model entry has OpenAI model shape",
+    )
+
+    # Test 2b: no provider credentials in the default keyless chain
+    status, _, keys_body, _ = http(
+        "GET", ORIGIN + "/admin/provider-keys", headers=ADMIN, timeout=30
+    )
+    save("provider-keys.json", keys_body if isinstance(keys_body, dict) else {})
+    key_rows: dict = {}
+    if isinstance(keys_body, dict):
+        for row in keys_body.get("providers") or []:
+            if isinstance(row, dict) and row.get("provider"):
+                key_rows[str(row["provider"])] = row
+    required_key_rows = {"freecode", "pollinations", "pollinations_gateway", "freegateway"}
+    check(
+        status == 200 and required_key_rows.issubset(key_rows),
+        "Test 2b provider keys: admin key list is reachable",
+        f"status={status} providers={sorted(key_rows)}",
+    )
+    credential_rows = {
+        name: row
+        for name, row in key_rows.items()
+        if row.get("env_key_set") or row.get("keys")
+    }
+    check(
+        not credential_rows,
+        "Test 2b provider keys: default chain has no environment or managed provider key",
+        f"credential_rows={json.dumps(credential_rows, ensure_ascii=False)}",
     )
 
     # Test 3: Open gateway (no API key required; a key is optional)
@@ -329,6 +350,7 @@ def main() -> int:
         if isinstance(block, dict) and block.get("type") == "text"
     )
     messages_usage = messages_body.get("usage") or {}
+    messages_provider = (messages_body.get("petros") or {}).get("provider")
     check(
         messages_status == 200
         and messages_body.get("type") == "message"
@@ -337,6 +359,11 @@ def main() -> int:
         and bool(messages_text.strip()),
         "Test 5b Anthropic Messages API: HTTP 200, message with assistant text",
         f"status={messages_status} model={messages_body.get('model')} excerpt={messages_text[:120]!r}",
+    )
+    check(
+        messages_provider in EXPECTED_CHAT_PROVIDERS,
+        "Test 5b Anthropic Messages API: response used the no-account provider allowlist",
+        f"provider={messages_provider}",
     )
     check(
         isinstance(messages_usage.get("input_tokens"), int)
