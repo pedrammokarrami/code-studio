@@ -13,7 +13,7 @@
 7. **محدودیت واقعی Pollinations کلاسیک:** پاسخ `402 FREE_LIMIT` (یک پاسخ هر ۴۵ ثانیه برای هر شبکه) قبلاً `balance` و provider-level حساب می‌شد و مدار provider را یک ساعت باز می‌کرد. اکنون `rate_limited` است و `Retry-After` خودش (مثلاً ۳۸ ثانیه) رعایت می‌شود.
 8. **درخواست‌های tool دار (Claude Code)** دیگر به providerهای بدون tool-calling (`aihorde`, `duckduckgo`, `aifreeforever`) fail over نمی‌کنند؛ اگر provider دارای tool در دسترس نباشد پاسخ قابل‌retry با `429/503` و `Retry-After` برمی‌گردد، نه پاسخ متنی بدون tool از AI Horde. `verify.py` هم این رفتار را در تست ۵ج بررسی می‌کند.
 
-این تغییرات روی سرور زنده اعمال شده‌اند (deploy اول با موفقیت گذشت)؛ commit دوم `6b7798a` در حال اجرای CI است و بعد از سبز شدن باید یک بار دیگر deploy شود.
+این تغییرات روی سرور زنده اعمال شده‌اند: deploy اول (`a7e03be`) و deploy دوم (`ca0b32a`) با موفقیت گذشتند، CI مخزن Petros برای هر دو commit (`da43328` و `6b7798a`) شامل test، redis، docker و live-providers سبز است، و تست ۵ج `verify.py` روی سرویس زنده پاس شد.
 
 ## نکتهٔ مهم دربارهٔ freecode.sh
 
@@ -29,8 +29,8 @@
 
 | مخزن | شاخه | تغییرات محلی |
 |---|---|---|
-| `Petros-Token-Pools` | `main` | commit `da43328` با CI سبز push و deploy شد؛ commit `6b7798a` (tool-capability + FREE_LIMIT) push شده و CI آن در حال اجراست |
-| `code-studio` | `ops/studio-private-install` | deploy اول (`a7e03be`) موفق بود (۲m۱۸s)؛ تست ۵ج به `verify.py` اضافه شد و آمادهٔ commit/push برای deploy دوم است |
+| `Petros-Token-Pools` | `main` | commit `6b7798a` روی mirror push شد؛ هر دو commit `da43328` و `6b7798a` CI سبز دارند (test, redis, docker, live-providers) و روی سرور deploy شده‌اند |
+| `code-studio` | `ops/studio-private-install` | deploy دوم (`ca0b32a`) با موفقیت گذشت (۱m۳۴s)؛ `install.sh`، `verify.py` (شامل تست ۵ج) و این سند commit و push شده‌اند |
 
 `code-studio/deploy/aipetros/install.sh` سورس Petros را از `https://github.com/pedrammokarrami/Petros-Token-Pools-ci.git` شاخهٔ `main` می‌گیرد. پس ترتیب درست این است: اول Petros به mirror push و سبز شدن CI، سپس push تغییرات `code-studio` برای deploy.
 
@@ -43,8 +43,7 @@
 
 ## چه چیزهایی هنوز باید بررسی شوند
 
-1. تست‌های آفلاین Petros در CI mirror (`test_api`, `test_free_providers`, `test_router`, `test_anthropic`, ...) باید سبز شوند؛ به‌خصوص تست‌های failover و round-robin. در این محیط iPhone پوسته‌ای برای اجرای pytest نیست و اجرای واقعی از طریق GitHub Actions انجام می‌شود.
-2. پس از deploy، خروجی `verify.py` باید تست ۲ب (نبود کلید/provider credential)، تست ۴/۵/۵ب (chat، stream و Anthropic) و provider allowlist را پاس کند.
-3. روی Ubuntu دوباره `examples/claude_code_setup.sh` را اجرا کنید تا `~/.claude/settings.json` و `.bashrc` از `petros-auto` به `claude-sonnet-4-5-20250929` به‌روزرسانی شوند.
-4. یک اجرای واقعی Claude Code (نه curl) با prompt کدنویسی که خواندن فایل/tool-use را اجبار کند انجام دهید و provider metadata و نبود درخواست به `pollinations_gateway` را بررسی کنید. اگر FreeCode باز هم 401 داد و pollinations کلاسیک ابزار را درست اجرا نکرد، خطای واضح برگردانده می‌شود و نباید به provider دارای هزینه یا credential برود.
-5. اگر هشدار «مدل ناشناخته» با `claude-sonnet-4-5-20250929` باقی ماند، نسخهٔ Claude Code روی Ubuntu را به‌روز کنید؛ توجه کنید که `ANTHROPIC_SMALL_FAST_MODEL` هم در settings/bashrc روی همان شناسه است.
+1. تست‌های آفلاین Petros در CI mirror سبز شده‌اند (test, redis, docker, live-providers) و deploy دوم هم تست‌های زندهٔ `verify.py` از جمله Test 2b، 5b و 5c را پاس کرده است.
+2. روی Ubuntu دوباره `examples/claude_code_setup.sh` را اجرا کنید تا `~/.claude/settings.json` و `.bashrc` از `petros-auto` به `claude-sonnet-4-5-20250929` به‌روزرسانی شوند.
+3. یک اجرای واقعی Claude Code (نه curl) با prompt کدنویسی که خواندن فایل/tool-use را اجبار کند انجام دهید و provider metadata و نبود درخواست به `pollinations_gateway` را بررسی کنید. با محدودیت ۴۵ثانیه‌ای Pollinations، انتظار داشته باشید در درخواست‌های tool دار گاهی خطای قابل‌retry (`429/503` با `Retry-After`) برگردد و Claude Code دوباره تلاش کند.
+4. اگر هشدار «مدل ناشناخته» با `claude-sonnet-4-5-20250929` باقی ماند، نسخهٔ Claude Code روی Ubuntu را به‌روز کنید؛ توجه کنید که `ANTHROPIC_SMALL_FAST_MODEL` هم در settings/bashrc روی همان شناسه است.
