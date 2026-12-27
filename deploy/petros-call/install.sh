@@ -298,6 +298,9 @@ test -n "${ORIGIN_HEALTH:-}"
 echo "$ORIGIN_HEALTH" | grep -q '"service":"petros-call"'
 curl -fsS -m 10 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/petros-call/ | grep -q '<div id="root">'
 echo "origin page PASS"
+curl -fsS -I -m 10 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/petros-call/petros-call.apk \
+  | grep -qi 'content-type: application/vnd.android.package-archive'
+echo "origin apk route PASS"
 HTTP_CHECK=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve aipetros.xyz:80:127.0.0.1 http://aipetros.xyz/petros-call/)
 echo "http->https check: $HTTP_CHECK"
 echo "$HTTP_CHECK" | grep -q '^301 https://aipetros.xyz/petros-call/'
