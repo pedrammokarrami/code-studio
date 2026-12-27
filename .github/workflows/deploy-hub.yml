@@ -61,15 +61,16 @@ jobs:
           sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
             "mkdir -p /root/code-studio-backups/hub-$stamp &&
              cp $TARGET/index.html $TARGET/js/app.js $TARGET/css/hub.css $TARGET/sw.js /root/code-studio-backups/hub-$stamp/ &&
+             (cp $TARGET/hub/index.html /root/code-studio-backups/hub-$stamp/hub-index.html 2>/dev/null || true) &&
              ls -l /root/code-studio-backups/hub-$stamp"
 
       - name: Write the hub on the server
         run: |
           set -euo pipefail
-          # The hub is the front page of the aigameria-v5.01 repository at its
-          # latest main: the runner clones that commit and sends the page and
-          # the files it loads as they are, so the front page served is that
-          # repository's own, never the older hub this repository carried.
+          # The front page of the aigameria-v5.01 repository at its latest main
+          # is the Tactical HUD (site/first-page), and its hub page lives beside
+          # it at /hub/. Both are sent as that repository has them, so a deploy
+          # from here never puts the old hub back at the root over the HUD.
           git clone --depth 1 --branch main https://github.com/pedrammokarrami/aigameria-v5.01.git front-src
           git -C front-src log -1 --format='Aigameria front page commit %H · %ad'
           # One file at a time, through base64: no quoting, no line of the file
@@ -78,18 +79,44 @@ jobs:
             base64 -w0 "$1" | sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "mkdir -p '$3' && base64 -d > '$2'"
           }
           T=$TARGET
-          send front-src/site/hub/index.html "$T/index.html" "$T"
+          # The hub page and the files it loads, kept at /hub/, /js and /css.
+          send front-src/site/hub/index.html "$T/hub/index.html" "$T/hub"
           send front-src/site/hub/app.js "$T/js/app.js" "$T/js"
           send front-src/site/hub/stage.js "$T/js/rooms.js" "$T/js"
           send front-src/site/hub/agc.js "$T/js/agc.js" "$T/js"
+          send front-src/site/hub/agc.css "$T/hub/agc.css" "$T/hub"
+          send front-src/site/hub/agc.js "$T/hub/agc.js" "$T/hub"
           send front-src/site/hub/hub.css "$T/css/hub.css" "$T/css"
           send front-src/site/hub/stage.css "$T/css/rooms.css" "$T/css"
           send front-src/site/hub/agc.css "$T/css/agc.css" "$T/css"
           send front-src/site/hub/sw.js "$T/sw.js" "$T"
+          # The first page itself: its HTML, stylesheets, script and textures.
+          send front-src/site/first-page/index.html "$T/index.html" "$T"
+          send front-src/site/first-page/design-tokens.css "$T/design-tokens.css" "$T"
+          send front-src/site/first-page/styles.css "$T/styles.css" "$T"
+          send front-src/site/first-page/animations.css "$T/animations.css" "$T"
+          send front-src/site/first-page/app.js "$T/app.js" "$T"
+          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "rm -rf $T/assets/hud $T/assets/aistudio && mkdir -p $T/assets/hud $T/assets/aistudio"
+          for asset in front-src/site/first-page/assets/hud/*; do
+            [ -f "$asset" ] || continue
+            send "$asset" "$T/assets/hud/$(basename "$asset")" "$T/assets/hud"
+          done
+          for asset in front-src/site/first-page/assets/aistudio/*; do
+            [ -f "$asset" ] || continue
+            send "$asset" "$T/assets/aistudio/$(basename "$asset")" "$T/assets/aistudio"
+          done
           # The room the AI core slides in is kept where the site has always
           # served it; the front page opens /coach/ from its own room.
           send site/ai/coach-room.js "$T/js/coach-room.js" "$T/js"
           send site/ai/coach-room.css "$T/css/coach-room.css" "$T/css"
+          # The hub's own portrait-phone page, when the repository carries one.
+          if [ -d front-src/site/hub/mobile ]; then
+            while IFS= read -r -d '' file; do
+              rel="${file#front-src/site/hub/mobile/}"
+              send "$file" "$T/mobile/$rel" "$T/mobile/$(dirname "$rel")"
+            done < <(find front-src/site/hub/mobile -type f -print0)
+          fi
           # The films a search plays and the social room's own picture: copied
           # as they are, because the page reads them from its own folder only.
           sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
@@ -106,11 +133,14 @@ jobs:
             fi
           done
           sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
-            "grep -q 'js/rooms.js' $T/index.html &&
-             grep -q 'js/app.js' $T/index.html &&
-             grep -q 'id=\"stage\"' $T/index.html &&
-             test \"\$(grep -c 'Linking command hub' $T/index.html)\" = 0 &&
-             ls -l $T/index.html $T/js/rooms.js $T/css/rooms.css $T/css/agc.css"
+            "grep -q 'hud-shell' $T/index.html &&
+             grep -q 'assets/hud/corridor-bg.jpg' $T/index.html &&
+             grep -q 'id=\"searchForm\"' $T/index.html &&
+             grep -q 'js/rooms.js' $T/hub/index.html &&
+             grep -q 'js/app.js' $T/hub/index.html &&
+             grep -q 'id=\"stage\"' $T/hub/index.html &&
+             test \"\$(grep -c 'Linking command hub' $T/hub/index.html)\" = 0 &&
+             ls -l $T/index.html $T/hub/index.html $T/js/rooms.js $T/css/rooms.css $T/css/agc.css"
 
       - name: Publish the island account page
         run: |
@@ -160,8 +190,8 @@ jobs:
           done
           ssh_run "ls -l $TARGET/level"
           version=$(md5sum "$page" | cut -c1-8)
-          ssh_run "sed -i -E 's|/js/account\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/account.js?v=$version\"|g' $TARGET/index.html &&
-                   grep -n 'account\\.js' $TARGET/index.html &&
+          ssh_run "sed -i -E 's|/js/account\\.js(\\?v=[A-Za-z0-9]+)?\"|/js/account.js?v=$version\"|g' $TARGET/hub/index.html $TARGET/index.html &&
+                   grep -n 'account\\.js' $TARGET/hub/index.html &&
                    md5sum $TARGET/js/account.js"
           echo "the island account page is on the server, named ?v=$version"
 
@@ -211,7 +241,7 @@ jobs:
           for attempt in 1 2 3 4 5 6; do
             bust=$(date +%s)
             curl --http1.1 --retry 3 --retry-all-errors -fsS \
-              "https://aigameria.com/?deploy=$bust" > live-hub.html || true
+              "https://aigameria.com/hub/?deploy=$bust" > live-hub.html || true
             if grep -q "account\\.js?v=$version" live-hub.html; then named='yes'; break; fi
             echo "the hub does not name the page that was written yet: attempt $attempt"
             sleep 10
@@ -354,17 +384,32 @@ jobs:
           # What the site serves is read from the folder nginx serves, so a drop
           # at the edge (a stream closed early) cannot be mistaken for the site.
           ssh_run "cat $remote/index.html" > live.html
-          echo '--- the hub that is served now ---'
-          head -c 600 live.html
+          ssh_run "cat $remote/hub/index.html" > live-hub.html
+          echo '--- the first page that is served now ---'
+          head -c 400 live.html
           if grep -q 'Linking command hub' live.html; then
+            echo 'the old hub is still served at the root' >&2
+            exit 1
+          fi
+          # The root is the Tactical HUD: its shell, its search field and its
+          # own stylesheet and script.
+          grep -q 'hud-shell' live.html || { echo 'the first page is not the HUD' >&2; exit 1; }
+          grep -q 'assets/hud/corridor-bg.jpg' live.html || { echo 'the first page backdrop is not named' >&2; exit 1; }
+          grep -q 'id="searchForm"' live.html || { echo 'the first page search field is not the site search' >&2; exit 1; }
+          ssh_run "cat $remote/styles.css" | grep -q 'Cyber-Glass HUD' \
+            || { echo 'the first page stylesheet is not served' >&2; exit 1; }
+          ssh_run "cat $remote/app.js" | grep -q 'AIGAMERIA Interactive HUD Controller' \
+            || { echo 'the first page script is not served' >&2; exit 1; }
+          # The hub, its rooms, search and film stay at /hub/.
+          if grep -q 'Linking command hub' live-hub.html; then
             echo 'the old hub is still served' >&2
             exit 1
           fi
-          grep -q 'js/rooms.js' live.html || { echo 'the hub has no stage engine' >&2; exit 1; }
-          grep -q 'js/app.js' live.html || { echo 'the hub has no page script' >&2; exit 1; }
-          grep -q 'id="stage"' live.html || { echo 'the hub has no stage for its rooms' >&2; exit 1; }
-          grep -q 'js/agc.js' live.html || { echo 'the analysis sheet is not linked' >&2; exit 1; }
-          grep -q 'href="/coach/"' live.html \
+          grep -q 'js/rooms.js' live-hub.html || { echo 'the hub has no stage engine' >&2; exit 1; }
+          grep -q 'js/app.js' live-hub.html || { echo 'the hub has no page script' >&2; exit 1; }
+          grep -q 'id="stage"' live-hub.html || { echo 'the hub has no stage for its rooms' >&2; exit 1; }
+          grep -q 'js/agc.js' live-hub.html || { echo 'the analysis sheet is not linked' >&2; exit 1; }
+          grep -q 'href="/coach/"' live-hub.html \
             || { echo 'the hub has no room into the coach' >&2; exit 1; }
           ssh_run "cat $remote/js/rooms.js" > live-rooms.js
           grep -q 'AIGAMERIA.stage' live-rooms.js \
@@ -374,28 +419,30 @@ jobs:
             || { echo 'the stage stylesheet is not the one on disk' >&2; exit 1; }
           ssh_run "cat $remote/sw.js" | grep -q 'aigameria-v' \
             || { echo 'the service worker is not the one on disk' >&2; exit 1; }
-          # The film a search plays: the page names it, and both clips are
+          # The film a search plays: the hub page names it, and both clips are
           # really on the server rather than only in this repository.
-          grep -q 'id="film"' live.html \
+          grep -q 'id="film"' live-hub.html \
             || { echo 'the search has no film behind the page' >&2; exit 1; }
           ssh_run "cat $remote/js/agc.js" | grep -q '/media/sport-bg.mp4' \
             || { echo 'the search plays no film' >&2; exit 1; }
           ssh_run "cd $remote && test -s media/sport-bg.mp4 && test -s media/story-bg.mp4 && du -b media/*.mp4" \
             || { echo 'a film the search plays is not on the server' >&2; exit 1; }
           echo '--- and the edge serves it'
-          # The edge may keep the previous page for a moment: the new front page
+          # The edge may keep the previous page for a moment: the new first page
           # is asked for until it is the one served.
           served=''
           for attempt in 1 2 3 4 5 6; do
             bust=$(date +%s)
             curl --http1.1 --retry 3 --retry-all-errors -fsS \
               "https://aigameria.com/?deploy=$bust" > live-edge.html || true
-            if grep -q 'js/rooms.js' live-edge.html; then served='yes'; break; fi
-            echo "the hub the edge serves is not the new front page yet: attempt $attempt"
+            curl --http1.1 --retry 3 --retry-all-errors -fsS \
+              "https://aigameria.com/hub/?deploy=$bust" > live-edge-hub.html || true
+            if grep -q 'hud-shell' live-edge.html && grep -q 'js/rooms.js' live-edge-hub.html; then served='yes'; break; fi
+            echo "the edge does not serve the HUD first page and the hub yet: attempt $attempt"
             sleep 10
           done
-          test -n "$served" || { echo 'the edge does not serve the new hub' >&2; exit 1; }
-          echo 'the live hub is the new front page, with a room into the coach'
+          test -n "$served" || { echo 'the edge does not serve the HUD first page and the hub' >&2; exit 1; }
+          echo 'the live first page is the HUD, and the hub stays at /hub/'
 
       - name: Build the arena bundle
         run: |
