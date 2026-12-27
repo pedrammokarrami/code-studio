@@ -119,8 +119,27 @@ def main() -> int:
         "Public GET /v1 index",
         f"status={status} service={body.get('service') if isinstance(body, dict) else ''}",
     )
+    policy = body.get("routing_policy") if isinstance(body, dict) else {}
+    check(
+        isinstance(policy, dict)
+        and policy.get("primary_provider") == "kilo"
+        and isinstance(policy.get("auto_order"), list)
+        and policy["auto_order"][:1] == ["kilo"]
+        and policy.get("greeting_fast_path"),
+        "Public GET /v1 publishes the Kilo-first routing policy",
+        f"policy={json.dumps(policy, ensure_ascii=False)}",
+    )
     status, _, body, raw = http("GET", ORIGIN + "/v1/openapi.json", timeout=30)
     check(status == 200 and "openapi" in raw.lower(), "Public GET /v1/openapi.json", f"status={status} bytes={len(raw)}")
+    description = ((body.get("info") or {}).get("description") or "") if isinstance(body, dict) else ""
+    check(
+        status == 200
+        and "Kilo Gateway" in description
+        and "/v1/messages" in description
+        and "Pollinations" in description,
+        "OpenAPI description documents the Kilo-first policy and Claude Code endpoints",
+        f"status={status} description_len={len(description)}",
+    )
     status, _, body, raw = http("GET", ORIGIN + "/v1/docs", timeout=30)
     check(status == 200 and ("swagger" in raw.lower() or "<html" in raw.lower()), "Public GET /v1/docs", f"status={status} bytes={len(raw)}")
 
