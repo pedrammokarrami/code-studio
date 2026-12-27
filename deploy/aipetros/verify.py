@@ -536,6 +536,31 @@ def main() -> int:
         f"status={large_status} provider={large_provider} excerpt={large_text[:120]!r}",
     )
 
+    # Test 5e: a plain greeting is answered locally without spending a provider slot.
+    greet_status, _, greet_body, _ = http(
+        "POST",
+        ORIGIN + "/v1/messages",
+        payload={
+            "model": claude_model,
+            "max_tokens": 32,
+            "messages": [{"role": "user", "content": "سلام"}],
+        },
+        headers=messages_headers,
+        timeout=30,
+    )
+    greet_body_d = greet_body if isinstance(greet_body, dict) else {}
+    greet_text = "".join(
+        str(block.get("text") or "")
+        for block in (greet_body_d.get("content") or [])
+        if isinstance(block, dict) and block.get("type") == "text"
+    )
+    greet_provider = (greet_body_d.get("petros") or {}).get("provider")
+    check(
+        greet_status == 200 and bool(greet_text.strip()) and greet_provider == "local",
+        "Test 5e greeting: answered locally without an upstream provider call",
+        f"status={greet_status} provider={greet_provider} excerpt={greet_text[:120]!r}",
+    )
+
     # HTTP -> HTTPS
     no_redirect = urllib.request.build_opener(
         type(
