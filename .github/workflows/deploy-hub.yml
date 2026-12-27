@@ -594,7 +594,9 @@ jobs:
             "https://aigameria.com/ai/src/main.js?deploy=$bust" > live-coach-core.js
           grep -q 'setLens' live-coach-core.js \
             || { echo 'the Coach room serves no room switch' >&2; exit 1; }
-          grep -q 'createLensHalo\\|lens-halo' live-coach-core.js \
+          curl --http1.1 --retry 3 --retry-all-errors -fsS \
+            "https://aigameria.com/ai/src/ai/lens-halo.js?deploy=$bust" > live-coach-halo.js
+          grep -q 'createLensHalo' live-coach-halo.js \
             || { echo 'the Coach room serves no lens halo' >&2; exit 1; }
           test -n "$served" || { echo 'the room served is still the old one' >&2; exit 1; }
           echo 'the coach room is the core page, with Ask and Coach'
