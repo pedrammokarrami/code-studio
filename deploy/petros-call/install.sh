@@ -68,23 +68,73 @@ BASE_PATH=/petros-call
 DATA_DIR=/data
 TZ_NAME=Asia/Tehran
 DEMO_SEED=1
+API_TOKEN=
 SMS_GATEWAY_URL=
 SMS_GATEWAY_USER=
 SMS_GATEWAY_PASS=
 SMS_GATEWAY_TOKEN=
 SMS_GATEWAY_SIM=
 WEBHOOK_SECRET=
+WEBHOOK_MAX_AGE_SEC=300
 APNS_KEY_P8=
 APNS_KEY_ID=
 APNS_TEAM_ID=
 APNS_BUNDLE_ID=app.petros.call
 APNS_ENV=
 ENV
-  chmod 600 "$APP_DIR/.env"
   echo "wrote default $APP_DIR/.env"
 else
   echo "keeping existing $APP_DIR/.env"
 fi
+chmod 600 "$APP_DIR/.env"
+
+# Fill API_TOKEN and WEBHOOK_SECRET when they are missing or empty, then keep a
+# readable copy of both for the deploy artifact (never printed to the job log).
+python3 - <<'PY'
+import pathlib
+import secrets
+
+env_path = pathlib.Path('/opt/petros-call/.env')
+lines = env_path.read_text(encoding='utf-8').splitlines()
+generated = {}
+for key in ('API_TOKEN', 'WEBHOOK_SECRET'):
+    value = ''
+    index = None
+    for i, line in enumerate(lines):
+        if line.startswith(key + '='):
+            value = line.split('=', 1)[1].strip()
+            index = i
+            break
+    if not value:
+        value = secrets.token_urlsafe(24)
+        entry = '%s=%s' % (key, value)
+        if index is None:
+            lines.append(entry)
+        else:
+            lines[index] = entry
+        generated[key] = value
+if generated:
+    env_path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    print('generated credentials:', ', '.join(sorted(generated)))
+
+values = {}
+for line in lines:
+    if '=' in line and not line.lstrip().startswith('#'):
+        key, value = line.split('=', 1)
+        values[key.strip()] = value.strip()
+
+credentials = pathlib.Path('/opt/petros-call/credentials.txt')
+credentials.write_text(
+    'Petros Call access credentials\n'
+    'App URL: https://aipetros.xyz/petros-call/?token=%s\n'
+    'API_TOKEN=%s\n'
+    'WEBHOOK_SECRET=%s\n'
+    % (values.get('API_TOKEN', ''), values.get('API_TOKEN', ''), values.get('WEBHOOK_SECRET', '')),
+    encoding='utf-8',
+)
+credentials.chmod(0o600)
+print('credentials file written')
+PY
 
 echo "=== source repository"
 if [ -d "$APP_DIR/app/.git" ]; then

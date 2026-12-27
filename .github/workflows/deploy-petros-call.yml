@@ -47,30 +47,86 @@ jobs:
             -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
             'bash /tmp/petros-call-install.sh'
 
-      - name: Verify the public URL and run a live round trip
+      - name: Keep the access credentials as an artifact
+        run: |
+          set -euo pipefail
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'cat /opt/petros-call/credentials.txt' > petros-call-credentials.txt
+          test -s petros-call-credentials.txt
+
+      - name: Upload the credentials artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: petros-call-credentials
+          path: petros-call-credentials.txt
+          if-no-files-found: error
+
+      - name: Verify the public URL, token auth and signed webhook
         run: |
           set -euo pipefail
           BASE=https://aipetros.xyz/petros-call
+          fetch_env() {
+            sshpass -p "$SSH_PASSWORD" ssh \
+              -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+              "grep -E '^$1=' /opt/petros-call/.env | head -1 | cut -d= -f2-"
+          }
+          API_TOKEN=$(fetch_env API_TOKEN)
+          WEBHOOK_SECRET=$(fetch_env WEBHOOK_SECRET)
+          if [ -z "$API_TOKEN" ] || [ -z "$WEBHOOK_SECRET" ]; then
+            echo 'Could not read the Petros Call credentials from the server.' >&2
+            exit 1
+          fi
+          echo "::add-mask::$API_TOKEN"
+          echo "::add-mask::$WEBHOOK_SECRET"
+          export API_TOKEN WEBHOOK_SECRET
+
           echo "--- health"
           HEALTH=$(curl -fsS -m 15 "$BASE/api/health")
           echo "$HEALTH"
-          echo "$HEALTH" | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h["service"]=="petros-call" and h["status"]=="ok", h; print("health PASS")'
+          echo "$HEALTH" | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h["service"]=="petros-call" and h["status"]=="ok", h; assert "threads" not in h, "health leaks counts"; print("health PASS")'
+
           echo "--- page"
           curl -fsS -m 15 "$BASE/" | tee /tmp/petros-call.html | grep -q '<div id="root">'
           grep -q 'Relay' /tmp/petros-call.html
           echo "page PASS"
-          echo "--- live round trip (inbox webhook -> state -> cleanup)"
+
+          echo "--- API token"
+          CODE=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 "$BASE/api/state")
+          echo "unsigned /api/state -> $CODE"
+          test "$CODE" = "401"
+          CODE=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 -H "Authorization: Bearer wrong" "$BASE/api/state")
+          echo "wrong token -> $CODE"
+          test "$CODE" = "401"
+          curl -fsS -m 15 -H "Authorization: Bearer $API_TOKEN" "$BASE/api/state" \
+            | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["ok"] and s["auth"]["required"], s; print("authorized state PASS:", len(s["threads"]), "threads")'
+
+          echo "--- webhook signature"
           SENDER="+1555$(date +%H%M%S)"
           TEXT="CI deploy probe $(date -u +%FT%TZ)"
+          BODY="{\"event\":\"sms:received\",\"payload\":{\"messageId\":\"deploy-$RANDOM\",\"sender\":\"$SENDER\",\"message\":\"$TEXT\"}}"
+          printf '%s' "$BODY" > /tmp/webhook.json
+          CODE=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 -X POST "$BASE/api/inbox" \
+            -H 'content-type: application/json' --data-binary @/tmp/webhook.json)
+          echo "unsigned webhook -> $CODE"
+          test "$CODE" = "401"
+          TS=$(date +%s)
+          SIG=$(BODY="$BODY" TS="$TS" SECRET="$WEBHOOK_SECRET" python3 -c 'import hashlib,hmac,os; print(hmac.new(os.environ["SECRET"].encode(), (os.environ["BODY"] + os.environ["TS"]).encode(), hashlib.sha256).hexdigest())')
           INBOUND=$(curl -fsS -m 15 -X POST "$BASE/api/inbox" \
             -H 'content-type: application/json' \
-            -d "{\"event\":\"sms:received\",\"payload\":{\"messageId\":\"deploy-$RANDOM\",\"sender\":\"$SENDER\",\"message\":\"$TEXT\"}}")
+            -H "X-Timestamp: $TS" \
+            -H "X-Signature: $SIG" \
+            --data-binary @/tmp/webhook.json)
           echo "$INBOUND"
-          echo "$INBOUND" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["threadId"], b; print("inbox PASS")'
+          echo "$INBOUND" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["threadId"], b; print("signed webhook PASS")'
           THREAD=$(echo "$INBOUND" | python3 -c 'import json,sys; print(json.load(sys.stdin)["threadId"])')
-          curl -fsS -m 15 "$BASE/api/state" | python3 -c "import json,sys; s=json.load(sys.stdin); t=[x for x in s['threads'] if x['id']=='$THREAD']; assert t and t[0]['messages'][-1]['text']=='$TEXT', s.get('error'); print('state PASS:', t[0]['name'], '| messages:', len(t[0]['messages']))"
-          curl -fsS -m 15 -X DELETE "$BASE/api/threads/$THREAD" >/dev/null
+
+          echo "--- state round trip"
+          curl -fsS -m 15 -H "Authorization: Bearer $API_TOKEN" "$BASE/api/state" \
+            | python3 -c "import json,sys; s=json.load(sys.stdin); t=[x for x in s['threads'] if x['id']=='$THREAD']; assert t and t[0]['messages'][-1]['text']=='$TEXT', s.get('error'); print('state PASS:', t[0]['name'], '| messages:', len(t[0]['messages']))"
+          curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $API_TOKEN" "$BASE/api/threads/$THREAD" >/dev/null
           echo "cleanup PASS"
+
           echo "--- http to https redirect"
           CODE=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://aipetros.xyz/petros-call/)
           echo "$CODE"
