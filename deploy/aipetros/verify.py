@@ -497,7 +497,10 @@ def main() -> int:
                     "text": "You are Claude Code. " + ("Context. " * 2200),
                 }
             ],
-            "messages": [{"role": "user", "content": "Reply ok"}],
+            "messages": [
+                {"role": "user", "content": "Reply ok"},
+                {"role": "system", "content": "Environment: /workspace test"},
+            ],
             "tools": [
                 {
                     "name": "Read",
