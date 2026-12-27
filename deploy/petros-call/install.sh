@@ -174,11 +174,34 @@ if ! echo "${HEALTH:-}" | grep -q 'petros-call'; then
 fi
 echo "origin health: $HEALTH"
 
+echo "=== android apk"
+APK_FILE="$APP_DIR/data/petros-call.apk"
+APK_URL=https://github.com/pedrammokarrami/Ai-petros-call/releases/download/android-latest/petros-call.apk
+if curl -fsSL -m 180 -o "$APK_FILE.tmp" "$APK_URL"; then
+  if [ "$(head -c 2 "$APK_FILE.tmp")" = "PK" ]; then
+    mv "$APK_FILE.tmp" "$APK_FILE"
+    echo "apk updated: $(wc -c < "$APK_FILE") bytes"
+  else
+    rm -f "$APK_FILE.tmp"
+    echo "apk download was not a zip/apk; keeping the previous file"
+  fi
+else
+  rm -f "$APK_FILE.tmp"
+  echo "apk download skipped (no android-latest release yet)"
+fi
+
 echo "=== nginx snippets"
 mkdir -p /etc/nginx/snippets
 cat > "$NGINX_SNIPPET" <<'NGINX'
 # Petros Call (Relay SMS bridge) on aipetros.xyz/petros-call.
 location = /petros-call { return 301 /petros-call/; }
+location = /petros-call/petros-call.apk {
+    proxy_pass http://127.0.0.1:__PORT__/petros-call/api/apk;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    access_log /var/log/nginx/aipetros-petros-call.access.log;
+}
 location ^~ /petros-call/ {
     proxy_pass http://127.0.0.1:__PORT__;
     proxy_http_version 1.1;

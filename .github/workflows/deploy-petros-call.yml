@@ -91,6 +91,18 @@ jobs:
           grep -q 'Relay' /tmp/petros-call.html
           echo "page PASS"
 
+          echo "--- android apk"
+          curl -fsS -m 15 "$BASE/api/health" \
+            | python3 -c 'import json,sys; a=json.load(sys.stdin).get("apk",{}); assert a.get("available") and a.get("bytes",0)>1000000, a; print("apk published PASS:", a["bytes"], "bytes")'
+          curl -fsS -I -m 15 "https://aipetros.xyz/petros-call/petros-call.apk" > /tmp/apk-headers.txt
+          grep -qi 'content-type: application/vnd.android.package-archive' /tmp/apk-headers.txt
+          grep -qi 'content-disposition: attachment; filename="petros-call.apk"' /tmp/apk-headers.txt
+          curl -fsS -m 120 -o /tmp/petros-call.apk "https://aipetros.xyz/petros-call/petros-call.apk"
+          APK_BYTES=$(wc -c < /tmp/petros-call.apk)
+          test "$APK_BYTES" -gt 1000000
+          head -c 2 /tmp/petros-call.apk | grep -q 'PK'
+          echo "apk download PASS: $APK_BYTES bytes"
+
           echo "--- API token"
           CODE=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 "$BASE/api/state")
           echo "unsigned /api/state -> $CODE"
