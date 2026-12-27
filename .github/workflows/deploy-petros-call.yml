@@ -1,0 +1,86 @@
+name: Deploy Petros Call on aipetros.xyz
+
+on:
+  push:
+    branches: [ops/studio-private-install]
+    paths:
+      - '.github/workflows/deploy-petros-call.yml'
+      - 'deploy/petros-call/**'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-petros-call
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then exit 0; fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Check the deployment script
+        run: bash -n deploy/petros-call/install.sh
+
+      - name: Deploy on the server
+        run: |
+          set -euo pipefail
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty.' >&2
+            exit 1
+          fi
+          base64 -w0 deploy/petros-call/install.sh | sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'base64 -d > /tmp/petros-call-install.sh && chmod 700 /tmp/petros-call-install.sh'
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            'bash /tmp/petros-call-install.sh'
+
+      - name: Verify the public URL and run a live round trip
+        run: |
+          set -euo pipefail
+          BASE=https://aipetros.xyz/petros-call
+          echo "--- health"
+          HEALTH=$(curl -fsS -m 15 "$BASE/api/health")
+          echo "$HEALTH"
+          echo "$HEALTH" | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h["service"]=="petros-call" and h["status"]=="ok", h; print("health PASS")'
+          echo "--- page"
+          curl -fsS -m 15 "$BASE/" | tee /tmp/petros-call.html | grep -q '<div id="root">'
+          grep -q 'Relay' /tmp/petros-call.html
+          echo "page PASS"
+          echo "--- live round trip (inbox webhook -> state -> cleanup)"
+          SENDER="+1555$(date +%H%M%S)"
+          TEXT="CI deploy probe $(date -u +%FT%TZ)"
+          INBOUND=$(curl -fsS -m 15 -X POST "$BASE/api/inbox" \
+            -H 'content-type: application/json' \
+            -d "{\"event\":\"sms:received\",\"payload\":{\"messageId\":\"deploy-$RANDOM\",\"sender\":\"$SENDER\",\"message\":\"$TEXT\"}}")
+          echo "$INBOUND"
+          echo "$INBOUND" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["threadId"], b; print("inbox PASS")'
+          THREAD=$(echo "$INBOUND" | python3 -c 'import json,sys; print(json.load(sys.stdin)["threadId"])')
+          curl -fsS -m 15 "$BASE/api/state" | python3 -c "import json,sys; s=json.load(sys.stdin); t=[x for x in s['threads'] if x['id']=='$THREAD']; assert t and t[0]['messages'][-1]['text']=='$TEXT', s.get('error'); print('state PASS:', t[0]['name'], '| messages:', len(t[0]['messages']))"
+          curl -fsS -m 15 -X DELETE "$BASE/api/threads/$THREAD" >/dev/null
+          echo "cleanup PASS"
+          echo "--- http to https redirect"
+          CODE=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://aipetros.xyz/petros-call/)
+          echo "$CODE"
+          echo "$CODE" | grep -q '^301 https://aipetros.xyz/petros-call/'
+          echo "redirect PASS"
+
+      - name: Service status and logs
+        if: success()
+        run: |
+          set -euo pipefail
+          sshpass -p "$SSH_PASSWORD" ssh \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
+            "set -e; echo '--- container'; docker ps --filter name=petros-call --format '{{.Names}} {{.Status}} {{.Ports}}'; echo '--- logs'; docker logs --tail 20 petros-call; echo '--- nginx'; nginx -t 2>&1"

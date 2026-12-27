@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# Independent Petros Call (Relay SMS bridge) deployment on aipetros.xyz/petros-call.
+# Runs on the Linux server as root. Creates /opt/petros-call, one Docker
+# container, and its own nginx snippets + include lines; touches nothing else.
+set -euo pipefail
+
+APP_DIR=/opt/petros-call
+PORT=8099
+CONTAINER=petros-call
+IMAGE=petros-call:latest
+REPO_URL=https://github.com/pedrammokarrami/Ai-petros-call.git
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+VHOST_SRC=/etc/nginx/sites-available/aipetros
+NGINX_SNIPPET=/etc/nginx/snippets/aipetros-petros-call.conf
+NGINX_HTTP_SNIPPET=/etc/nginx/snippets/aipetros-petros-call-http.conf
+
+echo "=== preflight"
+command -v docker >/dev/null
+command -v nginx >/dev/null
+test -f "$VHOST_SRC"
+grep -q 'server_name aipetros.xyz' "$VHOST_SRC"
+nginx -t >/tmp/petros-call-nginx-preflight.log 2>&1
+if [ ! -f "$APP_DIR/.petros-call-owned" ]; then
+  if [ -e "$APP_DIR" ]; then
+    echo "ERROR: $APP_DIR exists without the ownership marker; refusing to touch it" >&2
+    exit 2
+  fi
+  if ss -ltn "sport = :$PORT" | tail -n +2 | grep -q .; then
+    echo "ERROR: port $PORT is already in use; refusing to continue" >&2
+    exit 2
+  fi
+  echo "preflight port free: $PORT"
+else
+  echo "preflight: existing owned installation detected"
+fi
+echo "preflight PASS"
+
+echo "=== directories, backups, env"
+mkdir -p "$APP_DIR/data" "$APP_DIR/logs" "$APP_DIR/backups/$STAMP"
+touch "$APP_DIR/.petros-call-owned"
+cp -a "$VHOST_SRC" "$APP_DIR/backups/$STAMP/aipetros.vhost"
+if [ -f "$APP_DIR/.env" ]; then
+  cp -a "$APP_DIR/.env" "$APP_DIR/backups/$STAMP/.env.before"
+fi
+if [ ! -f "$APP_DIR/.env" ]; then
+  cat > "$APP_DIR/.env" <<'ENV'
+PORT=8080
+BASE_PATH=/petros-call
+DATA_DIR=/data
+TZ_NAME=Asia/Tehran
+DEMO_SEED=1
+SMS_GATEWAY_URL=
+SMS_GATEWAY_USER=
+SMS_GATEWAY_PASS=
+SMS_GATEWAY_TOKEN=
+SMS_GATEWAY_SIM=
+WEBHOOK_SECRET=
+APNS_KEY_P8=
+APNS_KEY_ID=
+APNS_TEAM_ID=
+APNS_BUNDLE_ID=app.petros.call
+APNS_ENV=
+ENV
+  chmod 600 "$APP_DIR/.env"
+  echo "wrote default $APP_DIR/.env"
+else
+  echo "keeping existing $APP_DIR/.env"
+fi
+
+echo "=== source repository"
+if [ -d "$APP_DIR/app/.git" ]; then
+  git -C "$APP_DIR/app" fetch --depth 1 origin main
+  git -C "$APP_DIR/app" reset --hard FETCH_HEAD
+  git -C "$APP_DIR/app" clean -fd
+else
+  rm -rf "$APP_DIR/app"
+  git clone --depth 1 --branch main "$REPO_URL" "$APP_DIR/app"
+fi
+echo "source commit: $(git -C "$APP_DIR/app" log -1 --format='%h %s')"
+
+echo "=== docker image"
+docker build -t "$IMAGE" "$APP_DIR/app"
+
+echo "=== docker container"
+docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+docker run -d --name "$CONTAINER" --restart unless-stopped \
+  -p "127.0.0.1:$PORT:8080" \
+  -v "$APP_DIR/data:/data" \
+  --env-file "$APP_DIR/.env" \
+  "$IMAGE"
+docker ps --filter "name=$CONTAINER" --format '{{.Names}} {{.Status}} {{.Ports}}'
+
+HEALTH=""
+for i in $(seq 1 45); do
+  if HEALTH=$(curl -fsS -m 3 "http://127.0.0.1:$PORT/api/health" 2>/dev/null) && echo "$HEALTH" | grep -q 'petros-call'; then
+    break
+  fi
+  sleep 1
+done
+if ! echo "${HEALTH:-}" | grep -q 'petros-call'; then
+  echo "ERROR: container did not answer /api/health; last logs:" >&2
+  docker logs --tail 40 "$CONTAINER" >&2 || true
+  exit 1
+fi
+echo "origin health: $HEALTH"
+
+echo "=== nginx snippets"
+mkdir -p /etc/nginx/snippets
+cat > "$NGINX_SNIPPET" <<'NGINX'
+# Petros Call (Relay SMS bridge) on aipetros.xyz/petros-call.
+location = /petros-call { return 301 /petros-call/; }
+location ^~ /petros-call/ {
+    proxy_pass http://127.0.0.1:8099;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_cache off;
+    gzip off;
+    proxy_connect_timeout 5s;
+    proxy_send_timeout 1h;
+    proxy_read_timeout 1h;
+    client_max_body_size 2m;
+    access_log /var/log/nginx/aipetros-petros-call.access.log;
+}
+NGINX
+
+cat > "$NGINX_HTTP_SNIPPET" <<'NGINXHTTP'
+location = /petros-call { return 301 https://$host$request_uri; }
+location ^~ /petros-call/ { return 301 https://$host$request_uri; }
+NGINXHTTP
+
+python3 - <<'PY'
+import pathlib
+import re
+
+path = pathlib.Path('/etc/nginx/sites-available/aipetros')
+lines = path.read_text(encoding='utf-8').splitlines()
+if 'aipetros-petros-call.conf' in '\n'.join(lines):
+    print('petros-call includes already present')
+else:
+    out = []
+    in_server = False
+    depth = 0
+    block = []
+    for line in lines:
+        if not in_server and re.match(r'^\s*server\s*\{', line):
+            in_server = True
+            depth = line.count('{') - line.count('}')
+            block = [line]
+            continue
+        if in_server:
+            block.append(line)
+            depth += line.count('{') - line.count('}')
+            if depth <= 0:
+                is_https = any('443' in l or 'ssl' in l for l in block if l.strip().startswith('listen'))
+                snippet = 'aipetros-petros-call.conf' if is_https else 'aipetros-petros-call-http.conf'
+                closing = block.pop()
+                insert_at = len(block)
+                for idx, l in enumerate(block):
+                    if l.strip() == 'client_max_body_size 200m;':
+                        insert_at = idx + 1
+                        break
+                block.insert(insert_at, '    include /etc/nginx/snippets/%s;' % snippet)
+                block.append(closing)
+                out.extend(block)
+                in_server = False
+                block = []
+                depth = 0
+            continue
+        out.append(line)
+    if in_server:
+        raise SystemExit('unbalanced server block in the aipetros vhost')
+    path.write_text('\n'.join(out) + '\n', encoding='utf-8')
+    print('inserted petros-call include lines into the aipetros vhost')
+PY
+
+if ! nginx -t; then
+  echo "ERROR: nginx rejected the change; restoring the previous aipetros vhost" >&2
+  cp -a "$APP_DIR/backups/$STAMP/aipetros.vhost" "$VHOST_SRC"
+  nginx -t && systemctl reload nginx
+  exit 1
+fi
+systemctl reload nginx
+sleep 1
+
+echo "=== origin checks through nginx"
+ORIGIN_HEALTH=""
+for i in $(seq 1 10); do
+  if ORIGIN_HEALTH=$(curl -fsS -m 5 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/petros-call/api/health 2>/dev/null) && echo "$ORIGIN_HEALTH" | grep -q 'petros-call'; then
+    break
+  fi
+  sleep 1
+done
+test -n "${ORIGIN_HEALTH:-}"
+echo "$ORIGIN_HEALTH" | grep -q '"service":"petros-call"'
+curl -fsS -m 10 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/petros-call/ | grep -q '<div id="root">'
+echo "origin page PASS"
+HTTP_CHECK=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve aipetros.xyz:80:127.0.0.1 http://aipetros.xyz/petros-call/)
+echo "http->https check: $HTTP_CHECK"
+echo "$HTTP_CHECK" | grep -q '^301 https://aipetros.xyz/petros-call/'
+echo "petros-call deploy PASS"
