@@ -68,13 +68,14 @@ BASE_PATH=/petros-call
 DATA_DIR=/data
 TZ_NAME=Asia/Tehran
 DEMO_SEED=1
-API_TOKEN=
+PAIR_CODE=
+AUTH_FAIL_LIMIT=20
+AUTH_FAIL_WINDOW_SEC=300
 SMS_GATEWAY_URL=
 SMS_GATEWAY_USER=
 SMS_GATEWAY_PASS=
 SMS_GATEWAY_TOKEN=
 SMS_GATEWAY_SIM=
-WEBHOOK_SECRET=
 WEBHOOK_MAX_AGE_SEC=300
 APNS_KEY_P8=
 APNS_KEY_ID=
@@ -88,48 +89,49 @@ else
 fi
 chmod 600 "$APP_DIR/.env"
 
-# Fill API_TOKEN and WEBHOOK_SECRET when they are missing or empty, then keep a
-# readable copy of both for the deploy artifact (never printed to the job log).
+# One 6-digit pair code identifies the owner's web app and phone. It is generated
+# once, kept in .env, and copied to credentials.txt for the deploy artifact.
 python3 - <<'PY'
 import pathlib
 import secrets
 
 env_path = pathlib.Path('/opt/petros-call/.env')
 lines = env_path.read_text(encoding='utf-8').splitlines()
-generated = {}
-for key in ('API_TOKEN', 'WEBHOOK_SECRET'):
-    value = ''
-    index = None
+
+
+def read_value(key):
+    for line in lines:
+        if line.startswith(key + '='):
+            return line.split('=', 1)[1].strip()
+    return None
+
+
+def write_value(key, value):
     for i, line in enumerate(lines):
         if line.startswith(key + '='):
-            value = line.split('=', 1)[1].strip()
-            index = i
-            break
-    if not value:
-        value = secrets.token_urlsafe(24)
-        entry = '%s=%s' % (key, value)
-        if index is None:
-            lines.append(entry)
-        else:
-            lines[index] = entry
-        generated[key] = value
-if generated:
-    env_path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    print('generated credentials:', ', '.join(sorted(generated)))
+            lines[i] = '%s=%s' % (key, value)
+            return
+    lines.append('%s=%s' % (key, value))
 
-values = {}
-for line in lines:
-    if '=' in line and not line.lstrip().startswith('#'):
-        key, value = line.split('=', 1)
-        values[key.strip()] = value.strip()
+
+pair_code = read_value('PAIR_CODE') or ''
+if len(pair_code) != 6 or not pair_code.isdigit():
+    pair_code = str(100000 + secrets.randbelow(900000))
+    write_value('PAIR_CODE', pair_code)
+    print('generated a new 6-digit pair code')
+# The pair code replaces the old separate secrets: clear them so it stays unambiguous.
+for legacy in ('API_TOKEN', 'WEBHOOK_SECRET'):
+    if read_value(legacy) is not None:
+        write_value(legacy, '')
+env_path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
 credentials = pathlib.Path('/opt/petros-call/credentials.txt')
 credentials.write_text(
-    'Petros Call access credentials\n'
-    'App URL: https://aipetros.xyz/petros-call/?token=%s\n'
-    'API_TOKEN=%s\n'
-    'WEBHOOK_SECRET=%s\n'
-    % (values.get('API_TOKEN', ''), values.get('API_TOKEN', ''), values.get('WEBHOOK_SECRET', '')),
+    'Petros Call pair code\n'
+    'Pair code: %s\n'
+    'App URL: https://aipetros.xyz/petros-call/?code=%s\n'
+    'Android app: enter the same 6 digits in the Pair code field.\n'
+    % (pair_code, pair_code),
     encoding='utf-8',
 )
 credentials.chmod(0o600)
