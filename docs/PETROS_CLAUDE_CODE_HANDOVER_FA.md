@@ -16,7 +16,7 @@
 10. روی aipetros router خاموش شد (`PETROS_ROUTER_ENABLED=false`) چون فقط یک provider دارای tool وجود دارد و فراخوانی‌های fallback روتر همان پنجرهٔ ۴۵ثانیه‌ای Pollinations را مصرف می‌کردند. `PETROS_REQUEST_TIMEOUT` و `PETROS_POLLINATIONS_TIMEOUT` هم در `.env` روی ۹۰ ثانیه تثبیت شدند و script Claude Code مقدار `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` را هم تنظیم می‌کند.
 11. **علت واقعی 502 و 400 در Claude Code:** (الف) Claude Code یک پیام با `role: "system"` داخل `messages` می‌فرستد که parser قدیمی رد می‌کرد؛ اکنون پذیرفته و در ابتدای system ترکیب می‌شود. (ب) سقف API رایگان Pollinations کلاسیک **۱۶٬۰۰۰ کاراکتر برای messages + tools** است؛ درخواست واقعی Claude Code حدود ۸۰KB بود (system ~8.3k، پیام‌ها ~10k، ۲۱ ابزار ~62k) و پاسخ 413 می‌گرفت که به 502 تبدیل می‌شد. اکنون `PollinationsProvider.build_payload` فقط وقتی از سقف بگذرد، ابزارها را به schema فشرده (نام، توضیح کوتاه، type/required/properties) و پیام‌ها را با حفظ system و آخرین turn به زیر ۱۵٬۵۰۰ کاراکتر می‌رساند. تست ۵د در `verify.py` یک درخواست بزرگ شبیه Claude Code را روی سرویس زنده بررسی می‌کند.
 
-این تغییرات روی سرور زنده اعمال شده‌اند: deployهای `a7e03be`، `ca0b32a` و `a1a64f4` با موفقیت گذشتند. commit کد Petros روی سرور `37b7c92` است و `install.sh` بعد از هر deploy مدارهای بازِ قبلی Redis را هم ریست می‌کند. CI مخزن Petros (test, redis, docker, live-providers) برای commitهای کد سبز است و تست‌های زندهٔ `verify.py` از جمله 2b، 5b و 5c پاس شده‌اند. درخواست streamy `/v1/messages` با tools روی سرویس زنده هم 200 با پاسخ `message_start ... message_stop` گرفت.
+این تغییرات روی سرور زنده اعمال شده‌اند: deploy نهایی `7021267` با موفقیت گذشت و کد Petros روی سرور `5161900` است (به‌همراه scriptهای به‌روز `7e4c410`). CI مخزن Petros برای commit `5161900` سبز است؛ تست‌های زندهٔ `verify.py` شامل 2b، 5b، 5c و 5d پاس شدند. یک درخواست واقعی Claude Code (body کامل ۷۹٬۵۵۰ بایتی، ۲۱ ابزار، پیام role:system) از طریق probe روی سرویس زنده فرستاده شد و **HTTP 200 در ۲.۲ ثانیه** با استریم `message_start ... message_stop` و متن `ok` برگشت.
 
 ## نکتهٔ مهم دربارهٔ freecode.sh
 
@@ -32,8 +32,8 @@
 
 | مخزن | شاخه | تغییرات محلی |
 |---|---|---|
-| `Petros-Token-Pools` | `main` | commit `37b7c92` روی سرور deploy است؛ scriptهای Claude Code در commitهای `e66bc4f` و `51666fa` (مدل جدید، `API_TIMEOUT_MS=600000`، `unset ANTHROPIC_API_KEY`) به mirror push شده‌اند |
-| `code-studio` | `ops/studio-private-install` | deploy سوم (`a1a64f4`) موفق بود (۲m۳۵s) و مدارهای قدیمی را ریست کرد؛ این سند به‌روزرسانی شده است |
+| `Petros-Token-Pools` | `main` | commit `5161900` روی سرور deploy است؛ scriptهای Claude Code در `7e4c410` (مدل `claude-sonnet-5-6`، `API_TIMEOUT_MS=600000`، `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`، `unset ANTHROPIC_API_KEY`) به mirror push شده‌اند؛ workflow موقت probe حذف شده است |
+| `code-studio` | `ops/studio-private-install` | deploy نهایی `7021267` موفق بود (۲m۳۳s)؛ تست ۵د اضافه شد، router در تست failover موقت خاموش شد و این سند به‌روزرسانی شده است |
 
 `code-studio/deploy/aipetros/install.sh` سورس Petros را از `https://github.com/pedrammokarrami/Petros-Token-Pools-ci.git` شاخهٔ `main` می‌گیرد. پس ترتیب درست این است: اول Petros به mirror push و سبز شدن CI، سپس push تغییرات `code-studio` برای deploy.
 
@@ -43,11 +43,12 @@
 - `freecode.sh` بدون account key همچنان `401 {"error":"unauthorized"}` می‌دهد.
 - `aihorde` و `duckduckgo` و `aifreeforever` tool-calling ندارند؛ اکنون در درخواست‌های دارای `tools` رد می‌شوند تا Claude Code پاسخ متنیِ بدون tool نگیرد. برای درخواست‌های tool دار، `PollinationsProvider` پنجرهٔ ۴۵ثانیه‌ای را یک بار در همان request (تا ۵۰ ثانیه و درون timeout) صبر می‌کند و دوباره تلاش می‌کند؛ در نتیجه Claude Code به‌جای دیدن `API error` منتظر می‌ماند و پاسخ می‌گیرد. درخواست‌های بدون tool فوراً به AI Horde می‌روند.
 - در deploy، مدارهای بازِ ذخیره‌شده در Redis (مثل مدار یک‌ساعته‌ای که نسخهٔ قبلی برای 402 ساخته بود) از `/admin/circuits/reset` ریست می‌شوند؛ بدون این کار سرویس تا یک ساعت 503 می‌داد.
+- سقف ۱۶٬۰۰۰ کاراکتری API رایگان Pollinations کلاسیک باعث می‌شد درخواست واقعی Claude Code با 413 رد شود؛ اکنون فقط برای Pollinations و فقط وقتی متن از سقف بگذرد، ابزارها و پیام‌ها فشرده می‌شوند تا زیر ۱۵٬۵۰۰ کاراکتر جا شوند. این یعنی توضیحات طولانی ابزارها/بخش‌هایی از system prompt در مسیر رایگان کوتاه می‌شوند؛ برای کیفیت کامل‌تر همان تصمیم دربارهٔ افزودن کلید Pollinations/FreeCode باقی است.
 - اگر اجرای روان‌تر Claude Code لازم است، باید یا سهمیهٔ Pollinations با یک API key رایگان بالاتر برود (که با سیاست فعلیِ پاک‌کردن credentialها در installer باید بازبینی شود) یا FreeCode با account key فعال شود. این تصمیم عمداً به مالک سرویس واگذار شده و هیچ کلیدی بدون درخواست اضافه نشده است.
 
 ## چه چیزهایی هنوز باید بررسی شوند
 
-1. تست‌های آفلاین Petros در CI mirror سبز شده‌اند (test, redis, docker, live-providers) و deploy سوم هم تست‌های زندهٔ `verify.py` از جمله Test 2b، 5b و 5c را پاس کرده است.
+1. تست‌های آفلاین Petros در CI mirror سبز هستند (test, redis, docker, live-providers) و deploy `7021267` تست‌های زندهٔ `verify.py` شامل Test 2b، 5b، 5c و 5d را پاس کرده است.
 2. اسکریپت قدیمی روی Ubuntu هنوز مقدار `petros-auto` را می‌نوشت و `API_TIMEOUT_MS` نداشت. اسکریپت به‌روز را از mirror اجرا کنید:
    `curl -fsSL https://raw.githubusercontent.com/pedrammokarrami/Petros-Token-Pools-ci/main/examples/claude_code_setup.sh -o /tmp/petros-claude-setup.sh && bash /tmp/petros-claude-setup.sh`
    سپس در همان ترمینال `source ~/.bashrc` (یا ترمینال جدید) اجرا کنید تا `ANTHROPIC_MODEL` و `API_TIMEOUT_MS` و `unset ANTHROPIC_API_KEY` اعمال شوند.
