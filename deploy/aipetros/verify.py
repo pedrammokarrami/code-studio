@@ -484,6 +484,55 @@ def main() -> int:
             f"status={tool_status} retry-after={tool_headers_l.get('retry-after')} error={tool_error}",
         )
 
+    # Test 5d: a Claude-Code-sized prompt is compacted under Pollinations' 16k cap.
+    large_status, _, large_body, large_raw = http(
+        "POST",
+        ORIGIN + "/v1/messages",
+        payload={
+            "model": claude_model,
+            "max_tokens": 64,
+            "system": [
+                {
+                    "type": "text",
+                    "text": "You are Claude Code. " + ("Context. " * 2200),
+                }
+            ],
+            "messages": [{"role": "user", "content": "Reply ok"}],
+            "tools": [
+                {
+                    "name": "Read",
+                    "description": "Read a file. " * 40,
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {
+                            "file_path": {
+                                "type": "string",
+                                "description": "Path to read " * 30,
+                            },
+                            "optional": {"type": "string"},
+                        },
+                        "required": ["file_path"],
+                    },
+                }
+            ],
+        },
+        headers=messages_headers,
+        timeout=150,
+    )
+    save("messages-large-prompt.json", large_body if isinstance(large_body, dict) else large_raw[:2000])
+    large_body_d = large_body if isinstance(large_body, dict) else {}
+    large_text = "".join(
+        str(block.get("text") or "")
+        for block in (large_body_d.get("content") or [])
+        if isinstance(block, dict) and block.get("type") == "text"
+    )
+    large_provider = (large_body_d.get("petros") or {}).get("provider")
+    check(
+        large_status == 200 and bool(large_text.strip()) and large_provider in EXPECTED_CHAT_PROVIDERS,
+        "Test 5d large Claude prompt: compacted under the free 16k cap and answered",
+        f"status={large_status} provider={large_provider} excerpt={large_text[:120]!r}",
+    )
+
     # HTTP -> HTTPS
     no_redirect = urllib.request.build_opener(
         type(
