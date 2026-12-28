@@ -122,7 +122,7 @@ jobs:
           PROBE_ID=android-deployprobe
           PROBE_SECRET=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
           curl -fsS -m 15 -X POST "$BASE/api/pair/register" -H 'content-type: application/json' \
-            -d "{\"deviceId\":\"$PROBE_ID\",\"secret\":\"$PROBE_SECRET\",\"name\":\"Deploy probe\",\"localUrls\":[\"http://192.168.1.50:8090\",\"http://192.168.44.1:8090\"],\"bluetoothUrls\":[\"http://192.168.44.1:8090\"]}" \
+            -d "{\"deviceId\":\"$PROBE_ID\",\"secret\":\"$PROBE_SECRET\",\"name\":\"Deploy probe\",\"model\":\"Deploy probe\",\"localUrls\":[\"http://192.168.1.50:8090\",\"http://192.168.44.1:8090\"],\"bluetoothUrls\":[\"http://192.168.44.1:8090\"],\"sims\":[{\"id\":\"1\",\"slot\":0,\"name\":\"Line A\",\"number\":\"+15550001001\"},{\"id\":\"2\",\"slot\":1,\"name\":\"Line B\",\"number\":\"+15550001002\"}]}" \
             | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"], b; print("register PASS")'
           CODE=$(PAIR_SECRET="$PROBE_SECRET" python3 -c 'import hashlib,hmac,os,time; secret=os.environ["PAIR_SECRET"].encode(); counter=int(time.time()//60); digest=hmac.new(secret, ("petros-pair:%d" % counter).encode(), hashlib.sha256).digest(); print(str(int.from_bytes(digest[:4], "big") % 1000000).zfill(6))')
           PAIR_JSON=$(curl -fsS -m 15 -X POST "$BASE/api/pair" -H 'content-type: application/json' -d "{\"code\":\"$CODE\"}")
@@ -137,7 +137,7 @@ jobs:
           echo "wrong token -> $STATUS"
           test "$STATUS" = "401"
           curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
-            | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["ok"] and s["paired"] and s["auth"]["required"] and s["device"]["localUrls"]==["http://192.168.1.50:8090","http://192.168.44.1:8090"] and s["device"]["bluetoothUrls"]==["http://192.168.44.1:8090"] and s.get("activeCall") is None, s; print("paired state PASS (web/wifi/bluetooth transports)")'
+            | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["ok"] and s["paired"] and s["auth"]["required"] and s["device"]["localUrls"]==["http://192.168.1.50:8090","http://192.168.44.1:8090"] and s["device"]["bluetoothUrls"]==["http://192.168.44.1:8090"] and len(s["device"]["sims"])==2 and s.get("activeCall") is None, s; print("paired state PASS (web/wifi/bluetooth transports and SIM cards)")'
 
           echo "--- unpair ends the session"
           UNPAIR_JSON=$(curl -fsS -m 15 -X POST "$BASE/api/pair" -H 'content-type: application/json' -d "{\"code\":\"$CODE\"}")
@@ -221,6 +221,24 @@ jobs:
           END_CMD=$(echo "$POLL" | python3 -c 'import json,sys; b=json.load(sys.stdin); c=[x for x in b.get("commands",[]) if x.get("kind")=="call-end"]; assert c, b; print(c[0]["id"])')
           signed_post /api/commands/ack "{\"deviceId\":\"$PROBE_ID\",\"id\":\"$END_CMD\",\"ok\":true}" > /dev/null
           echo "call control PASS"
+
+          echo "--- SIM selection and call audio check"
+          curl -fsS -m 15 -X POST "$BASE/api/threads" -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d "{\"name\":\"SIM probe\",\"phone\":\"+15558880001\"}" > /tmp/petros-call-sim-thread.json
+          SIM_THREAD=$(python3 -c 'import json; s=json.load(open("/tmp/petros-call-sim-thread.json")); print(s["threads"][0]["id"])')
+          curl -fsS -m 15 -X POST "$BASE/api/threads/$SIM_THREAD/sim" -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d '{"sim":"2"}' | python3 -c 'import json,sys; s=json.load(sys.stdin); t=[x for x in s["threads"] if x.get("sim")=="2"]; assert t, s.get("error"); print("sim choice PASS")'
+          curl -fsS -m 15 -X POST "$BASE/api/send" -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d "{\"threadId\":\"$SIM_THREAD\",\"text\":\"sim probe text\"}" > /dev/null
+          POLL=$(signed_post /api/commands/poll "{\"deviceId\":\"$PROBE_ID\"}")
+          SIM_CMD=$(echo "$POLL" | python3 -c 'import json,sys; b=json.load(sys.stdin); c=[x for x in b.get("commands",[]) if x.get("kind")=="sms" and x.get("text")=="sim probe text"]; assert c and c[0].get("sim")=="2", b; print(c[0]["id"]); print("sms sim command PASS", file=sys.stderr)')
+          signed_post /api/commands/ack "{\"deviceId\":\"$PROBE_ID\",\"id\":\"$SIM_CMD\",\"ok\":true}" > /dev/null
+          curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $TOKEN" "$BASE/api/threads/$SIM_THREAD" > /dev/null
+          sign_and_post "{\"event\":\"callaudio:report\",\"deviceId\":\"$PROBE_ID\",\"payload\":{\"model\":\"Deploy probe\",\"android\":\"14\",\"result\":\"pass\",\"rms\":4200}}" \
+            | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["result"]=="pass", b; print("call audio report PASS")'
+          curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
+            | python3 -c 'import json,sys; s=json.load(sys.stdin); c=[x for x in s.get("audioChecks",[]) if x["model"]=="Deploy probe"]; assert c and c[0]["result"]=="pass", s.get("audioChecks"); print("call audio state PASS")'
+          echo "sim and audio check PASS"
 
           echo "--- outbound sms and call commands"
           OUT_SENDER="+1556$(date +%H%M%S)"
