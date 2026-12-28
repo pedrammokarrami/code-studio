@@ -101,7 +101,9 @@ jobs:
 
           echo "--- ios ipa and installers"
           curl -fsS -m 15 -o /dev/null "$BASE/install-mac.command"
-          curl -fsS -m 15 -o /dev/null "$BASE/install-windows.cmd"
+          curl -fsS -D /tmp/install-windows.headers -m 15 "$BASE/install-windows.cmd" -o /tmp/install-windows.cmd
+          grep -q '@echo off' /tmp/install-windows.cmd
+          grep -qi 'filename="install-windows.cmd"' /tmp/install-windows.headers || true
           if curl -fsS -m 15 "$BASE/api/health" | python3 -c 'import json,sys; a=json.load(sys.stdin).get("ipa",{}); sys.exit(0 if a.get("available") and a.get("bytes",0)>100000 else 1)'; then
             curl -fsS -m 15 "$BASE/api/health" \
               | python3 -c 'import json,sys; a=json.load(sys.stdin).get("ipa",{}); print("ipa published PASS:", a["bytes"], "bytes")'
