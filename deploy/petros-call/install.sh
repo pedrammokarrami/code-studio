@@ -338,9 +338,13 @@ echo "origin page PASS"
 curl -fsS -I -m 10 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/petros-call/petros-call.apk \
   | grep -qi 'content-type: application/vnd.android.package-archive'
 echo "origin apk route PASS"
-curl -fsS -I -m 10 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/petros-call/petros-call.ipa \
-  | grep -qi 'content-disposition: attachment; filename="petros-call.ipa"'
-echo "origin ipa route PASS"
+if echo "${ORIGIN_HEALTH:-}" | grep -q '"ipa":{"available":true'; then
+  curl -fsS -I -m 10 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/petros-call/petros-call.ipa \
+    | grep -qi 'content-disposition: attachment; filename="petros-call.ipa"'
+  echo "origin ipa route PASS"
+else
+  echo "origin ipa route skipped (ipa not published yet)"
+fi
 HTTP_CHECK=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve aipetros.xyz:80:127.0.0.1 http://aipetros.xyz/petros-call/)
 echo "http->https check: $HTTP_CHECK"
 echo "$HTTP_CHECK" | grep -q '^301 https://aipetros.xyz/petros-call/'
