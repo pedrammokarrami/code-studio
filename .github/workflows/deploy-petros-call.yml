@@ -75,7 +75,16 @@ jobs:
           echo "--- page"
           curl -fsS -m 15 "$BASE/" | tee /tmp/petros-call.html | grep -q '<div id="root">'
           grep -q 'Relay' /tmp/petros-call.html
+          grep -q 'manifest.webmanifest' /tmp/petros-call.html
+          grep -q 'apple-touch-icon' /tmp/petros-call.html
           echo "page PASS"
+
+          echo "--- installable web app"
+          curl -fsS -m 15 "$BASE/manifest.webmanifest" \
+            | python3 -c 'import json,sys; m=json.load(sys.stdin); assert m["name"]=="Petros Call" and m["display"]=="standalone" and m["start_url"], m; print("manifest PASS")'
+          curl -fsS -m 15 -o /dev/null "$BASE/sw.js"
+          curl -fsS -m 15 -o /dev/null "$BASE/apple-touch-icon.png"
+          echo "pwa PASS"
 
           echo "--- android apk"
           curl -fsS -m 15 "$BASE/api/health" \
