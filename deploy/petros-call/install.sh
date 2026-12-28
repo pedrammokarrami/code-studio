@@ -194,6 +194,22 @@ else
   echo "apk download skipped (no android-latest release yet)"
 fi
 
+echo "=== ios ipa"
+IPA_FILE="$APP_DIR/data/petros-call.ipa"
+IPA_URL=https://github.com/pedrammokarrami/Ai-petros-call/releases/download/ios-latest/petros-call.ipa
+if curl -fsSL -m 180 -o "$IPA_FILE.tmp" "$IPA_URL"; then
+  if [ "$(head -c 2 "$IPA_FILE.tmp")" = "PK" ]; then
+    mv "$IPA_FILE.tmp" "$IPA_FILE"
+    echo "ipa updated: $(wc -c < "$IPA_FILE") bytes"
+  else
+    rm -f "$IPA_FILE.tmp"
+    echo "ipa download was not a zip/ipa; keeping the previous file"
+  fi
+else
+  rm -f "$IPA_FILE.tmp"
+  echo "ipa download skipped (no ios-latest release yet)"
+fi
+
 echo "=== nginx snippets"
 mkdir -p /etc/nginx/snippets
 cat > "$NGINX_SNIPPET" <<'NGINX'
@@ -201,6 +217,13 @@ cat > "$NGINX_SNIPPET" <<'NGINX'
 location = /petros-call { return 301 /petros-call/; }
 location = /petros-call/petros-call.apk {
     proxy_pass http://127.0.0.1:__PORT__/petros-call/api/apk;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    access_log /var/log/nginx/aipetros-petros-call.access.log;
+}
+location = /petros-call/petros-call.ipa {
+    proxy_pass http://127.0.0.1:__PORT__/petros-call/api/ipa;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
@@ -315,6 +338,9 @@ echo "origin page PASS"
 curl -fsS -I -m 10 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/petros-call/petros-call.apk \
   | grep -qi 'content-type: application/vnd.android.package-archive'
 echo "origin apk route PASS"
+curl -fsS -I -m 10 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/petros-call/petros-call.ipa \
+  | grep -qi 'content-disposition: attachment; filename="petros-call.ipa"'
+echo "origin ipa route PASS"
 HTTP_CHECK=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve aipetros.xyz:80:127.0.0.1 http://aipetros.xyz/petros-call/)
 echo "http->https check: $HTTP_CHECK"
 echo "$HTTP_CHECK" | grep -q '^301 https://aipetros.xyz/petros-call/'
