@@ -120,7 +120,7 @@ jobs:
           PROBE_ID=android-deployprobe
           PROBE_SECRET=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
           curl -fsS -m 15 -X POST "$BASE/api/pair/register" -H 'content-type: application/json' \
-            -d "{\"deviceId\":\"$PROBE_ID\",\"secret\":\"$PROBE_SECRET\",\"name\":\"Deploy probe\",\"localUrls\":[\"http://192.168.1.50:8090\"]}" \
+            -d "{\"deviceId\":\"$PROBE_ID\",\"secret\":\"$PROBE_SECRET\",\"name\":\"Deploy probe\",\"localUrls\":[\"http://192.168.1.50:8090\",\"http://192.168.44.1:8090\"],\"bluetoothUrls\":[\"http://192.168.44.1:8090\"]}" \
             | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"], b; print("register PASS")'
           CODE=$(PAIR_SECRET="$PROBE_SECRET" python3 -c 'import hashlib,hmac,os,time; secret=os.environ["PAIR_SECRET"].encode(); counter=int(time.time()//60); digest=hmac.new(secret, ("petros-pair:%d" % counter).encode(), hashlib.sha256).digest(); print(str(int.from_bytes(digest[:4], "big") % 1000000).zfill(6))')
           PAIR_JSON=$(curl -fsS -m 15 -X POST "$BASE/api/pair" -H 'content-type: application/json' -d "{\"code\":\"$CODE\"}")
@@ -135,7 +135,7 @@ jobs:
           echo "wrong token -> $STATUS"
           test "$STATUS" = "401"
           curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
-            | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["ok"] and s["paired"] and s["auth"]["required"] and s["device"]["localUrls"]==["http://192.168.1.50:8090"], s; print("paired state PASS")'
+            | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["ok"] and s["paired"] and s["auth"]["required"] and s["device"]["localUrls"]==["http://192.168.1.50:8090","http://192.168.44.1:8090"] and s["device"]["bluetoothUrls"]==["http://192.168.44.1:8090"] and s.get("activeCall") is None, s; print("paired state PASS (web/wifi/bluetooth transports)")'
 
           echo "--- unpair ends the session"
           UNPAIR_JSON=$(curl -fsS -m 15 -X POST "$BASE/api/pair" -H 'content-type: application/json' -d "{\"code\":\"$CODE\"}")
@@ -204,6 +204,21 @@ jobs:
             | python3 -c "import json,sys; s=json.load(sys.stdin); c=[x for x in s.get('calls',[]) if x['id']=='$CALL_ID']; assert c and c[0]['durationSec']==7, s.get('calls'); print('call state PASS')"
           curl -fsS -m 15 -X DELETE -H "Authorization: Bearer $TOKEN" "$BASE/api/calls/$CALL_ID" >/dev/null
           echo "call cleanup PASS"
+
+          echo "--- call control round trip (answer / end from the web phone)"
+          curl -fsS -m 15 -X POST "$BASE/api/call/action" -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d '{"action":"answer","phone":"+15550001111"}' \
+            | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["queued"], b; print("call answer queued PASS")'
+          POLL=$(signed_post /api/commands/poll "{\"deviceId\":\"$PROBE_ID\"}")
+          ANSWER_CMD=$(echo "$POLL" | python3 -c 'import json,sys; b=json.load(sys.stdin); c=[x for x in b.get("commands",[]) if x.get("kind")=="call-answer"]; assert c, b; print(c[0]["id"])')
+          signed_post /api/commands/ack "{\"deviceId\":\"$PROBE_ID\",\"id\":\"$ANSWER_CMD\",\"ok\":true}" > /dev/null
+          curl -fsS -m 15 -X POST "$BASE/api/call/action" -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d '{"action":"end","phone":"+15550001111"}' \
+            | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["queued"], b; print("call end queued PASS")'
+          POLL=$(signed_post /api/commands/poll "{\"deviceId\":\"$PROBE_ID\"}")
+          END_CMD=$(echo "$POLL" | python3 -c 'import json,sys; b=json.load(sys.stdin); c=[x for x in b.get("commands",[]) if x.get("kind")=="call-end"]; assert c, b; print(c[0]["id"])')
+          signed_post /api/commands/ack "{\"deviceId\":\"$PROBE_ID\",\"id\":\"$END_CMD\",\"ok\":true}" > /dev/null
+          echo "call control PASS"
 
           echo "--- outbound sms and call commands"
           OUT_SENDER="+1556$(date +%H%M%S)"
