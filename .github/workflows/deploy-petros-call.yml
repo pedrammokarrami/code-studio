@@ -109,6 +109,7 @@ jobs:
             grep -qi 'content-disposition: attachment; filename="petros-call.ipa"' /tmp/ipa-headers.txt
             curl -fsS -m 120 -o /tmp/petros-call.ipa "https://aipetros.xyz/petros-call/petros-call.ipa"
             head -c 2 /tmp/petros-call.ipa | grep -q 'PK'
+            sha256sum /tmp/petros-call.ipa
             echo "ipa download PASS"
           else
             echo "ipa not published yet (iOS build pending on GitHub macOS capacity); installer scripts are live"
