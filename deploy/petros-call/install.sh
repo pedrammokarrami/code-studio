@@ -132,6 +132,7 @@ credentials.write_text(
     'Pairing: open the Android app and type the 6-digit code it shows (it changes every minute) '
     'in the web app.\n'
     'Android APK: https://aipetros.xyz/petros-call/petros-call.apk\n'
+    'iPhone IPA (SideStore / iloader): https://aipetros.xyz/petros-call/petros-call.ipa\n'
     'Master code for scripts (Bearer): %s\n'
     % pair_code,
     encoding='utf-8',
