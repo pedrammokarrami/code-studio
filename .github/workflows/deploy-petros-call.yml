@@ -224,4 +224,4 @@ jobs:
           set -euo pipefail
           sshpass -p "$SSH_PASSWORD" ssh \
             -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
-            "set -e; echo '--- container'; docker ps --filter name=petros-call --format '{{.Names}} {{.Status}} {{.Ports}}'; echo '--- logs'; docker logs --tail 20 petros-call; echo '--- app link and credentials'; cat /opt/petros-call/credentials.txt; echo '--- android apk'; ls -l /opt/petros-call/data/petros-call.apk; echo '--- store'; ls -l /opt/petros-call/data/store.json; echo '--- nginx'; nginx -t 2>&1"
+            "set -e; echo '--- container'; docker ps --filter name=petros-call --format '{{.Names}} {{.Status}} {{.Ports}}'; echo '--- logs'; docker logs --tail 20 petros-call; echo '--- app link and credentials'; cat /opt/petros-call/credentials.txt; echo '--- android apk'; ls -l /opt/petros-call/data/petros-call.apk; echo '--- store'; ls -l /opt/petros-call/data/store.json; echo '--- nginx'; nginx -t 2>&1; grep -c 'location = /petros-call/api/audio' /etc/nginx/snippets/aipetros-petros-call.conf"
