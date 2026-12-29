@@ -1,8 +1,7 @@
 name: Probe the user and social backend
 
-# A read-only look at the AIGAMERIA user/social backend after the repair: the
-# profile routes (which still print the login address) and the nginx test that
-# refused the /api/v1/health line.
+# A read-only look at the clubs routes: every place a username is put in a
+# reply that anyone can read.
 on:
   push:
     branches: [feature/assembly-engine]
@@ -29,17 +28,15 @@ jobs:
           sudo apt-get update -qq || true
           sudo apt-get install -y -qq sshpass
 
-      - name: Read the profile routes and the nginx test
+      - name: Read where the clubs routes print a username
         run: |
           set -euo pipefail
           remote() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- the profile routes'
-          remote 'sed -n "259,340p" /opt/aigameria/backend-aigameria/app/user_routes.py'
-          echo '--- the nginx test as it stands'
-          remote 'nginx -t 2>&1 | tail -4'
-          echo '--- the nginx menu location, in its file'
-          remote 'f=$(grep -rl "location = /api/v1/menu" /etc/nginx | head -1); echo "file=$f"; ls -l "$f"; grep -n -B4 -A4 "location = /api/v1/menu" "$f" | head -24'
-          echo '--- the nginx backup the repair kept'
-          remote 'ls -l /root/aigameria-backups/backend-*/nginx-* 2>/dev/null | tail -3; f=$(ls -1t /root/aigameria-backups/backend-*/nginx-* 2>/dev/null | head -1); [ -n "$f" ] && grep -n "api/v1/health" "$f" | head -3'
+          echo '--- username in the clubs routes'
+          remote 'grep -n "username" /opt/aigameria/backend-aigameria/app/clubs_routes.py | head -30'
+          echo '--- the owner block of the clubs list'
+          remote 'grep -n -B4 -A16 "\"owner\"" /opt/aigameria/backend-aigameria/app/clubs_routes.py | head -60'
+          echo '--- where the live clubs payload prints one'
+          remote 'curl -s http://127.0.0.1:8090/api/v1/clubs | grep -o "\"username\":\"[^\"]*\"" | sort -u | head -8'
