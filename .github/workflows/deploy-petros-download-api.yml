@@ -1,7 +1,7 @@
 name: Deploy petros-download resolver
 
 # Installs (or updates) the yt-dlp resolver behind https://aipetros.xyz/petros-download/api/
-# Also installs ffmpeg for split video/audio merges.
+# Also installs ffmpeg for split video/audio merges (yt-dlp downloads and merges them).
 # on the server: a Node service on 127.0.0.1:8391, proxied by nginx, and proves
 # it with a real resolve of a YouTube link plus a ranged media request.
 
