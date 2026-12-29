@@ -19,6 +19,8 @@ The repairs:
   6. POST /api/v1/users/password changes the password of the email that
      signs in, with the session token.
   7. GET /api/v1/health answers, through nginx too.
+  8. every write belongs to the session that sent it: room messages, profile
+     edits, follows, club create/join/leave and the websocket.
 """
 import os
 import shutil
@@ -678,6 +680,83 @@ def patch_ws_routes_round_two():
     write_app("ws_routes.py", text)
 
 
+def patch_follow_and_club_writes():
+    """A follow and a club write are the session's, never an id the body names."""
+    text = read_app("user_routes.py")
+
+    text = swap(
+        text,
+        '    if target == user_id:\n'
+        '        raise HTTPException(status_code=400, detail="cannot follow yourself")\n'
+        '\n'
+        '    db = get_db()\n'
+        '    _require_user(db, user_id)\n'
+        '    _require_user(db, target)\n',
+        '    if target == user_id:\n'
+        '        raise HTTPException(status_code=400, detail="cannot follow yourself")\n'
+        '\n'
+        '    _session_user(request, user_id)\n'
+        '    db = get_db()\n'
+        '    _require_user(db, user_id)\n'
+        '    _require_user(db, target)\n',
+        "user_routes.follow needs the session",
+        marker='    _session_user(request, user_id)\n    db = get_db()\n    _require_user(db, user_id)\n    _require_user(db, target)\n',
+    )
+
+    text = swap(
+        text,
+        '@router.delete("/users/{user_id}/follow/{target_user_id}")\n'
+        'def unfollow_user(user_id: str, target_user_id: str) -> Dict[str, Any]:\n'
+        '    db = get_db()\n'
+        '    _require_user(db, user_id)\n',
+        '@router.delete("/users/{user_id}/follow/{target_user_id}")\n'
+        'def unfollow_user(user_id: str, target_user_id: str, request: Request) -> Dict[str, Any]:\n'
+        '    _session_user(request, user_id)\n'
+        '    db = get_db()\n'
+        '    _require_user(db, user_id)\n',
+        "user_routes.unfollow needs the session",
+        marker='def unfollow_user(user_id: str, target_user_id: str, request: Request)',
+    )
+
+    write_app("user_routes.py", text)
+
+    text = read_app("clubs_routes.py")
+
+    if "def _club_session_user(" not in text:
+        anchor = "def _sponsor_rows(db) -> List[Dict[str, Any]]:"
+        if text.count(anchor) != 1:
+            raise AssertionError("clubs_routes session helper: anchor not found once")
+        helper = (
+            "def _club_session_user(request: Request, claimed: str = \"\") -> str:\n"
+            '    """The player a club write belongs to: the session\'s own user, never the body\'s claim."""\n'
+            "    from .user_routes import _session_user\n"
+            "    return _session_user(request, claimed)\n"
+            "\n\n"
+        )
+        text = text.replace(anchor, helper + anchor, 1)
+        note("clubs_routes._club_session_user: added")
+
+    for name, signature in (
+        ("create_club", 'async def create_club(request: Request) -> Dict[str, Any]:\n'),
+        ("join_club", 'async def join_club(club_id: str, request: Request) -> Dict[str, Any]:\n'),
+        ("leave_club", 'async def leave_club(club_id: str, request: Request) -> Dict[str, Any]:\n'),
+    ):
+        text = swap(
+            text,
+            signature
+            + '    body = await request.json() if await request.body() else {}\n'
+            + '    user_id = resolve_user(request, str(body.get("user_id") or ""))\n',
+            signature
+            + '    body = await request.json() if await request.body() else {}\n'
+            + '    user_id = _club_session_user(request, str(body.get("user_id") or "").strip())\n',
+            f"clubs_routes.{name} needs the session",
+            marker=signature + '    body = await request.json() if await request.body() else {}\n'
+            + '    user_id = _club_session_user(',
+        )
+
+    write_app("clubs_routes.py", text)
+
+
 def nginx_health():
     """Add our own routes to every loaded file that holds the menu route.
 
@@ -800,6 +879,7 @@ def main():
         patch_clubs_routes()
         patch_user_routes_round_two()
         patch_ws_routes_round_two()
+        patch_follow_and_club_writes()
         compile_files()
         clean_database()
     except Exception as error:  # noqa: BLE001 - the report is the point

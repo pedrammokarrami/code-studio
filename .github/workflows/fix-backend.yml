@@ -132,6 +132,23 @@ jobs:
           echo "PATCH profile status $code"; cat /tmp/anon2.json; echo
           test "$code" = '401'
 
+          echo '--- a follow and a club write with no session are refused'
+          code=$(curl -s -o /tmp/anon3.json -w '%{http_code}' --http1.1 -X POST "https://aigameria.com/api/v1/users/usr_eb9481a1b5f3/follow" \
+            -H 'content-type: application/json' -d '{"target_user_id":"usr_8999720269be"}')
+          echo "POST follow status $code"; cat /tmp/anon3.json; echo
+          test "$code" = '401'
+          code=$(curl -s -o /tmp/anon4.json -w '%{http_code}' --http1.1 -X DELETE "https://aigameria.com/api/v1/users/usr_eb9481a1b5f3/follow/usr_8999720269be")
+          echo "DELETE follow status $code"; cat /tmp/anon4.json; echo
+          test "$code" = '401'
+          code=$(curl -s -o /tmp/anon5.json -w '%{http_code}' --http1.1 -X POST "https://aigameria.com/api/v1/clubs/club_d6453afa9692/join" \
+            -H 'content-type: application/json' -d '{"user_id":"usr_eb9481a1b5f3"}')
+          echo "POST club join status $code"; cat /tmp/anon5.json; echo
+          test "$code" = '401'
+          code=$(curl -s -o /tmp/anon6.json -w '%{http_code}' --http1.1 -X POST "https://aigameria.com/api/v1/clubs" \
+            -H 'content-type: application/json' -d '{"user_id":"usr_eb9481a1b5f3","name":"No Session Club","tag":"NSC"}')
+          echo "POST club create status $code"; cat /tmp/anon6.json; echo
+          test "$code" = '401'
+
           echo '--- the messages: UTC zone marker, handles, reactions'
           curl -fsS --http1.1 "https://aigameria.com/api/v1/social/rooms/global/messages?deploy=$bust" -o /tmp/messages.json
           python3 - <<'PY'
