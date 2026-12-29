@@ -45,7 +45,7 @@ jobs:
           After=network.target
 
           [Service]
-          ExecStart=/usr/bin/node /opt/petros-download/server.js
+          ExecStart=/usr/bin/env node /opt/petros-download/server.js
           Restart=always
           RestartSec=3
 
@@ -74,8 +74,14 @@ jobs:
             systemctl daemon-reload
             systemctl enable petros-download >/dev/null 2>&1 || true
             systemctl restart petros-download
-            sleep 1
-            systemctl is-active petros-download"
+            sleep 2
+            if ! systemctl is-active --quiet petros-download; then
+              echo 'petros-download is not running:'
+              systemctl status --no-pager petros-download | tail -20 || true
+              journalctl -u petros-download -n 20 --no-pager || true
+              exit 1
+            fi
+            echo \"petros-download is active on \$(command -v node)\""
 
       - name: Route /petros-download/api/ to the resolver in nginx
         run: |
