@@ -1,8 +1,7 @@
 name: Probe the user and social backend
 
-# A read-only look at the routes and the packages before the next repair:
-# how the routers are mounted, how the socket and the write routes check a
-# session, and what the venv has for web push.
+# A read-only look at what the server holds now: the follow and club write
+# routes, the catalog snapshot timer and its file, and the push table.
 on:
   push:
     branches: [feature/assembly-engine]
@@ -29,13 +28,19 @@ jobs:
           sudo apt-get update -qq || true
           sudo apt-get install -y -qq sshpass
 
-      - name: Read the routers, the socket auth and the packages
+      - name: Read the follow routes, the snapshot timer and the session checks
         run: |
           set -euo pipefail
           remote() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- the session helpers'
-          remote 'grep -n "def resolve_user\|def optional_user\|def current_user\|def _session_user\|def enforce" /opt/aigameria/backend-aigameria/app/*.py; echo ---; sed -n "118,160p" /opt/aigameria/backend-aigameria/app/user_routes.py'
           echo '--- the follow routes'
           remote 'sed -n "355,425p" /opt/aigameria/backend-aigameria/app/user_routes.py'
+          echo '--- the club write routes'
+          remote 'sed -n "447,500p" /opt/aigameria/backend-aigameria/app/clubs_routes.py'
+          echo '--- the catalog snapshot timer'
+          remote 'date -u; systemctl is-enabled aigameria-catalog-snapshot.timer; systemctl is-active aigameria-catalog-snapshot.timer; systemctl show aigameria-catalog-snapshot.timer -p LastTriggerUSec -p NextElapseUSecRealtime -p UnitFileState; systemctl status aigameria-catalog-snapshot.service --no-pager | head -8'
+          echo '--- the snapshot file'
+          remote 'ls -l /var/www/aigameria-hub/catalog-archive.json; head -c 160 /var/www/aigameria-hub/catalog-archive.json; echo'
+          echo '--- the push subscriptions table'
+          remote '/usr/bin/python3 -c "import sqlite3; db=sqlite3.connect(\"/opt/aigameria/backend-aigameria/.data/aigameria_api.sqlite\"); print(\"push rows\", db.execute(\"select count(*) from push_subscriptions\").fetchone()[0])" 2>&1 | head -3'
