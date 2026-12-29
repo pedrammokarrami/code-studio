@@ -34,5 +34,5 @@ jobs:
           remote() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- the club list'
-          remote 'grep -n "def _list\|def list_clubs\|def _hub_club" /opt/aigameria/backend-aigameria/app/clubs_routes.py; echo ---; sed -n "1,80p" /opt/aigameria/backend-aigameria/app/clubs_routes.py'
+          echo '--- the club list and the hub view'
+          remote 'sed -n "351,470p" /opt/aigameria/backend-aigameria/app/clubs_routes.py'
