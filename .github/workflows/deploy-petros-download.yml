@@ -1,0 +1,83 @@
+name: Deploy petros-download
+
+# Serves the Universal Download Engine benchmark report at
+# https://aipetros.xyz/petros-download/ from the files in the public CI mirror,
+# reads the live page back afterwards, and fails loudly when the aipetros.xyz
+# nginx web root cannot be found on the server.
+
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/deploy-petros-download.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-petros-download
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+      SRC: https://raw.githubusercontent.com/pedrammokarrami/universal-download-ci/feat/core-engine-http-slice
+      URL: https://aipetros.xyz/petros-download/
+    steps:
+      - name: Refuse to run without the server password
+        run: |
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty: add the root password of the server.' >&2
+            exit 1
+          fi
+
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then
+            echo 'sshpass is already installed'
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+          fi
+
+      - name: Download the report page and its benchmark data
+        run: |
+          mkdir -p out
+          curl -fsS -m 30 "$SRC/index.html" -o out/index.html
+          if curl -fsS -m 30 "$SRC/benchmarks/results/latest-linux.csv" -o out/latest-linux.csv; then
+            echo "benchmark rows: $(wc -l < out/latest-linux.csv)"
+          else
+            rm -f out/latest-linux.csv
+            echo "no committed benchmark CSV in the mirror yet; the page will say so"
+          fi
+          ls -l out
+
+      - name: Publish to the aipetros.xyz web root
+        run: |
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          root=$(ssh_run "grep -Rhs -A8 'server_name[^;]*aipetros\.xyz' /etc/nginx/sites-enabled /etc/nginx/conf.d /etc/nginx/nginx.conf 2>/dev/null | grep -m1 -E '^[[:space:]]*root[[:space:]]+' | awk '{print \$2}' | tr -d ';'")
+          if [ -z "$root" ]; then
+            echo 'could not find the aipetros.xyz web root in the nginx configuration' >&2
+            ssh_run "grep -Rhs -B2 -A8 'server_name[^;]*aipetros\.xyz' /etc/nginx 2>/dev/null | head -40" >&2 || true
+            exit 1
+          fi
+          echo "aipetros.xyz web root: $root"
+          ssh_run "mkdir -p '$root/petros-download/benchmarks/results'"
+          base64 -w0 out/index.html | ssh_run "base64 -d > '$root/petros-download/index.html'"
+          if [ -s out/latest-linux.csv ]; then
+            base64 -w0 out/latest-linux.csv | ssh_run "base64 -d > '$root/petros-download/benchmarks/results/latest-linux.csv'"
+          fi
+          ssh_run "chmod -R a+rX '$root/petros-download' && ls -l '$root/petros-download' '$root/petros-download/benchmarks/results'"
+
+      - name: Read the live page back
+        run: |
+          bust=$(date +%s)
+          code=$(curl -sS -m 25 -o live.html -w '%{http_code}' "$URL?deploy=$bust")
+          echo "https://aipetros.xyz/petros-download/ answered $code"
+          grep -q 'Benchmark Report' live.html
+          echo 'the live page is the Universal Download Engine benchmark report'
