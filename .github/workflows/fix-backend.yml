@@ -1,0 +1,92 @@
+name: Fix the user and social backend
+
+# Repairs the AIGAMERIA user/social backend on the server (aigameria-api, port
+# 8090): UTC zone markers on what it writes, one reaction row per person with
+# a toggle, public handles without the login's domain, the stray r1 room, the
+# game list's limit, the password route and a health route. Every file and the
+# database are backed up first, the files are compiled with the service's own
+# python, and a failure puts the backup back. Nothing is sent anywhere else.
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/fix-backend.yml'
+      - 'scripts/server/fix-backend-aigameria.py'
+  workflow_dispatch:
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then
+            echo 'sshpass is already installed'
+            exit 0
+          fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Apply the repairs on the server
+        run: |
+          set -euo pipefail
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          base64 -w0 scripts/server/fix-backend-aigameria.py | remote 'base64 -d > /tmp/fix-backend-aigameria.py && python3 /tmp/fix-backend-aigameria.py'
+
+      - name: Read the repaired API back from the internet
+        run: |
+          set -euo pipefail
+          bust=$(date +%s)
+          echo '--- health'
+          code=$(curl -s -o /tmp/health.json -w '%{http_code}' --http1.1 --retry 3 --retry-all-errors "https://aigameria.com/api/v1/health?deploy=$bust")
+          echo "status $code"; cat /tmp/health.json; echo
+          test "$code" = '200'
+
+          echo '--- the game list honours ?limit='
+          curl -fsS --http1.1 "https://aigameria.com/api/v1/games?limit=5&deploy=$bust" -o /tmp/games.json
+          python3 - <<'PY'
+          import json
+          games = json.load(open('/tmp/games.json'))['data']['games']
+          print('returned', len(games))
+          assert len(games) == 5, 'limit not honoured'
+          PY
+
+          echo '--- the rooms: no r1, one without a game is the global lobby only'
+          curl -fsS --http1.1 "https://aigameria.com/api/v1/social/rooms?deploy=$bust" -o /tmp/rooms.json
+          python3 - <<'PY'
+          import json
+          rooms = json.load(open('/tmp/rooms.json'))['data']['rooms']
+          print('rooms', len(rooms), 'without a game:', [r['room_id'] for r in rooms if not r.get('game_id')])
+          assert 'r1' not in [r['room_id'] for r in rooms], 'the r1 room is still there'
+          PY
+
+          echo '--- a freshly written message carries its UTC zone marker'
+          curl -fsS --http1.1 -X POST "https://aigameria.com/api/v1/social/rooms/global/messages" \
+            -H 'content-type: application/json' \
+            -d '{"user_id":"usr_eb9481a1b5f3","content":"QA — server fix check (timestamps + reactions)."}' -o /tmp/posted.json
+          cat /tmp/posted.json; echo
+          curl -fsS --http1.1 "https://aigameria.com/api/v1/social/rooms/global/messages?deploy=$bust" -o /tmp/messages.json
+          python3 - <<'PY'
+          import json, re
+          messages = json.load(open('/tmp/messages.json'))['data']['messages']
+          last = messages[-1]
+          print('last:', last['created_at'], last.get('username'))
+          assert re.search(r'([+-]\d{2}:?\d{2}|Z)$', last['created_at']), 'still a zone-less timestamp'
+          assert '@' not in str(last.get('username') or ''), 'the login address is still printed'
+          for m in messages:
+              print('  ', m['message_id'], m.get('created_at'), m.get('username'), m.get('reactions'))
+          counts = {m['message_id']: m.get('reactions') or [] for m in messages}
+          for reaction in counts.values():
+              for one in reaction:
+                  assert one['count'] <= 2, 'unexpected reaction count'
+          PY

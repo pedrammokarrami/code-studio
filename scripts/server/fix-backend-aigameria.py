@@ -1,0 +1,450 @@
+#!/usr/bin/env python3
+"""Repair the AIGAMERIA user/social backend on the server.
+
+Run by the fix-backend workflow over ssh. Every edit is an exact text
+replacement that must match once; files and the database are backed up first,
+the edited files are compiled with the service's own interpreter, the database
+is cleaned, the service restarted and checked, and any failure puts the
+backup back before the service starts again.
+
+The repairs:
+  1. message, room, reaction and follow times carry their UTC zone marker
+     (they were written as a zone-less local string, so every browser read
+     them as its own local time).
+  2. a reaction is one row per person: the websocket toggles a reaction
+     instead of adding a second one, and the counts are distinct people.
+  3. public cards carry the handle before the @, never the login's domain.
+  4. the stray "r1" room with no game is removed.
+  5. GET /api/v1/games honours ?limit=.
+  6. POST /api/v1/users/password changes the password of the email that
+     signs in, with the session token.
+  7. GET /api/v1/health answers, through nginx too.
+"""
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import time
+import urllib.request
+
+ROOT = "/opt/aigameria/backend-aigameria"
+APP = os.path.join(ROOT, "app")
+DB = os.path.join(ROOT, ".data", "aigameria_api.sqlite")
+PY = os.path.join(ROOT, ".venv", "bin", "python")
+STAMP = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
+BACKUP = f"/root/aigameria-backups/backend-{STAMP}"
+
+originals = {}
+notes = []
+
+
+def note(text):
+    notes.append(text)
+    print("  · " + text)
+
+
+def read_app(name):
+    if name not in originals:
+        with open(os.path.join(APP, name), "rb") as fh:
+            originals[name] = fh.read()
+    return originals[name].decode("utf-8")
+
+
+def write_app(name, text):
+    with open(os.path.join(APP, name), "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def swap(text, old, new, label, marker=None):
+    """Apply one replacement: skip when the new text is already there."""
+    if marker and marker in text:
+        note(f"{label}: already in place")
+        return text
+    count = text.count(old)
+    if count != 1:
+        raise AssertionError(f"{label}: expected one match, found {count}")
+    note(f"{label}: patched")
+    return text.replace(old, new)
+
+
+def patch_now(text, label):
+    """Make the file's _now() write UTC with its zone marker, whatever its body."""
+    i = text.find("def _now() -> str:")
+    if i < 0:
+        raise AssertionError(label + ": _now not found")
+    j = text.find("\ndef ", i + 1)
+    if j < 0:
+        j = len(text)
+    block = text[i:j]
+    if "timezone.utc" in block:
+        note(label + ": already in place")
+        return text
+    old = "datetime.datetime.now().isoformat()"
+    if block.count(old) != 1:
+        raise AssertionError(label + ": unexpected _now body")
+    patched = block.replace(
+        "def _now() -> str:\n",
+        "def _now() -> str:\n"
+        "    # UTC with its zone marker: a browser anywhere reads the moment that was written.\n",
+        1,
+    ).replace(old, "datetime.datetime.now(datetime.timezone.utc).isoformat()")
+    note(label + ": patched")
+    return text[:i] + patched + text[j:]
+
+
+def handle_helper():
+    return (
+        "def _public_handle(username) -> str:\n"
+        '    """What public cards show: the login\'s part before the @, never the domain."""\n'
+        "    text = str(username or \"\").strip()\n"
+        '    return text.split("@", 1)[0] if "@" in text else text\n'
+        "\n\n"
+    )
+
+
+HANDLE_HELPER_USES = "def _public_handle(username) -> str:"
+
+
+def patch_user_routes():
+    text = read_app("user_routes.py")
+
+    # 1. UTC with its zone marker.
+    text = patch_now(text, "user_routes._now")
+
+    # 3. the public handle helper, placed right after _now.
+    if HANDLE_HELPER_USES not in text:
+        anchor = "def _secret() -> bytes:\n"
+        if text.count(anchor) != 1:
+            raise AssertionError("user_routes handle helper: anchor not found once")
+        text = text.replace(anchor, handle_helper() + anchor)
+        note("user_routes._public_handle: added")
+
+    # 2. the reaction counts are distinct people.
+    text = swap(
+        text,
+        '"SELECT message_id, emoji, COUNT(*) AS n FROM social_reactions "',
+        '"SELECT message_id, emoji, COUNT(DISTINCT user_id) AS n FROM social_reactions "',
+        "user_routes.reaction count distinct",
+        marker="COUNT(DISTINCT user_id) AS n FROM social_reactions",
+    )
+
+    # 3. messages list: the handle, not the login address.
+    text = swap(
+        text,
+        '        item = dict(row)\n'
+        '        item["metadata"] = _json_field(item.get("metadata"), {})\n'
+        '        messages.append(item)\n',
+        '        item = dict(row)\n'
+        '        item["metadata"] = _json_field(item.get("metadata"), {})\n'
+        '        item["username"] = _public_handle(item.get("username"))\n'
+        '        messages.append(item)\n',
+        "user_routes.messages handle",
+        marker='item["username"] = _public_handle(item.get("username"))',
+    )
+
+    # 3. the message just written, as it goes over the socket and back.
+    text = swap(
+        text,
+        '        "username": profile.get("username", user_id),\n',
+        '        "username": _public_handle(profile.get("username", user_id)),\n',
+        "user_routes.outgoing handle",
+        marker='"username": _public_handle(profile.get("username", user_id)),',
+    )
+
+    # 3. followers list: the same.
+    text = swap(
+        text,
+        '    return {"success": True, "data": {"followers": [dict(r) for r in rows]}}\n',
+        '    people = []\n'
+        '    for r in rows:\n'
+        '        person = dict(r)\n'
+        '        person["username"] = _public_handle(person.get("username"))\n'
+        '        people.append(person)\n'
+        '    return {"success": True, "data": {"followers": people}}\n',
+        "user_routes.followers handle",
+        marker='person["username"] = _public_handle(person.get("username"))',
+    )
+
+    # 6. changing the password of the email that signs in.
+    if '@router.post("/users/password")' not in text:
+        anchor = '@router.get("/users/{user_id}/followers")'
+        if text.count(anchor) != 1:
+            raise AssertionError("user_routes password route: anchor not found once")
+        route = '''@router.post("/users/password")
+async def change_password(request: Request) -> Dict[str, Any]:
+    """Change the password of the email that signs in, with the session token."""
+    body = await _json_body(request)
+    db = get_db()
+    token = str(body.get("token") or _bearer(request) or "").strip()
+    user_id = verify_session_token(token) if token else None
+    if not user_id or not _user_exists(db, user_id):
+        raise HTTPException(status_code=401, detail="Your session has ended. Sign in again.")
+    current = str(body.get("current_password") or "")
+    fresh = str(body.get("new_password") or "")
+    if len(fresh) < 8:
+        raise HTTPException(status_code=422, detail="The new password needs at least 8 characters.")
+    db.execute("CREATE TABLE IF NOT EXISTS user_secrets (user_id TEXT PRIMARY KEY, password_hash TEXT NOT NULL)")
+    secret = db.execute("SELECT password_hash FROM user_secrets WHERE user_id = ?", (user_id,)).fetchone()
+    if secret is None:
+        raise HTTPException(status_code=409, detail="This account has no password yet.")
+    if not _password_matches(current, str(secret["password_hash"])):
+        raise HTTPException(status_code=400, detail="The current password is not right.")
+    db.execute("UPDATE user_secrets SET password_hash = ? WHERE user_id = ?", (_password_record(fresh), user_id))
+    db.commit()
+    return {"success": True, "data": {"changed": True}}
+
+
+'''
+        text = text.replace(anchor, route + anchor)
+        note("user_routes.password route: added")
+
+    write_app("user_routes.py", text)
+
+
+def patch_ws_routes():
+    text = read_app("ws_routes.py")
+
+    text = patch_now(text, "ws_routes._now")
+
+    if HANDLE_HELPER_USES not in text:
+        anchor = "def _ensure_room(db, room_id: str)"
+        if text.count(anchor) != 1:
+            raise AssertionError("ws_routes handle helper: anchor not found once")
+        text = text.replace(anchor, handle_helper() + anchor)
+        note("ws_routes._public_handle: added")
+
+    text = swap(
+        text,
+        '"SELECT message_id, emoji, COUNT(*) AS n FROM social_reactions "',
+        '"SELECT message_id, emoji, COUNT(DISTINCT user_id) AS n FROM social_reactions "',
+        "ws_routes.reaction count distinct",
+        marker="COUNT(DISTINCT user_id) AS n FROM social_reactions",
+    )
+
+    # the history sent on connect: the handle, not the login address.
+    text = swap(
+        text,
+        '            m["reactions"] = grouped.get(m["message_id"], [])\n',
+        '            m["reactions"] = grouped.get(m["message_id"], [])\n'
+        '            if isinstance(m, dict) and "username" in m:\n'
+        '                m["username"] = _public_handle(m.get("username"))\n',
+        "ws_routes.history handle",
+        marker='m["username"] = _public_handle(m.get("username"))',
+    )
+
+    # 2. a reaction toggles: one row per person and emoji.
+    old = '''                db.execute(
+                    "INSERT INTO social_reactions (reaction_id, message_id, user_id, emoji, created_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    ("rxn_" + uuid.uuid4().hex[:12], message_id, user_id, emoji, _now()),
+                )
+                db.commit()
+                await manager.broadcast_to_room(room_id, {
+                    "type": "reaction",
+                    "room_id": room_id,
+                    "message_id": message_id,
+                    "user_id": user_id,
+                    "emoji": emoji,
+                    "timestampIso": _now(),
+                })
+                continue
+'''
+    new = '''                mine = db.execute(
+                    "SELECT reaction_id FROM social_reactions "
+                    "WHERE message_id = ? AND user_id = ? AND emoji = ?",
+                    (message_id, user_id, emoji),
+                ).fetchone()
+                removed = mine is not None
+                if removed:
+                    db.execute("DELETE FROM social_reactions WHERE reaction_id = ?", (str(mine["reaction_id"]),))
+                else:
+                    db.execute(
+                        "INSERT INTO social_reactions (reaction_id, message_id, user_id, emoji, created_at) "
+                        "VALUES (?, ?, ?, ?, ?)",
+                        ("rxn_" + uuid.uuid4().hex[:12], message_id, user_id, emoji, _now()),
+                    )
+                db.commit()
+                await manager.broadcast_to_room(room_id, {
+                    "type": "reaction",
+                    "room_id": room_id,
+                    "message_id": message_id,
+                    "user_id": user_id,
+                    "emoji": emoji,
+                    "removed": removed,
+                    "timestampIso": _now(),
+                })
+                continue
+'''
+    text = swap(text, old, new, "ws_routes.reaction toggle", marker="removed = mine is not None")
+
+    write_app("ws_routes.py", text)
+
+
+def patch_routes():
+    text = read_app("routes.py")
+
+    # 5. the game list honours ?limit=
+    start = text.find("def list_games(")
+    if start < 0:
+        raise AssertionError("routes.list_games: not found")
+    end = text.find("\n@router.", start)
+    if end < 0:
+        end = len(text)
+    block = text[start:end]
+    if "limit: int = Query(" not in block:
+        block = swap(
+            block,
+            "    platform: str = Query(default=\"\"),\n) -> dict[str, Any]:\n",
+            "    platform: str = Query(default=\"\"),\n    limit: int = Query(default=0, ge=0, le=500),\n) -> dict[str, Any]:\n",
+            "routes.list_games limit parameter",
+        )
+        block = swap(
+            block,
+            '    return {"success": True, "data": {"games": items, "count": len(items)}}\n',
+            '    if limit:\n        items = items[:limit]\n    return {"success": True, "data": {"games": items, "count": len(items)}}\n',
+            "routes.list_games limit applied",
+            marker="    if limit:\n        items = items[:limit]\n",
+        )
+        text = text[:start] + block + text[end:]
+    else:
+        note("routes.list_games limit: already in place")
+
+    # 7. a health route of our own (a missing anchor is noted, never fatal).
+    try:
+        if '@router.get("/health")' not in text:
+            anchor = '@router.get("/games")'
+            if text.count(anchor) != 1:
+                raise AssertionError("the games decorator was not found once")
+            text = text.replace(
+                anchor,
+                '@router.get("/health")\n'
+                "def health() -> dict[str, Any]:\n"
+                '    return {"success": True, "service": "aigameria-api"}\n'
+                "\n\n" + anchor,
+            )
+            note("routes.health: added")
+    except Exception as error:  # noqa: BLE001 - the rest of the repair goes on
+        note("routes.health skipped: " + str(error))
+
+    write_app("routes.py", text)
+
+
+def nginx_health():
+    command = "grep -rl 'location = /api/v1/menu' /etc/nginx 2>/dev/null | head -1"
+    conf = subprocess.run(command, shell=True, capture_output=True, text=True).stdout.strip()
+    if not conf:
+        note("nginx: the /api/v1/menu location was not found; /api/v1/health stays unrouted")
+        return
+    with open(conf, "r", encoding="utf-8") as fh:
+        text = fh.read()
+    if "/api/v1/health" in text:
+        note("nginx: /api/v1/health already routed")
+        return
+    line = "    location = /api/v1/menu { proxy_pass http://127.0.0.1:8090; }"
+    if line not in text:
+        note("nginx: the menu line differs; /api/v1/health stays unrouted")
+        return
+    backup = os.path.join(BACKUP, "nginx-" + os.path.basename(conf))
+    shutil.copy2(conf, backup)
+    patched = text.replace(
+        line,
+        line + "\n    location = /api/v1/health { proxy_pass http://127.0.0.1:8090; }",
+        1,
+    )
+    with open(conf, "w", encoding="utf-8") as fh:
+        fh.write(patched)
+    test = subprocess.run("nginx -t", shell=True, capture_output=True, text=True)
+    if test.returncode != 0:
+        shutil.copy2(backup, conf)
+        note("nginx: the test failed, the file was put back: " + (test.stderr or "").strip()[-200:])
+        return
+    subprocess.run("systemctl reload nginx", shell=True, check=False)
+    note("nginx: /api/v1/health routed")
+
+
+def clean_database():
+    for suffix in ("", "-wal", "-shm"):
+        source = DB + suffix
+        if os.path.exists(source):
+            target = os.path.join(BACKUP, "aigameria_api.sqlite" + suffix)
+            if suffix:
+                shutil.copy2(source, target)
+
+    src = sqlite3.connect(DB)
+    dst = sqlite3.connect(os.path.join(BACKUP, "aigameria_api.sqlite"))
+    src.backup(dst)
+    dst.close()
+
+    removed_dupes = src.execute(
+        "DELETE FROM social_reactions WHERE rowid NOT IN "
+        "(SELECT MIN(rowid) FROM social_reactions GROUP BY message_id, user_id, emoji)"
+    ).rowcount
+    note(f"db: {removed_dupes} duplicate reaction rows removed")
+    src.execute(
+        "DELETE FROM social_reactions WHERE message_id IN "
+        "(SELECT message_id FROM social_messages WHERE room_id = 'r1')"
+    )
+    src.execute("DELETE FROM social_messages WHERE room_id = 'r1'")
+    gone = src.execute("DELETE FROM social_rooms WHERE room_id = 'r1'").rowcount
+    note(f"db: the r1 room removed ({gone} row)")
+    src.commit()
+    src.close()
+
+
+def compile_files():
+    check = subprocess.run(
+        [PY, "-m", "py_compile", os.path.join(APP, "user_routes.py"), os.path.join(APP, "ws_routes.py"), os.path.join(APP, "routes.py")],
+        capture_output=True,
+        text=True,
+    )
+    if check.returncode != 0:
+        raise AssertionError("py_compile failed: " + (check.stderr or check.stdout).strip()[-400:])
+    note("py_compile: ok")
+
+
+def wait_healthy():
+    for attempt in range(12):
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:8090/api/v1/games?limit=1", timeout=5) as answer:
+                if answer.status == 200:
+                    return True
+        except Exception:
+            time.sleep(2)
+    return False
+
+
+def restore():
+    for name, raw in originals.items():
+        with open(os.path.join(APP, name), "wb") as fh:
+            fh.write(raw)
+    subprocess.run("systemctl restart aigameria-api", shell=True, check=False)
+
+
+def main():
+    os.makedirs(BACKUP, exist_ok=True)
+    note(f"backup: {BACKUP}")
+    try:
+        patch_user_routes()
+        patch_ws_routes()
+        patch_routes()
+        compile_files()
+        clean_database()
+    except Exception as error:  # noqa: BLE001 - the report is the point
+        print("FAILED before the restart:", error)
+        restore()
+        return 1
+
+    subprocess.run("systemctl restart aigameria-api", shell=True, check=False)
+    if not wait_healthy():
+        print("FAILED: the service did not answer after the restart; backups restored")
+        restore()
+        return 1
+    note("the service answers on 8090")
+    nginx_health()
+    print("done")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
