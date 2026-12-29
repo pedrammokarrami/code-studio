@@ -1,0 +1,50 @@
+name: Probe the user and social backend
+
+# A read-only look at the AIGAMERIA user/social backend on the server: where its
+# code lives, which files answer /api/v1/users and /api/v1/social, how the room
+# messages and their reactions are written, and which SQLite file holds them.
+# Nothing is written, restarted or installed.
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/probe-backend.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then
+            echo 'sshpass is already installed'
+            exit 0
+          fi
+          sudo apt-get install -y -qq sshpass && exit 0
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq sshpass
+
+      - name: Read the backend layout
+        run: |
+          set -euo pipefail
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          echo '--- the service that answers /api/v1'
+          remote 'systemctl cat aigameria-backend 2>/dev/null | grep -E "^(Description|WorkingDirectory|ExecStart|EnvironmentFile)=" | head -8; systemctl is-active aigameria-backend 2>/dev/null || true'
+          echo '--- the backend folder'
+          remote 'ls /opt/aigameria/backend-aigameria 2>/dev/null | head -20; echo "-- app:"; ls /opt/aigameria/backend-aigameria/app 2>/dev/null | head -60'
+          echo '--- the python files of the user and social routes'
+          remote 'grep -rlE "register-or-session|social/rooms|reaction" /opt/aigameria/backend-aigameria --include=*.py 2>/dev/null | head -20'
+          echo '--- who listens on the api port'
+          remote 'ss -lntp 2>/dev/null | grep -E "uvicorn|python|gunicorn" | head -8'
+          echo '--- the sqlite files'
+          remote 'find /opt/aigameria/backend-aigameria -maxdepth 4 \( -name "*.db" -o -name "*.sqlite*" \) -printf "%p %s bytes\n" 2>/dev/null | head -10'
+          echo '--- the nginx route of /api/'
+          remote 'nginx -T 2>/dev/null | grep -nE "location .*api" | head -12'
