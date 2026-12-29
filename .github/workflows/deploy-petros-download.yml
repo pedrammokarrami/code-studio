@@ -60,10 +60,14 @@ jobs:
           ssh_run() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          root=$(ssh_run "grep -Rhs -A8 'server_name[^;]*aipetros\.xyz' /etc/nginx/sites-enabled /etc/nginx/conf.d /etc/nginx/nginx.conf 2>/dev/null | grep -m1 -E '^[[:space:]]*root[[:space:]]+' | awk '{print \$2}' | tr -d ';'")
+          root=$(ssh_run "nginx -T 2>/dev/null | awk '
+            /server_name .*aipetros\\.xyz/ { s = 1 }
+            s && /location \/ \{/ { l = 1 }
+            s && l && /^[[:space:]]*root[[:space:]]/ { gsub(\";\", \"\", \$2); print \$2; exit }
+          '")
           if [ -z "$root" ]; then
             echo 'could not find the aipetros.xyz web root in the nginx configuration' >&2
-            ssh_run "grep -Rhs -B2 -A8 'server_name[^;]*aipetros\.xyz' /etc/nginx 2>/dev/null | head -40" >&2 || true
+            ssh_run "nginx -T 2>/dev/null | grep -n -A12 'server_name .*aipetros' | head -60" >&2 || true
             exit 1
           fi
           echo "aipetros.xyz web root: $root"
