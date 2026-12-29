@@ -1,0 +1,7 @@
+[Unit]
+Description=AIGAMERIA catalog snapshot of the Game Archive
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/aigameria/catalog/snapshot.py

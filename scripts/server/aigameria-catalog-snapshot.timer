@@ -1,0 +1,10 @@
+[Unit]
+Description=AIGAMERIA catalog snapshot every fifteen minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

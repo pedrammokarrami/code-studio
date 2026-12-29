@@ -48,28 +48,9 @@ jobs:
           # the snapshot builder, beside the API that already lives there
           base64 -w0 scripts/server/catalog-snapshot.py | remote 'mkdir -p /opt/aigameria/catalog && base64 -d > /opt/aigameria/catalog/snapshot.py'
           # its timer: every fifteen minutes the archive is read again
-          remote 'cat > /etc/systemd/system/aigameria-catalog-snapshot.service <<EOF
-[Unit]
-Description=AIGAMERIA catalog snapshot of the Game Archive
-After=network-online.target
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/python3 /opt/aigameria/catalog/snapshot.py
-EOF
-cat > /etc/systemd/system/aigameria-catalog-snapshot.timer <<EOF
-[Unit]
-Description=AIGAMERIA catalog snapshot every fifteen minutes
-
-[Timer]
-OnBootSec=1min
-OnUnitActiveSec=15min
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-EOF
-systemctl daemon-reload && systemctl enable --now aigameria-catalog-snapshot.timer >/dev/null 2>&1 || true'
+          base64 -w0 scripts/server/aigameria-catalog-snapshot.service | remote 'base64 -d > /etc/systemd/system/aigameria-catalog-snapshot.service'
+          base64 -w0 scripts/server/aigameria-catalog-snapshot.timer | remote 'base64 -d > /etc/systemd/system/aigameria-catalog-snapshot.timer'
+          remote 'systemctl daemon-reload && systemctl enable --now aigameria-catalog-snapshot.timer >/dev/null 2>&1 || true'
           echo '--- the first snapshot'
           remote 'python3 /opt/aigameria/catalog/snapshot.py'
           remote 'ls -l /var/www/aigameria-hub/catalog-archive.json'
