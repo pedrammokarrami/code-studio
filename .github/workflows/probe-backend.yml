@@ -1,8 +1,8 @@
 name: Probe the user and social backend
 
-# A read-only look at the AIGAMERIA user/social backend on the server after a
-# repair: the lines that were meant to change, what the API on 8090 answers on
-# loopback, the nginx routes and the backups kept.
+# A read-only look at the AIGAMERIA user/social backend after the repair: the
+# profile routes (which still print the login address) and the nginx test that
+# refused the /api/v1/health line.
 on:
   push:
     branches: [feature/assembly-engine]
@@ -29,25 +29,17 @@ jobs:
           sudo apt-get update -qq || true
           sudo apt-get install -y -qq sshpass
 
-      - name: Read the state of the backend
+      - name: Read the profile routes and the nginx test
         run: |
           set -euo pipefail
           remote() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- health in the app'
-          remote 'grep -n "health" /opt/aigameria/backend-aigameria/app/routes.py | head -5'
-          echo '--- what _now writes now'
-          remote 'grep -n "timezone.utc" /opt/aigameria/backend-aigameria/app/user_routes.py /opt/aigameria/backend-aigameria/app/ws_routes.py | head -6'
-          echo '--- the password route'
-          remote 'grep -n "users/password" /opt/aigameria/backend-aigameria/app/user_routes.py | head -3'
-          echo '--- the reactions'
-          remote 'grep -n "COUNT(DISTINCT user_id)\|removed = mine\|_public_handle" /opt/aigameria/backend-aigameria/app/user_routes.py /opt/aigameria/backend-aigameria/app/ws_routes.py | head -12'
-          echo '--- what 8090 answers on loopback'
-          remote 'curl -s -o /dev/null -w "health %{http_code}\n" http://127.0.0.1:8090/api/v1/health; curl -s "http://127.0.0.1:8090/api/v1/games?limit=3" | head -c 100; echo; curl -s "http://127.0.0.1:8090/api/v1/social/rooms/global/messages" | head -c 220; echo'
-          echo '--- the unit state'
-          remote 'systemctl is-active aigameria-api; systemctl show aigameria-api -p ExecMainStartTimestamp --value'
-          echo '--- nginx and health'
-          remote 'nginx -T 2>/dev/null | grep -n "api/v1/health" | head -3; nginx -T 2>/dev/null | grep -n "location = /api/v1/menu" | head -2'
-          echo '--- the backups'
-          remote 'ls -1d /root/aigameria-backups/backend-* 2>/dev/null | tail -3; ls -1 /root/aigameria-backups/backend-* 2>/dev/null | tail -10'
+          echo '--- the profile routes'
+          remote 'sed -n "259,340p" /opt/aigameria/backend-aigameria/app/user_routes.py'
+          echo '--- the nginx test as it stands'
+          remote 'nginx -t 2>&1 | tail -4'
+          echo '--- the nginx menu location, in its file'
+          remote 'f=$(grep -rl "location = /api/v1/menu" /etc/nginx | head -1); echo "file=$f"; ls -l "$f"; grep -n -B4 -A4 "location = /api/v1/menu" "$f" | head -24'
+          echo '--- the nginx backup the repair kept'
+          remote 'ls -l /root/aigameria-backups/backend-*/nginx-* 2>/dev/null | tail -3; f=$(ls -1t /root/aigameria-backups/backend-*/nginx-* 2>/dev/null | head -1); [ -n "$f" ] && grep -n "api/v1/health" "$f" | head -3'
