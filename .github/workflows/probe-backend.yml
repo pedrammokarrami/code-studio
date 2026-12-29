@@ -34,13 +34,11 @@ jobs:
           remote() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- the follow routes'
-          remote 'sed -n "355,425p" /opt/aigameria/backend-aigameria/app/user_routes.py'
-          echo '--- the club write routes'
-          remote 'sed -n "447,500p" /opt/aigameria/backend-aigameria/app/clubs_routes.py'
-          echo '--- the catalog snapshot timer'
-          remote 'date -u; systemctl is-enabled aigameria-catalog-snapshot.timer; systemctl is-active aigameria-catalog-snapshot.timer; systemctl show aigameria-catalog-snapshot.timer -p LastTriggerUSec -p NextElapseUSecRealtime -p UnitFileState; systemctl status aigameria-catalog-snapshot.service --no-pager | head -8'
-          echo '--- the snapshot file'
-          remote 'ls -l /var/www/aigameria-hub/catalog-archive.json; head -c 160 /var/www/aigameria-hub/catalog-archive.json; echo'
-          echo '--- the push subscriptions table'
-          remote '/usr/bin/python3 -c "import sqlite3; db=sqlite3.connect(\"/opt/aigameria/backend-aigameria/.data/aigameria_api.sqlite\"); print(\"push rows\", db.execute(\"select count(*) from push_subscriptions\").fetchone()[0])" 2>&1 | head -3'
+          echo '--- identity.py'
+          remote 'cat /opt/aigameria/backend-aigameria/app/identity.py'
+          echo '--- clubs_routes helpers'
+          remote 'grep -n "^def \|^async def \|^@router" /opt/aigameria/backend-aigameria/app/clubs_routes.py | head -60; echo ---; sed -n "1,140p" /opt/aigameria/backend-aigameria/app/clubs_routes.py'
+          echo '--- the club join and leave bodies'
+          remote 'sed -n "140,240p" /opt/aigameria/backend-aigameria/app/clubs_routes.py'
+          echo '--- the push block in user_routes'
+          remote 'grep -n "push\|push_subscriptions\|rooms" /opt/aigameria/backend-aigameria/app/user_routes.py | head -40'
