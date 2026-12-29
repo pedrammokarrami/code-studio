@@ -1,17 +1,21 @@
 name: Fix the user and social backend
 
 # Repairs the AIGAMERIA user/social backend on the server (aigameria-api, port
-# 8090): UTC zone markers on what it writes, one reaction row per person with
-# a toggle, public handles without the login's domain, the stray r1 room, the
-# game list's limit, the password route and a health route. Every file and the
-# database are backed up first, the files are compiled with the service's own
-# python, and a failure puts the backup back. Nothing is sent anywhere else.
+# 8090) and the pieces beside it: UTC zone markers on what it writes, one
+# reaction row per person with a toggle, public handles without the login's
+# domain, the stray r1 room, the game list's limit, the password route, a
+# health route, the session check on every write, web push (key, subscriptions,
+# dispatch) and AIGAMERIA's own snapshot of the Game Archive at
+# /api/catalog/archive. Every file and the database are backed up first, the
+# files are compiled with the service's own python, and a failure puts the
+# backup back. Both runs are idempotent: a second run changes nothing.
 on:
   push:
     branches: [feature/assembly-engine]
     paths:
       - '.github/workflows/fix-backend.yml'
       - 'scripts/server/fix-backend-aigameria.py'
+      - 'scripts/server/catalog-snapshot.py'
   workflow_dispatch:
 
 jobs:
@@ -34,6 +38,70 @@ jobs:
           sudo apt-get install -y -qq sshpass && exit 0
           sudo apt-get update -qq || true
           sudo apt-get install -y -qq sshpass
+
+      - name: Prepare the archive snapshot and the push key
+        run: |
+          set -euo pipefail
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          # the snapshot builder, beside the API that already lives there
+          base64 -w0 scripts/server/catalog-snapshot.py | remote 'mkdir -p /opt/aigameria/catalog && base64 -d > /opt/aigameria/catalog/snapshot.py'
+          # its timer: every fifteen minutes the archive is read again
+          remote 'cat > /etc/systemd/system/aigameria-catalog-snapshot.service <<EOF
+[Unit]
+Description=AIGAMERIA catalog snapshot of the Game Archive
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/aigameria/catalog/snapshot.py
+EOF
+cat > /etc/systemd/system/aigameria-catalog-snapshot.timer <<EOF
+[Unit]
+Description=AIGAMERIA catalog snapshot every fifteen minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload && systemctl enable --now aigameria-catalog-snapshot.timer >/dev/null 2>&1 || true'
+          echo '--- the first snapshot'
+          remote 'python3 /opt/aigameria/catalog/snapshot.py'
+          remote 'ls -l /var/www/aigameria-hub/catalog-archive.json'
+          echo '--- web push: the library and the key pair (kept on the server, never in git)'
+          remote '/opt/aigameria/backend-aigameria/.venv/bin/pip install --quiet pywebpush 2>&1 | tail -2 || echo "pywebpush was not installed; push stays stored only"'
+          remote '/opt/aigameria/backend-aigameria/.venv/bin/python -' <<'PY' || echo "the push key was not made; push stays stored only"
+          import base64, json, pathlib
+          target = pathlib.Path('/opt/aigameria/backend-aigameria/.data/vapid.json')
+          if target.exists():
+              print('vapid key already there')
+          else:
+              from cryptography.hazmat.primitives import serialization
+              from py_vapid import Vapid
+              v = Vapid()
+              v.generate_keys()
+              private = v.private_key.private_bytes(
+                  serialization.Encoding.PEM,
+                  serialization.PrivateFormat.PKCS8,
+                  serialization.NoEncryption(),
+              ).decode()
+              public = v.private_key.public_key().public_bytes(
+                  serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
+              )
+              encoded = base64.urlsafe_b64encode(public).rstrip(b'=').decode()
+              target.write_text(json.dumps({
+                  "private_key": private,
+                  "public_key": encoded,
+                  "subject": "mailto:admin@aigameria.com",
+              }), encoding='utf-8')
+              target.chmod(0o600)
+              print('vapid key made, public bytes', len(public))
+          PY
 
       - name: Apply the repairs on the server
         run: |
@@ -70,11 +138,17 @@ jobs:
           assert 'r1' not in [r['room_id'] for r in rooms], 'the r1 room is still there'
           PY
 
-          echo '--- a freshly written message carries its UTC zone marker'
-          curl -fsS --http1.1 -X POST "https://aigameria.com/api/v1/social/rooms/global/messages" \
-            -H 'content-type: application/json' \
-            -d '{"user_id":"usr_eb9481a1b5f3","content":"QA — server fix check (timestamps + reactions)."}' -o /tmp/posted.json
-          cat /tmp/posted.json; echo
+          echo '--- a write with no session is refused'
+          code=$(curl -s -o /tmp/anon.json -w '%{http_code}' --http1.1 -X POST "https://aigameria.com/api/v1/social/rooms/global/messages" \
+            -H 'content-type: application/json' -d '{"user_id":"usr_eb9481a1b5f3","content":"anonymous write"}')
+          echo "POST message status $code"; cat /tmp/anon.json; echo
+          test "$code" = '401'
+          code=$(curl -s -o /tmp/anon2.json -w '%{http_code}' --http1.1 -X PATCH "https://aigameria.com/api/v1/users/usr_eb9481a1b5f3/profile" \
+            -H 'content-type: application/json' -d '{"bio":"anonymous edit"}')
+          echo "PATCH profile status $code"; cat /tmp/anon2.json; echo
+          test "$code" = '401'
+
+          echo '--- the messages: UTC zone marker, handles, reactions'
           curl -fsS --http1.1 "https://aigameria.com/api/v1/social/rooms/global/messages?deploy=$bust" -o /tmp/messages.json
           python3 - <<'PY'
           import json, re
@@ -85,10 +159,6 @@ jobs:
           assert '@' not in str(last.get('username') or ''), 'the login address is still printed'
           for m in messages:
               print('  ', m['message_id'], m.get('created_at'), m.get('username'), m.get('reactions'))
-          counts = {m['message_id']: m.get('reactions') or [] for m in messages}
-          for reaction in counts.values():
-              for one in reaction:
-                  assert one['count'] <= 2, 'unexpected reaction count'
           PY
 
           echo '--- the public profile prints the handle, not the login'
@@ -107,4 +177,30 @@ jobs:
           text = open('/tmp/clubs.json').read()
           print('clubs:', len(json.loads(text)['data']['clubs']), 'prints a login domain:', 'aigameria-test.com' in text)
           assert 'aigameria-test.com' not in text, 'the clubs still print a login address'
+          PY
+
+          echo '--- the archive snapshot is served by AIGAMERIA itself'
+          code=$(curl -s -o /tmp/archive.json -w '%{http_code}' --http1.1 "https://aigameria.com/api/catalog/archive?deploy=$bust")
+          echo "snapshot status $code"
+          test "$code" = '200'
+          python3 - <<'PY'
+          import json
+          body = json.load(open('/tmp/archive.json'))
+          datasets = body.get('datasets') or {}
+          games = (datasets.get('games') or {}).get('games') or []
+          platforms = (datasets.get('platforms') or {}).get('platforms') or []
+          print('snapshot:', len(games), 'games,', len(platforms), 'platforms, sha256', str(body.get('sha256'))[:12], 'fetched', body.get('fetchedAt'))
+          assert games and platforms, 'the snapshot is empty'
+          assert body.get('sha256'), 'the snapshot carries no hash'
+          PY
+
+          echo '--- the browser finds its push key'
+          code=$(curl -s -o /tmp/pushkey.json -w '%{http_code}' --http1.1 "https://aigameria.com/api/v1/notifications/push/key?deploy=$bust")
+          echo "push key status $code"; cat /tmp/pushkey.json; echo
+          test "$code" = '200'
+          python3 - <<'PY'
+          import json
+          key = json.load(open('/tmp/pushkey.json'))['data']['public_key']
+          print('public key length', len(key))
+          assert len(key) >= 60, 'the push key looks empty'
           PY

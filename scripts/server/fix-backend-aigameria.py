@@ -394,11 +394,295 @@ def patch_clubs_routes():
     write_app("clubs_routes.py", text)
 
 
+def patch_user_routes_round_two():
+    """Session auth on the writes, and web push (key, subscriptions, dispatch)."""
+    text = read_app("user_routes.py")
+
+    # the session helper, placed before the existence check.
+    if "def _session_user(" not in text:
+        anchor = "def _user_exists(db, user_id: str) -> bool:"
+        if text.count(anchor) != 1:
+            raise AssertionError("user_routes _session_user: anchor not found once")
+        helper = '''def _session_user(request: Request, claimed: str = "") -> str:
+    """The player a write belongs to: the session token's own user.
+
+    The hub and the social page send the session as a bearer. A write with no
+    session is refused, and a body that names another player is refused too.
+    """
+    token = _bearer(request)
+    user_id = verify_session_token(token) if token else None
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Sign in first.")
+    if claimed and str(claimed) != str(user_id):
+        raise HTTPException(status_code=403, detail="That session belongs to another player.")
+    return user_id
+
+
+'''
+        text = text.replace(anchor, helper + anchor)
+        note("user_routes._session_user: added")
+
+    # the room message: the writer is the session's own player.
+    text = swap(
+        text,
+        '    body = await _json_body(request)\n'
+        '    user_id = str(body.get("user_id") or "").strip()\n'
+        '    content = str(body.get("content") or "").strip()\n',
+        '    body = await _json_body(request)\n'
+        '    user_id = _session_user(request, str(body.get("user_id") or "").strip())\n'
+        '    content = str(body.get("content") or "").strip()\n',
+        "user_routes.message write needs the session",
+        marker="user_id = _session_user(request, str(body.get(\"user_id\") or \"\").strip())",
+    )
+
+    # the profile edit: only the account's own player may change it.
+    text = swap(
+        text,
+        'async def update_user_profile(user_id: str, request: Request) -> Dict[str, Any]:\n'
+        '    body = await _json_body(request)\n'
+        '    db = get_db()\n'
+        '    _require_user(db, user_id)\n',
+        'async def update_user_profile(user_id: str, request: Request) -> Dict[str, Any]:\n'
+        '    body = await _json_body(request)\n'
+        '    db = get_db()\n'
+        '    _require_user(db, user_id)\n'
+        '    _session_user(request, user_id)\n',
+        "user_routes.profile edit needs the session",
+        marker='    _require_user(db, user_id)\n    _session_user(request, user_id)\n',
+    )
+
+    # the push routes and their dispatch.
+    if '@router.get("/notifications/push/key")' not in text:
+        block = '''
+
+# ---------------------------------------------------------------------------
+# web push: the key a browser subscribes with, the subscriptions kept, and the
+# quiet note sent to the people who asked for one
+# ---------------------------------------------------------------------------
+
+def _push_table(db) -> None:
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS push_subscriptions ("
+        "endpoint TEXT PRIMARY KEY, user_id TEXT NOT NULL, p256dh TEXT NOT NULL, "
+        "auth TEXT NOT NULL, created_at TEXT NOT NULL)"
+    )
+
+
+def _vapid_keys() -> Optional[Dict[str, Any]]:
+    """The VAPID pair kept on this server, written by the deploy beside its DB."""
+    path = Path(config.DB_PATH).parent / "vapid.json"
+    try:
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+@router.get("/notifications/push/key")
+def push_public_key() -> Dict[str, Any]:
+    """The key a browser needs to subscribe to notifications."""
+    named = os.environ.get("AIGAMERIA_VAPID_PUBLIC_KEY", "").strip()
+    if named:
+        return {"success": True, "data": {"public_key": named}}
+    keys = _vapid_keys()
+    public = str((keys or {}).get("public_key") or "").strip()
+    if not public:
+        raise HTTPException(status_code=404, detail="no push key on this server yet")
+    return {"success": True, "data": {"public_key": public}}
+
+
+@router.post("/notifications/push/subscriptions")
+async def push_subscribe(request: Request) -> Dict[str, Any]:
+    body = await _json_body(request)
+    user_id = _session_user(request, str(body.get("user_id") or "").strip())
+    sub = body.get("subscription") if isinstance(body.get("subscription"), dict) else {}
+    endpoint = str(sub.get("endpoint") or "").strip()
+    keys = sub.get("keys") if isinstance(sub.get("keys"), dict) else {}
+    if not endpoint or not keys.get("p256dh") or not keys.get("auth"):
+        raise HTTPException(status_code=422, detail="a subscription with an endpoint and keys is required")
+    db = get_db()
+    _push_table(db)
+    db.execute(
+        "INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, created_at) "
+        "VALUES (?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET "
+        "user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = excluded.created_at",
+        (endpoint[:512], user_id, str(keys.get("p256dh")), str(keys.get("auth")), _now()),
+    )
+    db.commit()
+    return {"success": True, "data": {"subscribed": True}}
+
+
+@router.delete("/notifications/push/subscriptions")
+async def push_unsubscribe(request: Request) -> Dict[str, Any]:
+    body = await _json_body(request)
+    user_id = _session_user(request, str(body.get("user_id") or "").strip())
+    endpoint = str(body.get("endpoint") or "").strip()
+    db = get_db()
+    _push_table(db)
+    if endpoint:
+        db.execute("DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?", (user_id, endpoint[:512]))
+    else:
+        db.execute("DELETE FROM push_subscriptions WHERE user_id = ?", (user_id,))
+    db.commit()
+    return {"success": True, "data": {"subscribed": False}}
+
+
+def _push_notify(user_ids: List[str], title: str, line: str, url: str) -> None:
+    """Best-effort web push: a missing library or a dead endpoint never breaks a request."""
+    try:
+        from pywebpush import webpush  # type: ignore
+
+        keys = _vapid_keys()
+        if not keys or not keys.get("private_key"):
+            return
+        ids = [str(one) for one in user_ids if one][:200]
+        if not ids:
+            return
+        db = get_db()
+        _push_table(db)
+        marks = ",".join("?" for _ in ids)
+        rows = db.execute(
+            "SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id IN (" + marks + ")",
+            tuple(ids),
+        ).fetchall()
+        payload = json.dumps({"title": title, "body": line, "url": url, "tag": "aigameria"})
+        for row in rows:
+            try:
+                webpush(
+                    subscription_info={
+                        "endpoint": row["endpoint"],
+                        "keys": {"p256dh": row["p256dh"], "auth": row["auth"]},
+                    },
+                    data=payload,
+                    vapid_private_key=str(keys["private_key"]),
+                    vapid_claims={"sub": str(keys.get("subject") or "mailto:admin@aigameria.com")},
+                )
+            except Exception:
+                continue
+    except Exception:
+        return
+
+
+def _push_subscribers(db) -> List[str]:
+    _push_table(db)
+    return [str(r["user_id"]) for r in db.execute("SELECT DISTINCT user_id FROM push_subscriptions").fetchall()]
+'''
+        text = text.rstrip("\n") + "\n" + block
+        note("user_routes.push routes: added")
+
+    # the message writes a quiet note to the people who asked for one.
+    text = swap(
+        text,
+        '    await manager.broadcast_to_room(room_id, outgoing)\n'
+        '    return {"success": True, "data": outgoing}\n',
+        '    await manager.broadcast_to_room(room_id, outgoing)\n'
+        '    # A quiet push to the people who asked for one, never to the writer.\n'
+        '    try:\n'
+        '        _push_notify(\n'
+        '            [one for one in _push_subscribers(db) if one != user_id],\n'
+        '            "AIGAMERIA",\n'
+        '            str(outgoing.get("display_name") or "A player") + " wrote in " + str(_room_name(db, room_id)),\n'
+        '            "/social/#lounges",\n'
+        '        )\n'
+        '    except Exception:\n'
+        '        pass\n'
+        '    return {"success": True, "data": outgoing}\n',
+        "user_routes.message push",
+        marker="[one for one in _push_subscribers(db) if one != user_id],",
+    )
+
+    write_app("user_routes.py", text)
+
+
+def patch_ws_routes_round_two():
+    """The socket checks the session before it writes."""
+    text = read_app("ws_routes.py")
+
+    text = swap(
+        text,
+        'async def social_websocket(\n'
+        '    websocket: WebSocket,\n'
+        '    room_id: str,\n'
+        '    user_id: str = Query(default=""),\n'
+        ') -> None:\n',
+        'async def social_websocket(\n'
+        '    websocket: WebSocket,\n'
+        '    room_id: str,\n'
+        '    user_id: str = Query(default=""),\n'
+        '    token: str = Query(default=""),\n'
+        ') -> None:\n',
+        "ws_routes.token parameter",
+        marker='    token: str = Query(default=""),\n',
+    )
+
+    text = swap(
+        text,
+        '        sender = _sender(db, user_id)\n'
+        '        if sender is None:\n'
+        '            await _send(websocket, {"type": "error", "code": 4001, "message": "user not found"})\n'
+        '            await websocket.close(code=4001)\n'
+        '            return\n',
+        '        sender = _sender(db, user_id)\n'
+        '        if sender is None:\n'
+        '            await _send(websocket, {"type": "error", "code": 4001, "message": "user not found"})\n'
+        '            await websocket.close(code=4001)\n'
+        '            return\n'
+        '\n'
+        '        # A session token, when the page sent one, must be the player\'s own: the\n'
+        '        # socket may then write. A socket with no session listens only.\n'
+        '        session_user = ""\n'
+        '        if token:\n'
+        '            from .user_routes import verify_session_token\n'
+        '            session_user = verify_session_token(token) or ""\n'
+        '            if session_user != str(user_id):\n'
+        '                await _send(websocket, {"type": "error", "code": 4003, "message": "session does not match the player"})\n'
+        '                await websocket.close(code=4003)\n'
+        '                return\n',
+        "ws_routes.session check",
+        marker="session_user = verify_session_token(token) or \"\"",
+    )
+
+    text = swap(
+        text,
+        '                if exists is None:\n'
+        '                    continue\n'
+        '                mine = db.execute(\n',
+        '                if exists is None:\n'
+        '                    continue\n'
+        '                if not session_user:\n'
+        '                    await _send(websocket, {"type": "error", "code": 4010, "message": "Sign in to react."})\n'
+        '                    continue\n'
+        '                mine = db.execute(\n',
+        "ws_routes.reaction needs the session",
+        marker='"Sign in to react."',
+    )
+
+    text = swap(
+        text,
+        '            content = str(data.get("content") or "").strip()\n'
+        '            if not content:\n'
+        '                continue\n'
+        '            msg_type = str(data.get("msg_type") or "text").strip() or "text"\n',
+        '            content = str(data.get("content") or "").strip()\n'
+        '            if not content:\n'
+        '                continue\n'
+        '            if not session_user:\n'
+        '                await _send(websocket, {"type": "error", "code": 4010, "message": "Sign in to write."})\n'
+        '                continue\n'
+        '            msg_type = str(data.get("msg_type") or "text").strip() or "text"\n',
+        "ws_routes.message needs the session",
+        marker='"Sign in to write."',
+    )
+
+    write_app("ws_routes.py", text)
+
+
 def nginx_health():
-    """Add the health route to every loaded file that holds the menu route.
+    """Add our own routes to every loaded file that holds the menu route.
 
     nginx is given /etc/nginx/sites-enabled/aigameria, which can be its own
-    copy beside sites-available: every matching file is offered the line, the
+    copy beside sites-available: every matching file is offered the lines, the
     test decides, and a refused file is put back as it was."""
     listing = subprocess.run(
         "grep -rl 'location = /api/v1/menu' /etc/nginx 2>/dev/null | sort -u",
@@ -407,35 +691,42 @@ def nginx_health():
         text=True,
     ).stdout.split()
     if not listing:
-        note("nginx: no file holds the /api/v1/menu location; /api/v1/health stays unrouted")
+        note("nginx: no file holds the /api/v1/menu location")
         return
     line = "    location = /api/v1/menu { proxy_pass http://127.0.0.1:8090; }"
+    extras = [
+        ("/api/v1/health", "    location = /api/v1/health { proxy_pass http://127.0.0.1:8090; }"),
+        ("/api/v1/notifications/", "    location /api/v1/notifications/ { proxy_pass http://127.0.0.1:8090; }"),
+        (
+            "/api/catalog/archive",
+            "    location = /api/catalog/archive { alias /var/www/aigameria-hub/catalog-archive.json;"
+            ' default_type application/json; add_header Cache-Control "no-store"; }',
+        ),
+    ]
     changed = False
     for conf in listing:
         with open(conf, "r", encoding="utf-8") as fh:
             text = fh.read()
-        if "/api/v1/health" in text:
-            note(f"nginx: {conf} already routes /api/v1/health")
+        missing = [entry for entry in extras if entry[0] not in text]
+        if not missing:
+            note(f"nginx: {conf} already routes our three locations")
             continue
         if line not in text:
             note(f"nginx: the menu line differs in {conf}")
             continue
         backup = os.path.join(BACKUP, "nginx-" + os.path.basename(conf))
         shutil.copy2(conf, backup)
-        patched = text.replace(
-            line,
-            line + "\n    location = /api/v1/health { proxy_pass http://127.0.0.1:8090; }",
-            1,
-        )
+        addition = "".join("\n" + entry[1] for entry in missing)
+        patched = text.replace(line, line + addition, 1)
         with open(conf, "w", encoding="utf-8") as fh:
             fh.write(patched)
         test = subprocess.run("nginx -t", shell=True, capture_output=True, text=True)
         if test.returncode != 0:
             shutil.copy2(backup, conf)
-            note(f"nginx: {conf} refused by the test, put back")
+            note(f"nginx: {conf} refused by the test, put back: " + (test.stderr or "").strip()[-160:])
             continue
         changed = True
-        note(f"nginx: /api/v1/health routed in {conf}")
+        note(f"nginx: {conf} routes " + ", ".join(entry[0] for entry in missing))
     if changed:
         subprocess.run("systemctl reload nginx", shell=True, check=False)
         note("nginx: reloaded")
@@ -507,6 +798,8 @@ def main():
         patch_ws_routes()
         patch_routes()
         patch_clubs_routes()
+        patch_user_routes_round_two()
+        patch_ws_routes_round_two()
         compile_files()
         clean_database()
     except Exception as error:  # noqa: BLE001 - the report is the point
