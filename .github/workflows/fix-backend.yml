@@ -18,6 +18,8 @@ on:
       - 'scripts/server/catalog-snapshot.py'
       - 'scripts/server/aigameria-catalog-snapshot.service'
       - 'scripts/server/aigameria-catalog-snapshot.timer'
+      - 'scripts/server/gamesub-relay.py'
+      - 'scripts/server/aigameria-gamesub-relay.service'
   workflow_dispatch:
 
 jobs:
@@ -57,6 +59,12 @@ jobs:
           remote 'systemctl reset-failed aigameria-catalog-snapshot.service 2>/dev/null || true; systemctl start aigameria-catalog-snapshot.service'
           remote 'systemctl is-active --quiet aigameria-catalog-snapshot.timer && ! systemctl is-failed --quiet aigameria-catalog-snapshot.service'
           remote 'ls -l /var/www/aigameria-hub/catalog-archive.json'
+          echo '--- the Game Sub relay: one worker, in-memory rooms, port 8091'
+          base64 -w0 scripts/server/gamesub-relay.py | remote 'mkdir -p /opt/aigameria/gamesub-relay && base64 -d > /opt/aigameria/gamesub-relay/relay.py'
+          base64 -w0 scripts/server/aigameria-gamesub-relay.service | remote 'base64 -d > /etc/systemd/system/aigameria-gamesub-relay.service'
+          remote '/opt/aigameria/backend-aigameria/.venv/bin/python -m py_compile /opt/aigameria/gamesub-relay/relay.py'
+          remote 'systemctl daemon-reload && systemctl enable aigameria-gamesub-relay.service >/dev/null 2>&1 && systemctl restart aigameria-gamesub-relay.service'
+          remote 'for i in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8091/ws/gamesub/health && break; sleep 1; done; echo'
           echo '--- web push: the library and the key pair (kept on the server, never in git)'
           remote '/opt/aigameria/backend-aigameria/.venv/bin/pip install --quiet pywebpush 2>&1 | tail -2 || echo "pywebpush was not installed; push stays stored only"'
           remote '/opt/aigameria/backend-aigameria/.venv/bin/python -' <<'PY' || echo "the push key was not made; push stays stored only"
@@ -103,6 +111,17 @@ jobs:
           code=$(curl -s -o /tmp/health.json -w '%{http_code}' --http1.1 --retry 3 --retry-all-errors "https://aigameria.com/api/v1/health?deploy=$bust")
           echo "status $code"; cat /tmp/health.json; echo
           test "$code" = '200'
+
+          echo '--- the Game Sub relay answers through the site'
+          code=$(curl -s -o /tmp/relay.json -w '%{http_code}' --http1.1 "https://aigameria.com/ws/gamesub/health?deploy=$bust")
+          echo "relay status $code"; cat /tmp/relay.json; echo
+          test "$code" = '200'
+          python3 - <<'PY'
+          import json
+          body = json.load(open('/tmp/relay.json'))
+          print('relay:', body)
+          assert body.get('ok') is True, 'the relay did not answer ok'
+          PY
 
           echo '--- the game list honours ?limit='
           curl -fsS --http1.1 "https://aigameria.com/api/v1/games?limit=5&deploy=$bust" -o /tmp/games.json

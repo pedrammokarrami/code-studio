@@ -1141,6 +1141,66 @@ def nginx_health():
         note("nginx: reloaded")
 
 
+def nginx_gamesub_relay():
+    """Route /ws/gamesub/ to the Game Sub relay on 8091, ahead of the /ws/ block.
+
+    The relay answers the health check the page reads to know the network display
+    works, and the WebSocket itself; both live under the same prefix. Every file
+    that holds the /ws/ block is offered the lines, the test decides, and a
+    refused file is put back as it was."""
+    listing = subprocess.run(
+        "grep -rl 'location /ws/ {' /etc/nginx 2>/dev/null | sort -u",
+        shell=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+    if not listing:
+        note("nginx: no file holds the /ws/ location")
+        return
+    changed = False
+    for conf in listing:
+        with open(conf, "r", encoding="utf-8") as fh:
+            text = fh.read()
+        if "location /ws/gamesub/" in text:
+            note(f"nginx: {conf} already routes /ws/gamesub/")
+            continue
+        lines = text.split("\n")
+        index = next((i for i, line in enumerate(lines) if line.strip().startswith("location /ws/ {")), -1)
+        if index < 0:
+            note(f"nginx: {conf} holds /ws/ on a line of an unexpected shape")
+            continue
+        indent = lines[index][: len(lines[index]) - len(lines[index].lstrip())]
+        block = [
+            indent + "location /ws/gamesub/ {",
+            indent + "    proxy_pass http://127.0.0.1:8091;",
+            indent + "    proxy_http_version 1.1;",
+            indent + "    proxy_set_header Upgrade $http_upgrade;",
+            indent + '    proxy_set_header Connection "upgrade";',
+            indent + "    proxy_set_header Host $host;",
+            indent + "    proxy_set_header X-Real-IP $remote_addr;",
+            indent + "    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;",
+            indent + "    proxy_set_header X-Forwarded-Proto $scheme;",
+            indent + "    proxy_read_timeout 3600s;",
+            indent + "}",
+            "",
+        ]
+        backup = os.path.join(BACKUP, "nginx-relay-" + os.path.basename(conf))
+        shutil.copy2(conf, backup)
+        patched = "\n".join(lines[:index] + block + lines[index:])
+        with open(conf, "w", encoding="utf-8") as fh:
+            fh.write(patched)
+        test = subprocess.run("nginx -t", shell=True, capture_output=True, text=True)
+        if test.returncode != 0:
+            shutil.copy2(backup, conf)
+            note(f"nginx: {conf} refused the relay block, put back: " + (test.stderr or "").strip()[-160:])
+            continue
+        changed = True
+        note(f"nginx: {conf} routes /ws/gamesub/ to the relay")
+    if changed:
+        subprocess.run("systemctl reload nginx", shell=True, check=False)
+        note("nginx: reloaded")
+
+
 def clean_database():
     for suffix in ("", "-wal", "-shm"):
         source = DB + suffix
@@ -1229,6 +1289,7 @@ def main():
         return 1
     note("the service answers on 8090")
     nginx_health()
+    nginx_gamesub_relay()
     print("done")
     return 0
 

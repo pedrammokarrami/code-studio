@@ -1,0 +1,13 @@
+[Unit]
+Description=AIGAMERIA Game Sub subtitle relay (one worker, in-memory rooms)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/aigameria/gamesub-relay
+ExecStart=/opt/aigameria/backend-aigameria/.venv/bin/uvicorn relay:app --app-dir /opt/aigameria/gamesub-relay --host 127.0.0.1 --port 8091 --workers 1 --log-level warning
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
