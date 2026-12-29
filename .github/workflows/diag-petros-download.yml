@@ -1,7 +1,8 @@
 name: Diagnose petros-download resolver
 
-# Temporary: inspects the resolver service and nginx on the server and probes
-# the merged endpoint from inside the box, to find where the 502 comes from.
+# Temporary: tests which yt-dlp client options can download YouTube media from
+# this server's IP (the default client answers HTTP 403), so the resolver can
+# pass the working options.
 
 on:
   push:
@@ -22,38 +23,33 @@ jobs:
     steps:
       - name: Install the ssh client
         run: command -v sshpass >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
-      - name: Inspect the resolver and probe it locally
+      - name: Try yt-dlp download variants on the server
         run: |
           ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
-          ssh_run 'set +e
-            echo "== systemctl"
-            systemctl is-active petros-download
-            systemctl status petros-download --no-pager -l | head -30
-            echo "== journal tail"
-            journalctl -u petros-download -n 80 --no-pager | tail -60
-            echo "== ffmpeg / node / yt-dlp"
-            command -v ffmpeg; ffmpeg -version 2>&1 | head -1
-            command -v node; node --version
-            /usr/local/bin/yt-dlp --version
-            echo "== listening"
-            ss -ltnp | grep 8391
-            echo "== disk and memory"
-            df -h /tmp / | tail -3
-            free -m
-            echo "== nginx errors"
-            tail -20 /var/log/nginx/error.log 2>/dev/null
-            echo "== local resolve"
-            resp=$(curl -sS -m 120 "http://127.0.0.1:8391/resolve?url=https://youtu.be/R9LG0qjhb4c")
-            echo "${resp:0:400}"
-            media=$(printf "%s" "$resp" | node -e "let s=\"\";process.stdin.on(\"data\",d=>s+=d).on(\"end\",()=>{try{console.log(JSON.parse(s).url||\"\")}catch{console.log(\"\")}})")
-            echo "media: $media"
-            if [ -n "$media" ]; then
-              path=${media#/petros-download/api}
-              path=${path#/api}
-              echo "local path: $path"
-              echo "== local first byte"
-              curl -sS -m 900 -r 0-1023 -o /tmp/pd_first.bin -w "http=%{http_code} bytes=%{size_download} time=%{time_total}s\n" "http://127.0.0.1:8391$path"
-              echo "== local body head"
-              head -c 400 /tmp/pd_first.bin | tr -d "\0"; echo
-            fi
+          ssh_run 'set +u
+            URL="https://youtu.be/R9LG0qjhb4c"
+            try() {
+              name="$1"; shift
+              dir="/tmp/pdtest-$name"
+              rm -rf "$dir"; mkdir -p "$dir"
+              out=$(timeout 90 /usr/local/bin/yt-dlp --no-playlist --no-warnings --newline \
+                -f "bv*[height<=240]+ba/b[height<=240]/b" --merge-output-format mkv \
+                -o "$dir/video.%(ext)s" "$@" "$URL" 2>&1 | tail -3)
+              size=$(du -sb "$dir" 2>/dev/null | cut -f1)
+              echo "--- $name: bytes=$size"
+              echo "$out" | tail -2
+              rm -rf "$dir"
+            }
+            try default
+            try jsnode --js-runtimes node
+            try client_web --extractor-args "youtube:player_client=web"
+            try client_mweb --extractor-args "youtube:player_client=mweb"
+            try client_tv --extractor-args "youtube:player_client=tv"
+            try client_ios --extractor-args "youtube:player_client=ios"
+            try client_android_vr --extractor-args "youtube:player_client=android_vr"
+            try client_web_embedded --extractor-args "youtube:player_client=web_embedded"
+            try client_web_safari --extractor-args "youtube:player_client=web_safari"
+            try jsnode_web --js-runtimes node --extractor-args "youtube:player_client=web"
+            echo "=== verbose format listing of the default client"
+            timeout 60 /usr/local/bin/yt-dlp -v -F "$URL" 2>&1 | grep -iE "client|po.?token|WARNING|ERROR|js runtime|challenge" | head -25
           '
