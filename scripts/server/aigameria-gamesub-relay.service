@@ -5,7 +5,7 @@ After=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=/opt/aigameria/gamesub-relay
-ExecStart=/opt/aigameria/backend-aigameria/.venv/bin/uvicorn relay:app --app-dir /opt/aigameria/gamesub-relay --host 127.0.0.1 --port 8091 --workers 1 --log-level warning
+ExecStart=/opt/aigameria/backend-aigameria/.venv/bin/uvicorn relay:app --app-dir /opt/aigameria/gamesub-relay --host 127.0.0.1 --port 8191 --workers 1 --log-level warning
 Restart=always
 RestartSec=2
 
