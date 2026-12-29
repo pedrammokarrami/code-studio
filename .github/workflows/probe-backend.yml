@@ -34,8 +34,8 @@ jobs:
           remote() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- the relay service and its nginx route'
-          remote 'ss -ltnp 2>/dev/null | awk "{print \$4, \$6}" | sort -u | grep -E ":(80[0-9][0-9]|81[0-9][0-9])$" | head -30; echo ---; systemctl is-active aigameria-gamesub-relay.service; echo ---; curl -sS -m 5 http://127.0.0.1:8091/ws/gamesub/health; echo'
+          echo '--- the listening ports and the services'
+          remote 'cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk "NR>1 && \$4 == \"0A\" {print \$2}" | sort -u | head -40; echo ---; systemctl list-units --type=service --state=running --no-pager --no-legend | awk "{print \$1}" | grep -iE "aigameria|relay|uvicorn|node" | head -20; echo ---; ls /etc/systemd/system | grep -iE "aigameria|relay|gamesub" | head -20'
           echo '--- the websocket nginx block'
           remote 'grep -n -A14 "location /ws" /etc/nginx/sites-enabled/aigameria | head -50'
           echo '--- main.py head'
