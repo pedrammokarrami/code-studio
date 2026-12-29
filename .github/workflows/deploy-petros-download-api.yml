@@ -71,6 +71,8 @@ jobs:
           put resolver.js /opt/petros-download/server.js
           put resolver.service /etc/systemd/system/petros-download.service
           ssh_run "set -e
+            pkill -f '/opt/petros-download/server.js' >/dev/null 2>&1 || true
+            sleep 1
             systemctl daemon-reload
             systemctl enable petros-download >/dev/null 2>&1 || true
             systemctl restart petros-download
@@ -84,6 +86,7 @@ jobs:
             echo \"petros-download is active on \$(command -v node)\""
 
       - name: Route /petros-download/api/ to the resolver in nginx
+        if: always()
         run: |
           ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
           ssh_run 'set -e
@@ -96,8 +99,9 @@ jobs:
             systemctl reload nginx'
 
       - name: Prove it with a real YouTube link
+        if: always()
         run: |
-          response=$(curl -sS -m 120 "https://aipetros.xyz/petros-download/api/resolve?url=https://youtu.be/18jYtHbMbGs")
+          response=$(curl -sS -m 120 "https://aipetros.xyz/petros-download/api/resolve?url=https://youtu.be/sEdizI7vAlI")
           echo "resolve: ${response:0:400}"
           media=$(printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);console.log(j.url||"")}catch{console.log("")}})')
           if [ -z "$media" ]; then
