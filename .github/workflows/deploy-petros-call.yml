@@ -139,6 +139,15 @@ jobs:
           curl -fsS -m 15 -H "Authorization: Bearer $TOKEN" "$BASE/api/state" \
             | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["ok"] and s["paired"] and s["auth"]["required"] and s["device"]["localUrls"]==["http://192.168.1.50:8090","http://192.168.44.1:8090"] and s["device"]["bluetoothUrls"]==["http://192.168.44.1:8090"] and len(s["device"]["sims"])==2 and s.get("activeCall") is None, s; print("paired state PASS (web/wifi/bluetooth transports and SIM cards)")'
 
+          echo "--- voip push and e2e key guards"
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 -X POST "$BASE/api/voip/register" -H 'content-type: application/json' -d '{"token":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}')
+          echo "unsigned /api/voip/register -> $STATUS"
+          test "$STATUS" = "401"
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 -X POST "$BASE/api/e2e/key" -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"publicKey":"short"}')
+          echo "invalid /api/e2e/key -> $STATUS"
+          test "$STATUS" = "400"
+          echo "voip and e2e guards PASS"
+
           echo "--- unpair ends the session"
           UNPAIR_JSON=$(curl -fsS -m 15 -X POST "$BASE/api/pair" -H 'content-type: application/json' -d "{\"code\":\"$CODE\"}")
           UNPAIR_TOKEN=$(echo "$UNPAIR_JSON" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["ok"] and b["token"], b; print(b["token"])')
