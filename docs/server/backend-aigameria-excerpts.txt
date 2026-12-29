@@ -1,0 +1,316 @@
+=== user_routes.py 30-60
+
+
+# ---------------------------------------------------------------------------
+# session tokens (stdlib HMAC, no external dependency)
+# ---------------------------------------------------------------------------
+
+_SECRET_PATH = Path(config.DB_PATH).parent / "session_secret"
+_secret_cache: Optional[bytes] = None
+
+
+def _now() -> str:
+    return datetime.datetime.now().isoformat()
+
+
+def _secret() -> bytes:
+    global _secret_cache
+    if _secret_cache is not None:
+        return _secret_cache
+    env = os.environ.get("AIGAMERIA_SESSION_SECRET", "").strip()
+    if env:
+        _secret_cache = env.encode("utf-8")
+        return _secret_cache
+    if _SECRET_PATH.exists():
+        _secret_cache = _SECRET_PATH.read_bytes().strip()
+    else:
+        _secret_cache = base64.urlsafe_b64encode(os.urandom(48)).rstrip(b"=")
+        _SECRET_PATH.parent.mkdir(parents=True, exist_ok=True)
+        _SECRET_PATH.write_bytes(_secret_cache)
+        try:
+            os.chmod(_SECRET_PATH, 0o600)
+        except OSError:
+=== user_routes.py 200-258
+
+
+# ---------------------------------------------------------------------------
+# identity
+# ---------------------------------------------------------------------------
+
+@router.post("/users/register-or-session")
+async def register_or_session(request: Request) -> Dict[str, Any]:
+    """Restore an existing session, or create a user on first contact."""
+    body = await _json_body(request)
+    db = get_db()
+
+    token = str(body.get("token") or _bearer(request) or "").strip()
+    if token:
+        user_id = verify_session_token(token)
+        if user_id and _user_exists(db, user_id):
+            return {"success": True, "data": _identity_payload(db, user_id)}
+
+    requested_id = str(body.get("user_id") or "").strip()
+    if requested_id and _user_exists(db, requested_id):
+        return {"success": True, "data": _identity_payload(db, requested_id)}
+
+    username = str(body.get("username") or "").strip()[:48]
+    if not username:
+        raise HTTPException(status_code=400, detail="username or token is required")
+
+    row = db.execute("SELECT user_id FROM users WHERE username = ?", (username,)).fetchone()
+    if row is not None:
+        user_id = str(row["user_id"])
+    else:
+        user_id = "usr_" + uuid.uuid4().hex[:12]
+        db.execute(
+            "INSERT INTO users (user_id, username, created_at) VALUES (?, ?, ?)",
+            (user_id, username, _now()),
+        )
+        db.commit()
+
+    password = str(body.get("password") or "")
+    db.execute("CREATE TABLE IF NOT EXISTS user_secrets (user_id TEXT PRIMARY KEY, password_hash TEXT NOT NULL)")
+    secret = db.execute("SELECT password_hash FROM user_secrets WHERE user_id = ?", (user_id,)).fetchone()
+    if password:
+        if secret is not None:
+            if not _password_matches(password, str(secret["password_hash"])):
+                raise HTTPException(status_code=401, detail="wrong password")
+        else:
+            db.execute(
+                "INSERT INTO user_secrets (user_id, password_hash) VALUES (?, ?)",
+                (user_id, _password_record(password)),
+            )
+            db.commit()
+    elif secret is not None:
+        raise HTTPException(status_code=401, detail="password required")
+
+    display_name = str(body.get("display_name") or "").strip()[:64]
+    _ensure_profile(db, user_id, username, display_name)
+    _ensure_wallet(db, user_id)
+    return {"success": True, "data": _identity_payload(db, user_id)}
+
+
+=== user_routes.py 376-400
+@router.get("/users/{user_id}/followers")
+def list_followers(user_id: str) -> Dict[str, Any]:
+    db = get_db()
+    _require_user(db, user_id)
+    rows = db.execute(
+        "SELECT f.follower_id, p.username, p.display_name, p.avatar_url, p.rank_tier, f.created_at "
+        "FROM user_follows f LEFT JOIN user_profiles p ON p.user_id = f.follower_id "
+        "WHERE f.following_id = ? ORDER BY f.created_at DESC",
+        (user_id,),
+    ).fetchall()
+    return {"success": True, "data": {"followers": [dict(r) for r in rows]}}
+
+# ---------------------------------------------------------------------------
+# social rooms
+# ---------------------------------------------------------------------------
+
+def _room_name(db, room_id: str) -> str:
+    game_id = room_id.split(":")[-1]
+    row = db.execute("SELECT name_en FROM games WHERE game_id = ?", (game_id,)).fetchone()
+    if row is not None:
+        return str(row["name_en"]) + " Lounge"
+    if room_id in ("global", "lobby", "general"):
+        return "Global Lobby"
+    return room_id.replace("_", " ").replace("-", " ").title()
+
+=== user_routes.py 464-545
+@router.get("/social/rooms/{room_id}/messages")
+def list_room_messages(room_id: str, limit: int = Query(default=60, ge=1, le=200)) -> Dict[str, Any]:
+    db = get_db()
+    room = _ensure_room(db, room_id)
+    rows = db.execute(
+        "SELECT m.message_id, m.user_id, m.content, m.msg_type, m.metadata, m.created_at, "
+        "       p.username, p.display_name, p.avatar_url, p.rank_tier "
+        "FROM social_messages m LEFT JOIN user_profiles p ON p.user_id = m.user_id "
+        "WHERE m.room_id = ? ORDER BY m.created_at DESC LIMIT ?",
+        (room_id, limit),
+    ).fetchall()
+
+    messages: List[Dict[str, Any]] = []
+    for row in reversed(rows):
+        item = dict(row)
+        item["metadata"] = _json_field(item.get("metadata"), {})
+        messages.append(item)
+
+    if messages:
+        ids = [m["message_id"] for m in messages]
+        placeholders = ",".join("?" for _ in ids)
+        grouped: Dict[str, List[Dict[str, Any]]] = {}
+        for react in db.execute(
+            "SELECT message_id, emoji, COUNT(*) AS n FROM social_reactions "
+            "WHERE message_id IN (" + placeholders + ") GROUP BY message_id, emoji",
+            tuple(ids),
+        ).fetchall():
+            grouped.setdefault(str(react["message_id"]), []).append(
+                {"emoji": react["emoji"], "count": int(react["n"])}
+            )
+        for message in messages:
+            message["reactions"] = grouped.get(message["message_id"], [])
+
+    return {"success": True, "data": {"room": room, "messages": messages}}
+
+
+@router.post("/social/rooms/{room_id}/messages")
+async def post_room_message(room_id: str, request: Request) -> Dict[str, Any]:
+    body = await _json_body(request)
+    user_id = str(body.get("user_id") or "").strip()
+    content = str(body.get("content") or "").strip()
+    if not content:
+        raise HTTPException(status_code=422, detail="content is required")
+    if not user_id:
+        raise HTTPException(status_code=400, detail="user_id is required")
+
+    db = get_db()
+    _require_user(db, user_id)
+    _ensure_room(db, room_id)
+
+    profile = _ensure_profile(db, user_id, user_id)
+    message_id = "msg_" + uuid.uuid4().hex[:12]
+    created_at = _now()
+    metadata = body.get("metadata") if isinstance(body.get("metadata"), dict) else {}
+    db.execute(
+        "INSERT INTO social_messages (message_id, room_id, user_id, content, msg_type, metadata, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (message_id, room_id, user_id, content, str(body.get("msg_type") or "text"), json.dumps(metadata), created_at),
+    )
+    db.commit()
+
+    outgoing = {
+        "type": "message",
+        "message_id": message_id,
+        "room_id": room_id,
+        "user_id": user_id,
+        "content": content,
+        "msg_type": str(body.get("msg_type") or "text"),
+        "metadata": metadata,
+        "created_at": created_at,
+        "username": profile.get("username", user_id),
+        "display_name": profile.get("display_name", user_id),
+        "avatar_url": profile.get("avatar_url", ""),
+        "rank_tier": profile.get("rank_tier", "Bronze"),
+    }
+    await manager.broadcast_to_room(room_id, outgoing)
+    return {"success": True, "data": outgoing}
+
+=== ws_routes.py 195-240
+            if kind == "typing":
+                await manager.broadcast_to_room(room_id, {
+                    "type": "typing",
+                    "room_id": room_id,
+                    "user_id": user_id,
+                    "display_name": sender["display_name"],
+                    "is_typing": bool(data.get("is_typing", True)),
+                    "timestampIso": _now(),
+                })
+                continue
+
+            if kind == "reaction":
+                message_id = str(data.get("message_id") or "").strip()
+                emoji = str(data.get("emoji") or "").strip()[:16]
+                if not message_id or not emoji:
+                    continue
+                exists = db.execute(
+                    "SELECT 1 FROM social_messages WHERE message_id = ? AND room_id = ?",
+                    (message_id, room_id),
+                ).fetchone()
+                if exists is None:
+                    continue
+                db.execute(
+                    "INSERT INTO social_reactions (reaction_id, message_id, user_id, emoji, created_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    ("rxn_" + uuid.uuid4().hex[:12], message_id, user_id, emoji, _now()),
+                )
+                db.commit()
+                await manager.broadcast_to_room(room_id, {
+                    "type": "reaction",
+                    "room_id": room_id,
+                    "message_id": message_id,
+                    "user_id": user_id,
+                    "emoji": emoji,
+                    "timestampIso": _now(),
+                })
+                continue
+
+            content = str(data.get("content") or "").strip()
+            if not content:
+                continue
+            msg_type = str(data.get("msg_type") or "text").strip() or "text"
+            metadata = data.get("metadata")
+            if not isinstance(metadata, dict):
+                metadata = {}
+
+=== routes.py games
+70:def list_games(
+71-    lang: str = Query(default="en"),
+72-    genre: str = Query(default=""),
+73-    platform: str = Query(default=""),
+74-) -> dict[str, Any]:
+75-    """Catalog with genre/platform filters — scales to 500+ games (indexed)."""
+76-    lang = _lang(lang)
+77-    rows = get_db().execute("SELECT * FROM games ORDER BY game_id").fetchall()
+78-    items = []
+79-    for row in rows:
+80-        d = dict(row)
+81-        platforms = json.loads(d.get("platforms") or '["pc"]')
+82-        if genre and d.get("genre", "unknown") != genre.lower():
+83-            continue
+84-        if platform and platform.lower() not in platforms:
+85-            continue
+86-        name = d["name_en"] if lang == "en" else d["name_fa"]
+87-        items.append({
+88-            "game_id": d["game_id"],
+89-            "name": name,
+90-            "realm": d["realm"],
+91-            "genre": d.get("genre", "unknown"),
+92-            "platforms": json.loads(d.get("platforms") or '["pc"]') if isinstance(d.get("platforms"), str) else (d.get("platforms") or ["pc"]),
+93-            "rating_label": d["rating_label_en"] if lang == "en" else isolation.sanitize_en_text(d["rating_label_en"]),
+94-            "rating_value": d["rating_value"],
+95-            "accent_color": d["accent_color"],
+96-        })
+97-    return {"success": True, "data": {"games": items, "count": len(items)}}
+98-
+99-
+100-@router.get("/games/{game_id}")
+101-def get_game(game_id: str, lang: str = Query(default="en")) -> dict[str, Any]:
+102-    lang = _lang(lang)
+103-    d = dict(_game_row(game_id))
+104-    topics = _topic_rows(d["game_id"])
+105-    topic_items = []
+=== schema
+-- users: CREATE TABLE users (
+  user_id TEXT PRIMARY KEY,
+  username TEXT UNIQUE NOT NULL,
+  created_at TEXT NOT NULL
+)
+-- profiles: missing
+-- social_rooms: CREATE TABLE social_rooms (
+  room_id TEXT PRIMARY KEY,
+  room_name TEXT NOT NULL,
+  game_id TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+)
+-- social_messages: CREATE TABLE social_messages (
+  message_id TEXT PRIMARY KEY,
+  room_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  content TEXT NOT NULL,
+  msg_type TEXT NOT NULL DEFAULT 'text', -- 'text', 'typing', 'reaction', 'voice_meta'
+  metadata TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (room_id) REFERENCES social_rooms(room_id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+)
+-- social_reactions: CREATE TABLE social_reactions (
+  reaction_id TEXT PRIMARY KEY,
+  message_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  emoji TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (message_id) REFERENCES social_messages(message_id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+)
+-- r1: [('r1', 'R1', '')]
+-- rooms: 33 messages: 13 reactions: 3
