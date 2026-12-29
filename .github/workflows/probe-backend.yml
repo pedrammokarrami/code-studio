@@ -1,7 +1,8 @@
 name: Probe the user and social backend
 
-# A read-only look at the clubs routes: every place a username is put in a
-# reply that anyone can read.
+# A read-only look at the routes and the packages before the next repair:
+# how the routers are mounted, how the socket and the write routes check a
+# session, and what the venv has for web push.
 on:
   push:
     branches: [feature/assembly-engine]
@@ -28,15 +29,21 @@ jobs:
           sudo apt-get update -qq || true
           sudo apt-get install -y -qq sshpass
 
-      - name: Read where the clubs routes print a username
+      - name: Read the routers, the socket auth and the packages
         run: |
           set -euo pipefail
           remote() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- username in the clubs routes'
-          remote 'grep -n "username" /opt/aigameria/backend-aigameria/app/clubs_routes.py | head -30'
-          echo '--- the owner block of the clubs list'
-          remote 'grep -n -B4 -A16 "\"owner\"" /opt/aigameria/backend-aigameria/app/clubs_routes.py | head -60'
-          echo '--- where the live clubs payload prints one'
-          remote 'curl -s http://127.0.0.1:8090/api/v1/clubs | grep -o "\"username\":\"[^\"]*\"" | sort -u | head -8'
+          echo '--- how main.py mounts the routers'
+          remote 'grep -n "include_router\|APIRouter(prefix" /opt/aigameria/backend-aigameria/app/main.py /opt/aigameria/backend-aigameria/app/user_routes.py /opt/aigameria/backend-aigameria/app/ws_routes.py /opt/aigameria/backend-aigameria/app/clubs_routes.py /opt/aigameria/backend-aigameria/app/routes.py | head -20'
+          echo '--- the socket auth'
+          remote 'sed -n "155,200p" /opt/aigameria/backend-aigameria/app/ws_routes.py'
+          echo '--- the follow routes'
+          remote 'sed -n "425,470p" /opt/aigameria/backend-aigameria/app/user_routes.py'
+          echo '--- the nginx api blocks'
+          remote 'nginx -T 2>/dev/null | grep -nE "location .*/api|proxy_pass" | head -30'
+          echo '--- what the venv has'
+          remote '/opt/aigameria/backend-aigameria/.venv/bin/pip list 2>/dev/null | grep -iE "cryptography|webpush|py_vapid|vapid|httpx|requests|pyjwt|jwt|ecdsa" | head -12'
+          echo '--- env names of the api unit'
+          remote 'systemctl cat aigameria-api | grep -E "^(Environment|EnvironmentFile)" | sed -E "s/=.*/=<set>/" | head -8; ls -l /opt/aigameria/backend-aigameria/.env* 2>/dev/null | head -4'
