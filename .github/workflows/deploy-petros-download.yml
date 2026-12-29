@@ -83,5 +83,6 @@ jobs:
           bust=$(date +%s)
           code=$(curl -sS -m 25 -o live.html -w '%{http_code}' "$URL?deploy=$bust")
           echo "https://aipetros.xyz/petros-download/ answered $code"
-          grep -q 'Benchmark Report' live.html
-          echo 'the live page is the Universal Download Engine benchmark report'
+          grep -q 'دانلود منیجر' live.html
+          grep -q 'id="form"' live.html
+          echo 'the live page is the download manager'
