@@ -60,7 +60,7 @@ jobs:
 
           echo "== size check"
           curl -sSI -m 60 "$media" | tr -d '\r' | grep -iE '^(HTTP/|content-length|accept-ranges|content-type)' || true
-          total=$(curl -sS -m 60 -r 0-0 -D - -o /dev/null "$media" | tr -d '\r' | awk 'tolower($1)=="content-range:" { split($2,a,"/"); print a[2] }')
+          total=$(curl -sS -m 60 -r 0-0 -D - -o /dev/null "$media" | tr -d '\r' | awk 'tolower($1)=="content-range:" { split($3,a,"/"); print a[2] }')
           echo "total bytes: $total"
 
           echo "== full download, one connection"
@@ -73,12 +73,14 @@ jobs:
             for i in 0 1 2 3; do
               from=$(( i * part ))
               to=$(( i == 3 ? total - 1 : (i + 1) * part - 1 ))
-              curl -sS -m 1800 -r "$from-$to" -o /dev/null -w "conn$i: http=%{http_code} bytes=%{size_download} time=%{time_total}s\n" "$media" > "conn$i.txt" &
+              curl -sS -m 1800 -r "$from-$to" -o /dev/null -w "conn$i: http=%{http_code} bytes=%{size_download} time=%{time_total}s speed=%{speed_download} B/s\n" "$media" > "conn$i.txt" &
             done
             wait
             end=$(date +%s.%N)
             cat conn0.txt conn1.txt conn2.txt conn3.txt
-            echo "parallel wall time: $(echo "$end - $start" | bc)s for $total bytes"
+            wall=$(echo "$end - $start" | bc)
+            echo "parallel wall time: ${wall}s for $total bytes"
+            echo "parallel throughput: $(echo "scale=1; $total / $wall / 1048576" | bc) MiB/s"
           else
             echo "file too small for the parallel test or unknown size"
           fi
