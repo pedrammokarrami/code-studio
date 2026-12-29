@@ -2,7 +2,7 @@
 # Independent Petros Call (Relay SMS bridge) deployment on aipetros.xyz/petros-call.
 # Runs on the Linux server as root. Creates /opt/petros-call, one Docker
 # container, and its own nginx snippets + include lines; touches nothing else.
-# Web-app Wireless debugging pairing build for the audio helper.
+# Call forwarding fix (incoming, outgoing and answered events) build.
 set -euo pipefail
 
 APP_DIR=/opt/petros-call
