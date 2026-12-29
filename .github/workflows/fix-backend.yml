@@ -171,6 +171,21 @@ jobs:
           assert '@' not in str(profile.get('username') or ''), 'the profile still prints the login'
           PY
 
+          echo '--- a player card is readable by anyone, without the login domain'
+          code=$(curl -s -o /tmp/card.json -w '%{http_code}' --http1.1 "https://aigameria.com/api/v1/users/usr_eb9481a1b5f3?deploy=$bust")
+          echo "card status $code"
+          test "$code" = '200'
+          python3 - <<'PY'
+          import json
+          card = json.load(open('/tmp/card.json'))['data']['profile']
+          print('card username:', card.get('username'), '| display:', card.get('display_name'))
+          assert card.get('display_name'), 'the card has no display name'
+          assert '@' not in str(card.get('username') or ''), 'the card prints the login'
+          PY
+          code=$(curl -s -o /tmp/nobody.json -w '%{http_code}' --http1.1 "https://aigameria.com/api/v1/users/usr_nobody_000000?deploy=$bust")
+          echo "unknown card status $code"; cat /tmp/nobody.json; echo
+          test "$code" = '404'
+
           echo '--- the clubs name no login address'
           curl -fsS --http1.1 "https://aigameria.com/api/v1/clubs?deploy=$bust" -o /tmp/clubs.json
           python3 - <<'PY'

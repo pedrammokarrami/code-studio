@@ -21,6 +21,10 @@ The repairs:
   7. GET /api/v1/health answers, through nginx too.
   8. every write belongs to the session that sent it: room messages, profile
      edits, follows, club create/join/leave and the websocket.
+  9. a club outlives its last member, the first player back owns it, the club
+     list says which clubs are the player's own, and a new player card is
+     readable at GET /api/v1/users/{id}.
+ 10. push subscriptions carry the rooms a device asked for.
 """
 import os
 import shutil
@@ -778,6 +782,307 @@ def patch_follow_and_club_writes():
     write_app("clubs_routes.py", text)
 
 
+def patch_club_membership():
+    """A club outlives its last member: leaving never deletes the club or its room."""
+    text = read_app("clubs_routes.py")
+
+    text = swap(
+        text,
+        '    if int(club.get("member_count") or 0) >= MAX_CLUB_MEMBERS:\n'
+        '        raise HTTPException(status_code=409, detail="club is full")\n'
+        '    try:\n'
+        '        db.execute(\n'
+        '            "INSERT INTO club_members (club_id, user_id, role, joined_at) VALUES (?, ?, \'member\', ?)",\n'
+        '            (club_id, user_id, now_iso()),\n'
+        '        )\n'
+        '        _recount(db, club_id)\n',
+        '    if int(club.get("member_count") or 0) >= MAX_CLUB_MEMBERS:\n'
+        '        raise HTTPException(status_code=409, detail="club is full")\n'
+        '    try:\n'
+        '        # A club left empty stays open: the first player back takes it on.\n'
+        '        role = "member" if db.execute(\n'
+        '            "SELECT 1 FROM club_members WHERE club_id = ?", (club_id,)\n'
+        '        ).fetchone() else "owner"\n'
+        '        db.execute(\n'
+        '            "INSERT INTO club_members (club_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)",\n'
+        '            (club_id, user_id, role, now_iso()),\n'
+        '        )\n'
+        '        if role == "owner":\n'
+        '            db.execute("UPDATE clubs SET owner_id = ? WHERE club_id = ?", (user_id, club_id))\n'
+        '        _recount(db, club_id)\n',
+        "clubs_routes.join keeps an empty club open",
+        marker='role = "member" if db.execute(',
+    )
+
+    text = swap(
+        text,
+        '            if successor is None:\n'
+        '                db.execute("DELETE FROM clubs WHERE club_id = ?", (club_id,))\n'
+        '                db.execute("DELETE FROM social_rooms WHERE room_id = ?", ("club:" + club_id,))\n'
+        '                db.commit()\n'
+        '                return {"club_id": club_id, "deleted": True}\n'
+        '            db.execute("UPDATE club_members SET role = \'owner\' WHERE club_id = ? AND user_id = ?", (club_id, successor["user_id"]))\n'
+        '            db.execute("UPDATE clubs SET owner_id = ? WHERE club_id = ?", (successor["user_id"], club_id))\n',
+        '            if successor is not None:\n'
+        '                db.execute("UPDATE club_members SET role = \'owner\' WHERE club_id = ? AND user_id = ?", (club_id, successor["user_id"]))\n'
+        '                db.execute("UPDATE clubs SET owner_id = ? WHERE club_id = ?", (successor["user_id"], club_id))\n'
+        '            # The last member leaving leaves the club, its room and its\n'
+        '            # messages standing; whoever joins first next becomes owner.\n',
+        "clubs_routes.leave keeps the club standing",
+        marker="# The last member leaving leaves the club",
+    )
+
+    write_app("clubs_routes.py", text)
+
+
+def patch_hub_club_create():
+    """The hub's club create answers the signed-in player and never makes a guest row."""
+    text = read_app("clubs_routes.py")
+
+    text = swap(
+        text,
+        'async def hub_create_club(request: Request) -> Dict[str, Any]:\n'
+        '    body = await request.json() if await request.body() else {}\n'
+        '    user_id = current_user(request)\n',
+        'async def hub_create_club(request: Request) -> Dict[str, Any]:\n'
+        '    body = await request.json() if await request.body() else {}\n'
+        '    user_id = current_user(request, create=False)\n'
+        '    if not user_id:\n'
+        '        raise HTTPException(status_code=401, detail="Sign in first.")\n',
+        "clubs_routes.hub club create needs the session",
+        marker='    user_id = current_user(request, create=False)\n',
+    )
+
+    write_app("clubs_routes.py", text)
+
+
+def patch_public_user_route():
+    """GET /api/v1/users/{id}: any player's public card, without the login's domain."""
+    text = read_app("user_routes.py")
+
+    if '@router.get("/users/{user_id}")\n' in text:
+        note("user_routes.public user route: already in place")
+    else:
+        anchor = '@router.get("/users/{user_id}/followers")'
+        if text.count(anchor) != 1:
+            raise AssertionError("user_routes public user route: anchor not found once")
+        route = (
+            '@router.get("/users/{user_id}")\n'
+            'def public_user(user_id: str) -> Dict[str, Any]:\n'
+            '    """Any player\'s public card; the login\'s domain is never printed."""\n'
+            '    db = get_db()\n'
+            '    row = db.execute("SELECT username FROM users WHERE user_id = ?", (user_id,)).fetchone()\n'
+            '    if row is None:\n'
+            '        raise HTTPException(status_code=404, detail="user not found")\n'
+            '    return {"success": True, "data": {"profile": _public_profile(db, user_id, str(row["username"]))}}\n'
+            '\n'
+            '\n'
+        )
+        text = text.replace(anchor, route + anchor, 1)
+        note("user_routes.public user route: added")
+
+    write_app("user_routes.py", text)
+
+
+def patch_push_preferences():
+    """A device may name the rooms it wants to hear: an empty list hears every room."""
+    text = read_app("user_routes.py")
+
+    text = swap(
+        text,
+        'def _push_table(db) -> None:\n'
+        '    db.execute(\n'
+        '        "CREATE TABLE IF NOT EXISTS push_subscriptions ("\n'
+        '        "endpoint TEXT PRIMARY KEY, user_id TEXT NOT NULL, p256dh TEXT NOT NULL, "\n'
+        '        "auth TEXT NOT NULL, created_at TEXT NOT NULL)"\n'
+        '    )\n',
+        'def _push_table(db) -> None:\n'
+        '    db.execute(\n'
+        '        "CREATE TABLE IF NOT EXISTS push_subscriptions ("\n'
+        '        "endpoint TEXT PRIMARY KEY, user_id TEXT NOT NULL, p256dh TEXT NOT NULL, "\n'
+        '        "auth TEXT NOT NULL, created_at TEXT NOT NULL, rooms TEXT NOT NULL DEFAULT \'[]\')"\n'
+        '    )\n'
+        '    columns = [str(row[1]) for row in db.execute("PRAGMA table_info(push_subscriptions)").fetchall()]\n'
+        '    if "rooms" not in columns:\n'
+        '        # The rooms a device asked for as a JSON list; empty means every room.\n'
+        '        db.execute("ALTER TABLE push_subscriptions ADD COLUMN rooms TEXT NOT NULL DEFAULT \'[]\'")\n'
+        '\n'
+        '\n'
+        'def _push_wants(row, room_id: str = "") -> bool:\n'
+        '    """A device that named rooms hears only those; one that named none hears all."""\n'
+        '    if not room_id:\n'
+        '        return True\n'
+        '    try:\n'
+        '        rooms = json.loads(row["rooms"] or "[]")\n'
+        '    except (IndexError, KeyError, TypeError, ValueError):\n'
+        '        return True\n'
+        '    return not rooms or str(room_id) in [str(one) for one in rooms]\n',
+        "user_routes.push rooms column",
+        marker='ALTER TABLE push_subscriptions ADD COLUMN rooms',
+    )
+
+    text = swap(
+        text,
+        '    if not endpoint or not keys.get("p256dh") or not keys.get("auth"):\n'
+        '        raise HTTPException(status_code=422, detail="a subscription with an endpoint and keys is required")\n'
+        '    db = get_db()\n'
+        '    _push_table(db)\n'
+        '    db.execute(\n'
+        '        "INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, created_at) "\n'
+        '        "VALUES (?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET "\n'
+        '        "user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = excluded.created_at",\n'
+        '        (endpoint[:512], user_id, str(keys.get("p256dh")), str(keys.get("auth")), _now()),\n'
+        '    )\n',
+        '    if not endpoint or not keys.get("p256dh") or not keys.get("auth"):\n'
+        '        raise HTTPException(status_code=422, detail="a subscription with an endpoint and keys is required")\n'
+        '    wanted = body.get("rooms") if isinstance(body.get("rooms"), list) else []\n'
+        '    rooms = sorted({str(one).strip()[:64] for one in wanted if str(one).strip()})[:50]\n'
+        '    db = get_db()\n'
+        '    _push_table(db)\n'
+        '    db.execute(\n'
+        '        "INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, created_at, rooms) "\n'
+        '        "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET "\n'
+        '        "user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, "\n'
+        '        "created_at = excluded.created_at, rooms = excluded.rooms",\n'
+        '        (endpoint[:512], user_id, str(keys.get("p256dh")), str(keys.get("auth")), _now(),\n'
+        '         json.dumps(rooms, separators=(",", ":"))),\n'
+        '    )\n',
+        "user_routes.push subscribe keeps the rooms",
+        marker='wanted = body.get("rooms") if isinstance(body.get("rooms"), list) else []',
+    )
+
+    text = swap(
+        text,
+        'def _push_notify(user_ids: List[str], title: str, line: str, url: str) -> None:',
+        'def _push_notify(user_ids: List[str], title: str, line: str, url: str, room_id: str = "") -> None:',
+        "user_routes.push notify takes the room",
+        marker='url: str, room_id: str = "") -> None:',
+    )
+
+    text = swap(
+        text,
+        '        rows = db.execute(\n'
+        '            "SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id IN (" + marks + ")",\n'
+        '            tuple(ids),\n'
+        '        ).fetchall()\n',
+        '        rows = [\n'
+        '            row for row in db.execute(\n'
+        '                "SELECT endpoint, p256dh, auth, rooms FROM push_subscriptions WHERE user_id IN (" + marks + ")",\n'
+        '                tuple(ids),\n'
+        '            ).fetchall()\n'
+        '            if _push_wants(row, room_id)\n'
+        '        ]\n',
+        "user_routes.push notify honors the rooms",
+        marker='if _push_wants(row, room_id)\n        ]',
+    )
+
+    text = swap(
+        text,
+        'def _push_subscribers(db) -> List[str]:\n'
+        '    _push_table(db)\n'
+        '    return [str(r["user_id"]) for r in db.execute("SELECT DISTINCT user_id FROM push_subscriptions").fetchall()]\n',
+        'def _push_subscribers(db, room_id: str = "") -> List[str]:\n'
+        '    _push_table(db)\n'
+        '    rows = db.execute("SELECT DISTINCT user_id, rooms FROM push_subscriptions").fetchall()\n'
+        '    return sorted({str(r["user_id"]) for r in rows if _push_wants(r, room_id)})\n',
+        "user_routes.push subscribers honor the rooms",
+        marker='SELECT DISTINCT user_id, rooms FROM push_subscriptions',
+    )
+
+    text = swap(
+        text,
+        '            [one for one in _push_subscribers(db) if one != user_id],\n',
+        '            [one for one in _push_subscribers(db, room_id) if one != user_id],\n',
+        "user_routes.message push names its room",
+        marker='_push_subscribers(db, room_id) if one != user_id',
+    )
+
+    text = swap(
+        text,
+        '            "/social/#lounges",\n        )\n',
+        '            "/social/#lounges",\n            room_id,\n        )\n',
+        "user_routes.message push passes the room",
+        marker='            "/social/#lounges",\n            room_id,\n        )\n',
+    )
+
+    write_app("user_routes.py", text)
+
+
+def patch_club_membership_view():
+    """The club list tells the signed-in player which clubs they already belong to."""
+    text = read_app("clubs_routes.py")
+
+    text = swap(
+        text,
+        'def _list(db, game_slug: str, query: str, limit: int, offset: int) -> Dict[str, Any]:\n',
+        'def _list(db, game_slug: str, query: str, limit: int, offset: int, viewer_id: str = "") -> Dict[str, Any]:\n',
+        "clubs_routes.list takes the viewer",
+        marker='def _list(db, game_slug: str, query: str, limit: int, offset: int, viewer_id: str = "") -> Dict[str, Any]:',
+    )
+
+    text = swap(
+        text,
+        '    return {\n'
+        '        "clubs": [_view(db, dict(r), roster=[]) for r in rows],\n'
+        '        "total": int(total["n"]) if total is not None else 0,\n'
+        '    }\n',
+        '    # Who the signed-in player already belongs to, so the page never asks a\n'
+        '    # member to join a club they are in.\n'
+        '    mine = set()\n'
+        '    if viewer_id:\n'
+        '        mine = {\n'
+        '            str(row["club_id"])\n'
+        '            for row in db.execute("SELECT club_id FROM club_members WHERE user_id = ?", (str(viewer_id),)).fetchall()\n'
+        '        }\n'
+        '    clubs = []\n'
+        '    for r in rows:\n'
+        '        item = _view(db, dict(r), roster=[])\n'
+        '        item["joined"] = str(item.get("club_id")) in mine\n'
+        '        clubs.append(item)\n'
+        '    return {\n'
+        '        "clubs": clubs,\n'
+        '        "total": int(total["n"]) if total is not None else 0,\n'
+        '    }\n',
+        "clubs_routes.list marks the player's own clubs",
+        marker='item["joined"] = str(item.get("club_id")) in mine',
+    )
+
+    text = swap(
+        text,
+        '    return {"success": True, "data": _list(get_db(), game_slug, q, limit, offset)}\n',
+        '    return {"success": True, "data": _list(get_db(), game_slug, q, limit, offset, optional_user(request))}\n',
+        "clubs_routes.list passes the viewer",
+        marker='_list(get_db(), game_slug, q, limit, offset, optional_user(request))',
+    )
+
+    text = swap(
+        text,
+        '@router.get("/api/v1/clubs/{club_id}")\n'
+        'def club_detail(club_id: str) -> Dict[str, Any]:\n'
+        '    db = get_db()\n'
+        '    club = _row(db, club_id)\n'
+        '    if club is None:\n'
+        '        raise HTTPException(status_code=404, detail="club not found")\n'
+        '    return {"success": True, "data": {"club": _view(db, club)}}\n',
+        '@router.get("/api/v1/clubs/{club_id}")\n'
+        'def club_detail(club_id: str, request: Request) -> Dict[str, Any]:\n'
+        '    db = get_db()\n'
+        '    club = _row(db, club_id)\n'
+        '    if club is None:\n'
+        '        raise HTTPException(status_code=404, detail="club not found")\n'
+        '    item = _view(db, club)\n'
+        '    viewer = optional_user(request)\n'
+        '    item["joined"] = bool(viewer) and db.execute(\n'
+        '        "SELECT 1 FROM club_members WHERE club_id = ? AND user_id = ?", (club_id, viewer)\n'
+        '    ).fetchone() is not None\n'
+        '    return {"success": True, "data": {"club": item}}\n',
+        "clubs_routes.detail marks the player's own club",
+        marker='    item["joined"] = bool(viewer) and db.execute(',
+    )
+
+    write_app("clubs_routes.py", text)
+
+
 def nginx_health():
     """Add our own routes to every loaded file that holds the menu route.
 
@@ -901,6 +1206,11 @@ def main():
         patch_user_routes_round_two()
         patch_ws_routes_round_two()
         patch_follow_and_club_writes()
+        patch_club_membership()
+        patch_club_membership_view()
+        patch_hub_club_create()
+        patch_public_user_route()
+        patch_push_preferences()
         compile_files()
         clean_database()
     except Exception as error:  # noqa: BLE001 - the report is the point
