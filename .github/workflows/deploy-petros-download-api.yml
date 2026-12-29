@@ -1,0 +1,101 @@
+name: Deploy petros-download resolver
+
+# Installs (or updates) the yt-dlp resolver behind https://aipetros.xyz/petros-download/api/
+# on the server: a Node service on 127.0.0.1:8097, proxied by nginx, and proves
+# it with a real resolve of a YouTube link plus a ranged media request.
+
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/deploy-petros-download-api.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-petros-download-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+      MIRROR: https://raw.githubusercontent.com/pedrammokarrami/universal-download-ci/feat/core-engine-http-slice
+    steps:
+      - name: Refuse to run without the server password
+        run: |
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty: add the root password of the server.' >&2
+            exit 1
+          fi
+
+      - name: Install the ssh client
+        run: command -v sshpass >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
+
+      - name: Fetch the resolver source
+        run: |
+          curl -fsS -m 30 "$MIRROR/deploy/petros-download-resolver.js" -o resolver.js
+          cat > resolver.service <<'UNIT'
+          [Unit]
+          Description=petros-download yt-dlp resolver
+          After=network.target
+
+          [Service]
+          ExecStart=/usr/bin/node /opt/petros-download/server.js
+          Restart=always
+          RestartSec=3
+
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+          sed -i 's/^          //' resolver.service
+          ls -l resolver.js resolver.service
+
+      - name: Install node, yt-dlp and the service on the server
+        run: |
+          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
+          put() { base64 -w0 "$1" | ssh_run "base64 -d > '$2'"; }
+          ssh_run "set -e
+            command -v node >/dev/null || (apt-get update -qq && apt-get install -y -qq nodejs)
+            if [ ! -x /usr/local/bin/yt-dlp ]; then
+              command -v python3 >/dev/null || (apt-get update -qq && apt-get install -y -qq python3)
+              curl -fsSL -m 180 https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+              chmod +x /usr/local/bin/yt-dlp
+            fi
+            /usr/local/bin/yt-dlp --version
+            mkdir -p /opt/petros-download"
+          put resolver.js /opt/petros-download/server.js
+          put resolver.service /etc/systemd/system/petros-download.service
+          ssh_run "set -e
+            systemctl daemon-reload
+            systemctl enable petros-download >/dev/null 2>&1 || true
+            systemctl restart petros-download
+            sleep 1
+            systemctl is-active petros-download"
+
+      - name: Route /petros-download/api/ to the resolver in nginx
+        run: |
+          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
+          ssh_run 'set -e
+            for f in $(grep -rl "server_name .*aipetros\.xyz" /etc/nginx 2>/dev/null); do
+              if ! grep -q "petros-download/api" "$f"; then
+                sed -i "/server_name .*aipetros\.xyz/a\    location /petros-download/api/ { proxy_pass http://127.0.0.1:8097/; proxy_buffering off; proxy_read_timeout 3600s; proxy_http_version 1.1; }" "$f"
+              fi
+            done
+            nginx -t
+            systemctl reload nginx'
+
+      - name: Prove it with a real YouTube link
+        run: |
+          response=$(curl -sS -m 120 "https://aipetros.xyz/petros-download/api/resolve?url=https://youtu.be/18jYtHbMbGs")
+          echo "resolve: ${response:0:400}"
+          media=$(printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);console.log(j.url||"")}catch{console.log("")}})')
+          if [ -z "$media" ]; then
+            echo 'the resolver did not return a media url' >&2
+            exit 1
+          fi
+          curl -sS -m 60 -r 0-1023 -o /dev/null -w 'media range: HTTP %{http_code}, %{size_download} bytes\n' "https://aipetros.xyz$media"
