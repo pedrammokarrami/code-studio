@@ -1,9 +1,10 @@
 name: Deploy petros-download
 
-# Serves the Universal Download Engine benchmark report at
+# Serves the Universal Download Engine download manager at
 # https://aipetros.xyz/petros-download/ from the files in the public CI mirror,
 # reads the live page back afterwards, and fails loudly when the aipetros.xyz
 # nginx web root cannot be found on the server.
+# The page resolves YouTube links itself (cobalt/piped) before downloading.
 
 on:
   push:
