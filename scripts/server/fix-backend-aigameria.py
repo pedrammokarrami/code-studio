@@ -684,24 +684,45 @@ def patch_follow_and_club_writes():
     """A follow and a club write are the session's, never an id the body names."""
     text = read_app("user_routes.py")
 
-    text = swap(
-        text,
+    follow_head = (
+        '@router.post("/users/{user_id}/follow")\n'
+        'async def follow_user(user_id: str, request: Request) -> Dict[str, Any]:\n'
+        '    body = await _json_body(request)\n'
+        '    target = str(body.get("target_user_id") or body.get("user_id") or "").strip()\n'
+        '    if not target:\n'
+        '        raise HTTPException(status_code=400, detail="target_user_id is required")\n'
         '    if target == user_id:\n'
         '        raise HTTPException(status_code=400, detail="cannot follow yourself")\n'
         '\n'
-        '    db = get_db()\n'
-        '    _require_user(db, user_id)\n'
-        '    _require_user(db, target)\n',
-        '    if target == user_id:\n'
-        '        raise HTTPException(status_code=400, detail="cannot follow yourself")\n'
-        '\n'
-        '    _session_user(request, user_id)\n'
-        '    db = get_db()\n'
-        '    _require_user(db, user_id)\n'
-        '    _require_user(db, target)\n',
-        "user_routes.follow needs the session",
-        marker='    _session_user(request, user_id)\n    db = get_db()\n    _require_user(db, user_id)\n    _require_user(db, target)\n',
     )
+    follow_tail = (
+        '    db = get_db()\n'
+        '    _require_user(db, user_id)\n'
+        '    _require_user(db, target)\n'
+    )
+    follow_final = (
+        follow_head
+        + '    # The session\'s own player is the follower: the route names the follower\n'
+        '    # and the body names the one followed. An older page sent the pair the\n'
+        '    # other way round, so that pair is read the same way, never refused.\n'
+        '    session = _session_user(request)\n'
+        '    if session != user_id:\n'
+        '        if target != session:\n'
+        '            raise HTTPException(status_code=403, detail="That session belongs to another player.")\n'
+        '        target, user_id = user_id, session\n'
+        '\n'
+        + follow_tail
+    )
+    if follow_final in text:
+        note("user_routes.follow needs the session: already in place")
+    elif text.count(follow_head + '    _session_user(request, user_id)\n' + follow_tail) == 1:
+        text = text.replace(follow_head + '    _session_user(request, user_id)\n' + follow_tail, follow_final)
+        note("user_routes.follow needs the session: patched")
+    elif text.count(follow_head + follow_tail) == 1:
+        text = text.replace(follow_head + follow_tail, follow_final)
+        note("user_routes.follow needs the session: patched")
+    else:
+        raise AssertionError("user_routes.follow: unexpected text")
 
     text = swap(
         text,
