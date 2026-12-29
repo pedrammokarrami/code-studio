@@ -62,6 +62,8 @@ jobs:
           put() { base64 -w0 "$1" | ssh_run "base64 -d > '$2'"; }
           ssh_run "set -e
             command -v node >/dev/null || (apt-get update -qq && apt-get install -y -qq nodejs)
+            command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg)
+            ffmpeg -version | head -1
             if [ ! -x /usr/local/bin/yt-dlp ]; then
               command -v python3 >/dev/null || (apt-get update -qq && apt-get install -y -qq python3)
               curl -fsSL -m 180 https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
@@ -103,4 +105,4 @@ jobs:
             echo 'the resolver did not return a media url' >&2
             exit 1
           fi
-          curl -sS -m 60 -r 0-1023 -o /dev/null -w 'media range: HTTP %{http_code}, %{size_download} bytes\n' "https://aipetros.xyz$media"
+          curl -sS -m 300 -r 0-1023 -o /dev/null -w 'media range: HTTP %{http_code}, %{size_download} bytes\n' "https://aipetros.xyz$media"
