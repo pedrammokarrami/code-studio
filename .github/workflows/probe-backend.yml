@@ -34,9 +34,5 @@ jobs:
           remote() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- identity.py'
-          remote 'cat /opt/aigameria/backend-aigameria/app/identity.py'
-          echo '--- the push block in user_routes'
-          remote 'sed -n "624,745p" /opt/aigameria/backend-aigameria/app/user_routes.py'
-          echo '--- the push schema in the database'
-          remote '/usr/bin/python3 -c "import sqlite3; db=sqlite3.connect(\"/opt/aigameria/backend-aigameria/.data/aigameria_api.sqlite\"); print(db.execute(\"select sql from sqlite_master where name=\\x27push_subscriptions\\x27\").fetchone())" 2>&1 | head -4'
+          echo '--- the club list'
+          remote 'grep -n "def _list\|def list_clubs\|def _hub_club" /opt/aigameria/backend-aigameria/app/clubs_routes.py; echo ---; sed -n "1,80p" /opt/aigameria/backend-aigameria/app/clubs_routes.py'
