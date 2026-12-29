@@ -34,5 +34,13 @@ jobs:
           remote() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
+          echo '--- the websocket nginx block'
+          remote 'grep -n -A14 "location /ws" /etc/nginx/sites-enabled/aigameria | head -50'
+          echo '--- main.py head'
+          remote 'sed -n "1,70p" /opt/aigameria/backend-aigameria/app/main.py'
+          echo '--- ws_routes imports and router'
+          remote 'sed -n "1,40p" /opt/aigameria/backend-aigameria/app/ws_routes.py'
+          echo '--- the venv websocket libraries'
+          remote '/opt/aigameria/backend-aigameria/.venv/bin/pip list 2>/dev/null | grep -iE "websocket|uvicorn|fastapi|starlette" | head -10'
           echo '--- the push table and the club leave'
           remote '/usr/bin/python3 -c "import sqlite3; db=sqlite3.connect(\"/opt/aigameria/backend-aigameria/.data/aigameria_api.sqlite\"); print(db.execute(\"select sql from sqlite_master where name=\\x27push_subscriptions\\x27\").fetchone()); print(\"push rows\", db.execute(\"select count(*) from push_subscriptions\").fetchone()[0])"; echo ---; grep -n "DELETE FROM clubs\|successor is not None\|role = \\"member\\" if\|joined" /opt/aigameria/backend-aigameria/app/clubs_routes.py | head -12; echo ---; grep -n "public_user\|_push_wants\|rooms TEXT" /opt/aigameria/backend-aigameria/app/user_routes.py | head -12'
