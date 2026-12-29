@@ -2,7 +2,7 @@ name: Deploy petros-download resolver
 
 # Installs (or updates) the yt-dlp resolver behind https://aipetros.xyz/petros-download/api/
 # Also installs ffmpeg for split video/audio merges.
-# on the server: a Node service on 127.0.0.1:8097, proxied by nginx, and proves
+# on the server: a Node service on 127.0.0.1:8391, proxied by nginx, and proves
 # it with a real resolve of a YouTube link plus a ranged media request.
 
 on:
@@ -101,9 +101,20 @@ jobs:
         run: |
           response=$(curl -sS -m 120 "https://aipetros.xyz/petros-download/api/resolve?url=https://youtu.be/sEdizI7vAlI")
           echo "resolve: ${response:0:400}"
-          media=$(printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);console.log(j.url||"")}catch{console.log("")}})')
+          field() { printf '%s' "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s)[process.argv[1]]||"")}catch{console.log("")}})' "$2"; }
+          media=$(field "$response" url)
+          status=$(field "$response" status)
           if [ -z "$media" ]; then
             echo 'the resolver did not return a media url' >&2
             exit 1
+          fi
+          if [ -n "$status" ]; then
+            for i in $(seq 1 240); do
+              probe=$(curl -sS -m 30 "https://aipetros.xyz$status&_=$RANDOM$RANDOM")
+              state=$(field "$probe" state)
+              if [ "$state" = "ready" ]; then echo "server merge ready: $(field "$probe" size) bytes"; break; fi
+              if [ "$state" != "running" ]; then echo "server merge failed: $probe" >&2; exit 1; fi
+              sleep 3
+            done
           fi
           curl -sS -m 300 -r 0-1023 -o /dev/null -w 'media range: HTTP %{http_code}, %{size_download} bytes\n' "https://aipetros.xyz$media"
