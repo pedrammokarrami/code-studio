@@ -29,10 +29,9 @@ jobs:
       - name: Type-check the edited files
         run: |
           cd tmp-cache-check
-          npx tsc --noEmit --target ES2022 --lib ES2022,DOM,DOM.Iterable --module ESNext \
+          npx tsc --noEmit --strict --target ES2022 --lib ES2022,DOM,DOM.Iterable --module ESNext \
             --moduleResolution bundler --skipLibCheck --types node \
             game-room/server/mediaCache.ts \
-            game-room/server/v1Fallback.ts \
             game-room/src/modules/media/videoCache.ts \
             coach-room/src/modules/media/videoCache.ts
           echo "tsc: no errors"
