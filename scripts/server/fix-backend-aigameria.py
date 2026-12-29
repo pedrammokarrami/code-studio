@@ -599,7 +599,7 @@ def _push_subscribers(db) -> List[str]:
         '        pass\n'
         '    return {"success": True, "data": outgoing}\n',
         "user_routes.message push",
-        marker="[one for one in _push_subscribers(db) if one != user_id],",
+        marker="[one for one in _push_subscribers(db",
     )
 
     write_app("user_routes.py", text)
