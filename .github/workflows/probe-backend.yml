@@ -1,18 +1,14 @@
 name: Probe the user and social backend
 
-# A read-only look at the AIGAMERIA user/social backend on the server: it copies
-# the code excerpts of the routes that write room messages and reactions, the
-# game list and the schema of the tables, and commits them under docs/server so
-# the exact text is at hand. Nothing on the server is written or restarted.
+# A read-only look at the AIGAMERIA user/social backend on the server after a
+# repair: the lines that were meant to change, what the API on 8090 answers on
+# loopback, the nginx routes and the backups kept.
 on:
   push:
     branches: [feature/assembly-engine]
     paths:
       - '.github/workflows/probe-backend.yml'
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   probe:
@@ -23,8 +19,6 @@ jobs:
       SSH_USER: root
       SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
-
       - name: Install the ssh client
         run: |
           if command -v sshpass >/dev/null; then
@@ -35,46 +29,25 @@ jobs:
           sudo apt-get update -qq || true
           sudo apt-get install -y -qq sshpass
 
-      - name: Copy the excerpts of the backend
+      - name: Read the state of the backend
         run: |
           set -euo pipefail
-          mkdir -p docs/server
-          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" \
-            'cd /opt/aigameria/backend-aigameria/app &&
-             echo "=== user_routes.py 30-60"; sed -n "30,60p" user_routes.py;
-             echo "=== user_routes.py 200-258"; sed -n "200,258p" user_routes.py;
-             echo "=== user_routes.py 376-400"; sed -n "376,400p" user_routes.py;
-             echo "=== user_routes.py 464-545"; sed -n "464,545p" user_routes.py;
-             echo "=== ws_routes.py 195-240"; sed -n "195,240p" ws_routes.py;
-             echo "=== routes.py games"; grep -n "def list_games" -A 35 routes.py | head -40' \
-            > docs/server/backend-aigameria-excerpts.txt
-
-      - name: Copy the schema of the tables
-        run: |
-          set -euo pipefail
-          sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" 'python3 -' >> docs/server/backend-aigameria-excerpts.txt <<'PY'
-          import sqlite3
-          print("=== schema")
-          db = sqlite3.connect('file:/opt/aigameria/backend-aigameria/.data/aigameria_api.sqlite?mode=ro', uri=True)
-          for name in ('users', 'profiles', 'social_rooms', 'social_messages', 'social_reactions'):
-              row = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone()
-              print(f"-- {name}: {row[0] if row else 'missing'}")
-          print("-- r1:", db.execute("SELECT room_id, room_name, game_id FROM social_rooms WHERE room_id='r1'").fetchall())
-          print("-- rooms:", db.execute("SELECT COUNT(*) FROM social_rooms").fetchone()[0],
-                "messages:", db.execute("SELECT COUNT(*) FROM social_messages").fetchone()[0],
-                "reactions:", db.execute("SELECT COUNT(*) FROM social_reactions").fetchone()[0])
-          PY
-
-      - name: Keep the excerpts in the repository beside the deploy
-        run: |
-          set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/server/backend-aigameria-excerpts.txt
-          if git diff --cached --quiet; then
-            echo 'the excerpts are unchanged'
-            exit 0
-          fi
-          git commit -m 'chore(probe): the backend excerpts under docs/server'
-          git pull --rebase --autostash origin feature/assembly-engine
-          git push origin HEAD:feature/assembly-engine
+          remote() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          echo '--- health in the app'
+          remote 'grep -n "health" /opt/aigameria/backend-aigameria/app/routes.py | head -5'
+          echo '--- what _now writes now'
+          remote 'grep -n "timezone.utc" /opt/aigameria/backend-aigameria/app/user_routes.py /opt/aigameria/backend-aigameria/app/ws_routes.py | head -6'
+          echo '--- the password route'
+          remote 'grep -n "users/password" /opt/aigameria/backend-aigameria/app/user_routes.py | head -3'
+          echo '--- the reactions'
+          remote 'grep -n "COUNT(DISTINCT user_id)\|removed = mine\|_public_handle" /opt/aigameria/backend-aigameria/app/user_routes.py /opt/aigameria/backend-aigameria/app/ws_routes.py | head -12'
+          echo '--- what 8090 answers on loopback'
+          remote 'curl -s -o /dev/null -w "health %{http_code}\n" http://127.0.0.1:8090/api/v1/health; curl -s "http://127.0.0.1:8090/api/v1/games?limit=3" | head -c 100; echo; curl -s "http://127.0.0.1:8090/api/v1/social/rooms/global/messages" | head -c 220; echo'
+          echo '--- the unit state'
+          remote 'systemctl is-active aigameria-api; systemctl show aigameria-api -p ExecMainStartTimestamp --value'
+          echo '--- nginx and health'
+          remote 'nginx -T 2>/dev/null | grep -n "api/v1/health" | head -3; nginx -T 2>/dev/null | grep -n "location = /api/v1/menu" | head -2'
+          echo '--- the backups'
+          remote 'ls -1d /root/aigameria-backups/backend-* 2>/dev/null | tail -3; ls -1 /root/aigameria-backups/backend-* 2>/dev/null | tail -10'
