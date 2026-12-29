@@ -4,6 +4,7 @@ name: Bench petros-download
 # the public server: resolve a YouTube link, wait while the server downloads and
 # merges the streams, download the whole file with one connection, then with
 # four parallel range connections like the page does, and print the numbers.
+# Run against the resolver's format cascade (2026-12-29).
 
 on:
   push:
