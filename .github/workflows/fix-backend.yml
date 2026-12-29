@@ -106,4 +106,5 @@ jobs:
           import json
           text = open('/tmp/clubs.json').read()
           print('clubs:', len(json.loads(text)['data']['clubs']), 'prints a login domain:', 'aigameria-test.com' in text)
+          assert 'aigameria-test.com' not in text, 'the clubs still print a login address'
           PY

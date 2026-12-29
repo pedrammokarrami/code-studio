@@ -352,6 +352,48 @@ def patch_routes():
     write_app("routes.py", text)
 
 
+def patch_clubs_routes():
+    text = read_app("clubs_routes.py")
+
+    if HANDLE_HELPER_USES not in text:
+        anchor = "def _view(db, club: Dict[str, Any], roster"
+        if text.count(anchor) != 1:
+            raise AssertionError("clubs_routes handle helper: anchor not found once")
+        text = text.replace(anchor, handle_helper() + anchor)
+        note("clubs_routes._public_handle: added")
+
+    text = swap(
+        text,
+        '    item["owner"] = dict(owner) if owner is not None else None\n',
+        '    item["owner"] = dict(owner) if owner is not None else None\n'
+        '    if item["owner"] is not None:\n'
+        '        item["owner"]["username"] = _public_handle(item["owner"].get("username"))\n',
+        "clubs_routes.owner handle",
+        marker='item["owner"]["username"] = _public_handle(item["owner"].get("username"))',
+    )
+
+    text = swap(
+        text,
+        '    item["roster"] = roster if roster is not None else _roster(db, club["club_id"])\n',
+        '    item["roster"] = roster if roster is not None else _roster(db, club["club_id"])\n'
+        '    for _member in (item["roster"] or []):\n'
+        '        if isinstance(_member, dict) and "username" in _member:\n'
+        '            _member["username"] = _public_handle(_member.get("username"))\n',
+        "clubs_routes.roster handle",
+        marker='_member["username"] = _public_handle(_member.get("username"))',
+    )
+
+    text = swap(
+        text,
+        '            "handle": member.get("username") or member["user_id"],\n',
+        '            "handle": _public_handle(member.get("username") or member["user_id"]),\n',
+        "clubs_routes.member handle",
+        marker='"handle": _public_handle(member.get("username") or member["user_id"]),',
+    )
+
+    write_app("clubs_routes.py", text)
+
+
 def nginx_health():
     """Add the health route to every loaded file that holds the menu route.
 
@@ -430,7 +472,7 @@ def clean_database():
 
 def compile_files():
     check = subprocess.run(
-        [PY, "-m", "py_compile", os.path.join(APP, "user_routes.py"), os.path.join(APP, "ws_routes.py"), os.path.join(APP, "routes.py")],
+        [PY, "-m", "py_compile", os.path.join(APP, "user_routes.py"), os.path.join(APP, "ws_routes.py"), os.path.join(APP, "routes.py"), os.path.join(APP, "clubs_routes.py")],
         capture_output=True,
         text=True,
     )
@@ -464,6 +506,7 @@ def main():
         patch_user_routes()
         patch_ws_routes()
         patch_routes()
+        patch_clubs_routes()
         compile_files()
         clean_database()
     except Exception as error:  # noqa: BLE001 - the report is the point
