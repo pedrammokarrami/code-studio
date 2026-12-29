@@ -1,0 +1,64 @@
+name: Bench petros-download
+
+# Real end-to-end measurement of https://aipetros.xyz/petros-download/ through
+# the public server: resolve a YouTube link, wait for the first byte (the merge
+# happens then), download the whole file with one connection, then with four
+# parallel range connections like the page does, and print the numbers.
+
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/bench-petros-download.yml'
+  workflow_dispatch:
+    inputs:
+      video:
+        description: YouTube URL
+        default: 'https://youtu.be/R9LG0qjhb4c'
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve, wait for the merge, then measure one and four connections
+        env:
+          VIDEO: ${{ github.event.inputs.video || 'https://youtu.be/R9LG0qjhb4c' }}
+        run: |
+          set -u
+          base="https://aipetros.xyz/petros-download/api"
+          echo "== resolve $VIDEO"
+          response=$(curl -sS -m 180 --get --data-urlencode "url=$VIDEO" "$base/resolve")
+          echo "resolve: ${response:0:300}"
+          url=$(printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).url||"")}catch{console.log("")}})')
+          filename=$(printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).filename||"")}catch{console.log("")}})')
+          echo "filename: $filename"
+          if [ -z "$url" ]; then echo "no media url"; exit 1; fi
+          media="https://aipetros.xyz$url"
+
+          echo "== first byte (includes the server-side merge on a cold job)"
+          curl -sS -m 900 -r 0-0 -o /dev/null -w 'first byte: http=%{http_code} time=%{time_total}s\n' "$media"
+
+          echo "== full download, one connection"
+          curl -sS -m 1800 -o /dev/null -w 'single: http=%{http_code} bytes=%{size_download} time=%{time_total}s speed=%{speed_download} B/s\n' "$media"
+
+          echo "== size check"
+          curl -sSI -m 60 "$media" | tr -d '\r' | grep -iE '^(HTTP/|content-length|accept-ranges|content-type)' || true
+          total=$(curl -sS -m 60 -r 0-0 -D - -o /dev/null "$media" | tr -d '\r' | awk 'tolower($1)=="content-range:" { split($2,a,"/"); print a[2] }')
+          echo "total bytes: $total"
+
+          if [ -n "$total" ] && [ "$total" -gt 4000000 ]; then
+            echo "== four parallel range connections"
+            part=$(( total / 4 ))
+            start=$(date +%s.%N)
+            for i in 0 1 2 3; do
+              from=$(( i * part ))
+              to=$(( i == 3 ? total - 1 : (i + 1) * part - 1 ))
+              curl -sS -m 1800 -r "$from-$to" -o /dev/null -w "conn$i: http=%{http_code} bytes=%{size_download} time=%{time_total}s\n" "$media" > "conn$i.txt" &
+            done
+            wait
+            end=$(date +%s.%N)
+            cat conn0.txt conn1.txt conn2.txt conn3.txt
+            echo "parallel wall time: $(echo "$end - $start" | bc)s for $total bytes"
+          else
+            echo "file too small for the parallel test or unknown size"
+          fi
