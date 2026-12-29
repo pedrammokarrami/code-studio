@@ -166,6 +166,28 @@ def patch_user_routes():
         marker='person["username"] = _public_handle(person.get("username"))',
     )
 
+    # 3. the public profile of any player: the handle, not the login address.
+    if "_public_profile" not in text:
+        anchor = "def _identity_payload(db, user_id: str)"
+        if text.count(anchor) != 1:
+            raise AssertionError("user_routes _public_profile: anchor not found once")
+        helper = (
+            "def _public_profile(db, user_id: str, username: str) -> Dict[str, Any]:\n"
+            '    """A profile for anyone to read: its username is the handle, not the login."""\n'
+            "    profile = _serialize_profile(_ensure_profile(db, user_id, username))\n"
+            '    profile["username"] = _public_handle(profile.get("username"))\n'
+            "    return profile\n"
+            "\n\n"
+        )
+        text = text.replace(anchor, helper + anchor)
+        note("user_routes._public_profile: added")
+    profile_line = '            "profile": _serialize_profile(_ensure_profile(db, user_id, username)),'
+    if "_public_profile(db, user_id, username)" not in text:
+        if text.count(profile_line) != 2:
+            raise AssertionError("user_routes profile lines: expected 2, found %d" % text.count(profile_line))
+        text = text.replace(profile_line, '            "profile": _public_profile(db, user_id, username),')
+        note("user_routes.profile routes: the handle instead of the login")
+
     # 6. changing the password of the email that signs in.
     if '@router.post("/users/password")' not in text:
         anchor = '@router.get("/users/{user_id}/followers")'
@@ -331,36 +353,50 @@ def patch_routes():
 
 
 def nginx_health():
-    command = "grep -rl 'location = /api/v1/menu' /etc/nginx 2>/dev/null | head -1"
-    conf = subprocess.run(command, shell=True, capture_output=True, text=True).stdout.strip()
-    if not conf:
-        note("nginx: the /api/v1/menu location was not found; /api/v1/health stays unrouted")
-        return
-    with open(conf, "r", encoding="utf-8") as fh:
-        text = fh.read()
-    if "/api/v1/health" in text:
-        note("nginx: /api/v1/health already routed")
+    """Add the health route to every loaded file that holds the menu route.
+
+    nginx is given /etc/nginx/sites-enabled/aigameria, which can be its own
+    copy beside sites-available: every matching file is offered the line, the
+    test decides, and a refused file is put back as it was."""
+    listing = subprocess.run(
+        "grep -rl 'location = /api/v1/menu' /etc/nginx 2>/dev/null | sort -u",
+        shell=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+    if not listing:
+        note("nginx: no file holds the /api/v1/menu location; /api/v1/health stays unrouted")
         return
     line = "    location = /api/v1/menu { proxy_pass http://127.0.0.1:8090; }"
-    if line not in text:
-        note("nginx: the menu line differs; /api/v1/health stays unrouted")
-        return
-    backup = os.path.join(BACKUP, "nginx-" + os.path.basename(conf))
-    shutil.copy2(conf, backup)
-    patched = text.replace(
-        line,
-        line + "\n    location = /api/v1/health { proxy_pass http://127.0.0.1:8090; }",
-        1,
-    )
-    with open(conf, "w", encoding="utf-8") as fh:
-        fh.write(patched)
-    test = subprocess.run("nginx -t", shell=True, capture_output=True, text=True)
-    if test.returncode != 0:
-        shutil.copy2(backup, conf)
-        note("nginx: the test failed, the file was put back: " + (test.stderr or "").strip()[-200:])
-        return
-    subprocess.run("systemctl reload nginx", shell=True, check=False)
-    note("nginx: /api/v1/health routed")
+    changed = False
+    for conf in listing:
+        with open(conf, "r", encoding="utf-8") as fh:
+            text = fh.read()
+        if "/api/v1/health" in text:
+            note(f"nginx: {conf} already routes /api/v1/health")
+            continue
+        if line not in text:
+            note(f"nginx: the menu line differs in {conf}")
+            continue
+        backup = os.path.join(BACKUP, "nginx-" + os.path.basename(conf))
+        shutil.copy2(conf, backup)
+        patched = text.replace(
+            line,
+            line + "\n    location = /api/v1/health { proxy_pass http://127.0.0.1:8090; }",
+            1,
+        )
+        with open(conf, "w", encoding="utf-8") as fh:
+            fh.write(patched)
+        test = subprocess.run("nginx -t", shell=True, capture_output=True, text=True)
+        if test.returncode != 0:
+            shutil.copy2(backup, conf)
+            note(f"nginx: {conf} refused by the test, put back")
+            continue
+        changed = True
+        note(f"nginx: /api/v1/health routed in {conf}")
+    if changed:
+        subprocess.run("systemctl reload nginx", shell=True, check=False)
+        note("nginx: reloaded")
 
 
 def clean_database():

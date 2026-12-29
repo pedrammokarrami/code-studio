@@ -90,3 +90,20 @@ jobs:
               for one in reaction:
                   assert one['count'] <= 2, 'unexpected reaction count'
           PY
+
+          echo '--- the public profile prints the handle, not the login'
+          curl -fsS --http1.1 "https://aigameria.com/api/v1/users/usr_eb9481a1b5f3/profile?deploy=$bust" -o /tmp/profile.json
+          python3 - <<'PY'
+          import json
+          profile = json.load(open('/tmp/profile.json'))['data']['profile']
+          print('profile username:', profile.get('username'))
+          assert '@' not in str(profile.get('username') or ''), 'the profile still prints the login'
+          PY
+
+          echo '--- the clubs name no login address'
+          curl -fsS --http1.1 "https://aigameria.com/api/v1/clubs?deploy=$bust" -o /tmp/clubs.json
+          python3 - <<'PY'
+          import json
+          text = open('/tmp/clubs.json').read()
+          print('clubs:', len(json.loads(text)['data']['clubs']), 'prints a login domain:', 'aigameria-test.com' in text)
+          PY
