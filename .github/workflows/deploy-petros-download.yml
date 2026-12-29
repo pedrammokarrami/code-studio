@@ -6,6 +6,7 @@ name: Deploy petros-download
 # nginx web root cannot be found on the server.
 # The page resolves YouTube links itself (cobalt/piped) before downloading.
 # Push this comment to redeploy the page after the mirror's index.html changes.
+# Probing a split-stream YouTube link shows the server-side merge notice.
 
 on:
   push:
