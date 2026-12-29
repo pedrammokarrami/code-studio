@@ -51,10 +51,14 @@ def note(text):
 
 
 def read_app(name):
+    # The first read is kept as the backup's copy; every read after it answers
+    # what is on disk now, so two patches of one file in a run build on each
+    # other instead of the later one putting the earlier one back.
     if name not in originals:
         with open(os.path.join(APP, name), "rb") as fh:
             originals[name] = fh.read()
-    return originals[name].decode("utf-8")
+    with open(os.path.join(APP, name), "rb") as fh:
+        return fh.read().decode("utf-8")
 
 
 def write_app(name, text):
