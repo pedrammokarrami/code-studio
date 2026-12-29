@@ -1,8 +1,8 @@
 name: Diagnose petros-download resolver
 
-# Temporary: tests which yt-dlp client options can download YouTube media from
-# this server's IP (the default client answers HTTP 403), so the resolver can
-# pass the working options.
+# Temporary: the resolver's 720p format selection got HTTP 403 from YouTube,
+# while a 240p test downloaded fine. This finds the highest quality that
+# downloads from this server's IP with the default yt-dlp client.
 
 on:
   push:
@@ -23,33 +23,30 @@ jobs:
     steps:
       - name: Install the ssh client
         run: command -v sshpass >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
-      - name: Try yt-dlp download variants on the server
+      - name: Try format selections on the server
         run: |
           ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
           ssh_run 'set +u
             URL="https://youtu.be/R9LG0qjhb4c"
             try() {
-              name="$1"; shift
+              name="$1"; fmt="$2"
               dir="/tmp/pdtest-$name"
               rm -rf "$dir"; mkdir -p "$dir"
-              out=$(timeout 90 /usr/local/bin/yt-dlp --no-playlist --no-warnings --newline \
-                -f "bv*[height<=240]+ba/b[height<=240]/b" --merge-output-format mkv \
-                -o "$dir/video.%(ext)s" "$@" "$URL" 2>&1 | tail -3)
+              out=$(timeout 120 /usr/local/bin/yt-dlp --no-playlist --no-warnings --newline \
+                -f "$fmt" --merge-output-format mkv \
+                -o "$dir/video.%(ext)s" "$URL" 2>&1 | tail -2)
               size=$(du -sb "$dir" 2>/dev/null | cut -f1)
-              echo "--- $name: bytes=$size"
-              echo "$out" | tail -2
+              echo "--- $name [$fmt]: bytes=$size"
+              echo "$out"
               rm -rf "$dir"
             }
-            try default
-            try jsnode --js-runtimes node
-            try client_web --extractor-args "youtube:player_client=web"
-            try client_mweb --extractor-args "youtube:player_client=mweb"
-            try client_tv --extractor-args "youtube:player_client=tv"
-            try client_ios --extractor-args "youtube:player_client=ios"
-            try client_android_vr --extractor-args "youtube:player_client=android_vr"
-            try client_web_embedded --extractor-args "youtube:player_client=web_embedded"
-            try client_web_safari --extractor-args "youtube:player_client=web_safari"
-            try jsnode_web --js-runtimes node --extractor-args "youtube:player_client=web"
-            echo "=== verbose format listing of the default client"
-            timeout 60 /usr/local/bin/yt-dlp -v -F "$URL" 2>&1 | grep -iE "client|po.?token|WARNING|ERROR|js runtime|challenge" | head -25
+            try h720 "bv*[height<=720]+ba/b[height<=720]/b"
+            try h480 "bv*[height<=480]+ba/b[height<=480]/b"
+            try h360 "bv*[height<=360]+ba/b[height<=360]/b"
+            try mp4_720 "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/b"
+            try avc_720 "bv*[height<=720][vcodec^=avc1]+ba/b[height<=720]/b"
+            try avc_1080 "bv*[height<=1080][vcodec^=avc1]+ba/b[height<=1080]/b"
+            try vp9_720 "bv*[height<=720][vcodec^=vp9]+ba/b[height<=720]/b"
+            echo "=== formats the default client lists"
+            timeout 60 /usr/local/bin/yt-dlp -F "$URL" 2>/dev/null | head -40
           '
