@@ -16,6 +16,8 @@ on:
       - '.github/workflows/fix-backend.yml'
       - 'scripts/server/fix-backend-aigameria.py'
       - 'scripts/server/catalog-snapshot.py'
+      - 'scripts/server/aigameria-catalog-snapshot.service'
+      - 'scripts/server/aigameria-catalog-snapshot.timer'
   workflow_dispatch:
 
 jobs:
@@ -50,9 +52,10 @@ jobs:
           # its timer: every fifteen minutes the archive is read again
           base64 -w0 scripts/server/aigameria-catalog-snapshot.service | remote 'base64 -d > /etc/systemd/system/aigameria-catalog-snapshot.service'
           base64 -w0 scripts/server/aigameria-catalog-snapshot.timer | remote 'base64 -d > /etc/systemd/system/aigameria-catalog-snapshot.timer'
-          remote 'systemctl daemon-reload && systemctl enable --now aigameria-catalog-snapshot.timer >/dev/null 2>&1 || true'
-          echo '--- the first snapshot'
-          remote 'python3 /opt/aigameria/catalog/snapshot.py'
+          remote 'systemctl daemon-reload && systemctl enable aigameria-catalog-snapshot.timer >/dev/null 2>&1 && systemctl restart aigameria-catalog-snapshot.timer'
+          echo '--- the first snapshot, through its own unit'
+          remote 'systemctl reset-failed aigameria-catalog-snapshot.service 2>/dev/null || true; systemctl start aigameria-catalog-snapshot.service'
+          remote 'systemctl is-active --quiet aigameria-catalog-snapshot.timer && ! systemctl is-failed --quiet aigameria-catalog-snapshot.service'
           remote 'ls -l /var/www/aigameria-hub/catalog-archive.json'
           echo '--- web push: the library and the key pair (kept on the server, never in git)'
           remote '/opt/aigameria/backend-aigameria/.venv/bin/pip install --quiet pywebpush 2>&1 | tail -2 || echo "pywebpush was not installed; push stays stored only"'

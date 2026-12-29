@@ -58,10 +58,16 @@ def main():
         "datasets": datasets,
     }
     os.makedirs(os.path.dirname(TARGET), exist_ok=True)
-    temporary = TARGET + ".tmp"
-    with open(temporary, "w", encoding="utf-8") as handle:
-        json.dump(body, handle, separators=(",", ":"), ensure_ascii=False)
-    os.replace(temporary, TARGET)
+    # A name of its own per run: the timer and a deploy can both be reading the
+    # archive at the same moment, and neither may take the other's file away.
+    temporary = f"{TARGET}.{os.getpid()}.tmp"
+    try:
+        with open(temporary, "w", encoding="utf-8") as handle:
+            json.dump(body, handle, separators=(",", ":"), ensure_ascii=False)
+        os.replace(temporary, TARGET)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
     print(f"snapshot written: {len(games)} games, {len(platforms)} platforms, sha256 {body['sha256'][:12]}")
 
 
