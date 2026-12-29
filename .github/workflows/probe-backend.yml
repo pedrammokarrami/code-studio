@@ -36,15 +36,16 @@ jobs:
           remote() {
             sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
           }
-          echo '--- the service that answers /api/v1'
-          remote 'systemctl cat aigameria-backend 2>/dev/null | grep -E "^(Description|WorkingDirectory|ExecStart|EnvironmentFile)=" | head -8; systemctl is-active aigameria-backend 2>/dev/null || true'
-          echo '--- the backend folder'
-          remote 'ls /opt/aigameria/backend-aigameria 2>/dev/null | head -20; echo "-- app:"; ls /opt/aigameria/backend-aigameria/app 2>/dev/null | head -60'
-          echo '--- the python files of the user and social routes'
-          remote 'grep -rlE "register-or-session|social/rooms|reaction" /opt/aigameria/backend-aigameria --include=*.py 2>/dev/null | head -20'
-          echo '--- who listens on the api port'
-          remote 'ss -lntp 2>/dev/null | grep -E "uvicorn|python|gunicorn" | head -8'
-          echo '--- the sqlite files'
-          remote 'find /opt/aigameria/backend-aigameria -maxdepth 4 \( -name "*.db" -o -name "*.sqlite*" \) -printf "%p %s bytes\n" 2>/dev/null | head -10'
-          echo '--- the nginx route of /api/'
-          remote 'nginx -T 2>/dev/null | grep -nE "location .*api" | head -12'
+          echo '--- the process behind port 8090'
+          remote 'for p in $(ss -lntp 2>/dev/null | grep ":8090 " | grep -oE "pid=[0-9]+" | cut -d= -f2 | sort -u); do ps -o pid=,args= -p "$p"; done | cut -c1-180 | head -6'
+          echo '--- the aigameria units'
+          remote 'ls /etc/systemd/system 2>/dev/null | grep -i aigameria | head -20'
+          echo '--- the unit that names 8090'
+          remote 'grep -rl "8090" /etc/systemd/system/*.service 2>/dev/null | head -4 | xargs -r grep -HE "^(Description|WorkingDirectory|ExecStart)=" | head -12'
+          echo '--- sqlite3 tool and the tables'
+          remote 'command -v sqlite3 || echo no-sqlite3; sqlite3 /opt/aigameria/backend-aigameria/.data/aigameria_api.sqlite ".tables" 2>/dev/null | head -6'
+          echo '--- user_routes.py outline'
+          remote 'grep -nE "^(@router|def |async def )|created_at|reactions|limit" /opt/aigameria/backend-aigameria/app/user_routes.py | head -110'
+          echo '--- ws_routes.py outline'
+          remote 'grep -nE "^(@|async def |def )|reaction|created_at" /opt/aigameria/backend-aigameria/app/ws_routes.py | head -50'
+
