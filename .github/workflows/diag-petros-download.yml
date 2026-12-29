@@ -1,0 +1,59 @@
+name: Diagnose petros-download resolver
+
+# Temporary: inspects the resolver service and nginx on the server and probes
+# the merged endpoint from inside the box, to find where the 502 comes from.
+
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/diag-petros-download.yml'
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Install the ssh client
+        run: command -v sshpass >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
+      - name: Inspect the resolver and probe it locally
+        run: |
+          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
+          ssh_run 'set +e
+            echo "== systemctl"
+            systemctl is-active petros-download
+            systemctl status petros-download --no-pager -l | head -30
+            echo "== journal tail"
+            journalctl -u petros-download -n 80 --no-pager | tail -60
+            echo "== ffmpeg / node / yt-dlp"
+            command -v ffmpeg; ffmpeg -version 2>&1 | head -1
+            command -v node; node --version
+            /usr/local/bin/yt-dlp --version
+            echo "== listening"
+            ss -ltnp | grep 8391
+            echo "== disk and memory"
+            df -h /tmp / | tail -3
+            free -m
+            echo "== nginx errors"
+            tail -20 /var/log/nginx/error.log 2>/dev/null
+            echo "== local resolve"
+            resp=$(curl -sS -m 120 "http://127.0.0.1:8391/resolve?url=https://youtu.be/R9LG0qjhb4c")
+            echo "${resp:0:400}"
+            media=$(printf "%s" "$resp" | node -e "let s=\"\";process.stdin.on(\"data\",d=>s+=d).on(\"end\",()=>{try{console.log(JSON.parse(s).url||\"\")}catch{console.log(\"\")}})")
+            echo "media: $media"
+            if [ -n "$media" ]; then
+              path=${media#/petros-download/api}
+              path=${path#/api}
+              echo "local path: $path"
+              echo "== local first byte"
+              curl -sS -m 900 -r 0-1023 -o /tmp/pd_first.bin -w "http=%{http_code} bytes=%{size_download} time=%{time_total}s\n" "http://127.0.0.1:8391$path"
+              echo "== local body head"
+              head -c 400 /tmp/pd_first.bin | tr -d "\0"; echo
+            fi
+          '
