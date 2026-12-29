@@ -180,8 +180,9 @@ fi
 echo "origin health: $HEALTH"
 
 echo "=== android apk"
-# The latest built APK (in-app Wireless debugging pairing with port fallback and
-# bundled Conscrypt TLS) is fetched fresh from the android-latest release on every deploy.
+# The latest built APK (in-app Wireless debugging pairing with the Quick connect
+# notification reply and bundled Conscrypt TLS) is fetched fresh from the
+# android-latest release on every deploy.
 APK_FILE="$APP_DIR/data/petros-call.apk"
 APK_URL=https://github.com/pedrammokarrami/Ai-petros-call/releases/download/android-latest/petros-call.apk
 if curl -fsSL -m 180 -o "$APK_FILE.tmp" "$APK_URL"; then
