@@ -45,6 +45,7 @@ jobs:
           After=network.target
 
           [Service]
+          Environment=PORT=8391
           ExecStart=/usr/bin/env node /opt/petros-download/server.js
           Restart=always
           RestartSec=3
@@ -77,13 +78,8 @@ jobs:
             systemctl enable petros-download >/dev/null 2>&1 || true
             systemctl restart petros-download
             sleep 2
-            if ! systemctl is-active --quiet petros-download; then
-              echo 'petros-download is not running:'
-              systemctl status --no-pager petros-download | tail -20 || true
-              journalctl -u petros-download -n 20 --no-pager || true
-              exit 1
-            fi
-            echo \"petros-download is active on \$(command -v node)\""
+            systemctl is-active petros-download"
+          ssh_run "ss -ltnp | grep 8391 || true"
 
       - name: Route /petros-download/api/ to the resolver in nginx
         if: always()
@@ -91,9 +87,8 @@ jobs:
           ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
           ssh_run 'set -e
             for f in $(grep -rl "server_name .*aipetros\.xyz" /etc/nginx 2>/dev/null); do
-              if ! grep -q "petros-download/api" "$f"; then
-                sed -i "/server_name .*aipetros\.xyz/a\    location /petros-download/api/ { proxy_pass http://127.0.0.1:8097/; proxy_buffering off; proxy_read_timeout 3600s; proxy_http_version 1.1; }" "$f"
-              fi
+              sed -i "/petros-download\/api\//d" "$f"
+              sed -i "/server_name .*aipetros\.xyz/a\    location /petros-download/api/ { proxy_pass http://127.0.0.1:8391/; proxy_buffering off; proxy_read_timeout 3600s; proxy_http_version 1.1; }" "$f"
             done
             nginx -t
             systemctl reload nginx'
