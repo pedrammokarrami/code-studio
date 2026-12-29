@@ -230,6 +230,21 @@ jobs:
           assert body.get('sha256'), 'the snapshot carries no hash'
           PY
 
+          echo '--- the Game Sub plans answer'
+          code=$(curl -s -o /tmp/plans.json -w '%{http_code}' --http1.1 "https://aigameria.com/api/v1/gamesub/plans?deploy=$bust")
+          echo "plans status $code"; head -c 200 /tmp/plans.json; echo
+          test "$code" = '200'
+          python3 - <<'PY'
+          import json
+          body = json.load(open('/tmp/plans.json'))
+          plans = body.get('plans') or []
+          print('plans:', [p.get('name') for p in plans])
+          assert len(plans) >= 3, 'the plans list is empty'
+          PY
+          code=$(curl -s -o /tmp/pack.json -w '%{http_code}' --http1.1 "https://aigameria.com/api/v1/gamesub/packs/No%20Such%20Game?target=fa&deploy=$bust")
+          echo "unknown pack status $code"; cat /tmp/pack.json; echo
+          test "$code" = '404'
+
           echo '--- the browser finds its push key'
           code=$(curl -s -o /tmp/pushkey.json -w '%{http_code}' --http1.1 "https://aigameria.com/api/v1/notifications/push/key?deploy=$bust")
           echo "push key status $code"; cat /tmp/pushkey.json; echo

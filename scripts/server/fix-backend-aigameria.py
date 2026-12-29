@@ -786,6 +786,155 @@ def patch_follow_and_club_writes():
     write_app("clubs_routes.py", text)
 
 
+def patch_gamesub_endpoints():
+    """The Game Sub resource routes: published plans, shared packs, and a next-step hint."""
+    text = read_app("user_routes.py")
+    if '@router.get("/gamesub/plans")' in text:
+        note("user_routes.gamesub endpoints: already in place")
+        write_app("user_routes.py", text)
+        return
+    block = '''
+
+# ---------------------------------------------------------------------------
+# Game Sub: the plans this product publishes, the packs players share for a
+# game, and a next-step hint built from the last lines the screen read
+# ---------------------------------------------------------------------------
+
+_GAMESUB_PLANS = [
+    {
+        "id": "go",
+        "name": "Go",
+        "monthly": 0,
+        "yearly": 0,
+        "currency": "$",
+        "note": "Every translation path, 50 target languages and the memory on this device.",
+    },
+    {
+        "id": "plus",
+        "name": "Plus",
+        "monthly": 4.99,
+        "yearly": 39.99,
+        "currency": "$",
+        "note": "Everything in Go plus shared game packs and the relay for the TV display.",
+    },
+    {
+        "id": "pro",
+        "name": "Pro",
+        "monthly": 9.99,
+        "yearly": 79.99,
+        "currency": "$",
+        "note": "Everything in Plus plus priority translation and character voices.",
+    },
+]
+
+
+def _gamesub_pack_table(db) -> None:
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS gamesub_packs ("
+        "game TEXT NOT NULL, target TEXT NOT NULL, entries TEXT NOT NULL, "
+        "updated_at TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (game, target))"
+    )
+
+
+@router.get("/gamesub/plans")
+def gamesub_plans() -> Dict[str, Any]:
+    """The plans the product publishes; billing itself is switched on separately."""
+    return {"success": True, "plans": _GAMESUB_PLANS}
+
+
+@router.get("/gamesub/packs/{game}")
+def gamesub_pack(game: str, target: str = "fa") -> Dict[str, Any]:
+    db = get_db()
+    _gamesub_pack_table(db)
+    row = db.execute(
+        "SELECT entries, updated_at FROM gamesub_packs WHERE game = ? AND target = ?",
+        (game.strip()[:120], target.strip()[:16]),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="no pack for this game yet")
+    try:
+        entries = json.loads(row["entries"])
+    except ValueError:
+        entries = []
+    return {
+        "success": True,
+        "data": {
+            "format": "aigameria.gamesub.pack",
+            "version": 1,
+            "game": game.strip()[:120],
+            "target": target.strip()[:16],
+            "updatedAt": row["updated_at"],
+            "entries": entries,
+        },
+    }
+
+
+@router.post("/gamesub/packs/{game}")
+async def gamesub_pack_save(game: str, request: Request) -> Dict[str, Any]:
+    body = await _json_body(request)
+    user_id = _session_user(request, str(body.get("user_id") or "").strip())
+    target = str(body.get("target") or "fa").strip()[:16]
+    entries = body.get("entries") if isinstance(body.get("entries"), list) else []
+    kept = []
+    for one in entries[:2000]:
+        if not isinstance(one, dict):
+            continue
+        source = str(one.get("source") or "").strip()[:500]
+        translated = str(one.get("target") or "").strip()[:500]
+        if source and translated:
+            kept.append({"source": source, "target": translated})
+    db = get_db()
+    _gamesub_pack_table(db)
+    key = game.strip()[:120]
+    existing = db.execute(
+        "SELECT entries FROM gamesub_packs WHERE game = ? AND target = ?", (key, target)
+    ).fetchone()
+    merged: Dict[Any, Dict[str, str]] = {}
+    if existing is not None:
+        try:
+            for one in json.loads(existing["entries"]):
+                merged[(str(one.get("source") or ""), str(one.get("target") or ""))] = {
+                    "source": str(one.get("source") or ""),
+                    "target": str(one.get("target") or ""),
+                }
+        except ValueError:
+            merged = {}
+    for one in kept:
+        merged[(one["source"], one["target"])] = one
+    all_entries = list(merged.values())[-3000:]
+    db.execute(
+        "INSERT INTO gamesub_packs (game, target, entries, updated_at, user_id) VALUES (?, ?, ?, ?, ?) "
+        "ON CONFLICT(game, target) DO UPDATE SET entries = excluded.entries, "
+        "updated_at = excluded.updated_at, user_id = excluded.user_id",
+        (key, target, json.dumps(all_entries, ensure_ascii=False), _now(), user_id),
+    )
+    db.commit()
+    return {"success": True, "data": {"game": key, "target": target, "count": len(all_entries)}}
+
+
+@router.post("/gamesub/hint")
+async def gamesub_hint(request: Request) -> Dict[str, Any]:
+    """A next step from the last lines the screen read, never an invented line."""
+    body = await _json_body(request)
+    lines = body.get("lines") if isinstance(body.get("lines"), list) else []
+    recent = [str(one).strip()[:300] for one in lines if str(one).strip()][-5:]
+    game = str(body.get("game") or "").strip()[:120]
+    if not recent:
+        return {"success": True, "hint": "", "note": "no lines yet"}
+    last = recent[-1]
+    lead = f"In {game}, the game last said: " if game else "The game last said: "
+    hint = lead + '"' + last[:180] + '". ' + (
+        "It is asking something: look for the answer in the map, the journal or the last thing an NPC told you."
+        if last.rstrip().endswith("?")
+        else "If that is blocking you, check the objective list and try the action it names."
+    )
+    return {"success": True, "hint": hint}
+'''
+    app = text.rstrip("\n") + "\n" + block
+    write_app("user_routes.py", app)
+    note("user_routes.gamesub endpoints: added")
+
+
 def patch_club_membership():
     """A club outlives its last member: leaving never deletes the club or its room."""
     text = read_app("clubs_routes.py")
@@ -1106,6 +1255,7 @@ def nginx_health():
     extras = [
         ("/api/v1/health", "    location = /api/v1/health { proxy_pass http://127.0.0.1:8090; }"),
         ("/api/v1/notifications/", "    location /api/v1/notifications/ { proxy_pass http://127.0.0.1:8090; }"),
+        ("/api/v1/gamesub/", "    location /api/v1/gamesub/ { proxy_pass http://127.0.0.1:8090; }"),
         (
             "/api/catalog/archive",
             "    location = /api/catalog/archive { alias /var/www/aigameria-hub/catalog-archive.json;"
@@ -1282,6 +1432,7 @@ def main():
         patch_club_membership_view()
         patch_hub_club_create()
         patch_public_user_route()
+        patch_gamesub_endpoints()
         patch_push_preferences()
         compile_files()
         clean_database()
