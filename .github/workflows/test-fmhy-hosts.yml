@@ -55,7 +55,7 @@ jobs:
           echo "filebin PUT: HTTP $put"
           curl -sS -m 30 -D fb-head.txt -o fb.html "https://filebin.net/$bin/sample.txt" || true
           echo "filebin headers: $(head -c 200 fb-head.txt | tr '\n' ' ')"
-          echo "filebin body: $(head -c 200 fb.html | tr '\n' ' ')"
+          echo "filebin probe: $(curl -sS -m 40 --get --data-urlencode "url=https://filebin.net/$bin/sample.txt" "$base/probe" || true)"
           report "filebin.net" "https://filebin.net/$bin/sample.txt"
           gf=$(curl -sS -m 90 -F "file=@sample.txt" https://upload.gofile.io/uploadfile || true)
           echo "gofile upload raw: ${gf:0:300}"
@@ -75,7 +75,12 @@ jobs:
               echo "gofile contents (uploader guestToken): ${cont2:0:300}"
             fi
             curl -sS -m 30 -A "Mozilla/5.0" https://gofile.io/ -o gf-home.html || true
-            echo "gofile wt in home: $(grep -o 'wt=[a-zA-Z0-9]\{6,24\}' gf-home.html | head -3 | tr '\n' ' ')"
+            echo "gofile wt in home: $(grep -o 'wt[^,;&"]\{0,24\}' gf-home.html | head -6 | tr '\n' ' ')"
+            for src in $(grep -o '/dist/js/[^"]*\.js' gf-home.html | sort -u | head -3); do
+              curl -sS -m 30 "https://gofile.io$src" -o gf-js.txt || true
+              echo "gofile wt in $src: $(grep -o 'wt[=:]["'"'"']*[a-zA-Z0-9]\{5,24\}' gf-js.txt | head -6 | tr '\n' ' ')"
+            done
+            echo "gofile probe: $(curl -sS -m 40 --get --data-urlencode "url=$gfpage" "$base/probe" || true)"
           fi
           report "gofile.io" "$gfpage"
           report "archive.org" "https://archive.org/details/testmp3testfile"
