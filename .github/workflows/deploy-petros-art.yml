@@ -11,6 +11,8 @@ name: Deploy petros-art
 # AI page sets its own <base> when a host answers /ai without the trailing slash.
 # Redeploy note 2: the search suggests works from the free FMHY sources split
 # into video and audio, and each work opens its own Persian glass page.
+# Redeploy note 3: the app runs as a native shell (no zoom on typing, panels at
+# 100dvh), the search answers instantly and the AI's best pick lands in ~3s.
 
 on:
   push:
