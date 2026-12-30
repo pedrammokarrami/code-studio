@@ -18,6 +18,7 @@ name: Deploy petros-download
 # Dock buttons carry their own height (no leftover min-height).
 # Section frames are clipped into the reference's stepped/slanted silhouette.
 # Depth pass: wider gap between the home frames, half the amber halo, raised buttons (active capsule included).
+# The native-apps sheet is a wall of round 3D logo buttons, each downloading its platform.
 
 on:
   push:
