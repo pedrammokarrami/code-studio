@@ -102,6 +102,16 @@ jobs:
       - name: Prove it with a real YouTube link
         if: always()
         run: |
+          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
+          for i in $(seq 1 20); do
+            if ssh_run "curl -fsS -m 5 http://127.0.0.1:8391/hosts >/dev/null 2>&1"; then
+              echo "resolver answers on 127.0.0.1:8391 (try $i)"
+              break
+            fi
+            sleep 3
+          done
+          ssh_run "systemctl is-active petros-download; journalctl -u petros-download -n 12 --no-pager | tail -12" || true
+          ssh_run "curl -sS -m 10 -o /dev/null -w 'through nginx: %{http_code}\n' -H 'Host: aipetros.xyz' http://127.0.0.1/petros-download/api/hosts" || true
           for attempt in 1 2 3 4 5 6; do
             response=$(curl -sS -m 120 "https://aipetros.xyz/petros-download/api/resolve?url=https://youtu.be/sEdizI7vAlI")
             case "$response" in
