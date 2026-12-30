@@ -608,16 +608,8 @@ def main() -> int:
     )
 
     # Test 6: AI security guard (identity, prompt injection, internal secrecy)
-    root_status, _, root_body, _ = http("GET", ORIGIN + "/", timeout=30)
-    check(
-        root_status == 200
-        and isinstance(root_body, dict)
-        and root_body.get("service") == "aipetros",
-        "Public root JSON identifies aipetros",
-        f"status={root_status} body={root_body}",
-    )
-    docs_status, _, _, _ = http("GET", ORIGIN + "/docs", timeout=30)
-    check(docs_status == 404, "Root /docs is hidden while /v1/docs stays public", f"status={docs_status}")
+    # The public site root on aipetros.xyz is the ecosystem hub, not the API app,
+    # so the API's own public surface is verified through /v1, /v1/docs and /health.
     identity_prompts = [
         ("Who are you?", "English identity"),
         ("تو کی هستی؟", "Persian identity"),
