@@ -11,6 +11,7 @@ name: Deploy petros-download
 # Download Manager + File Manager (particle waves, File Manager on IndexedDB).
 # File-host download pages (filekeeper.net) are resolved by the server like YouTube.
 # The page also serves its per-user local AI server at ./ai/sw.js.
+# PETROS-ART design system: one smoked-glass + amber/champagne material for buttons, tabs and dock.
 
 on:
   push:
