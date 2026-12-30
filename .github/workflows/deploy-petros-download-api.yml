@@ -181,7 +181,7 @@ jobs:
           direct=$(curl -sS -m 90 "$base/resolve?url=https%3A%2F%2Fgithub.com%2Fpedrammokarrami%2Fpetros-download%2Freleases%2Flatest%2Fdownload%2Fpetros-download-linux-x64.tar.gz")
           echo "github release resolve: ${direct:0:300}"
           case "$direct" in
-            *'"url":"/petros-download/api/media?url='*'petros-download-linux-x64.tar.gz"'*) ;;
+            *'"url":"/petros-download/api/media?url='*'"filename":"petros-download-linux-x64.tar.gz"'*) ;;
             *) echo 'the release redirect was not resolved to its file' >&2; exit 1 ;;
           esac
           echo 'the FMHY host table answers and a redirected file resolves to its real URL'
