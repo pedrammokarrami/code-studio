@@ -9,6 +9,7 @@ name: Deploy petros-art
 # Redeploy 2: the canvas now matches the source mockup card by card.
 # Redeploy 3: artwork, arena waveform and control sizes follow the mockup.
 # Redeploy 4: reference-width layout, online covers and Web Animations entrance.
+# Redeploy 5: provider chain (iTunes song/podcast, TVMaze series, Wikipedia poster) and size fit fixes.
 
 on:
   push:
