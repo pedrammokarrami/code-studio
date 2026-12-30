@@ -12,6 +12,7 @@ name: Deploy petros-art
 # Redeploy 5: provider chain (iTunes song/podcast, TVMaze series, Wikipedia poster) and size fit fixes.
 # Redeploy 6: faithful mockup page with exact button curvature and proportions.
 # Redeploy 7: mockup Explore arrow uses the inline glyph so flex layout stays centred.
+# Redeploy 8: mockup Explore pill and Pause disc rebuilt to the reference rim/bezel layers.
 
 on:
   push:
