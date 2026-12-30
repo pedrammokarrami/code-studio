@@ -84,8 +84,8 @@ jobs:
           src/assets/images/cinema_hero_still_1798629063140.jpg
           src/assets/images/podcast_studio_mic_1798629064120.jpg
           src/assets/images/tv_nordic_fjord_1798629063646.jpg
-          src/assets/images/nav-wing.svg
-          src/assets/images/nav-center.svg"
+          src/assets/images/ai-dock-reactor.jpg
+          src/assets/images/corridor-bg.jpg"
           for file in $FILES; do
             mkdir -p "out/$(dirname "$file")"
             curl -fsS --retry 3 -m 60 "$SRC/$file" -o "out/$file"
