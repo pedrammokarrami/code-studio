@@ -13,6 +13,7 @@ name: Deploy petros-download
 # The page also serves its per-user local AI server at ./ai/sw.js.
 # PETROS-ART design system: one smoked-glass + amber/champagne material for buttons, tabs and dock.
 # Filter chips fit on one row and the Settings dock label stays on one line on phones.
+# Exact PETROS-ART tokens (palette, notch-skew title tab, asymmetric dock) applied.
 
 on:
   push:
