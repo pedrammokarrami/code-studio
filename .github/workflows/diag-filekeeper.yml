@@ -2,6 +2,7 @@ name: Diagnose filekeeper direct link
 
 # Temporary: asks the live resolver for a filekeeper.net download page and then
 # measures whether the resolved media answers a Range request through /media.
+# Run against the deployed resolver (2026-12-30).
 
 on:
   push:
