@@ -11,6 +11,7 @@ name: Deploy petros-art
 # Redeploy 4: reference-width layout, online covers and Web Animations entrance.
 # Redeploy 5: provider chain (iTunes song/podcast, TVMaze series, Wikipedia poster) and size fit fixes.
 # Redeploy 6: faithful mockup page with exact button curvature and proportions.
+# Redeploy 7: mockup Explore arrow uses the inline glyph so flex layout stays centred.
 
 on:
   push:
