@@ -1,0 +1,83 @@
+name: Diagnose filekeeper direct link
+
+# Temporary: reproduces filekeeper.net's download-page flow (GET page, read the
+# data attributes, POST op=download2 with dl_token, read the 302 Location) and
+# checks whether the direct link answers Range requests.
+
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/diag-filekeeper.yml'
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run the filekeeper flow
+        run: |
+          node --input-type=module <<'JS'
+          const target = 'https://filekeeper.net/download?f=fgwgehk5y6f7xo3lndrzeji';
+          const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+          const res = await fetch(target, { headers: { 'user-agent': ua, accept: 'text/html' } });
+          const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+          const html = await res.text();
+          const anchor = html.indexOf('data-dl-token');
+          const tagStart = html.lastIndexOf('<', anchor);
+          const tagEnd = html.indexOf('>', anchor);
+          const tag = html.slice(tagStart, tagEnd + 1);
+          console.log('GET', res.status, 'html', html.length, 'cookies', setCookies.length, 'token tag chars', tag.length);
+          const attr = (name) => {
+            const m = new RegExp(name + '="([^"]*)"').exec(tag);
+            return m ? m[1] : '';
+          };
+          const code = attr('data-code');
+          const rand = attr('data-rand');
+          const dlToken = attr('data-dl-token');
+          const method = attr('data-method') || 'Free download';
+          const referer = attr('data-referer');
+          const title = (/<title>([^<]+)<\/title>/.exec(html) || [])[1] || '';
+          console.log('parsed', { code, rand, dlToken, method, referer, title });
+          const cookie = setCookies.map((c) => c.split(';')[0]).join('; ');
+          const attempt = async (label) => {
+            const body = new URLSearchParams({ op: 'download2', id: code, rand, dl_token: dlToken, referer, method_free: method, down_direct: '1' });
+            const post = await fetch(target, {
+              method: 'POST',
+              redirect: 'manual',
+              headers: { 'user-agent': ua, 'content-type': 'application/x-www-form-urlencoded', cookie, referer: target, origin: 'https://filekeeper.net' },
+              body,
+            });
+            const location = post.headers.get('location') || '';
+            console.log(label, 'POST', post.status, 'location', location.slice(0, 200));
+            if (!location) {
+              const text = await post.text();
+              console.log(label, 'body snippet:', text.replace(/\s+/g, ' ').slice(0, 300));
+              return '';
+            }
+            return location;
+          };
+          let location = await attempt('immediate');
+          if (!location) {
+            console.log('waiting 6s like the countdown does, then retrying with a fresh token');
+            await new Promise((r) => setTimeout(r, 6000));
+            const res2 = await fetch(target, { headers: { 'user-agent': ua, accept: 'text/html', cookie } });
+            const html2 = await res2.text();
+            const a2 = html2.indexOf('data-dl-token');
+            const tag2 = html2.slice(html2.lastIndexOf('<', a2), html2.indexOf('>', a2) + 1);
+            const attr2 = (name) => { const m = new RegExp(name + '="([^"]*)"').exec(tag2); return m ? m[1] : ''; };
+            const body2 = new URLSearchParams({ op: 'download2', id: attr2('data-code'), rand: attr2('data-rand'), dl_token: attr2('data-dl-token'), referer: attr2('data-referer'), method_free: attr2('data-method') || 'Free download', down_direct: '1' });
+            const post2 = await fetch(target, { method: 'POST', redirect: 'manual', headers: { 'user-agent': ua, 'content-type': 'application/x-www-form-urlencoded', cookie, referer: target, origin: 'https://filekeeper.net' }, body: body2 });
+            location = post2.headers.get('location') || '';
+            console.log('delayed POST', post2.status, 'location', location.slice(0, 200));
+          }
+          if (location) {
+            const head = await fetch(location, { headers: { 'user-agent': ua, range: 'bytes=0-1023' }, redirect: 'follow' });
+            console.log('direct range:', head.status, 'content-type', head.headers.get('content-type'), 'content-range', head.headers.get('content-range'), 'content-length', head.headers.get('content-length'), 'accept-ranges', head.headers.get('accept-ranges'), 'final-host', new URL(head.url).host);
+            const buf = await head.arrayBuffer();
+            console.log('read bytes', buf.byteLength);
+          }
+          JS
