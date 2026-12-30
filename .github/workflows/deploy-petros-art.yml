@@ -16,6 +16,8 @@ name: Deploy petros-art
 # Redeploy note 4: the smart search is English, uncapped (4 to 6 picks per list)
 # and draws on 18 of the free FMHY sources; a search that comes back unusable
 # asks the model once more before falling back to the direct source links.
+# Redeploy note 5: the work page is English throughout and really plays the
+# work — an Internet Archive stream first, a YouTube search embed as fallback.
 
 on:
   push:
@@ -66,7 +68,7 @@ jobs:
           FILES="index.html package.json vite.config.ts tsconfig.json metadata.json
           src/main.tsx src/App.tsx src/index.css
           src/types/media.ts src/data/sampleMedia.ts src/utils/mediaEngine.ts
-          src/data/fmhySources.ts src/utils/fa.ts src/utils/petrosAiSearch.ts
+          src/data/fmhySources.ts src/utils/fa.ts src/utils/petrosAiSearch.ts src/utils/archivePlay.ts
           src/components/AiSearchPanel.tsx src/components/WorkDetailPage.tsx
           src/motion/timeline.json src/motion/reveal.ts
           src/components/ImmersivePlayer.tsx src/components/MediaArtwork.tsx
