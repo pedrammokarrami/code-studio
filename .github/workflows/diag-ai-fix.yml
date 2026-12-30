@@ -1,0 +1,39 @@
+name: Diagnose AI auto-fix and local AI server
+
+# Temporary: asks the live resolver for a filekeeper page (built-in path), then
+# with ai=1 (the AI gateway path that learns the host), lists learned hosts and
+# fetches the local AI service worker.
+
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/diag-ai-fix.yml'
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the live resolver and local AI server
+        run: |
+          sleep 80
+          base="https://aipetros.xyz/petros-download"
+          page='https://filekeeper.net/download?f=fgwgehk5y6f7xo3lndrzeji'
+          echo "== local AI service worker"
+          curl -sS -m 30 -o sw.js -w 'sw.js http=%{http_code} bytes=%{size_download}\n' "$base/ai/sw.js"
+          grep -c 'petros-local-config' sw.js
+          echo "== resolver, built-in filekeeper path"
+          r1=$(curl -sS -m 90 --get --data-urlencode "url=$page" --data-urlencode "_=$(date +%s)" "$base/api/resolve")
+          echo "built-in: ${r1:0:260}"
+          echo "== resolver, AI path (ai=1, skips the built-in rules)"
+          r2=$(curl -sS -m 120 --get --data-urlencode "url=$page" --data-urlencode "ai=1" --data-urlencode "_=$(date +%s)" "$base/api/resolve")
+          echo "ai: ${r2:0:420}"
+          url2=$(printf '%s' "$r2" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).url||"")}catch{console.log("")}})')
+          if [ -n "$url2" ]; then
+            curl -sS -m 120 -r 0-63 -o first.bin -w 'ai media range: http=%{http_code} bytes=%{size_download}\n' "https://aipetros.xyz$url2"
+            echo "first bytes: $(head -c 16 first.bin | od -An -tx1 | tr -d '\n')"
+          fi
+          echo "== learned hosts"
+          curl -sS -m 30 "$base/api/hosts"
+          echo

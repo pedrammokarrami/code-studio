@@ -51,8 +51,11 @@ jobs:
 
       - name: Download the report page and its benchmark data
         run: |
-          mkdir -p out
+          mkdir -p out/ai
           curl -fsS -m 30 "$SRC/index.html" -o out/index.html
+          curl -fsS -m 30 "$SRC/ai/sw.js" -o out/ai/sw.js
+          node --check out/ai/sw.js
+          grep -q 'petros-local-config' out/ai/sw.js
           if curl -fsS -m 30 "$SRC/benchmarks/results/latest-linux.csv" -o out/latest-linux.csv; then
             echo "benchmark rows: $(wc -l < out/latest-linux.csv)"
           else
@@ -101,6 +104,10 @@ jobs:
             echo "Verified ${file##*/}"
           done
           ssh_run "cat > '$dest/index.html.new' && chmod 644 '$dest/index.html.new' && mv '$dest/index.html.new' '$dest/index.html'" < out/index.html
+          ssh_run "mkdir -p '$dest/ai' && cat > '$dest/ai/sw.js.new' && chmod 644 '$dest/ai/sw.js.new' && mv '$dest/ai/sw.js.new' '$dest/ai/sw.js'" < out/ai/sw.js
+          curl -fsS -m 30 "${URL}ai/sw.js" -o received-sw.js
+          cmp out/ai/sw.js received-sw.js
+          echo "Verified ai/sw.js"
           curl -fsS -m 30 "$URL?deploy=$(date +%s)" -o deployed.html
           cmp out/index.html deployed.html
           if [ -s out/latest-linux.csv ]; then
@@ -115,4 +122,8 @@ jobs:
           echo "https://aipetros.xyz/petros-download/ answered $code"
           grep -q 'دانلود منیجر' live.html
           grep -q 'id="form"' live.html
-          echo 'the live page is the download manager'
+          sw=$(curl -sS -m 25 -o live-sw.js -w '%{http_code}' "${URL}ai/sw.js?deploy=$bust")
+          echo "https://aipetros.xyz/petros-download/ai/sw.js answered $sw"
+          test "$sw" = 200
+          grep -q 'petros-local-config' live-sw.js
+          echo 'the live page is the download manager and its local AI server is served'
