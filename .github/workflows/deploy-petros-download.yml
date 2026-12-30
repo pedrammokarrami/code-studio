@@ -17,7 +17,7 @@ name: Deploy petros-download
 # Dock: four distinct geometries (1.65:1 capsule, circle, tilted squircle, 2.2:1 capsule).
 # Dock buttons carry their own height (no leftover min-height).
 # Section frames are clipped into the reference's stepped/slanted silhouette.
-# Depth pass: wider gap between the home frames, half the amber halo, raised buttons.
+# Depth pass: wider gap between the home frames, half the amber halo, raised buttons (active capsule included).
 
 on:
   push:
