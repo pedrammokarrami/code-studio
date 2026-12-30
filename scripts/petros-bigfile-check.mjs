@@ -35,13 +35,25 @@ await page.goto(URL + '?v=' + Date.now(), { waitUntil: 'load', timeout: 45000 })
 await page.waitForFunction(() => window.__appReady === true, null, { timeout: 30000 });
 await page.fill('#url', FILE);
 await page.click('#addBtn');
+try {
+  await page.waitForSelector('#activeRows .row-card', { timeout: 8000 });
+} catch {
+  console.log('no row appeared within 8s');
+}
 await page.waitForTimeout(5000);
 
 const row = await page.evaluate(() => {
   const el = document.querySelector('#activeRows .row-card') || document.querySelector('#activeRows');
   return el ? el.innerText.replace(/\n+/g, ' | ') : '';
 });
+const diag = await page.evaluate(() => ({
+  rowCards: document.querySelectorAll('#activeRows .row-card').length,
+  activeHtml: (document.querySelector('#activeRows').innerHTML || '').slice(0, 160),
+  urlValue: document.querySelector('#url').value,
+  appError: window.__appError || null,
+}));
 console.log('active row:', row.slice(0, 300));
+console.log('diag:', JSON.stringify(diag));
 console.log('page errors:', errors.length, errors.join(' ; '));
 
 await page.evaluate(() => {
