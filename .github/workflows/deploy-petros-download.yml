@@ -16,6 +16,7 @@ name: Deploy petros-download
 # Exact PETROS-ART tokens (palette, notch-skew title tab, asymmetric dock) applied.
 # Dock: four distinct geometries (1.65:1 capsule, circle, tilted squircle, 2.2:1 capsule).
 # Dock buttons carry their own height (no leftover min-height).
+# Section frames are clipped into the reference's stepped/slanted silhouette.
 
 on:
   push:
