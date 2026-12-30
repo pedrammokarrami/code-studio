@@ -22,6 +22,7 @@ name: Deploy petros-download
 # The settings page hides the local AI server card; the brand reads Aipetros-Download.
 # Share links of FMHY's file hosts go to the server resolver too.
 # Large files stream to disk in order (a picked file on desktop, the page's storage otherwise).
+# Downloads start 8 connections, open more when a host throttles each one, and go straight to the host when it allows it.
 
 on:
   push:

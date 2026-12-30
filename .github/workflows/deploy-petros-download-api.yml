@@ -184,4 +184,11 @@ jobs:
             *'"url":"/petros-download/api/media?url='*'"filename":"petros-download-linux-x64.tar.gz"'*) ;;
             *) echo 'the release redirect was not resolved to its file' >&2; exit 1 ;;
           esac
-          echo 'the FMHY host table answers and a redirected file resolves to its real URL (a failed resolve answers 200 with its reason; /probe reports the redirect hops)'
+          echo 'the FMHY host table answers and a redirected file resolves to its real URL'
+          resolved=$(curl -sS -m 120 --get --data-urlencode "url=https://archive.org/details/testmp3testfile" "$base/resolve")
+          echo "archive.org resolve: ${resolved:0:260}"
+          case "$resolved" in
+            *'"direct":"https://'*) ;;
+            *) echo 'the resolve answer carries no direct url for the page to try first' >&2; exit 1 ;;
+          esac
+          echo 'the resolve answer carries the direct file url beside the proxy url'
