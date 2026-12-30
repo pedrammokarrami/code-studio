@@ -53,6 +53,9 @@ jobs:
           bin="petros-probe-$RANDOM$RANDOM"
           put=$(curl -sS -m 60 -X PUT --data-binary @sample.txt "https://filebin.net/$bin/sample.txt" -o /dev/null -w '%{http_code}' || true)
           echo "filebin PUT: HTTP $put"
+          curl -sS -m 30 -D fb-head.txt -o fb.html "https://filebin.net/$bin/sample.txt" || true
+          echo "filebin headers: $(head -c 200 fb-head.txt | tr '\n' ' ')"
+          echo "filebin body: $(head -c 200 fb.html | tr '\n' ' ')"
           report "filebin.net" "https://filebin.net/$bin/sample.txt"
           gf=$(curl -sS -m 90 -F "file=@sample.txt" https://upload.gofile.io/uploadfile || true)
           echo "gofile upload raw: ${gf:0:300}"
@@ -64,8 +67,15 @@ jobs:
             token=$(printf '%s' "$acc" | grep -o '"token":"[^"]*"' | head -1 | cut -d'"' -f4)
             if [ -n "$token" ]; then
               cont=$(curl -sS -m 30 -H "Authorization: Bearer $token" "https://api.gofile.io/contents/$gfid?wt=4fd6sg89d7s6" || true)
-              echo "gofile contents: ${cont:0:400}"
+              echo "gofile contents (guest account): ${cont:0:300}"
             fi
+            gtoken=$(printf '%s' "$gf" | grep -o '"guestToken":"[^"]*"' | head -1 | cut -d'"' -f4)
+            if [ -n "$gtoken" ]; then
+              cont2=$(curl -sS -m 30 -H "Authorization: Bearer $gtoken" "https://api.gofile.io/contents/$gfid?wt=4fd6sg89d7s6" || true)
+              echo "gofile contents (uploader guestToken): ${cont2:0:300}"
+            fi
+            curl -sS -m 30 -A "Mozilla/5.0" https://gofile.io/ -o gf-home.html || true
+            echo "gofile wt in home: $(grep -o 'wt=[a-zA-Z0-9]\{6,24\}' gf-home.html | head -3 | tr '\n' ' ')"
           fi
           report "gofile.io" "$gfpage"
           report "archive.org" "https://archive.org/details/testmp3testfile"
