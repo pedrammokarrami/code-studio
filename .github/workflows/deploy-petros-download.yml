@@ -14,6 +14,7 @@ name: Deploy petros-download
 # PETROS-ART design system: one smoked-glass + amber/champagne material for buttons, tabs and dock.
 # Filter chips fit on one row and the Settings dock label stays on one line on phones.
 # Exact PETROS-ART tokens (palette, notch-skew title tab, asymmetric dock) applied.
+# Dock: four distinct geometries (1.65:1 capsule, circle, tilted squircle, 2.2:1 capsule).
 
 on:
   push:
