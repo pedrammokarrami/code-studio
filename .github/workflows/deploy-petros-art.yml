@@ -62,6 +62,22 @@ jobs:
           src/components/SearchAperture.tsx src/components/SpatialBlueprintModal.tsx
           src/components/SpatialEnvironment.tsx src/components/SpatialOverlayLayers.tsx
           public/mockup.html
+          public/ai/index.html
+          public/ai/console-themes/entry.css
+          public/ai/src/main.js public/ai/src/styles.css
+          public/ai/src/chat/aigameria-adapter.js public/ai/src/chat/aigameria-backend.js
+          public/ai/src/chat/speech.js public/ai/src/chat/voice.js
+          public/ai/src/ui/media-hud.js
+          public/ai/src/ai/ai-core-geometry.js public/ai/src/ai/ai-core-scene.js
+          public/ai/src/ai/animation-state.js public/ai/src/ai/glare.js
+          public/ai/src/ai/lens-halo.js public/ai/src/ai/logo-art.js
+          public/ai/src/ai/logo-cycle.js public/ai/src/ai/media-frame.js
+          public/ai/src/ai/morph-controller.js public/ai/src/ai/particles.js
+          public/ai/src/ai/performance.js public/ai/src/ai/pulse.js
+          public/ai/src/ai/springs.js
+          public/ai/src/ai/shaders/core.js public/ai/src/ai/shaders/media.js
+          public/ai/src/ai/shaders/particles.js
+          public/ai/vendor/three/three.module.js
           src/assets/images/album_analog_vinyl_1798629063796.jpg
           src/assets/images/album_nocturne_piano_1798629063984.jpg
           src/assets/images/anime_rain_station_1798629065368.jpg
@@ -128,4 +144,11 @@ jobs:
           mock=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}mockup.html?deploy=$bust")
           echo "${URL}mockup.html answered $mock"
           test "$mock" = 200
-          echo 'the built PETROS -ART page and its hashed assets are served'
+          ai=$(curl -sS -m 25 -o live-ai.html -w '%{http_code}' "${URL}ai/?deploy=$bust")
+          echo "${URL}ai/ answered $ai"
+          test "$ai" = 200
+          grep -q 'id="lensShelf"' live-ai.html
+          ai_js=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}ai/src/main.js?deploy=$bust")
+          echo "${URL}ai/src/main.js answered $ai_js"
+          test "$ai_js" = 200
+          echo 'the built PETROS -ART page, its hashed assets and the AI world are served'
