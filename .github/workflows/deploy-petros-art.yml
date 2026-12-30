@@ -17,7 +17,8 @@ name: Deploy petros-art
 # and draws on 18 of the free FMHY sources; a search that comes back unusable
 # asks the model once more before falling back to the direct source links.
 # Redeploy note 5: the work page is English throughout and really plays the
-# work — an Internet Archive stream first, a YouTube search embed as fallback.
+# work — the Internet Archive's own embed player first, a YouTube search embed
+# as the fallback, and the direct file when the browser can start it.
 
 on:
   push:
