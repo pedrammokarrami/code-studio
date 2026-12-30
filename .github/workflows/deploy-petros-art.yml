@@ -6,6 +6,7 @@ name: Deploy petros-art
 # root and reads the live page back afterwards. Fails loudly when the
 # aipetros.xyz web root cannot be found or any file does not answer 200.
 # Push this comment to redeploy the page after petros-art's main changes.
+# Redeploy 2: the canvas now matches the source mockup card by card.
 
 on:
   push:
