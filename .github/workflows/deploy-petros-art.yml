@@ -62,7 +62,7 @@ jobs:
           src/core/classifier.js src/core/indexer.js src/core/cluster.js
           src/core/pipeline.js src/core/player.js src/core/waveform.js
           src/ui/motion.js src/ui/ambience.js src/ui/covers.js src/ui/hydrate.js
-          src/ui/search.js src/ui/archive.js src/ui/audio.js src/ui/downloads.js
+          src/ui/search.js src/ui/archive.js src/ui/audio.js src/ui/downloads.js src/ui/waves.js
           docs/ARCHITECTURE.md docs/MOTION.md docs/DATA_MODEL.md
           docs/schema/canvas.schema.json docs/schema/clusters.schema.json docs/schema/library.schema.json"
           for file in $FILES; do
