@@ -21,6 +21,7 @@ name: Deploy petros-download
 # The native-apps sheet is a wall of round 3D logo buttons, each downloading its platform (no focus ring on the sheet).
 # The settings page hides the local AI server card; the brand reads Aipetros-Download.
 # Share links of FMHY's file hosts go to the server resolver too.
+# Large files stream to the private file system instead of one typed array.
 
 on:
   push:

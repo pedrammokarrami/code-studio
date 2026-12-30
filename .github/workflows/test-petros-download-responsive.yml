@@ -11,6 +11,7 @@ on:
     paths:
       - '.github/workflows/test-petros-download-responsive.yml'
       - 'scripts/petros-download-responsive-check.mjs'
+      - 'scripts/petros-bigfile-check.mjs'
   workflow_dispatch:
 
 jobs:
@@ -27,6 +28,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run the responsive matrix
         run: node scripts/petros-download-responsive-check.mjs
+      - name: Check a file above the memory limit keeps downloading
+        run: node scripts/petros-bigfile-check.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
