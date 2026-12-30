@@ -41,17 +41,32 @@ jobs:
             short=$(printf '%s' "$answer" | head -c 200 | tr '|' ' ')
             echo "| $host | $link | \`$short\` |" >> "$GITHUB_STEP_SUMMARY"
           }
-          catbox=$(curl -sS -m 60 -F "reqtype=fileupload" -F "fileToUpload=@sample.txt" https://catbox.moe/user/api.php || true)
+          catbox=$(curl -sS -m 60 -A "Mozilla/5.0 (X11; Linux x86_64)" -F "reqtype=fileupload" -F "fileToUpload=@sample.txt" https://catbox.moe/user/api.php || true)
+          echo "catbox upload raw: ${catbox:0:200}"
           report "catbox.moe" "$(printf '%s' "$catbox" | grep -o 'https://[^ ]*' | head -1 || true)"
-          litter=$(curl -sS -m 60 -F "reqtype=fileupload" -F "time=1h" -F "fileToUpload=@sample.txt" https://litterbox.catbox.moe/resources/internals/api.php || true)
+          litter=$(curl -sS -m 60 -A "Mozilla/5.0 (X11; Linux x86_64)" -F "reqtype=fileupload" -F "time=1h" -F "fileToUpload=@sample.txt" https://litterbox.catbox.moe/resources/internals/api.php || true)
+          echo "litterbox upload raw: ${litter:0:200}"
           report "litterbox.catbox.moe" "$(printf '%s' "$litter" | grep -o 'https://[^ ]*' | head -1 || true)"
           tmp=$(curl -sS -m 60 -F "file=@sample.txt" https://temp.sh/upload || true)
+          echo "temp.sh upload raw: ${tmp:0:200}"
           report "temp.sh" "$(printf '%s' "$tmp" | grep -o 'https://[^ ]*' | head -1 || true)"
           bin="petros-probe-$RANDOM$RANDOM"
-          curl -sS -m 60 -X PUT --data-binary @sample.txt "https://filebin.net/$bin/sample.txt" -o /dev/null || true
+          put=$(curl -sS -m 60 -X PUT --data-binary @sample.txt "https://filebin.net/$bin/sample.txt" -o /dev/null -w '%{http_code}' || true)
+          echo "filebin PUT: HTTP $put"
           report "filebin.net" "https://filebin.net/$bin/sample.txt"
           gf=$(curl -sS -m 90 -F "file=@sample.txt" https://upload.gofile.io/uploadfile || true)
+          echo "gofile upload raw: ${gf:0:300}"
           gfpage=$(printf '%s' "$gf" | grep -o '"downloadPage":"[^"]*"' | head -1 | cut -d'"' -f4 || true)
+          gfid=$(printf '%s' "$gfpage" | sed 's#.*/##')
+          if [ -n "$gfid" ]; then
+            acc=$(curl -sS -m 30 -X POST -H "Content-Type: application/json" -d '{}' "https://api.gofile.io/accounts?wt=4fd6sg89d7s6" || true)
+            echo "gofile accounts: ${acc:0:220}"
+            token=$(printf '%s' "$acc" | grep -o '"token":"[^"]*"' | head -1 | cut -d'"' -f4)
+            if [ -n "$token" ]; then
+              cont=$(curl -sS -m 30 -H "Authorization: Bearer $token" "https://api.gofile.io/contents/$gfid?wt=4fd6sg89d7s6" || true)
+              echo "gofile contents: ${cont:0:400}"
+            fi
+          fi
           report "gofile.io" "$gfpage"
           report "archive.org" "https://archive.org/details/testmp3testfile"
           report "github.com release" "https://github.com/pedrammokarrami/petros-download/releases/latest/download/petros-download-linux-x64.tar.gz"
