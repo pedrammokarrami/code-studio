@@ -26,6 +26,9 @@ await page.route(FILE, async (route) => {
       'content-type': 'application/octet-stream',
       'content-range': 'bytes ' + start + '-' + (start + body.length - 1) + '/' + TOTAL,
       'content-length': String(body.length),
+      'accept-ranges': 'bytes',
+      'access-control-allow-origin': '*',
+      'access-control-expose-headers': 'content-range, content-length, content-disposition, accept-ranges',
     },
     body,
   });
@@ -42,18 +45,17 @@ try {
 }
 await page.waitForTimeout(5000);
 
-const row = await page.evaluate(() => {
-  const el = document.querySelector('#activeRows .row-card') || document.querySelector('#activeRows');
-  return el ? el.innerText.replace(/\n+/g, ' | ') : '';
+const state = await page.evaluate(() => {
+  const rowEl = document.querySelector('#activeRows .row-card');
+  return {
+    rows: document.querySelectorAll('#activeRows .row-card').length,
+    rowText: (rowEl || document.querySelector('#activeRows')).innerText.replace(/\n+/g, ' | '),
+    finishedFiles: document.querySelectorAll('#fileRows .row-card').length,
+    appError: window.__appError || null,
+  };
 });
-const diag = await page.evaluate(() => ({
-  rowCards: document.querySelectorAll('#activeRows .row-card').length,
-  activeHtml: (document.querySelector('#activeRows').innerHTML || '').slice(0, 160),
-  urlValue: document.querySelector('#url').value,
-  appError: window.__appError || null,
-}));
-console.log('active row:', row.slice(0, 300));
-console.log('diag:', JSON.stringify(diag));
+console.log('active row:', state.rowText.slice(0, 240));
+console.log('rows:', state.rows, 'finished files:', state.finishedFiles, 'app error:', state.appError);
 console.log('page errors:', errors.length, errors.join(' ; '));
 
 await page.evaluate(() => {
@@ -62,7 +64,7 @@ await page.evaluate(() => {
 });
 await browser.close();
 
-const failed = /invalid typed array|failed|failed/i.test(row) || errors.length > 0;
-const progressed = /\d/.test(row);
-console.log(failed ? 'big file check failed' : progressed ? 'a file above the memory limit keeps downloading on disk' : 'big file check saw no progress');
+const failed = /invalid typed array|failed/i.test(state.rowText) || errors.length > 0 || state.finishedFiles > 0;
+const running = state.rows > 0 && /%/.test(state.rowText);
+console.log(failed ? 'big file check failed' : running ? 'a file above the memory limit keeps downloading on disk' : 'big file check saw no running row');
 process.exit(failed ? 1 : 0);
