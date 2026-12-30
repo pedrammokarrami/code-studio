@@ -5,7 +5,8 @@ name: Deploy petros-art
 # serves the built dist/ at https://aipetros.xyz/petros-art/. Fails loudly when
 # the aipetros.xyz web root cannot be found or the live page/assets do not answer.
 # Redeploy note: the reveal runs in a layout effect so the first paint is clean,
-# and the AI world's idle marks are the cinema and music glyphs of PETROS -ART.
+# the AI world's idle marks are the cinema and music glyphs of PETROS -ART, and
+# its modules carry a ?v= query so a cached copy on a phone is reloaded.
 
 on:
   push:
