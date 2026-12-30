@@ -4,7 +4,8 @@ name: Deploy petros-download resolver
 # Also installs ffmpeg for split video/audio merges (yt-dlp downloads and merges them).
 # on the server: a Node service on 127.0.0.1:8391, proxied by nginx, and proves
 # it with a real resolve of a YouTube link plus a ranged media request.
-# The resolver also answers file-host download pages (filekeeper.net).
+# The resolver also answers file-host download pages (filekeeper.net), and takes
+# their file name from the page's own file-name field.
 
 on:
   push:

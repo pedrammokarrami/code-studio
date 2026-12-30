@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Ask the live resolver and range the result
         run: |
+          # Let the resolver deploy finish (it restarts the service) before asking.
+          sleep 75
           url='https://filekeeper.net/download?f=fgwgehk5y6f7xo3lndrzeji'
           res=$(curl -sS -m 90 --get --data-urlencode "url=$url" --data-urlencode "_=$(date +%s)" "https://aipetros.xyz/petros-download/api/resolve")
           echo "resolve: ${res:0:500}"
