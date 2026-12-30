@@ -6,8 +6,9 @@ name: Deploy petros-art
 # the aipetros.xyz web root cannot be found or the live page/assets do not answer.
 # Redeploy note: the reveal runs in a layout effect so the first paint is clean,
 # the AI world's idle marks are the cinema and music glyphs of PETROS -ART,
-# its modules carry a ?v= query so cached copies are reloaded, and the build
-# checks every AI module's syntax so a bad quote cannot blank the page.
+# its modules carry a ?v= query so cached copies are reloaded, the build
+# checks every AI module's syntax so a bad quote cannot blank the page, and the
+# AI page sets its own <base> when a host answers /ai without the trailing slash.
 
 on:
   push:
