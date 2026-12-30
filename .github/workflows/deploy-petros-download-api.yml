@@ -83,7 +83,7 @@ jobs:
             systemctl daemon-reload
             systemctl enable petros-download >/dev/null 2>&1 || true
             systemctl restart petros-download
-            sleep 2
+            sleep 4
             systemctl is-active petros-download"
           ssh_run "ss -ltnp | grep 8391 || true"
 
@@ -102,7 +102,14 @@ jobs:
       - name: Prove it with a real YouTube link
         if: always()
         run: |
-          response=$(curl -sS -m 120 "https://aipetros.xyz/petros-download/api/resolve?url=https://youtu.be/sEdizI7vAlI")
+          for attempt in 1 2 3 4 5 6; do
+            response=$(curl -sS -m 120 "https://aipetros.xyz/petros-download/api/resolve?url=https://youtu.be/sEdizI7vAlI")
+            case "$response" in
+              *'"url"'*) break ;;
+            esac
+            echo "resolve attempt $attempt: ${response:0:160}"
+            sleep 6
+          done
           echo "resolve: ${response:0:400}"
           field() { printf '%s' "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s)[process.argv[1]]||"")}catch{console.log("")}})' "$2"; }
           media=$(field "$response" url)

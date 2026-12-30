@@ -17,7 +17,7 @@ jobs:
     steps:
       - name: Check the live resolver and local AI server
         run: |
-          sleep 80
+          sleep 95
           base="https://aipetros.xyz/petros-download"
           page='https://filekeeper.net/download?f=fgwgehk5y6f7xo3lndrzeji'
           echo "== local AI service worker"
