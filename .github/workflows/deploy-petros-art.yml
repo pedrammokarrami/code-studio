@@ -7,6 +7,7 @@ name: Deploy petros-art
 # aipetros.xyz web root cannot be found or any file does not answer 200.
 # Push this comment to redeploy the page after petros-art's main changes.
 # Redeploy 2: the canvas now matches the source mockup card by card.
+# Redeploy 3: artwork, arena waveform and control sizes follow the mockup.
 
 on:
   push:
