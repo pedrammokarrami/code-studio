@@ -10,6 +10,7 @@ name: Deploy petros-art
 # Redeploy 3: artwork, arena waveform and control sizes follow the mockup.
 # Redeploy 4: reference-width layout, online covers and Web Animations entrance.
 # Redeploy 5: provider chain (iTunes song/podcast, TVMaze series, Wikipedia poster) and size fit fixes.
+# Redeploy 6: faithful mockup page with exact button curvature and proportions.
 
 on:
   push:
@@ -57,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          FILES="index.html package.json README.md
+          FILES="index.html mockup.html package.json README.md
           styles/base.css styles/canvas.css styles/motion.css styles/archive.css
           data/canvas.json data/clusters.json data/library.json data/motion.json
           src/main.js
