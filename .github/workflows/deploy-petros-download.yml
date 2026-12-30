@@ -10,6 +10,7 @@ name: Deploy petros-download
 # long file names are clipped inside their card. The page is the holographic
 # Download Manager + File Manager (particle waves, File Manager on IndexedDB).
 # File-host download pages (filekeeper.net) are resolved by the server like YouTube.
+# The page also serves its per-user local AI server at ./ai/sw.js.
 
 on:
   push:
