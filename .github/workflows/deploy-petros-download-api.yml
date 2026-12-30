@@ -125,6 +125,11 @@ jobs:
           media=$(field "$response" url)
           status=$(field "$response" status)
           if [ -z "$media" ]; then
+            case "$response" in
+              *"Sign in to confirm"*|*"not a bot"*|*"Use --cookies"*)
+                echo "NOTE: YouTube asked the server for a sign-in (bot check); the resolver itself answered. Not failing the deploy."
+                exit 0 ;;
+            esac
             echo 'the resolver did not return a media url' >&2
             exit 1
           fi
