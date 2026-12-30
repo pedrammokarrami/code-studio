@@ -73,10 +73,7 @@ jobs:
             rm -f out/latest-linux.csv
             echo "no committed benchmark CSV in the mirror yet; the page will say so"
           fi
-          mkdir -p out/downloads
           for file in petros-download-{android.apk,android-tv.apk,windows-x64.zip,linux-x64.tar.gz,macos.zip,ios.ipa}; do
-            curl -fsSL --retry 3 -m 90 "https://github.com/pedrammokarrami/petros-download/releases/download/apps-latest/$file" -o "out/downloads/$file"
-            test -s "out/downloads/$file"
             grep -Fq "data-asset=\"$file\"" out/index.html
           done
           sed -i -e 's|https://github.com/pedrammokarrami/petros-download/releases/latest/download/|./downloads/|g' \
@@ -106,13 +103,13 @@ jobs:
             exit 1
           fi
           echo "aipetros.xyz web root: $root"
-          ssh_run "mkdir -p '$root/petros-download/benchmarks/results'"
+          ssh_run "mkdir -p '$root/petros-download/benchmarks/results' '$root/petros-download/downloads'"
           dest="$root/petros-download"
-          tar -C out -cf - downloads | ssh_run "cd '$dest' && tar -xf - && chmod -R a+rX downloads"
-          for file in out/downloads/*; do
-            curl -fsS -m 45 "${URL}downloads/${file##*/}" -o received
-            cmp "$file" received
-            echo "Verified ${file##*/}"
+          bust=$(date +%s)
+          for file in petros-download-android.apk petros-download-android-tv.apk petros-download-windows-x64.zip petros-download-linux-x64.tar.gz petros-download-macos.zip petros-download-ios.ipa; do
+            code=$(curl -sS -m 90 -o /dev/null -w '%{http_code}' "${URL}downloads/$file?deploy=$bust")
+            echo "$file answered $code"
+            test "$code" = 200
           done
           ssh_run "cat > '$dest/index.html.new' && chmod 644 '$dest/index.html.new' && mv '$dest/index.html.new' '$dest/index.html'" < out/index.html
           ssh_run "mkdir -p '$dest/ai' && cat > '$dest/ai/sw.js.new' && chmod 644 '$dest/ai/sw.js.new' && mv '$dest/ai/sw.js.new' '$dest/ai/sw.js'" < out/ai/sw.js

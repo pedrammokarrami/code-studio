@@ -1,0 +1,34 @@
+name: Test petros-download responsive layout
+
+# Walks the live download manager at phone, tablet, laptop, desktop, TV and 4K
+# sizes in headless Chromium and fails on an overflow, an off-screen dock, a
+# missing control, a non-round platform button or a script error. The report
+# names every size it checked.
+
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/test-petros-download-responsive.yml'
+      - 'scripts/petros-download-responsive-check.mjs'
+  workflow_dispatch:
+
+jobs:
+  responsive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Run the responsive matrix
+        run: node scripts/petros-download-responsive-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-report
+          path: responsive-report.json

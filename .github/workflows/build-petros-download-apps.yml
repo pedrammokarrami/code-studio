@@ -1,0 +1,184 @@
+name: Build Petros Download apps 1.0
+
+# Builds the seven platform apps from the public CI mirror (the private source
+# repo cannot run Actions right now) and puts the finished files in the site's
+# ./downloads/ folder on the aipetros.xyz server, where the page's round
+# platform buttons point:
+#   Web (the page itself), Windows, Linux, macOS, Android, Android TV, iOS.
+
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/build-petros-download-apps.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: build-petros-download-apps
+  cancel-in-progress: false
+
+env:
+  SRC: https://github.com/pedrammokarrami/universal-download-ci.git
+  BRANCH: feat/core-engine-http-slice
+
+jobs:
+  linux-cpp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone the app sources
+        run: git clone --depth 1 --branch "$BRANCH" "$SRC" src
+      - name: Install WebKitGTK and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Build the C++ Linux app
+        run: |
+          cmake -S src/apps/desktop-cpp -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-linux
+      - name: Package
+        run: |
+          mkdir -p dist
+          tar -czf dist/petros-download-linux-x64.tar.gz -C build-linux/bin petros-download
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petros-download-linux-x64
+          path: dist/petros-download-linux-x64.tar.gz
+
+  windows-cpp:
+    runs-on: windows-latest
+    steps:
+      - name: Clone the app sources
+        run: git clone --depth 1 --branch "$env:BRANCH" "$env:SRC" src
+      - name: Build the C++ Windows app
+        run: |
+          cmake -S src/apps/desktop-cpp -B build-win -A x64
+          cmake --build build-win --config Release
+      - name: Package
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem build-win -Recurse -Filter petros-download.exe | Select-Object -First 1
+          if (-not $exe) { throw 'petros-download.exe was not built' }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path $exe.FullName -DestinationPath dist/petros-download-windows-x64.zip -Force
+          Get-ChildItem dist | Format-List Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petros-download-windows-x64
+          path: dist/petros-download-windows-x64.zip
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone the app sources
+        run: git clone --depth 1 --branch "$BRANCH" "$SRC" src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build Android and Android TV APKs
+        run: gradle -p src/apps/android assembleDebug --no-daemon
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp src/apps/android/app/build/outputs/apk/phone/debug/app-phone-debug.apk dist/petros-download-android.apk
+          cp src/apps/android/app/build/outputs/apk/tv/debug/app-tv-debug.apk dist/petros-download-android-tv.apk
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petros-download-android
+          path: |
+            dist/petros-download-android.apk
+            dist/petros-download-android-tv.apk
+
+  apple:
+    runs-on: macos-latest
+    steps:
+      - name: Clone the app sources
+        run: git clone --depth 1 --branch "$BRANCH" "$SRC" src
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the Xcode project
+        working-directory: src/apps/apple
+        run: xcodegen generate
+      - name: Build the macOS app
+        run: |
+          xcodebuild -project src/apps/apple/PetrosDownload.xcodeproj \
+            -scheme PetrosDownloadMac -configuration Release \
+            -derivedDataPath build-mac \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO build
+      - name: Build the iOS app
+        run: |
+          xcodebuild -project src/apps/apple/PetrosDownload.xcodeproj \
+            -scheme PetrosDownloadiOS -sdk iphoneos -configuration Release \
+            -derivedDataPath build-ios \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          MACAPP=$(find build-mac/Build/Products/Release -maxdepth 1 -name '*.app' | head -n1)
+          echo "macOS app: $MACAPP"
+          ditto -c -k --sequesterRsrc --keepParent "$MACAPP" dist/petros-download-macos.zip
+          IOSAPP=$(find build-ios/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n1)
+          echo "iOS app: $IOSAPP"
+          rm -rf ios-payload
+          mkdir -p ios-payload/Payload
+          cp -R "$IOSAPP" ios-payload/Payload/
+          (cd ios-payload && zip -qry ../dist/petros-download-ios.ipa Payload)
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petros-download-apple
+          path: |
+            dist/petros-download-macos.zip
+            dist/petros-download-ios.ipa
+
+  publish:
+    needs: [linux-cpp, windows-cpp, android, apple]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: List the built apps
+        run: ls -lh dist
+      - name: Install the ssh client
+        run: command -v sshpass >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
+      - name: Upload the apps to the site's downloads folder
+        env:
+          HOST: 193.239.84.138
+          PORT: '6579'
+          SSH_USER: root
+          SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+          URL: https://aipetros.xyz/petros-download/
+        run: |
+          set -euo pipefail
+          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
+          root=$(ssh_run "nginx -T 2>/dev/null | awk '
+            /server_name .*aipetros\\.xyz/ { s = 1 }
+            s && /location \/ \{/ { l = 1 }
+            s && l && /^[[:space:]]*root[[:space:]]/ { gsub(\";\", \"\", \$2); print \$2; exit }
+          '")
+          if [ -z "$root" ]; then echo 'could not find the aipetros.xyz web root' >&2; exit 1; fi
+          echo "web root: $root"
+          ssh_run "mkdir -p '$root/petros-download/downloads'"
+          for file in dist/*; do
+            name="${file##*/}"
+            base64 -w0 "$file" | ssh_run "base64 -d > '$root/petros-download/downloads/$name.new' && mv '$root/petros-download/downloads/$name.new' '$root/petros-download/downloads/$name'"
+            echo "Uploaded $name ($(stat -c %s "$file") bytes)"
+          done
+          ssh_run "chmod -R a+rX '$root/petros-download' && ls -lh '$root/petros-download/downloads'"
+          bust=$(date +%s)
+          for file in dist/*; do
+            name="${file##*/}"
+            code=$(curl -sS -m 120 -o /dev/null -w '%{http_code}' "${URL}downloads/$name?built=$bust")
+            echo "$name answered $code"
+            test "$code" = 200
+          done
+          echo 'all seven platforms are built and served from the site'
