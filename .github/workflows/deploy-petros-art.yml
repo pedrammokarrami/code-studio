@@ -8,6 +8,7 @@ name: Deploy petros-art
 # Push this comment to redeploy the page after petros-art's main changes.
 # Redeploy 2: the canvas now matches the source mockup card by card.
 # Redeploy 3: artwork, arena waveform and control sizes follow the mockup.
+# Redeploy 4: reference-width layout, online covers and Web Animations entrance.
 
 on:
   push:
@@ -61,8 +62,8 @@ jobs:
           src/main.js
           src/core/bus.js src/core/loader.js src/core/format.js src/core/metadata.js
           src/core/classifier.js src/core/indexer.js src/core/cluster.js
-          src/core/pipeline.js src/core/player.js src/core/waveform.js
-          src/ui/motion.js src/ui/ambience.js src/ui/covers.js src/ui/hydrate.js
+          src/core/pipeline.js src/core/player.js src/core/waveform.js src/core/cover-provider.js
+          src/ui/motion.js src/ui/ambience.js src/ui/covers.js src/ui/cover-api.js src/ui/hydrate.js
           src/ui/search.js src/ui/archive.js src/ui/audio.js src/ui/downloads.js src/ui/waves.js
           docs/ARCHITECTURE.md docs/MOTION.md docs/DATA_MODEL.md
           docs/schema/canvas.schema.json docs/schema/clusters.schema.json docs/schema/library.schema.json"
@@ -119,7 +120,7 @@ jobs:
           grep -q 'data-card="hero"' live.html
           grep -q 'Meridian of Dust' live.html
           grep -q 'Explore All Media' live.html
-          for file in data/canvas.json data/clusters.json data/library.json data/motion.json styles/base.css styles/canvas.css styles/motion.css styles/archive.css src/main.js src/core/pipeline.js src/ui/motion.js src/ui/archive.js docs/ARCHITECTURE.md docs/MOTION.md docs/DATA_MODEL.md; do
+          for file in data/canvas.json data/clusters.json data/library.json data/motion.json styles/base.css styles/canvas.css styles/motion.css styles/archive.css src/main.js src/core/pipeline.js src/core/cover-provider.js src/ui/motion.js src/ui/cover-api.js src/ui/archive.js docs/ARCHITECTURE.md docs/MOTION.md docs/DATA_MODEL.md; do
             asset=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}${file}?deploy=$bust")
             echo "${URL}${file} answered $asset"
             test "$asset" = 200
