@@ -12,6 +12,7 @@ on:
       - '.github/workflows/test-petros-download-responsive.yml'
       - 'scripts/petros-download-responsive-check.mjs'
       - 'scripts/petros-bigfile-check.mjs'
+      - 'scripts/petros-direct-check.mjs'
   workflow_dispatch:
 
 jobs:
@@ -30,6 +31,8 @@ jobs:
         run: node scripts/petros-download-responsive-check.mjs
       - name: Check a file above the memory limit keeps downloading
         run: node scripts/petros-bigfile-check.mjs
+      - name: Check a resolved file downloads straight from the host
+        run: node scripts/petros-direct-check.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
