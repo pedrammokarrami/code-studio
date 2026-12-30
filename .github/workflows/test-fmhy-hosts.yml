@@ -1,0 +1,66 @@
+name: Test FMHY file hosts
+
+# Uploads one small sample file to the FMHY hosts that allow anonymous uploads,
+# then asks the live resolver (https://aipetros.xyz/petros-download/api/resolve)
+# to resolve each link, printing every answer in the job log and its summary.
+# A failed host never fails the job: the point is to see which hosts work.
+
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/test-fmhy-hosts.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Make a sample file
+        run: |
+          printf 'petros-download probe %s\n' "$(date -u +%FT%TZ)" > sample.txt
+          ls -l sample.txt
+
+      - name: Upload to the anonymous hosts and resolve each link
+        run: |
+          set -u
+          base=https://aipetros.xyz/petros-download/api
+          echo "| host | link | resolver answer |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          report() {
+            host="$1"
+            link="$2"
+            if [ -z "$link" ]; then
+              echo "- $host: upload failed, no link to test"
+              echo "| $host | - | upload failed |" >> "$GITHUB_STEP_SUMMARY"
+              return
+            fi
+            answer=$(curl -sS -m 120 --get --data-urlencode "url=$link" "$base/resolve" || true)
+            echo "- $host: $link"
+            echo "  answer: ${answer:0:260}"
+            short=$(printf '%s' "$answer" | head -c 200 | tr '|' ' ')
+            echo "| $host | $link | \`$short\` |" >> "$GITHUB_STEP_SUMMARY"
+          }
+          catbox=$(curl -sS -m 60 -F "reqtype=fileupload" -F "fileToUpload=@sample.txt" https://catbox.moe/user/api.php || true)
+          report "catbox.moe" "$(printf '%s' "$catbox" | grep -o 'https://[^ ]*' | head -1 || true)"
+          litter=$(curl -sS -m 60 -F "reqtype=fileupload" -F "time=1h" -F "fileToUpload=@sample.txt" https://litterbox.catbox.moe/resources/internals/api.php || true)
+          report "litterbox.catbox.moe" "$(printf '%s' "$litter" | grep -o 'https://[^ ]*' | head -1 || true)"
+          tmp=$(curl -sS -m 60 -F "file=@sample.txt" https://temp.sh/upload || true)
+          report "temp.sh" "$(printf '%s' "$tmp" | grep -o 'https://[^ ]*' | head -1 || true)"
+          bin="petros-probe-$RANDOM$RANDOM"
+          curl -sS -m 60 -X PUT --data-binary @sample.txt "https://filebin.net/$bin/sample.txt" -o /dev/null || true
+          report "filebin.net" "https://filebin.net/$bin/sample.txt"
+          gf=$(curl -sS -m 90 -F "file=@sample.txt" https://upload.gofile.io/uploadfile || true)
+          gfpage=$(printf '%s' "$gf" | grep -o '"downloadPage":"[^"]*"' | head -1 | cut -d'"' -f4 || true)
+          report "gofile.io" "$gfpage"
+          report "archive.org" "https://archive.org/details/testmp3testfile"
+          report "github.com release" "https://github.com/pedrammokarrami/petros-download/releases/latest/download/petros-download-linux-x64.tar.gz"
+          report "aipetros.xyz direct file" "https://aipetros.xyz/petros-download/downloads/petros-download-linux-x64.tar.gz"
+          report "sourceforge.net" "https://sourceforge.net/projects/sevenzip/files/7-Zip/24.09/7z2409-x64.exe/download"
+
+      - name: Check the resolver itself answered
+        if: always()
+        run: |
+          sites=$(curl -fsS -m 30 https://aipetros.xyz/petros-download/api/sites)
+          echo "hosts in the table: $(printf '%s' "$sites" | grep -o '"total":[0-9]*' | head -1)"
+          printf '%s' "$sites" | grep -q '"total":116'
