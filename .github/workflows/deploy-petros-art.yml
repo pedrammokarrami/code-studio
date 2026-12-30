@@ -1,18 +1,9 @@
 name: Deploy petros-art
 
-# Serves PETROS -ART at https://aipetros.xyz/petros-art/ from the files in the
-# public repository pedrammokarrami/petros-art (main), syntax checks every
-# module before it is copied, writes the tree into the aipetros.xyz nginx web
-# root and reads the live page back afterwards. Fails loudly when the
-# aipetros.xyz web root cannot be found or any file does not answer 200.
-# Push this comment to redeploy the page after petros-art's main changes.
-# Redeploy 2: the canvas now matches the source mockup card by card.
-# Redeploy 3: artwork, arena waveform and control sizes follow the mockup.
-# Redeploy 4: reference-width layout, online covers and Web Animations entrance.
-# Redeploy 5: provider chain (iTunes song/podcast, TVMaze series, Wikipedia poster) and size fit fixes.
-# Redeploy 6: faithful mockup page with exact button curvature and proportions.
-# Redeploy 7: mockup Explore arrow uses the inline glyph so flex layout stays centred.
-# Redeploy 8: mockup Explore pill and Pause disc rebuilt to the reference rim/bezel layers.
+# Builds the PETROS -ART frontend (the Ui-art React + Vite app from the public
+# repository pedrammokarrami/petros-art, main, with its reveal timeline) and
+# serves the built dist/ at https://aipetros.xyz/petros-art/. Fails loudly when
+# the aipetros.xyz web root cannot be found or the live page/assets do not answer.
 
 on:
   push:
@@ -56,43 +47,45 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Download the page from the public repository
+      - name: Download PETROS -ART from its public repository
         run: |
           set -euo pipefail
           mkdir -p out
-          FILES="index.html mockup.html package.json README.md
-          styles/base.css styles/canvas.css styles/motion.css styles/archive.css
-          data/canvas.json data/clusters.json data/library.json data/motion.json
-          src/main.js
-          src/core/bus.js src/core/loader.js src/core/format.js src/core/metadata.js
-          src/core/classifier.js src/core/indexer.js src/core/cluster.js
-          src/core/pipeline.js src/core/player.js src/core/waveform.js src/core/cover-provider.js
-          src/ui/motion.js src/ui/ambience.js src/ui/covers.js src/ui/cover-api.js src/ui/hydrate.js
-          src/ui/search.js src/ui/archive.js src/ui/audio.js src/ui/downloads.js src/ui/waves.js
-          docs/ARCHITECTURE.md docs/MOTION.md docs/DATA_MODEL.md
-          docs/schema/canvas.schema.json docs/schema/clusters.schema.json docs/schema/library.schema.json"
+          FILES="index.html package.json vite.config.ts tsconfig.json metadata.json
+          src/main.tsx src/App.tsx src/index.css
+          src/types/media.ts src/data/sampleMedia.ts src/utils/mediaEngine.ts
+          src/motion/timeline.json src/motion/reveal.ts
+          src/components/ImmersivePlayer.tsx src/components/MediaArtwork.tsx
+          src/components/PersistentPlaybackOrb.tsx src/components/PetrosContextSheet.tsx
+          src/components/PetrosSculptedCards.tsx src/components/PetrosVisuals.tsx
+          src/components/SearchAperture.tsx src/components/SpatialBlueprintModal.tsx
+          src/components/SpatialEnvironment.tsx src/components/SpatialOverlayLayers.tsx
+          public/mockup.html
+          src/assets/images/album_analog_vinyl_1798629063796.jpg
+          src/assets/images/album_nocturne_piano_1798629063984.jpg
+          src/assets/images/anime_rain_station_1798629065368.jpg
+          src/assets/images/cinema_hero_still_1798629063140.jpg
+          src/assets/images/podcast_studio_mic_1798629064120.jpg
+          src/assets/images/tv_nordic_fjord_1798629063646.jpg"
           for file in $FILES; do
             mkdir -p "out/$(dirname "$file")"
-            curl -fsS --retry 3 -m 40 "$SRC/$file" -o "out/$file"
+            curl -fsS --retry 3 -m 60 "$SRC/$file" -o "out/$file"
             test -s "out/$file"
           done
           echo "downloaded $(echo "$FILES" | wc -w) files"
 
-      - name: Syntax check every module and parse every JSON file
+      - name: Build the frontend with Vite
         run: |
           set -euo pipefail
-          for file in out/src/main.js out/src/core/*.js out/src/ui/*.js; do
-            node --check "$file"
-            echo "ok $file"
-          done
-          for file in out/data/*.json out/docs/schema/*.json out/package.json; do
-            FILE="$file" node -e "const fs=require('node:fs');const json=JSON.parse(fs.readFileSync(process.env.FILE,'utf8'));if(!json||typeof json!=='object'){throw new Error('not an object')};console.log('ok '+process.env.FILE)"
-          done
-          grep -q 'data-card="hero"' out/index.html
-          grep -q 'Meridian of Dust' out/index.html
-          grep -q 'src/main.js' out/index.html
+          cd out
+          npm install --no-audit --no-fund
+          npm run build
+          test -f dist/index.html
+          grep -q 'PETROS -ART' dist/index.html
+          ls -la dist
+          ls -la dist/assets | head -30
 
-      - name: Publish to the aipetros.xyz web root
+      - name: Publish dist to the aipetros.xyz web root
         run: |
           set -euo pipefail
           ssh_run() {
@@ -109,26 +102,29 @@ jobs:
             exit 1
           fi
           echo "aipetros.xyz web root: $root"
-          ssh_run "mkdir -p '$root/petros-art'"
-          tar -C out -cf - . | ssh_run "tar -C '$root/petros-art' -xf - && chmod -R a+rX '$root/petros-art'"
-          ssh_run "find '$root/petros-art' -maxdepth 2 -type f | sort | head -50"
+          ssh_run "rm -rf '$root/petros-art' && mkdir -p '$root/petros-art'"
+          tar -C out/dist -cf - . | ssh_run "tar -C '$root/petros-art' -xf - && chmod -R a+rX '$root/petros-art'"
+          ssh_run "find '$root/petros-art' -maxdepth 2 -type f | sort | head -40"
 
-      - name: Read the live page and every asset back
+      - name: Read the live page and its built assets back
         run: |
           set -euo pipefail
           bust=$(date +%s)
           code=$(curl -sS -m 25 -o live.html -w '%{http_code}' "$URL?deploy=$bust")
           echo "https://aipetros.xyz/petros-art/ answered $code"
           test "$code" = 200
-          cmp -s out/index.html live.html
-          grep -q 'data-card="hero"' live.html
-          grep -q 'Meridian of Dust' live.html
-          grep -q 'Explore All Media' live.html
-          for file in data/canvas.json data/clusters.json data/library.json data/motion.json styles/base.css styles/canvas.css styles/motion.css styles/archive.css src/main.js src/core/pipeline.js src/core/cover-provider.js src/ui/motion.js src/ui/cover-api.js src/ui/archive.js docs/ARCHITECTURE.md docs/MOTION.md docs/DATA_MODEL.md; do
-            asset=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}${file}?deploy=$bust")
-            echo "${URL}${file} answered $asset"
-            test "$asset" = 200
+          cmp -s out/dist/index.html live.html
+          grep -q 'PETROS -ART' live.html
+          script=$(grep -o 'assets/index-[^"]*\.js' out/dist/index.html | head -1)
+          style=$(grep -o 'assets/index-[^"]*\.css' out/dist/index.html | head -1)
+          test -n "$script"
+          test -n "$style"
+          for asset in "$script" "$style"; do
+            assetcode=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}${asset}?deploy=$bust")
+            echo "${URL}${asset} answered $assetcode"
+            test "$assetcode" = 200
           done
-          curl -fsS -m 25 "${URL}data/library.json?deploy=$bust" -o live-library.json
-          cmp -s out/data/library.json live-library.json
-          echo 'the live page, its data files and its modules are served'
+          mock=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}mockup.html?deploy=$bust")
+          echo "${URL}mockup.html answered $mock"
+          test "$mock" = 200
+          echo 'the built PETROS -ART page and its hashed assets are served'
