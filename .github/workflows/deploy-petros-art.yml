@@ -14,7 +14,8 @@ name: Deploy petros-art
 # Redeploy note 3: the app runs as a native shell (no zoom on typing, panels at
 # 100dvh), the search answers instantly and the AI's best pick lands in ~3s.
 # Redeploy note 4: the smart search is English, uncapped (4 to 6 picks per list)
-# and draws on 18 of the free FMHY sources.
+# and draws on 18 of the free FMHY sources; a search that comes back unusable
+# asks the model once more before falling back to the direct source links.
 
 on:
   push:
