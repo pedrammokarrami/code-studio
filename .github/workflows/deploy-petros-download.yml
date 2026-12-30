@@ -58,6 +58,21 @@ jobs:
             rm -f out/latest-linux.csv
             echo "no committed benchmark CSV in the mirror yet; the page will say so"
           fi
+          mkdir -p out/downloads
+          for file in petros-download-{android.apk,android-tv.apk,windows-x64.zip,linux-x64.tar.gz,macos.zip,ios.ipa}; do
+            curl -fsSL --retry 3 -m 90 "https://github.com/pedrammokarrami/petros-download/releases/download/apps-latest/$file" -o "out/downloads/$file"
+            test -s "out/downloads/$file"
+            grep -Fq "data-asset=\"$file\"" out/index.html
+          done
+          sed -i -e 's|https://github.com/pedrammokarrami/petros-download/releases/latest/download/|./downloads/|g' \
+            -e 's/target="_blank" rel="noopener" download aria-disabled="true"/download/g' \
+            -e '/^async function refreshPlatforms() {/,/^}$/d' \
+            -e '/^  refreshPlatforms();$/d' \
+            -e 's/Native Kotlin app with background downloads./Android APK (debug signed)./;s/برنامهٔ نیتیو Kotlin با دانلود پس‌زمینه./فایل APK با امضای آزمایشی./' \
+            -e 's/Native Swift app for iPhone and iPad./Unsigned IPA — signing required./;s/برنامهٔ نیتیو Swift برای آیفون و آیپد./فایل IPA بدون امضا؛ نصب نیاز به امضا دارد./' out/index.html
+          test "$(grep -c 'href="./downloads/' out/index.html)" = 6
+          sed -n '/^<script type="module">$/,/^<\/script>$/p' out/index.html | sed '1d;$d' > page.mjs
+          test -s page.mjs && node --check page.mjs
           ls -l out
 
       - name: Publish to the aipetros.xyz web root
@@ -77,7 +92,16 @@ jobs:
           fi
           echo "aipetros.xyz web root: $root"
           ssh_run "mkdir -p '$root/petros-download/benchmarks/results'"
-          base64 -w0 out/index.html | ssh_run "base64 -d > '$root/petros-download/index.html'"
+          dest="$root/petros-download"
+          tar -C out -cf - downloads | ssh_run "cd '$dest' && tar -xf - && chmod -R a+rX downloads"
+          for file in out/downloads/*; do
+            curl -fsS -m 45 "${URL}downloads/${file##*/}" -o received
+            cmp "$file" received
+            echo "Verified ${file##*/}"
+          done
+          ssh_run "cat > '$dest/index.html.new' && chmod 644 '$dest/index.html.new' && mv '$dest/index.html.new' '$dest/index.html'" < out/index.html
+          curl -fsS -m 30 "$URL?deploy=$(date +%s)" -o deployed.html
+          cmp out/index.html deployed.html
           if [ -s out/latest-linux.csv ]; then
             base64 -w0 out/latest-linux.csv | ssh_run "base64 -d > '$root/petros-download/benchmarks/results/latest-linux.csv'"
           fi
