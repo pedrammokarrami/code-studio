@@ -62,6 +62,7 @@ jobs:
           src/components/SearchAperture.tsx src/components/SpatialBlueprintModal.tsx
           src/components/SpatialEnvironment.tsx src/components/SpatialOverlayLayers.tsx
           public/mockup.html
+          public/favicon.svg
           public/ai/index.html
           public/ai/console-themes/entry.css
           public/ai/src/main.js public/ai/src/styles.css
@@ -85,7 +86,7 @@ jobs:
           src/assets/images/podcast_studio_mic_1798629064120.jpg
           src/assets/images/tv_nordic_fjord_1798629063646.jpg
           src/assets/images/ai-dock-reactor.jpg
-          src/assets/images/corridor-bg.jpg"
+          src/assets/images/petros-art-backdrop.svg"
           for file in $FILES; do
             mkdir -p "out/$(dirname "$file")"
             curl -fsS --retry 3 -m 60 "$SRC/$file" -o "out/$file"
