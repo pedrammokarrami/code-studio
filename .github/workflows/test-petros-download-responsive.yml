@@ -3,7 +3,7 @@ name: Test petros-download responsive layout
 # Walks the live download manager at phone, tablet, laptop, desktop, TV and 4K
 # sizes in headless Chromium and fails on an overflow, an off-screen dock, a
 # missing control, a non-round platform button or a script error. The report
-# names every size it checked.
+# names every size it checked. Runs against the v1.0 page with its TV/4K rules.
 
 on:
   push:
