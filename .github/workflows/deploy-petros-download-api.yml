@@ -7,6 +7,9 @@ name: Deploy petros-download resolver
 # The resolver also answers file-host download pages (filekeeper.net), takes
 # their file name from the page's own file-name field, learns similar hosts and
 # asks the Petros AI gateway when a page still needs work.
+# It carries FMHY's file-host table (https://fmhy.net/file-tools/#file-hosts):
+# URL rewrites (pixeldrain, Google Drive, Dropbox), host APIs (archive.org,
+# MediaFire, Gofile), direct/redirected files and the generic page learner.
 
 on:
   push:
@@ -143,3 +146,42 @@ jobs:
             done
           fi
           curl -sS -m 300 -r 0-1023 -o /dev/null -w 'media range: HTTP %{http_code}, %{size_download} bytes\n' "https://aipetros.xyz$media"
+
+      - name: Prove the FMHY host table and the redirect path
+        if: always()
+        run: |
+          base=https://aipetros.xyz/petros-download/api
+          sites=$(curl -sS -m 30 "$base/sites")
+          echo "sites: ${sites:0:240}"
+          total=$(printf '%s' "$sites" | grep -o '"total":[0-9]*' | head -1 | cut -d: -f2)
+          echo "hosts in the table: ${total:-0}"
+          test "${total:-0}" -ge 80
+          grep -q '"host":"filekeeper.net","how":"builtin"' <<<"$sites"
+          grep -q '"host":"pixeldrain.com","how":"rewrite"' <<<"$sites"
+          grep -q '"host":"gofile.io","how":"api"' <<<"$sites"
+          grep -q '"host":"mega.nz","how":"client"' <<<"$sites"
+          dry=$(curl -sS -m 30 "$base/resolve?dry=1&url=https%3A%2F%2Fpixeldrain.com%2Fu%2Fabc123")
+          echo "dry pixeldrain: $dry"
+          case "$dry" in
+            *'"strategy":"rewrite"'*'pixeldrain.com/api/file/abc123?download=1'*) ;;
+            *) echo 'the pixeldrain rewrite is missing' >&2; exit 1 ;;
+          esac
+          dry=$(curl -sS -m 30 "$base/resolve?dry=1&url=https%3A%2F%2Fdrive.google.com%2Ffile%2Fd%2F1AbCdEfGhIjKlMnOpQrStUv%2Fview")
+          echo "dry drive: $dry"
+          case "$dry" in
+            *'drive.usercontent.google.com/download?id=1AbCdEfGhIjKlMnOpQrStUv'*) ;;
+            *) echo 'the Google Drive rewrite is missing' >&2; exit 1 ;;
+          esac
+          dry=$(curl -sS -m 30 "$base/resolve?dry=1&url=https%3A%2F%2Fwww.dropbox.com%2Fs%2Fabc123%2Ffile.zip%3Fdl%3D0")
+          echo "dry dropbox: $dry"
+          case "$dry" in
+            *'dl.dropboxusercontent.com/s/abc123/file.zip'*) ;;
+            *) echo 'the Dropbox rewrite is missing' >&2; exit 1 ;;
+          esac
+          direct=$(curl -sS -m 90 "$base/resolve?url=https%3A%2F%2Fgithub.com%2Fpedrammokarrami%2Fpetros-download%2Freleases%2Flatest%2Fdownload%2Fpetros-download-linux-x64.tar.gz")
+          echo "github release resolve: ${direct:0:300}"
+          case "$direct" in
+            *'"url":"/petros-download/api/media?url='*'petros-download-linux-x64.tar.gz"'*) ;;
+            *) echo 'the release redirect was not resolved to its file' >&2; exit 1 ;;
+          esac
+          echo 'the FMHY host table answers and a redirected file resolves to its real URL'
