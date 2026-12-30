@@ -131,6 +131,8 @@ values = {
     'PETROS_SECRET_KEY': secret_key,
     'PETROS_CORS_ORIGINS': '*',
     'PETROS_DEFAULT_MODEL': 'petros-auto',
+    'PETROS_GUARD_ENABLED': 'true',
+    'PETROS_HIDE_INTERNAL_DETAILS': 'true',
     'PETROS_PROVIDER_ORDER': 'kilo,pollinations,aihorde,freecode',
     'PETROS_DEFAULT_MAX_TOKENS': '1024',
     'PETROS_MAX_TOKENS_CAP': '8192',
@@ -300,6 +302,10 @@ updates = {
     'PETROS_ROUTER_API_KEY': '',
     'PETROS_ROUTER_FALLBACK_MODELS': '',
     'PETROS_ROUTER_CHAIN': '',
+    # AI security guard: fixed aipetros identity, prompt-injection refusal and
+    # hidden provider/model/routing internals on the public API.
+    'PETROS_GUARD_ENABLED': 'true',
+    'PETROS_HIDE_INTERNAL_DETAILS': 'true',
     # Claude Code (Anthropic Messages API) keeps long conversations with many
     # tool round-trips: allow enough messages and input context for coding.
     'PETROS_MAX_MESSAGES': '400',
@@ -435,9 +441,8 @@ python3 - <<'PY'
 import json
 h = json.load(open('/tmp/aipetros-health.json'))
 assert h.get('status') == 'ok'
-assert h.get('service') == 'petros-token-pools'
-assert h.get('redis') == 'ok'
-assert h.get('providers', {}).get('total') == 12
+assert h.get('service') == 'aipetros'
+assert 'redis' not in h and 'providers' not in h and 'models' not in h
 print('health identity PASS:', h)
 PY
 
@@ -636,14 +641,14 @@ systemctl reload nginx
 sleep 1
 echo "nginx reloaded; origin TLS check:"
 for i in $(seq 1 8); do
-  if ORIGIN_HEALTH=$(curl -fsS -m 5 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/health 2>/dev/null) && echo "$ORIGIN_HEALTH" | grep -q 'petros-token-pools'; then
+  if ORIGIN_HEALTH=$(curl -fsS -m 5 --resolve aipetros.xyz:443:127.0.0.1 https://aipetros.xyz/health 2>/dev/null) && echo "$ORIGIN_HEALTH" | grep -q '"service":"aipetros"'; then
     echo "$ORIGIN_HEALTH"
     break
   fi
   sleep 1
 done
 test -n "${ORIGIN_HEALTH:-}"
-echo "$ORIGIN_HEALTH" | grep -q '"service":"petros-token-pools"'
+echo "$ORIGIN_HEALTH" | grep -q '"service":"aipetros"'
 echo "origin HTTP->HTTPS check:"
 HTTP_CHECK=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve aipetros.xyz:80:127.0.0.1 http://aipetros.xyz/health)
 echo "$HTTP_CHECK"
@@ -717,10 +722,11 @@ data = json.load(open('/tmp/aipetros-local-chat.json'))
 content = ((data.get('choices') or [{}])[0].get('message') or {}).get('content') or ''
 petros = data.get('petros') or {}
 assert content.strip(), 'empty assistant content'
-assert petros.get('provider'), 'missing provider metadata'
+assert 'aipetros' in content.lower(), 'assistant must identify itself as aipetros'
+assert petros.get('provider') == 'aipetros', 'missing public assistant metadata'
+assert data.get('model') == 'petros-auto', data.get('model')
 print('local chat PASS: provider=' + str(petros.get('provider')) +
-      ' model=' + str(data.get('model')) + ' attempts=' + str(petros.get('attempts')) +
-      ' content=' + repr(content[:80]))
+      ' model=' + str(data.get('model')) + ' content=' + repr(content[:80]))
 PY
 
 echo "=== local Anthropic Messages API (Claude Code) through the deployed service"
@@ -748,7 +754,7 @@ assert text.strip(), 'empty Anthropic message text'
 usage = data.get('usage') or {}
 assert isinstance(usage.get('input_tokens'), int) and isinstance(usage.get('output_tokens'), int), usage
 provider = (data.get('petros') or {}).get('provider')
-assert provider in {'kilo', 'freecode', 'pollinations', 'aihorde'}, 'unsafe or missing provider: ' + str(provider)
+assert provider == 'aipetros', 'unsafe or missing provider: ' + str(provider)
 print('local /v1/messages PASS: provider=' + str(provider) + ' stop_reason=' + str(data.get('stop_reason')) + ' content=' + repr(text[:80]))
 PY
 
@@ -837,6 +843,7 @@ FAIL_LOG="$APP_DIR/evidence/failover-uvicorn.log"
     PETROS_FAILURE_THRESHOLD=2 \
     PETROS_DOCS_ENABLED=false \
     PETROS_RATE_LIMIT_PER_MINUTE=0 \
+    PETROS_GUARD_ENABLED=false PETROS_HIDE_INTERNAL_DETAILS=false \
     DEEPSEEK_API_KEY= NVIDIA_API_KEY= GEMINI_API_KEY= OPENROUTER_API_KEY= \
     POLLINATIONS_TOKEN= AIGAMERIA_POLLINATIONS_TOKEN= FREE_LLM_BASE_URL= FREE_LLM_API_KEY= \
     FREECODE_API_KEY= FREECODE_TOKEN= KILO_API_KEY= \
