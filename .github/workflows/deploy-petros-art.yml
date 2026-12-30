@@ -9,6 +9,8 @@ name: Deploy petros-art
 # its modules carry a ?v= query so cached copies are reloaded, the build
 # checks every AI module's syntax so a bad quote cannot blank the page, and the
 # AI page sets its own <base> when a host answers /ai without the trailing slash.
+# Redeploy note 2: the search suggests works from the free FMHY sources split
+# into video and audio, and each work opens its own Persian glass page.
 
 on:
   push:
@@ -59,6 +61,8 @@ jobs:
           FILES="index.html package.json vite.config.ts tsconfig.json metadata.json
           src/main.tsx src/App.tsx src/index.css
           src/types/media.ts src/data/sampleMedia.ts src/utils/mediaEngine.ts
+          src/data/fmhySources.ts src/utils/fa.ts src/utils/petrosAiSearch.ts
+          src/components/AiSearchPanel.tsx src/components/WorkDetailPage.tsx
           src/motion/timeline.json src/motion/reveal.ts
           src/components/ImmersivePlayer.tsx src/components/MediaArtwork.tsx
           src/components/PersistentPlaybackOrb.tsx src/components/PetrosContextSheet.tsx
