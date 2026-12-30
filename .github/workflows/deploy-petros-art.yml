@@ -1,0 +1,126 @@
+name: Deploy petros-art
+
+# Serves PETROS -ART at https://aipetros.xyz/petros-art/ from the files in the
+# public repository pedrammokarrami/petros-art (main), syntax checks every
+# module before it is copied, writes the tree into the aipetros.xyz nginx web
+# root and reads the live page back afterwards. Fails loudly when the
+# aipetros.xyz web root cannot be found or any file does not answer 200.
+
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/deploy-petros-art.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-petros-art
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+      SRC: https://raw.githubusercontent.com/pedrammokarrami/petros-art/main
+      URL: https://aipetros.xyz/petros-art/
+    steps:
+      - name: Refuse to run without the server password
+        run: |
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty: add the root password of the server.' >&2
+            exit 1
+          fi
+
+      - name: Install the ssh client
+        run: |
+          if command -v sshpass >/dev/null; then
+            echo 'sshpass is already installed'
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download the page from the public repository
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          FILES="index.html package.json README.md
+          styles/base.css styles/canvas.css styles/motion.css styles/archive.css
+          data/canvas.json data/clusters.json data/library.json data/motion.json
+          src/main.js
+          src/core/bus.js src/core/loader.js src/core/format.js src/core/metadata.js
+          src/core/classifier.js src/core/indexer.js src/core/cluster.js
+          src/core/pipeline.js src/core/player.js src/core/waveform.js
+          src/ui/motion.js src/ui/ambience.js src/ui/covers.js src/ui/hydrate.js
+          src/ui/search.js src/ui/archive.js src/ui/audio.js src/ui/downloads.js
+          docs/ARCHITECTURE.md docs/MOTION.md docs/DATA_MODEL.md
+          docs/schema/canvas.schema.json docs/schema/clusters.schema.json docs/schema/library.schema.json"
+          for file in $FILES; do
+            mkdir -p "out/$(dirname "$file")"
+            curl -fsS --retry 3 -m 40 "$SRC/$file" -o "out/$file"
+            test -s "out/$file"
+          done
+          echo "downloaded $(echo "$FILES" | wc -w) files"
+
+      - name: Syntax check every module and parse every JSON file
+        run: |
+          set -euo pipefail
+          for file in out/src/main.js out/src/core/*.js out/src/ui/*.js; do
+            node --check "$file"
+            echo "ok $file"
+          done
+          for file in out/data/*.json out/docs/schema/*.json out/package.json; do
+            FILE="$file" node -e "const fs=require('node:fs');const json=JSON.parse(fs.readFileSync(process.env.FILE,'utf8'));if(!json||typeof json!=='object'){throw new Error('not an object')};console.log('ok '+process.env.FILE)"
+          done
+          grep -q 'data-card="hero"' out/index.html
+          grep -q 'Meridian of Dust' out/index.html
+          grep -q 'src/main.js' out/index.html
+
+      - name: Publish to the aipetros.xyz web root
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          root=$(ssh_run "nginx -T 2>/dev/null | awk '
+            /server_name .*aipetros\\.xyz/ { s = 1 }
+            s && /location \/ \{/ { l = 1 }
+            s && l && /^[[:space:]]*root[[:space:]]/ { gsub(\";\", \"\", \$2); print \$2; exit }
+          '")
+          if [ -z "$root" ]; then
+            echo 'could not find the aipetros.xyz web root in the nginx configuration' >&2
+            ssh_run "nginx -T 2>/dev/null | grep -n -A12 'server_name .*aipetros' | head -60" >&2 || true
+            exit 1
+          fi
+          echo "aipetros.xyz web root: $root"
+          ssh_run "mkdir -p '$root/petros-art'"
+          tar -C out -cf - . | ssh_run "tar -C '$root/petros-art' -xf - && chmod -R a+rX '$root/petros-art'"
+          ssh_run "find '$root/petros-art' -maxdepth 2 -type f | sort | head -50"
+
+      - name: Read the live page and every asset back
+        run: |
+          set -euo pipefail
+          bust=$(date +%s)
+          code=$(curl -sS -m 25 -o live.html -w '%{http_code}' "$URL?deploy=$bust")
+          echo "https://aipetros.xyz/petros-art/ answered $code"
+          test "$code" = 200
+          cmp -s out/index.html live.html
+          grep -q 'data-card="hero"' live.html
+          grep -q 'Meridian of Dust' live.html
+          grep -q 'Explore All Media' live.html
+          for file in data/canvas.json data/clusters.json data/library.json data/motion.json styles/base.css styles/canvas.css styles/motion.css styles/archive.css src/main.js src/core/pipeline.js src/ui/motion.js src/ui/archive.js docs/ARCHITECTURE.md docs/MOTION.md docs/DATA_MODEL.md; do
+            asset=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}${file}?deploy=$bust")
+            echo "${URL}${file} answered $asset"
+            test "$asset" = 200
+          done
+          curl -fsS -m 25 "${URL}data/library.json?deploy=$bust" -o live-library.json
+          cmp -s out/data/library.json live-library.json
+          echo 'the live page, its data files and its modules are served'
