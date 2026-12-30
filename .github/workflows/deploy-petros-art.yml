@@ -5,6 +5,7 @@ name: Deploy petros-art
 # module before it is copied, writes the tree into the aipetros.xyz nginx web
 # root and reads the live page back afterwards. Fails loudly when the
 # aipetros.xyz web root cannot be found or any file does not answer 200.
+# Push this comment to redeploy the page after petros-art's main changes.
 
 on:
   push:
