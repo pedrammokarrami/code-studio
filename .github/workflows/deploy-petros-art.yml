@@ -67,6 +67,9 @@ name: Deploy petros-art
 # own earlier copy can no longer clash with it.
 # Redeploy note 21: the home reads a fresh cache of its own, so a row kept by an
 # older build cannot blank the page.
+# Redeploy note 22: the ten new picks are asked for in so many words, a search
+# runs a third attempt while the first is still thinking, and the panel says
+# plainly when the AI did not answer.
 
 on:
   push:
