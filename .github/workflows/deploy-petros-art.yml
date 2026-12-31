@@ -196,7 +196,9 @@ jobs:
             exit 0
           fi
           check() {
-            curl -sS -m 10 -D /tmp/petros-head.txt -o /tmp/petros-body.txt -H 'Host: aipetros.xyz' http://127.0.0.1/petros-art/ || true
+            # The https server block is the one that serves the app; the plain
+            # http one may answer differently, so ask the https port directly.
+            curl -sSk -m 10 --resolve aipetros.xyz:443:127.0.0.1 -D /tmp/petros-head.txt -o /tmp/petros-body.txt https://aipetros.xyz/petros-art/ || true
             head -1 /tmp/petros-head.txt | awk '{ print $2 }'
           }
           # Backups live outside every directory nginx includes, so a copy of a
