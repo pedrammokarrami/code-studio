@@ -80,6 +80,10 @@ name: Deploy petros-art
 # stream answers; the panel says while it is checking.
 # Redeploy note 26: among the sources that answer, the one whose title is the
 # work's own title is played first.
+# Redeploy note 27: a source plays only when its title names this very work —
+# upload words, a year or a quality mark may sit beside it, but another subject
+# ("Lax Inception", "The Matrix Reloaded") may never stand in for it; a song may
+# carry its artist's name.
 
 on:
   push:
