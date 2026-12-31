@@ -25,6 +25,10 @@ name: Deploy petros-art
 # Redeploy note 7: every kind of work opens in its own room (cinema, series,
 # anime, documentary, music, podcast, audiobook, DJ) with its genre's light and
 # its own tools; the search runs while the visitor types.
+# Redeploy note 8: works carry Art Connections, the player has the Petros AI
+# companion (Ask, Discover, Companion), subtitles became a studio (two
+# languages, size, colour, position, delay, import, explain) and the profile is
+# an Art DNA page kept on the device.
 
 on:
   push:
@@ -77,8 +81,10 @@ jobs:
           src/types/media.ts src/data/sampleMedia.ts src/utils/mediaEngine.ts
           src/data/fmhySources.ts src/data/subtitleLanguages.ts
           src/utils/fa.ts src/utils/petrosAiSearch.ts src/utils/archivePlay.ts src/utils/subtitles.ts
-          src/utils/workAtmosphere.ts
+          src/utils/workAtmosphere.ts src/utils/artConnections.ts
           src/components/AiSearchPanel.tsx src/components/WorkDetailPage.tsx
+          src/components/ArtConnections.tsx src/components/PetrosCompanion.tsx
+          src/components/ArtDna.tsx
           src/motion/timeline.json src/motion/reveal.ts
           src/components/ImmersivePlayer.tsx src/components/MediaArtwork.tsx
           src/components/PersistentPlaybackOrb.tsx src/components/PetrosContextSheet.tsx
