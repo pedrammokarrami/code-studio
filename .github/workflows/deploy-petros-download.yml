@@ -25,7 +25,7 @@ name: Deploy petros-download
 # Downloads start 8 connections, open more when a host throttles each one, and go straight to the host when it allows it.
 # The row shows the finish time and a mid-file failure resumes by itself.
 # A download can be scheduled for a start time, and the running ones share the line by percentage (with a stats hook for the tests).
-# The line speed for the percentages is each download's share of what the line delivers right now.
+# The line speed for the percentages is each download's share of what the line delivers right now (tightened to hold the low share).
 
 on:
   push:
