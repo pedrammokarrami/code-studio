@@ -44,6 +44,9 @@ name: Deploy petros-art
 # source is tried, and the synopsis prompt asks only about the work itself.
 # Redeploy note 13: a query typed on the canvas always opens its own search
 # panel instead of showing the results of the search before it.
+# Redeploy note 14: the query a panel opens with is asked once (the live typing
+# effect no longer aborts it half a second later) and the taste line travels to
+# the model as words instead of a JSON blob.
 
 on:
   push:
