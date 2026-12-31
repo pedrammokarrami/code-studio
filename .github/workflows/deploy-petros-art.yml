@@ -40,6 +40,8 @@ name: Deploy petros-art
 # Redeploy note 11: one resolution is shared per work, the second search attempt
 # waits seven seconds, the search answer is compact, and a work without a
 # synopsis gets one from the Petros AI.
+# Redeploy note 12: a slow stream is given fifteen seconds before the next
+# source is tried, and the synopsis prompt asks only about the work itself.
 
 on:
   push:
