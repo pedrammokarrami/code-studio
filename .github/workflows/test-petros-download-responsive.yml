@@ -16,6 +16,7 @@ on:
       - 'scripts/petros-direct-check.mjs'
       - 'scripts/petros-resume-check.mjs'
       - 'scripts/petros-schedule-share-check.mjs'
+      - 'scripts/petros-hyper-check.mjs'
   workflow_dispatch:
 
 jobs:
@@ -40,6 +41,8 @@ jobs:
         run: node scripts/petros-resume-check.mjs
       - name: Check the start schedule and the bandwidth share
         run: node scripts/petros-schedule-share-check.mjs
+      - name: Check the speed chip, the replaced stalled connection and the mirror sources
+        run: node scripts/petros-hyper-check.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
