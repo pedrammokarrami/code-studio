@@ -205,42 +205,63 @@ jobs:
             exit 0
           fi
           echo "aipetros.xyz lives in $conf"
-          echo '--- what serves /petros-art/ today ---'
-          grep -n -B2 -A12 'petros-art' "$conf" | head -60 || true
-          for snippet in /etc/nginx/snippets/aipetros-petros.conf /etc/nginx/snippets/aipetros-petros-http.conf; do
-            if [ -f "$snippet" ]; then
-              echo "--- $snippet ---"
-              grep -n -B2 -A12 'petros-art' "$snippet" | head -60 || true
-            fi
-          done
+          site_root=$(nginx -T 2>/dev/null | awk '
+            /^[[:space:]]*server_name[[:space:]]+.*aipetros\.xyz/ { s = 1 }
+            s && /^[[:space:]]*location[[:space:]]+\/[[:space:]]*\{/ { l = 1 }
+            s && l && /^[[:space:]]*root[[:space:]]/ { gsub(/[";]/, "", $2); print $2; exit }
+          ')
+          if [ -z "$site_root" ]; then
+            echo 'the web root of aipetros.xyz was not found; leaving nginx as it is'
+            exit 0
+          fi
+          echo "web root: $site_root"
           backup="${conf}.petros.bak"
           cp -p "$conf" "$backup"
-          # Drop any rule this workflow wrote before, then write it into every
-          # server block of the site (the plain one and the https one).
-          awk '
-            skip > 0 { skip--; next }
-            /^[[:space:]]*# petros-art-no-cache[[:space:]]*$/ { skip = 7; next }
+          # Drop any rule this workflow wrote before (single or multi line), then
+          # write it into every server block of the site. Each location keeps the
+          # site's root and index, so the page is still served.
+          awk -v root="$site_root" '
+            /^[[:space:]]*# petros-art-no-cache[[:space:]]*$/ { next }
+            /^[[:space:]]*location = \/petros-art/ {
+              o = gsub(/\{/, "{"); c = gsub(/\}/, "}");
+              if (o > c) { depth = o - c; inloc = 1 }
+              next
+            }
+            inloc {
+              o = gsub(/\{/, "{"); c = gsub(/\}/, "}");
+              depth += o - c;
+              if (depth <= 0) { inloc = 0 }
+              next
+            }
             { print }
             /^[[:space:]]*server_name[[:space:]]+.*aipetros\.xyz/ {
               print "    # petros-art-no-cache"
-              print "    location = /petros-art/index.html { add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always; }"
-              print "    location = /petros-art/ { add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always; }"
-              print "    location = /petros-art { add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always; }"
+              print "    location = /petros-art/index.html { root " root "; add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always; }"
+              print "    location = /petros-art/ { root " root "; index index.html; add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always; }"
             }
           ' "$backup" > "$conf"
-          if nginx -t >/dev/null 2>&1; then
-            nginx -s reload
-            echo 'the PETROS -ART page HTML is now served uncached'
-          else
+          restore() {
+            cp -p "$backup" "$conf"
+            nginx -t >/dev/null 2>&1 && nginx -s reload >/dev/null 2>&1 || true
+          }
+          if ! nginx -t >/dev/null 2>&1; then
             echo 'nginx refused the new rule; putting the old configuration back' >&2
             nginx -t >&2 || true
-            cp -p "$backup" "$conf"
-            nginx -s reload >/dev/null 2>&1 || true
+            restore
             exit 1
           fi
+          nginx -s reload
           sleep 1
           echo '--- headers straight from nginx ---'
-          curl -sS -m 10 -D - -o /dev/null -H 'Host: aipetros.xyz' http://127.0.0.1/petros-art/ | grep -iE '^(HTTP/|cache-control|expires|etag|last-modified)' || true
+          head_lines=$(curl -sS -m 10 -D - -o /dev/null -H 'Host: aipetros.xyz' http://127.0.0.1/petros-art/ || true)
+          echo "$head_lines" | grep -iE '^(HTTP/|cache-control|expires|etag|last-modified)' || true
+          code=$(echo "$head_lines" | head -1 | awk '{ print $2 }')
+          if [ "$code" != "200" ] && [ "$code" != "301" ]; then
+            echo "the page answered $code after the change; putting the old configuration back" >&2
+            restore
+            exit 1
+          fi
+          echo 'the PETROS -ART page HTML is now served uncached'
           REMOTE
 
       - name: Read the live page and its built assets back
