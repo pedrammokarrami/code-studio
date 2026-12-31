@@ -19,6 +19,9 @@ name: Deploy petros-art
 # Redeploy note 5: the work page is English throughout and really plays the
 # work — the Internet Archive's own embed player first, a YouTube search embed
 # as the fallback, and the direct file when the browser can start it.
+# Redeploy note 6: the player carries subtitles in 63 languages: the captions
+# come from the work's Archive record, Petros AI translates them, and the
+# device keeps them for next time.
 
 on:
   push:
@@ -69,7 +72,8 @@ jobs:
           FILES="index.html package.json vite.config.ts tsconfig.json metadata.json
           src/main.tsx src/App.tsx src/index.css
           src/types/media.ts src/data/sampleMedia.ts src/utils/mediaEngine.ts
-          src/data/fmhySources.ts src/utils/fa.ts src/utils/petrosAiSearch.ts src/utils/archivePlay.ts
+          src/data/fmhySources.ts src/data/subtitleLanguages.ts
+          src/utils/fa.ts src/utils/petrosAiSearch.ts src/utils/archivePlay.ts src/utils/subtitles.ts
           src/components/AiSearchPanel.tsx src/components/WorkDetailPage.tsx
           src/motion/timeline.json src/motion/reveal.ts
           src/components/ImmersivePlayer.tsx src/components/MediaArtwork.tsx
