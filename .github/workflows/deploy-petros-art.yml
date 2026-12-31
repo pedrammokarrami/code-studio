@@ -75,6 +75,9 @@ name: Deploy petros-art
 # for new films and series comes back with ten of them.
 # Redeploy note 24: the nginx lookup no longer fails the step when nginx is cut
 # short by awk's early exit (exit 141).
+# Redeploy note 25: a list shows only works that really play — every search pick
+# and every home pick is checked on its free sources first and dropped when no
+# stream answers; the panel says while it is checking.
 
 on:
   push:
