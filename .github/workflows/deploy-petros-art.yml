@@ -197,48 +197,50 @@ jobs:
           fi
           # The file the running configuration really includes for this site.
           conf=$(nginx -T 2>/dev/null | awk '
-            /^# configuration file / { file = $4 }
-            /server_name[[:space:]]+.*aipetros\.xyz/ { print file; exit }
+            /^# configuration file / { file = $4; sub(/:$/, "", file) }
+            /^[[:space:]]*server_name[[:space:]]+.*aipetros\.xyz/ { print file; exit }
           ')
           if [ -z "$conf" ] || [ ! -f "$conf" ]; then
             echo 'the aipetros.xyz server block was not found; leaving nginx as it is'
-            nginx -T 2>/dev/null | grep -n -B6 -A30 'server_name .*aipetros' | head -80 || true
             exit 0
           fi
           echo "aipetros.xyz lives in $conf"
-          nginx -T 2>/dev/null | grep -n -A40 'server_name .*aipetros' | head -70 || true
-          if grep -q 'petros-art-no-cache' "$conf"; then
-            echo 'the no-cache rules for PETROS -ART are already in place'
-          else
-            backup="${conf}.petros.bak"
-            cp -p "$conf" "$backup"
-            awk '
-              { print }
-              /server_name[[:space:]].*aipetros\.xyz/ { target = 1 }
-              target && /^[[:space:]]*location[[:space:]]+\/[[:space:]]*\{/ {
-                print "    # petros-art-no-cache"
-                print "    location = /petros-art/index.html {"
-                print "        add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always;"
-                print "    }"
-                print "    location = /petros-art/ {"
-                print "        add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always;"
-                print "    }"
-                target = 0
-              }
-            ' "$backup" > "$conf"
-            if nginx -t >/dev/null 2>&1; then
-              nginx -s reload
-              echo 'the PETROS -ART page HTML is now served uncached'
-            else
-              echo 'nginx refused the new rule; putting the old configuration back' >&2
-              cp -p "$backup" "$conf"
-              nginx -t >&2 || true
-              exit 1
+          echo '--- what serves /petros-art/ today ---'
+          grep -n -B2 -A12 'petros-art' "$conf" | head -60 || true
+          for snippet in /etc/nginx/snippets/aipetros-petros.conf /etc/nginx/snippets/aipetros-petros-http.conf; do
+            if [ -f "$snippet" ]; then
+              echo "--- $snippet ---"
+              grep -n -B2 -A12 'petros-art' "$snippet" | head -60 || true
             fi
+          done
+          backup="${conf}.petros.bak"
+          cp -p "$conf" "$backup"
+          # Drop any rule this workflow wrote before, then write it into every
+          # server block of the site (the plain one and the https one).
+          awk '
+            skip > 0 { skip--; next }
+            /^[[:space:]]*# petros-art-no-cache[[:space:]]*$/ { skip = 7; next }
+            { print }
+            /^[[:space:]]*server_name[[:space:]]+.*aipetros\.xyz/ {
+              print "    # petros-art-no-cache"
+              print "    location = /petros-art/index.html { add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always; }"
+              print "    location = /petros-art/ { add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always; }"
+              print "    location = /petros-art { add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always; }"
+            }
+          ' "$backup" > "$conf"
+          if nginx -t >/dev/null 2>&1; then
+            nginx -s reload
+            echo 'the PETROS -ART page HTML is now served uncached'
+          else
+            echo 'nginx refused the new rule; putting the old configuration back' >&2
+            nginx -t >&2 || true
+            cp -p "$backup" "$conf"
+            nginx -s reload >/dev/null 2>&1 || true
+            exit 1
           fi
           sleep 1
           echo '--- headers straight from nginx ---'
-          curl -sS -D - -o /dev/null -H 'Host: aipetros.xyz' http://127.0.0.1/petros-art/ | head -20 || true
+          curl -sS -m 10 -D - -o /dev/null -H 'Host: aipetros.xyz' http://127.0.0.1/petros-art/ | grep -iE '^(HTTP/|cache-control|expires|etag|last-modified)' || true
           REMOTE
 
       - name: Read the live page and its built assets back
