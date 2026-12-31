@@ -24,6 +24,7 @@ name: Deploy petros-download
 # Large files stream to disk in order (a picked file on desktop, the page's storage otherwise).
 # Downloads start 8 connections, open more when a host throttles each one, and go straight to the host when it allows it.
 # The row shows the finish time and a mid-file failure resumes by itself.
+# A download can be scheduled for a start time, and the running ones share the line by percentage.
 
 on:
   push:
