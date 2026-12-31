@@ -90,6 +90,10 @@ name: Deploy petros-art
 # be matched to a source of its own.
 # Redeploy note 30: the title's words are compared exactly, so "Darkness" is no
 # longer taken for "Dark".
+# Redeploy note 31: the best picture wins — Dailymotion resolution and views are
+# read, short clips are marked down, the surest source is chosen by score and
+# its highest quality first — and every source and quality that answers is
+# listed on the work page itself, best first.
 
 on:
   push:
