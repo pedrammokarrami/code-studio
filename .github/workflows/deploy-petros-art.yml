@@ -78,6 +78,8 @@ name: Deploy petros-art
 # Redeploy note 25: a list shows only works that really play — every search pick
 # and every home pick is checked on its free sources first and dropped when no
 # stream answers; the panel says while it is checking.
+# Redeploy note 26: among the sources that answer, the one whose title is the
+# work's own title is played first.
 
 on:
   push:
