@@ -94,6 +94,9 @@ name: Deploy petros-art
 # read, short clips are marked down, the surest source is chosen by score and
 # its highest quality first — and every source and quality that answers is
 # listed on the work page itself, best first.
+# Redeploy note 32: the For You row falls back to the newest playable films of
+# the Archive when the AI's picks cannot play, and the Archive records of the
+# new row are checked four at a time.
 
 on:
   push:
