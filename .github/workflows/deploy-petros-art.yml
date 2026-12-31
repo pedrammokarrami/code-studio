@@ -70,6 +70,9 @@ name: Deploy petros-art
 # Redeploy note 22: the ten new picks are asked for in so many words, a search
 # runs a third attempt while the first is still thinking, and the panel says
 # plainly when the AI did not answer.
+# Redeploy note 23: the search asks the Petros AI for one list of works in the
+# shape it answers well and sorts them into video and audio here, so a search
+# for new films and series comes back with ten of them.
 
 on:
   push:
