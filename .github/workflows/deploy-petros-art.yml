@@ -47,6 +47,8 @@ name: Deploy petros-art
 # Redeploy note 14: the query a panel opens with is asked once (the live typing
 # effect no longer aborts it half a second later) and the taste line travels to
 # the model as words instead of a JSON blob.
+# Redeploy note 15: a title match is weighed on both sides, so a talk show clip
+# called "Cutting Through The Matrix" is no longer taken for the film.
 
 on:
   push:
