@@ -16,6 +16,7 @@ name: Deploy petros-download resolver
 # Every link on fmhy.net's wiki pages is built into fmhy-links.json on each deploy
 # and searched as the research's own source beside Archive.org and the web.
 # Redeploy: ssh gives up after 20 seconds, so a server that stops answering fails the step instead of hanging.
+# The /web probe prints what DuckDuckGo and Bing answer from the server, so a dead web source shows its status.
 
 on:
   push:
@@ -213,6 +214,8 @@ jobs:
           echo "fmhy source index: $fmhy"
           links=$(printf '%s' "$fmhy" | grep -o '"links":[0-9]*' | head -1 | cut -d: -f2)
           test "${links:-0}" -ge 1000
+          web=$(curl -sS -m 40 --get --data-urlencode "q=big buck bunny" --data-urlencode "limit=3" "$base/web")
+          echo "web search probe: ${web:0:400}"
           research=$(curl -sS -m 150 --get --data-urlencode "q=big buck bunny" --data-urlencode "depth=1" --data-urlencode "breadth=2" "$base/research")
           echo "deep research: ${research:0:300}"
           case "$research" in
