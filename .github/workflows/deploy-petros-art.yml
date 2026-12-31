@@ -97,6 +97,8 @@ name: Deploy petros-art
 # Redeploy note 32: the For You row falls back to the newest playable films of
 # the Archive when the AI's picks cannot play, and the Archive records of the
 # new row are checked four at a time.
+# Redeploy note 33: one chip per source and quality, so the same picture is not
+# offered twice.
 
 on:
   push:
