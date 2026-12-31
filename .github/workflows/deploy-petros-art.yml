@@ -51,6 +51,12 @@ name: Deploy petros-art
 # called "Cutting Through The Matrix" is no longer taken for the film.
 # Redeploy note 16: the surest stream of the visit plays before one remembered
 # from an earlier visit, and the stream memory starts fresh.
+# Redeploy note 17: the play button starts an embedded player (the frame is
+# remounted with autoplay inside the tap and the button sits clear of the
+# embed's own controls), only embeddable Dailymotion uploads are offered, a
+# full song or film is preferred over a preview, every source has a link to its
+# own page, and the page HTML is served uncached so a phone picks up a new
+# build at once.
 
 on:
   push:
@@ -175,6 +181,54 @@ jobs:
           tar -C out/dist -cf - . | ssh_run "tar -C '$root/petros-art' -xf - && chmod -R a+rX '$root/petros-art'"
           ssh_run "find '$root/petros-art' -maxdepth 2 -type f | sort | head -40"
 
+      - name: Serve the page HTML uncached so a phone picks the new build up at once
+        run: |
+          set -euo pipefail
+          ssh_run() {
+            sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"
+          }
+          ssh_run 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          if ! command -v nginx >/dev/null 2>&1; then
+            echo 'nginx is not installed here; nothing to tune'
+            exit 0
+          fi
+          conf=$(grep -rl "server_name .*aipetros\.xyz" /etc/nginx 2>/dev/null | grep -v '\.bak$' | head -1 || true)
+          if [ -z "$conf" ]; then
+            echo 'the aipetros.xyz server block was not found; leaving nginx as it is'
+            exit 0
+          fi
+          if grep -q 'petros-art-no-cache' "$conf"; then
+            echo 'the no-cache rules for PETROS -ART are already in place'
+            exit 0
+          fi
+          backup="${conf}.petros.bak"
+          cp -p "$conf" "$backup"
+          awk '
+            { print }
+            /server_name[[:space:]].*aipetros\.xyz/ { target = 1 }
+            target && /^[[:space:]]*location[[:space:]]+\/[[:space:]]*\{/ {
+              print "    # petros-art-no-cache"
+              print "    location = /petros-art/index.html {"
+              print "        add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always;"
+              print "    }"
+              print "    location = /petros-art/ {"
+              print "        add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always;"
+              print "    }"
+              target = 0
+            }
+          ' "$backup" > "$conf"
+          if nginx -t >/dev/null 2>&1; then
+            nginx -s reload
+            echo 'the PETROS -ART page HTML is now served uncached'
+          else
+            echo 'nginx refused the new rule; putting the old configuration back' >&2
+            cp -p "$backup" "$conf"
+            nginx -t >&2 || true
+            exit 1
+          fi
+          REMOTE
+
       - name: Read the live page and its built assets back
         run: |
           set -euo pipefail
@@ -182,6 +236,8 @@ jobs:
           code=$(curl -sS -m 25 -o live.html -w '%{http_code}' "$URL?deploy=$bust")
           echo "https://aipetros.xyz/petros-art/ answered $code"
           test "$code" = 200
+          cache=$(curl -sSI -m 25 "$URL?deploy=$bust" | tr -d '\r' | grep -i '^cache-control' | head -1 || true)
+          echo "https://aipetros.xyz/petros-art/ says: ${cache:-no Cache-Control header}"
           cmp -s out/dist/index.html live.html
           grep -q 'PETROS -ART' live.html
           script=$(grep -o 'assets/index-[^"]*\.js' out/dist/index.html | head -1)
