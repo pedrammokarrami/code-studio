@@ -4,7 +4,8 @@ name: Test petros-download responsive layout
 # sizes in headless Chromium and fails on an overflow, an off-screen dock, a
 # missing control, a non-round platform button or a script error. The report
 # names every size it checked. Runs against the v1.0 page with its TV/4K rules,
-# its large-file streaming, the start schedule and the bandwidth share (bucket fills to a whole piece).
+# its large-file streaming, the start schedule and the bandwidth share (bucket fills to a whole piece),
+# and the v1.2 engine (speed chip, stolen stalled pieces, mirror sources).
 
 on:
   push:
