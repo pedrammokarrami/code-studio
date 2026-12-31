@@ -11,6 +11,8 @@ name: Deploy petros-download resolver
 # URL rewrites (pixeldrain, Google Drive, Dropbox), host APIs (archive.org,
 # MediaFire, Gofile), direct/redirected files and the generic page learner.
 # archive.org answers now also name the item's own download servers as mirrors.
+# It also serves /research: the deep-research loop over Archive.org and the web
+# that the page's deep search uses to find the best matching files.
 
 on:
   push:
@@ -47,6 +49,8 @@ jobs:
       - name: Fetch the resolver source
         run: |
           curl -fsS -m 30 "$MIRROR/deploy/petros-download-resolver.js" -o resolver.js
+          node --check resolver.js
+          grep -q 'pathname === "/research"' resolver.js
           cat > resolver.service <<'UNIT'
           [Unit]
           Description=petros-download yt-dlp resolver
@@ -193,3 +197,10 @@ jobs:
             *) echo 'the resolve answer carries no direct url for the page to try first' >&2; exit 1 ;;
           esac
           echo 'the resolve answer carries the direct file url beside the proxy url'
+          research=$(curl -sS -m 120 --get --data-urlencode "q=big buck bunny" --data-urlencode "depth=1" --data-urlencode "breadth=2" "$base/research")
+          echo "deep research: ${research:0:300}"
+          case "$research" in
+            *'"results":['*'"direct":"https://'*) ;;
+            *) echo 'the deep research endpoint returned no downloadable files' >&2; exit 1 ;;
+          esac
+          echo 'deep research finds real files on the hosts and ranks them'
