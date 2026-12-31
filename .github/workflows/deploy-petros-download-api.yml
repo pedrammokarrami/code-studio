@@ -21,6 +21,7 @@ name: Deploy petros-download resolver
 # Each result block is read for its title link, not the site-link line above it; the /web probe keeps samples when an engine yields nothing.
 # Bing is asked for the en-US market and the probe records the url, page title and top hits it got.
 # /web?engine=<name> probes one engine alone (brave, ecosia, marginalia, searx, mojeek, ddg, bing, yahoo).
+# A research round runs its queries a few at a time and caches archive item metadata, so deep search answers in seconds.
 
 on:
   push:
