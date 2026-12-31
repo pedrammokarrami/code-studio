@@ -86,6 +86,8 @@ name: Deploy petros-art
 # carry its artist's name.
 # Redeploy note 28: streams remembered before that rule are forgotten, so an old
 # wrong match cannot come back first.
+# Redeploy note 29: the panel says whether the AI did not answer or no pick could
+# be matched to a source of its own.
 
 on:
   push:
