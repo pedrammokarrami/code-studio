@@ -42,6 +42,8 @@ name: Deploy petros-art
 # synopsis gets one from the Petros AI.
 # Redeploy note 12: a slow stream is given fifteen seconds before the next
 # source is tried, and the synopsis prompt asks only about the work itself.
+# Redeploy note 13: a query typed on the canvas always opens its own search
+# panel instead of showing the results of the search before it.
 
 on:
   push:
