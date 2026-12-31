@@ -99,6 +99,10 @@ name: Deploy petros-art
 # new row are checked four at a time.
 # Redeploy note 33: one chip per source and quality, so the same picture is not
 # offered twice.
+# Redeploy note 34: a stream the page plays itself (an Archive file, a Deezer
+# track) comes before an embedded player, which a phone only starts from a tap
+# inside its own frame; a tap anywhere on the frame starts it, and the line
+# underneath says where the player's own play button is.
 
 on:
   push:
