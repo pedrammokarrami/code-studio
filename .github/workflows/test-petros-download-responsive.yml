@@ -18,6 +18,7 @@ on:
       - 'scripts/petros-resume-check.mjs'
       - 'scripts/petros-schedule-share-check.mjs'
       - 'scripts/petros-hyper-check.mjs'
+      - 'scripts/petros-deep-check.mjs'
   workflow_dispatch:
 
 jobs:
@@ -44,6 +45,8 @@ jobs:
         run: node scripts/petros-schedule-share-check.mjs
       - name: Check the speed chip, the replaced stalled connection and the mirror sources
         run: node scripts/petros-hyper-check.mjs
+      - name: Check the deep search finds files and hands one to the downloader
+        run: node scripts/petros-deep-check.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
