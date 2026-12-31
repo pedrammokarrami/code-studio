@@ -65,6 +65,8 @@ name: Deploy petros-art
 # playable films.
 # Redeploy note 20: the no-cache rule is written from the cleaned config, so its
 # own earlier copy can no longer clash with it.
+# Redeploy note 21: the home reads a fresh cache of its own, so a row kept by an
+# older build cannot blank the page.
 
 on:
   push:
