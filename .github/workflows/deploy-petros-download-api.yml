@@ -20,6 +20,7 @@ name: Deploy petros-download resolver
 # Bing and Yahoo result pages are read block by block (their redirect links decoded), with Mojeek tried before DuckDuckGo.
 # Each result block is read for its title link, not the site-link line above it; the /web probe keeps samples when an engine yields nothing.
 # Bing is asked for the en-US market and the probe records the url, page title and top hits it got.
+# /web?engine=<name> probes one engine alone (brave, ecosia, marginalia, searx, mojeek, ddg, bing, yahoo).
 
 on:
   push:
