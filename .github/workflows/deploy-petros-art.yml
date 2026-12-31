@@ -195,7 +195,16 @@ jobs:
             echo 'nginx is not installed here; nothing to tune'
             exit 0
           fi
-          # The file the running configuration really includes for this site.
+          check() {
+            curl -sS -m 10 -D /tmp/petros-head.txt -o /tmp/petros-body.txt -H 'Host: aipetros.xyz' http://127.0.0.1/petros-art/ || true
+            head -1 /tmp/petros-head.txt | awk '{ print $2 }'
+          }
+          # Backups live outside every directory nginx includes, so a copy of a
+          # config file can never become a second server block.
+          mkdir -p /etc/nginx/petros-art-backups
+          for stray in /etc/nginx/sites-enabled/*.petros.bak /etc/nginx/sites-enabled/*.petros-art.bak; do
+            [ -e "$stray" ] && mv -f "$stray" /etc/nginx/petros-art-backups/ || true
+          done
           conf=$(nginx -T 2>/dev/null | awk '
             /^# configuration file / { file = $4; sub(/:$/, "", file) }
             /^[[:space:]]*server_name[[:space:]]+.*aipetros\.xyz/ { print file; exit }
@@ -210,17 +219,12 @@ jobs:
             s && /^[[:space:]]*location[[:space:]]+\/[[:space:]]*\{/ { l = 1 }
             s && l && /^[[:space:]]*root[[:space:]]/ { gsub(/[";]/, "", $2); print $2; exit }
           ')
-          if [ -z "$site_root" ]; then
-            echo 'the web root of aipetros.xyz was not found; leaving nginx as it is'
-            exit 0
-          fi
-          echo "web root: $site_root"
-          backup="${conf}.petros.bak"
-          cp -p "$conf" "$backup"
-          # Drop any rule this workflow wrote before (single or multi line), then
-          # write it into every server block of the site. Each location keeps the
-          # site's root and index, so the page is still served.
-          awk -v root="$site_root" '
+          echo "web root: ${site_root:-not found}"
+          clean="$(mktemp)"
+          cp -pL "$conf" "$clean"
+          cp -pL "$conf" "/etc/nginx/petros-art-backups/$(basename "$conf").$(date +%s).bak"
+          # Drop every rule this workflow wrote before, single or multi line.
+          awk '
             /^[[:space:]]*# petros-art-no-cache[[:space:]]*$/ { next }
             /^[[:space:]]*location = \/petros-art/ {
               o = gsub(/\{/, "{"); c = gsub(/\}/, "}");
@@ -234,31 +238,51 @@ jobs:
               next
             }
             { print }
+          ' "$clean" > "$conf"
+          if ! nginx -t >/dev/null 2>&1; then
+            cp -p "$clean" "$conf"
+            echo 'nginx refused the cleaned configuration' >&2
+            nginx -t >&2 || true
+            exit 1
+          fi
+          nginx -s reload
+          sleep 1
+          base=$(check)
+          echo "the page answers $base with our rules removed"
+          grep -i '^cache-control' /tmp/petros-head.txt || echo 'no Cache-Control header (as before)'
+          if [ "$base" != "200" ]; then
+            echo 'the page does not answer 200 even without our rules' >&2
+            tail -c 400 /tmp/petros-body.txt >&2 || true
+            exit 1
+          fi
+          # Now add the rule, keeping the site's own root and index in the block.
+          awk -v root="$site_root" '
+            { print }
             /^[[:space:]]*server_name[[:space:]]+.*aipetros\.xyz/ {
               print "    # petros-art-no-cache"
               print "    location = /petros-art/index.html { root " root "; add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always; }"
               print "    location = /petros-art/ { root " root "; index index.html; add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always; }"
             }
-          ' "$backup" > "$conf"
-          restore() {
-            cp -p "$backup" "$conf"
-            nginx -t >/dev/null 2>&1 && nginx -s reload >/dev/null 2>&1 || true
-          }
+          ' "$clean" > "$conf"
           if ! nginx -t >/dev/null 2>&1; then
-            echo 'nginx refused the new rule; putting the old configuration back' >&2
+            cp -p "$clean" "$conf"
+            nginx -s reload
+            echo 'nginx refused the no-cache rule; the page is back as it was' >&2
             nginx -t >&2 || true
-            restore
             exit 1
           fi
           nginx -s reload
           sleep 1
-          echo '--- headers straight from nginx ---'
-          head_lines=$(curl -sS -m 10 -D - -o /dev/null -H 'Host: aipetros.xyz' http://127.0.0.1/petros-art/ || true)
-          echo "$head_lines" | grep -iE '^(HTTP/|cache-control|expires|etag|last-modified)' || true
-          code=$(echo "$head_lines" | head -1 | awk '{ print $2 }')
-          if [ "$code" != "200" ] && [ "$code" != "301" ]; then
-            echo "the page answered $code after the change; putting the old configuration back" >&2
-            restore
+          after=$(check)
+          echo "the page answers $after with the no-cache rule"
+          grep -i '^cache-control' /tmp/petros-head.txt || echo 'still no Cache-Control header'
+          ls -l "$site_root/petros-art/index.html" || true
+          grep -n 'petros-art-no-cache' -A2 "$conf" || true
+          if [ "$after" != "200" ]; then
+            cp -p "$clean" "$conf"
+            nginx -s reload
+            echo "the page answered $after with the rule; put the old configuration back" >&2
+            tail -c 300 /tmp/petros-body.txt >&2 || true
             exit 1
           fi
           echo 'the PETROS -ART page HTML is now served uncached'
