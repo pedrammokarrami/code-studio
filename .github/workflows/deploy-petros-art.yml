@@ -88,6 +88,8 @@ name: Deploy petros-art
 # wrong match cannot come back first.
 # Redeploy note 29: the panel says whether the AI did not answer or no pick could
 # be matched to a source of its own.
+# Redeploy note 30: the title's words are compared exactly, so "Darkness" is no
+# longer taken for "Dark".
 
 on:
   push:
