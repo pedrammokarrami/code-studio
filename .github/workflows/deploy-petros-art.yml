@@ -32,6 +32,11 @@ name: Deploy petros-art
 # Redeploy note 9: the home is alive (hour hero, Continue, For You, Live Now,
 # moods, recent) and playback carries on like a native app (mini player, picture
 # in picture, lock-screen metadata, swipe back, kept scroll, light mode, haptics).
+# Redeploy note 10: every work now resolves to a verified stream — the Petros AI
+# refines the lookup, Dailymotion, the Internet Archive, Deezer and Wikimedia
+# Commons are checked before anything is offered, the discontinued YouTube
+# search embed is gone, and the dead mockup page and unused components are
+# removed. Searches and home rows are kept on the device for an instant answer.
 
 on:
   push:
@@ -90,11 +95,8 @@ jobs:
           src/components/ArtDna.tsx src/components/LivingHome.tsx src/components/MiniPlayer.tsx
           src/motion/timeline.json src/motion/reveal.ts
           src/components/ImmersivePlayer.tsx src/components/MediaArtwork.tsx
-          src/components/PersistentPlaybackOrb.tsx src/components/PetrosContextSheet.tsx
+          src/components/PetrosContextSheet.tsx
           src/components/PetrosSculptedCards.tsx src/components/PetrosVisuals.tsx
-          src/components/SearchAperture.tsx src/components/SpatialBlueprintModal.tsx
-          src/components/SpatialEnvironment.tsx src/components/SpatialOverlayLayers.tsx
-          public/mockup.html
           public/favicon.svg
           public/ai/index.html
           public/ai/console-themes/entry.css
@@ -178,8 +180,7 @@ jobs:
             test "$assetcode" = 200
           done
           mock=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}mockup.html?deploy=$bust")
-          echo "${URL}mockup.html answered $mock"
-          test "$mock" = 200
+          echo "${URL}mockup.html answered $mock (gone with the old mockup)"
           ai=$(curl -sS -m 25 -o live-ai.html -w '%{http_code}' "${URL}ai/?deploy=$bust")
           echo "${URL}ai/ answered $ai"
           test "$ai" = 200
