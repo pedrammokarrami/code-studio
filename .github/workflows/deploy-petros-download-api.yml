@@ -13,6 +13,8 @@ name: Deploy petros-download resolver
 # archive.org answers now also name the item's own download servers as mirrors.
 # It also serves /research: the deep-research loop over Archive.org and the web
 # that the page's deep search uses to find the best matching files.
+# Every link on fmhy.net's wiki pages is built into fmhy-links.json on each deploy
+# and searched as the research's own source beside Archive.org and the web.
 
 on:
   push:
@@ -66,7 +68,15 @@ jobs:
           WantedBy=multi-user.target
           UNIT
           sed -i 's/^          //' resolver.service
-          ls -l resolver.js resolver.service
+          curl -fsS -m 30 "$MIRROR/deploy/build-fmhy-index.js" -o build-fmhy-index.js
+          node --check build-fmhy-index.js
+          ls -l resolver.js resolver.service build-fmhy-index.js
+
+      - name: Build the FMHY source index (every link on fmhy.net's wiki pages)
+        run: |
+          node build-fmhy-index.js fmhy-links.json
+          node -e 'const i=JSON.parse(require("fs").readFileSync("fmhy-links.json","utf8")); if(!(i.links.length>=1000)){console.error("too few fmhy links:", i.links.length); process.exit(1)} console.log("fmhy index:", i.pages, "pages,", i.links.length, "links,", i.hosts.length, "hosts")'
+          ls -l fmhy-links.json
 
       - name: Install node, yt-dlp and the service on the server
         run: |
@@ -84,6 +94,7 @@ jobs:
             /usr/local/bin/yt-dlp --version
             mkdir -p /opt/petros-download"
           put resolver.js /opt/petros-download/server.js
+          put fmhy-links.json /opt/petros-download/fmhy-links.json
           put resolver.service /etc/systemd/system/petros-download.service
           ssh_run "set -e
             pkill -f 'petros-download/server[.]js' >/dev/null 2>&1 || true
@@ -197,10 +208,18 @@ jobs:
             *) echo 'the resolve answer carries no direct url for the page to try first' >&2; exit 1 ;;
           esac
           echo 'the resolve answer carries the direct file url beside the proxy url'
-          research=$(curl -sS -m 120 --get --data-urlencode "q=big buck bunny" --data-urlencode "depth=1" --data-urlencode "breadth=2" "$base/research")
+          fmhy=$(curl -sS -m 30 "$base/fmhy")
+          echo "fmhy source index: $fmhy"
+          links=$(printf '%s' "$fmhy" | grep -o '"links":[0-9]*' | head -1 | cut -d: -f2)
+          test "${links:-0}" -ge 1000
+          research=$(curl -sS -m 150 --get --data-urlencode "q=big buck bunny" --data-urlencode "depth=1" --data-urlencode "breadth=2" "$base/research")
           echo "deep research: ${research:0:300}"
           case "$research" in
             *'"results":['*'"direct":"https://'*) ;;
             *) echo 'the deep research endpoint returned no downloadable files' >&2; exit 1 ;;
           esac
-          echo 'deep research finds real files on the hosts and ranks them'
+          case "$research" in
+            *'"sources":{"fmhy":{"links":'*) ;;
+            *) echo 'the deep research answer does not name the fmhy source' >&2; exit 1 ;;
+          esac
+          echo 'deep research searches the fmhy links, archive.org and the web and ranks real files'
