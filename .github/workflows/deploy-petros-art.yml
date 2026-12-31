@@ -49,6 +49,8 @@ name: Deploy petros-art
 # the model as words instead of a JSON blob.
 # Redeploy note 15: a title match is weighed on both sides, so a talk show clip
 # called "Cutting Through The Matrix" is no longer taken for the film.
+# Redeploy note 16: the surest stream of the visit plays before one remembered
+# from an earlier visit, and the stream memory starts fresh.
 
 on:
   push:
