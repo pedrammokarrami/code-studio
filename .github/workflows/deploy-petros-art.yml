@@ -59,6 +59,10 @@ name: Deploy petros-art
 # build at once.
 # Redeploy note 18: the uncached-HTML rule is written into the config file the
 # running nginx really includes, and the deploy prints the headers it answers.
+# Redeploy note 19: a request for new works asks the Petros AI for ten films and
+# series (the search answers up to ten when asked), and the home carries a
+# «New films & series» row of ten picks, falling back to the Archive's newest
+# playable films.
 
 on:
   push:
