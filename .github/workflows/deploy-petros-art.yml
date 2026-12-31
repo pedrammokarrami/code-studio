@@ -57,6 +57,8 @@ name: Deploy petros-art
 # full song or film is preferred over a preview, every source has a link to its
 # own page, and the page HTML is served uncached so a phone picks up a new
 # build at once.
+# Redeploy note 18: the uncached-HTML rule is written into the config file the
+# running nginx really includes, and the deploy prints the headers it answers.
 
 on:
   push:
@@ -193,40 +195,50 @@ jobs:
             echo 'nginx is not installed here; nothing to tune'
             exit 0
           fi
-          conf=$(grep -rl "server_name .*aipetros\.xyz" /etc/nginx 2>/dev/null | grep -v '\.bak$' | head -1 || true)
-          if [ -z "$conf" ]; then
+          # The file the running configuration really includes for this site.
+          conf=$(nginx -T 2>/dev/null | awk '
+            /^# configuration file / { file = $4 }
+            /server_name[[:space:]]+.*aipetros\.xyz/ { print file; exit }
+          ')
+          if [ -z "$conf" ] || [ ! -f "$conf" ]; then
             echo 'the aipetros.xyz server block was not found; leaving nginx as it is'
+            nginx -T 2>/dev/null | grep -n -B6 -A30 'server_name .*aipetros' | head -80 || true
             exit 0
           fi
+          echo "aipetros.xyz lives in $conf"
+          nginx -T 2>/dev/null | grep -n -A40 'server_name .*aipetros' | head -70 || true
           if grep -q 'petros-art-no-cache' "$conf"; then
             echo 'the no-cache rules for PETROS -ART are already in place'
-            exit 0
-          fi
-          backup="${conf}.petros.bak"
-          cp -p "$conf" "$backup"
-          awk '
-            { print }
-            /server_name[[:space:]].*aipetros\.xyz/ { target = 1 }
-            target && /^[[:space:]]*location[[:space:]]+\/[[:space:]]*\{/ {
-              print "    # petros-art-no-cache"
-              print "    location = /petros-art/index.html {"
-              print "        add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always;"
-              print "    }"
-              print "    location = /petros-art/ {"
-              print "        add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always;"
-              print "    }"
-              target = 0
-            }
-          ' "$backup" > "$conf"
-          if nginx -t >/dev/null 2>&1; then
-            nginx -s reload
-            echo 'the PETROS -ART page HTML is now served uncached'
           else
-            echo 'nginx refused the new rule; putting the old configuration back' >&2
-            cp -p "$backup" "$conf"
-            nginx -t >&2 || true
-            exit 1
+            backup="${conf}.petros.bak"
+            cp -p "$conf" "$backup"
+            awk '
+              { print }
+              /server_name[[:space:]].*aipetros\.xyz/ { target = 1 }
+              target && /^[[:space:]]*location[[:space:]]+\/[[:space:]]*\{/ {
+                print "    # petros-art-no-cache"
+                print "    location = /petros-art/index.html {"
+                print "        add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always;"
+                print "    }"
+                print "    location = /petros-art/ {"
+                print "        add_header Cache-Control \"no-store, no-cache, must-revalidate, max-age=0\" always;"
+                print "    }"
+                target = 0
+              }
+            ' "$backup" > "$conf"
+            if nginx -t >/dev/null 2>&1; then
+              nginx -s reload
+              echo 'the PETROS -ART page HTML is now served uncached'
+            else
+              echo 'nginx refused the new rule; putting the old configuration back' >&2
+              cp -p "$backup" "$conf"
+              nginx -t >&2 || true
+              exit 1
+            fi
           fi
+          sleep 1
+          echo '--- headers straight from nginx ---'
+          curl -sS -D - -o /dev/null -H 'Host: aipetros.xyz' http://127.0.0.1/petros-art/ | head -20 || true
           REMOTE
 
       - name: Read the live page and its built assets back
