@@ -63,6 +63,8 @@ name: Deploy petros-art
 # series (the search answers up to ten when asked), and the home carries a
 # «New films & series» row of ten picks, falling back to the Archive's newest
 # playable films.
+# Redeploy note 20: the no-cache rule is written from the cleaned config, so its
+# own earlier copy can no longer clash with it.
 
 on:
   push:
@@ -254,6 +256,7 @@ jobs:
             }
             { print }
           ' "$clean" > "$conf"
+          cp -p "$conf" "$clean"
           if ! nginx -t >/dev/null 2>&1; then
             cp -p "$clean" "$conf"
             echo 'nginx refused the cleaned configuration' >&2
