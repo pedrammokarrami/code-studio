@@ -22,6 +22,9 @@ name: Deploy petros-art
 # Redeploy note 6: the player carries subtitles in 63 languages: the captions
 # come from the work's Archive record, Petros AI translates them, and the
 # device keeps them for next time.
+# Redeploy note 7: every kind of work opens in its own room (cinema, series,
+# anime, documentary, music, podcast, audiobook, DJ) with its genre's light and
+# its own tools; the search runs while the visitor types.
 
 on:
   push:
@@ -74,6 +77,7 @@ jobs:
           src/types/media.ts src/data/sampleMedia.ts src/utils/mediaEngine.ts
           src/data/fmhySources.ts src/data/subtitleLanguages.ts
           src/utils/fa.ts src/utils/petrosAiSearch.ts src/utils/archivePlay.ts src/utils/subtitles.ts
+          src/utils/workAtmosphere.ts
           src/components/AiSearchPanel.tsx src/components/WorkDetailPage.tsx
           src/motion/timeline.json src/motion/reveal.ts
           src/components/ImmersivePlayer.tsx src/components/MediaArtwork.tsx
