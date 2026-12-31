@@ -10,6 +10,7 @@ name: Deploy petros-download resolver
 # It carries FMHY's file-host table (https://fmhy.net/file-tools/#file-hosts):
 # URL rewrites (pixeldrain, Google Drive, Dropbox), host APIs (archive.org,
 # MediaFire, Gofile), direct/redirected files and the generic page learner.
+# archive.org answers now also name the item's own download servers as mirrors.
 
 on:
   push:
