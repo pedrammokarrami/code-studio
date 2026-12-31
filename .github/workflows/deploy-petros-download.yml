@@ -23,6 +23,7 @@ name: Deploy petros-download
 # Share links of FMHY's file hosts go to the server resolver too.
 # Large files stream to disk in order (a picked file on desktop, the page's storage otherwise).
 # Downloads start 8 connections, open more when a host throttles each one, and go straight to the host when it allows it.
+# The row shows the finish time and a mid-file failure resumes by itself.
 
 on:
   push:

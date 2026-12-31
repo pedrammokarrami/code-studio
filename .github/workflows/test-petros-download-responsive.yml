@@ -13,6 +13,7 @@ on:
       - 'scripts/petros-download-responsive-check.mjs'
       - 'scripts/petros-bigfile-check.mjs'
       - 'scripts/petros-direct-check.mjs'
+      - 'scripts/petros-resume-check.mjs'
   workflow_dispatch:
 
 jobs:
@@ -33,6 +34,8 @@ jobs:
         run: node scripts/petros-bigfile-check.mjs
       - name: Check a resolved file downloads straight from the host
         run: node scripts/petros-direct-check.mjs
+      - name: Check the finish time and the automatic resume after a failure
+        run: node scripts/petros-resume-check.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
