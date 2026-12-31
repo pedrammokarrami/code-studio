@@ -56,8 +56,15 @@ async function newPage() {
     pad(at.getHours()) + ':' + pad(at.getMinutes()) + ':' + pad(at.getSeconds());
   await page.click('#schedToggle');
   await page.waitForSelector('#schedAt', { state: 'visible' });
-  await page.fill('#schedAt', local);
-  await page.dispatchEvent('#schedAt', 'change');
+  // set the field the way a person picking a time does: the value lands in the
+  // input and the page hears about it with a change event
+  const took = await page.evaluate((value) => {
+    const input = document.querySelector('#schedAt');
+    input.value = value;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return input.value;
+  }, local);
+  console.log('schedule field took:', took, '(wanted', local + ')');
   await page.fill('#url', FILE);
   await page.click('#addBtn');
   await page.waitForTimeout(1500);
