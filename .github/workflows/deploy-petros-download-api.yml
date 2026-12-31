@@ -15,6 +15,7 @@ name: Deploy petros-download resolver
 # that the page's deep search uses to find the best matching files.
 # Every link on fmhy.net's wiki pages is built into fmhy-links.json on each deploy
 # and searched as the research's own source beside Archive.org and the web.
+# Redeploy: ssh gives up after 20 seconds, so a server that stops answering fails the step instead of hanging.
 
 on:
   push:
@@ -80,7 +81,7 @@ jobs:
 
       - name: Install node, yt-dlp and the service on the server
         run: |
-          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
+          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -p "$PORT" "$SSH_USER@$HOST" "$@"; }
           put() { base64 -w0 "$1" | ssh_run "base64 -d > '$2'"; }
           ssh_run "set -e
             command -v node >/dev/null || (apt-get update -qq && apt-get install -y -qq nodejs)
@@ -109,7 +110,7 @@ jobs:
       - name: Route /petros-download/api/ to the resolver in nginx
         if: always()
         run: |
-          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
+          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -p "$PORT" "$SSH_USER@$HOST" "$@"; }
           ssh_run 'set -e
             for f in $(grep -rl "server_name .*aipetros\.xyz" /etc/nginx 2>/dev/null); do
               sed -i "/petros-download\/api\//d" "$f"
@@ -121,7 +122,7 @@ jobs:
       - name: Prove it with a real YouTube link
         if: always()
         run: |
-          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p "$PORT" "$SSH_USER@$HOST" "$@"; }
+          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -p "$PORT" "$SSH_USER@$HOST" "$@"; }
           for i in $(seq 1 20); do
             if ssh_run "curl -fsS -m 5 http://127.0.0.1:8391/hosts >/dev/null 2>&1"; then
               echo "resolver answers on 127.0.0.1:8391 (try $i)"
