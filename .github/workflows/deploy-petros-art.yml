@@ -29,6 +29,9 @@ name: Deploy petros-art
 # companion (Ask, Discover, Companion), subtitles became a studio (two
 # languages, size, colour, position, delay, import, explain) and the profile is
 # an Art DNA page kept on the device.
+# Redeploy note 9: the home is alive (hour hero, Continue, For You, Live Now,
+# moods, recent) and playback carries on like a native app (mini player, picture
+# in picture, lock-screen metadata, swipe back, kept scroll, light mode, haptics).
 
 on:
   push:
@@ -81,10 +84,10 @@ jobs:
           src/types/media.ts src/data/sampleMedia.ts src/utils/mediaEngine.ts
           src/data/fmhySources.ts src/data/subtitleLanguages.ts
           src/utils/fa.ts src/utils/petrosAiSearch.ts src/utils/archivePlay.ts src/utils/subtitles.ts
-          src/utils/workAtmosphere.ts src/utils/artConnections.ts
+          src/utils/workAtmosphere.ts src/utils/artConnections.ts src/utils/nativePlayer.ts
           src/components/AiSearchPanel.tsx src/components/WorkDetailPage.tsx
           src/components/ArtConnections.tsx src/components/PetrosCompanion.tsx
-          src/components/ArtDna.tsx
+          src/components/ArtDna.tsx src/components/LivingHome.tsx src/components/MiniPlayer.tsx
           src/motion/timeline.json src/motion/reveal.ts
           src/components/ImmersivePlayer.tsx src/components/MediaArtwork.tsx
           src/components/PersistentPlaybackOrb.tsx src/components/PetrosContextSheet.tsx
