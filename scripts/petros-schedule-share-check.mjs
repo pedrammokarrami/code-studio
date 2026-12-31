@@ -48,20 +48,22 @@ async function newPage() {
       body: Buffer.alloc(end - start + 1, 3),
     });
   });
-  const target = Date.now() + 5000;
+  const target = Date.now() + 6000;
   const at = new Date(target);
   const pad = (value) => String(value).padStart(2, '0');
-  const local = at.getFullYear() + '-' + pad(at.getMonth() + 1) + '-' + pad(at.getDate()) + 'T' + pad(at.getHours()) + ':' + pad(at.getMinutes());
+  const local =
+    at.getFullYear() + '-' + pad(at.getMonth() + 1) + '-' + pad(at.getDate()) + 'T' +
+    pad(at.getHours()) + ':' + pad(at.getMinutes()) + ':' + pad(at.getSeconds());
   await page.click('#schedToggle');
   await page.waitForSelector('#schedAt', { state: 'visible' });
   await page.fill('#schedAt', local);
   await page.dispatchEvent('#schedAt', 'change');
   await page.fill('#url', FILE);
   await page.click('#addBtn');
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1500);
   const before = await page.evaluate(() => (document.querySelector('#activeRows .row-card') || {}).innerText || '');
+  console.log('schedule input:', local, 'scheduled row:', before.replace(/\n+/g, ' | ').slice(0, 160));
   const waitedOut = hits === 0 && /Scheduled|Starts|زمان‌بندی|شروع/.test(before);
-  console.log('scheduled row:', before.replace(/\n+/g, ' | ').slice(0, 160));
   console.log('requests before start:', hits);
   await page
     .waitForFunction(() => document.querySelectorAll('#fileRows .row-card').length > 0, null, { timeout: 20000 })
@@ -139,8 +141,12 @@ async function newPage() {
     set(b, 25);
   });
   await page.waitForTimeout(1500);
+  const stats = await page.evaluate(() => (window.petrosStats ? window.petrosStats() : null));
+  console.log('stats before measuring:', JSON.stringify(stats));
   const snapA = { ...served };
   await page.waitForTimeout(3000);
+  const stats2 = await page.evaluate(() => (window.petrosStats ? window.petrosStats() : null));
+  console.log('stats after measuring:', JSON.stringify(stats2));
   const deltaA = served.A - snapA.A;
   const deltaB = served.B - snapA.B;
   const ratio = deltaB > 0 ? deltaA / deltaB : 99;
