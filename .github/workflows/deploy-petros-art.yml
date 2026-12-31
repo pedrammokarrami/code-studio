@@ -73,6 +73,8 @@ name: Deploy petros-art
 # Redeploy note 23: the search asks the Petros AI for one list of works in the
 # shape it answers well and sorts them into video and audio here, so a search
 # for new films and series comes back with ten of them.
+# Redeploy note 24: the nginx lookup no longer fails the step when nginx is cut
+# short by awk's early exit (exit 141).
 
 on:
   push:
@@ -233,7 +235,7 @@ jobs:
           conf=$(nginx -T 2>/dev/null | awk '
             /^# configuration file / { file = $4; sub(/:$/, "", file) }
             /^[[:space:]]*server_name[[:space:]]+.*aipetros\.xyz/ { print file; exit }
-          ')
+          ' || true)
           if [ -z "$conf" ] || [ ! -f "$conf" ]; then
             echo 'the aipetros.xyz server block was not found; leaving nginx as it is'
             exit 0
@@ -243,7 +245,7 @@ jobs:
             /^[[:space:]]*server_name[[:space:]]+.*aipetros\.xyz/ { s = 1 }
             s && /^[[:space:]]*location[[:space:]]+\/[[:space:]]*\{/ { l = 1 }
             s && l && /^[[:space:]]*root[[:space:]]/ { gsub(/[";]/, "", $2); print $2; exit }
-          ')
+          ' || true)
           echo "web root: ${site_root:-not found}"
           clean="$(mktemp)"
           cp -pL "$conf" "$clean"
