@@ -198,8 +198,17 @@ jobs:
           check() {
             # The https server block is the one that serves the app; the plain
             # http one may answer differently, so ask the https port directly.
-            curl -sSk -m 10 --resolve aipetros.xyz:443:127.0.0.1 -D /tmp/petros-head.txt -o /tmp/petros-body.txt https://aipetros.xyz/petros-art/ || true
-            head -1 /tmp/petros-head.txt | awk '{ print $2 }'
+            # A busy worker can take a moment after a reload, so it is tried again.
+            for attempt in 1 2 3; do
+              curl -sSk -m 20 --resolve aipetros.xyz:443:127.0.0.1 -D /tmp/petros-head.txt -o /tmp/petros-body.txt https://aipetros.xyz/petros-art/ || true
+              code=$(head -1 /tmp/petros-head.txt 2>/dev/null | awk '{ print $2 }')
+              if [ -n "$code" ]; then
+                echo "$code"
+                return 0
+              fi
+              sleep 3
+            done
+            echo ''
           }
           # Backups live outside every directory nginx includes, so a copy of a
           # config file can never become a second server block.
@@ -283,7 +292,7 @@ jobs:
           if [ "$after" != "200" ]; then
             cp -p "$clean" "$conf"
             nginx -s reload
-            echo "the page answered $after with the rule; put the old configuration back" >&2
+            echo "the page answered '${after:-nothing}' with the rule; put the old configuration back" >&2
             tail -c 300 /tmp/petros-body.txt >&2 || true
             exit 1
           fi
