@@ -84,6 +84,8 @@ name: Deploy petros-art
 # upload words, a year or a quality mark may sit beside it, but another subject
 # ("Lax Inception", "The Matrix Reloaded") may never stand in for it; a song may
 # carry its artist's name.
+# Redeploy note 28: streams remembered before that rule are forgotten, so an old
+# wrong match cannot come back first.
 
 on:
   push:
