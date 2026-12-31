@@ -18,6 +18,7 @@ name: Deploy petros-download resolver
 # Redeploy: ssh gives up after 20 seconds, so a server that stops answering fails the step instead of hanging.
 # The /web probe prints what DuckDuckGo and Bing answer from the server, so a dead web source shows its status.
 # Bing and Yahoo result pages are read block by block (their redirect links decoded), with Mojeek tried before DuckDuckGo.
+# Each result block is read for its title link, not the site-link line above it.
 
 on:
   push:
