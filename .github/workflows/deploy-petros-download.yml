@@ -128,7 +128,16 @@ jobs:
           cmp out/ai/sw.js received-sw.js
           echo "Verified ai/sw.js"
           curl -fsS -m 30 "$URL?deploy=$(date +%s)" -o deployed.html
-          cmp out/index.html deployed.html
+          # A cache in front of the site can still hand back the previous page
+          # for a moment right after the upload; read it back a few times.
+          compared=0
+          for attempt in 1 2 3 4 5; do
+            if cmp out/index.html deployed.html; then compared=1; break; fi
+            echo "the live copy is not the one just uploaded yet (attempt $attempt); reading it back again"
+            sleep 4
+            curl -fsS -m 30 "$URL?deploy=$(date +%s)-$attempt" -o deployed.html
+          done
+          test "$compared" = 1
           if [ -s out/latest-linux.csv ]; then
             base64 -w0 out/latest-linux.csv | ssh_run "base64 -d > '$root/petros-download/benchmarks/results/latest-linux.csv'"
           fi
