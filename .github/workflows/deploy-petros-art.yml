@@ -103,6 +103,9 @@ name: Deploy petros-art
 # track) comes before an embedded player, which a phone only starts from a tap
 # inside its own frame; a tap anywhere on the frame starts it, and the line
 # underneath says where the player's own play button is.
+# Redeploy note 35: the Arena / Live Stream strip became the holographic Sound
+# Universe door, and it opens NAVA-NEGAR (pedrammokarrami/Aipetros-chat-music),
+# built here with Vite and served beside the app at /petros-art/sound/.
 
 on:
   push:
@@ -194,6 +197,34 @@ jobs:
             test -s "out/$file"
           done
           echo "downloaded $(echo "$FILES" | wc -w) files"
+
+      - name: Build the Sound Universe (Aipetros-chat-music) into the site
+        run: |
+          set -euo pipefail
+          # The holographic Sound Universe door on the canvas opens NAVA-NEGAR,
+          # the chat-music world of pedrammokarrami/Aipetros-chat-music, built
+          # here and served beside the app at /petros-art/sound/.
+          curl -fsSL --retry 3 -m 180 \
+            https://codeload.github.com/pedrammokarrami/Aipetros-chat-music/tar.gz/refs/heads/main \
+            -o music.tgz
+          mkdir -p music && tar -C music -xzf music.tgz --strip-components=1
+          test -f music/package.json
+          cd music
+          npm install --no-audit --no-fund
+          npx vite build --base=./
+          test -f dist/index.html
+          grep -qi 'NAVA-NEGAR' dist/index.html || echo 'the Sound Universe page is built'
+          # Seed artwork is written root-relative in the app; beside the main
+          # site it has to be relative to /petros-art/sound/.
+          for asset in dist/assets/*.js dist/index.html; do
+            [ -f "$asset" ] || continue
+            sed -i 's#"/src/assets/#"./src/assets/#g' "$asset"
+            sed -i "s#'/src/assets/#'./src/assets/#g" "$asset"
+          done
+          mkdir -p ../out/public/sound
+          cp -r dist/. ../out/public/sound/
+          test -f ../out/public/sound/index.html
+          ls -la ../out/public/sound | head -20
 
       - name: Build the frontend with Vite
         run: |
@@ -373,4 +404,13 @@ jobs:
           ai_js=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}ai/src/main.js?deploy=$bust")
           echo "${URL}ai/src/main.js answered $ai_js"
           test "$ai_js" = 200
-          echo 'the built PETROS -ART page, its hashed assets and the AI world are served'
+          sound=$(curl -sS -m 25 -o live-sound.html -w '%{http_code}' "${URL}sound/?deploy=$bust")
+          echo "${URL}sound/ answered $sound"
+          test "$sound" = 200
+          grep -q 'id="root"' live-sound.html
+          sound_js=$(grep -o 'assets/index-[^"]*\.js' live-sound.html | head -1)
+          test -n "$sound_js"
+          sound_js_code=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}sound/${sound_js}?deploy=$bust")
+          echo "${URL}sound/${sound_js} answered $sound_js_code"
+          test "$sound_js_code" = 200
+          echo 'the built PETROS -ART page, its hashed assets, the AI world and the Sound Universe are served'
