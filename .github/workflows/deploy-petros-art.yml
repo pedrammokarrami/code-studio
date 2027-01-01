@@ -129,6 +129,8 @@ name: Deploy petros-art
 # Redeploy note 44: every video plays in Aipetros---video-player (/video/) and
 # every sound in Aipetros--sound-player (/audio/); petros-art hands the stream,
 # its name and the translated lines to the player of its kind on Play.
+# Redeploy note 45: the hero card on the canvas runs the last played work — its
+# name, artwork, second — and both players write their position back to it.
 
 on:
   push:
@@ -182,7 +184,8 @@ jobs:
           src/data/fmhySources.ts src/data/subtitleLanguages.ts
           src/utils/fa.ts src/utils/petrosAiSearch.ts src/utils/archivePlay.ts src/utils/subtitles.ts
           src/utils/workAtmosphere.ts src/utils/artConnections.ts src/utils/nativePlayer.ts
-          src/utils/playerHandoff.ts
+          src/utils/playerHandoff.ts src/utils/loadingScreen.ts
+          src/assets/images/loading.gif
           src/components/AiSearchPanel.tsx src/components/WorkDetailPage.tsx
           src/components/ArtConnections.tsx src/components/PetrosCompanion.tsx
           src/components/ArtDna.tsx src/components/MiniPlayer.tsx
@@ -192,11 +195,12 @@ jobs:
           src/components/PetrosSculptedCards.tsx src/components/PetrosVisuals.tsx
           public/favicon.svg
           public/ai/index.html
+          public/ai/loading.gif
           public/ai/console-themes/entry.css
           public/ai/src/main.js public/ai/src/styles.css
           public/ai/src/chat/aigameria-adapter.js public/ai/src/chat/aigameria-backend.js
           public/ai/src/chat/speech.js public/ai/src/chat/voice.js
-          public/ai/src/ui/media-hud.js
+          public/ai/src/ui/media-hud.js public/ai/src/ui/loading-screen.js
           public/ai/src/ai/ai-core-geometry.js public/ai/src/ai/ai-core-scene.js
           public/ai/src/ai/animation-state.js public/ai/src/ai/glare.js
           public/ai/src/ai/lens-halo.js public/ai/src/ai/logo-art.js
