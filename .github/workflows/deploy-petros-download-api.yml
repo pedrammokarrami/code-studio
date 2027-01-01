@@ -42,6 +42,8 @@ name: Deploy petros-download resolver
 # Generic film words ("1080p", "movie", a year) no longer pick FMHY hosts for site: queries.
 # Directory and utility links (rentry, greasyfork, telegram) stay out of the film download hosts; a .torrent sits well below the film itself.
 # top2download.biz pages are opened through their own question gate, and every part the page lists is queued as its own download.
+# The gate POST now carries the visitor's own Sec-Fetch headers and Accept-Language (the site's
+# WAF answered HTTP 400 to the bare server POST) and names the refused body in the error.
 
 on:
   push:
