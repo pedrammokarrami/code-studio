@@ -87,7 +87,7 @@ async function newPage() {
 // ------------------------------------------------------------- bandwidth share
 {
   const { context, page, errors } = await newPage();
-  const TOTAL = 32 * 1024 * 1024;
+  const TOTAL = 96 * 1024 * 1024;
   const PIECE = 256 * 1024;
   const LINE_BPS = 8 * 1024 * 1024;
   const FILES = { A: 'https://cdn.example.test/share-a.bin', B: 'https://cdn.example.test/share-b.bin' };
