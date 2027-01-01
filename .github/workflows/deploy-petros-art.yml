@@ -172,7 +172,7 @@ jobs:
           src/utils/workAtmosphere.ts src/utils/artConnections.ts src/utils/nativePlayer.ts
           src/components/AiSearchPanel.tsx src/components/WorkDetailPage.tsx
           src/components/ArtConnections.tsx src/components/PetrosCompanion.tsx
-          src/components/ArtDna.tsx src/components/LivingHome.tsx src/components/MiniPlayer.tsx
+          src/components/ArtDna.tsx src/components/MiniPlayer.tsx
           src/motion/timeline.json src/motion/reveal.ts
           src/components/ImmersivePlayer.tsx src/components/MediaArtwork.tsx
           src/components/PetrosContextSheet.tsx
