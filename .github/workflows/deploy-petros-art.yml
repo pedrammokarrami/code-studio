@@ -121,6 +121,9 @@ name: Deploy petros-art
 # is fully on screen like a native app instead of being scrolled past.
 # Redeploy note 41: the film world's exit button now lives in its own header
 # (#petros-exit in Aipetros---chat-film) instead of a floating pill over its title.
+# Redeploy note 42: subtitles now come from the work itself for every video and
+# audio — Archive caption files, YouTube caption tracks, the song's own synced
+# lyrics — translated by Petros AI with a per-work sync offset and Sync here.
 
 on:
   push:
