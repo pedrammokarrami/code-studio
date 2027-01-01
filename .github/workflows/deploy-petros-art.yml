@@ -112,6 +112,8 @@ name: Deploy petros-art
 # is built beside the Sound Universe at /petros-art/film/ and opened by a cinema
 # ticket button under Open Cinema; both worlds carry a glass Close button that
 # goes back to the canvas.
+# Redeploy note 38: the film door is now its own holographic strip (film-universe)
+# above the AI portal, the twin of the Sound Universe strip, in cinema amber.
 
 on:
   push:
