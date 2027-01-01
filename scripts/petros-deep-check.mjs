@@ -91,12 +91,40 @@ const minSize = Math.min(...bubbles.sizes.filter(Boolean));
 const maxSize = Math.max(...bubbles.sizes.filter(Boolean));
 console.log('bubbles:', bubbles.count, '| sizes', minSize, '-', maxSize, '| inside', bubbles.allInside, '| round', bubbles.allRound, '| overlaps', bubbles.overlaps);
 
+let confirmShown = false;
+let confirmCancelled = false;
 let started = false;
+let returned = false;
 if (bubbles.count) {
-  // A bubble is always drifting, so the glyph's click is dispatched straight
-  // at the button (a finger stops the bubble on pointerdown; a scripted click
-  // does not need to hit a moving target).
+  // A bubble never downloads by itself: its glyph asks first in a glass sheet.
   await page.locator('#deepRows .bubble .bubble-dl').first().dispatchEvent('click');
+  await page.waitForSelector('#dlConfirm', { state: 'visible', timeout: 5000 }).catch(() => {});
+  const confirm = await page.evaluate(() => {
+    const layer = document.querySelector('#dlConfirm');
+    if (!layer || layer.hidden) return null;
+    return {
+      title: (document.querySelector('#dlConfirmTitle') || {}).textContent || '',
+      file: (document.querySelector('#dlConfirmFile') || {}).textContent || '',
+      meta: (document.querySelector('#dlConfirmMeta') || {}).textContent || '',
+      yes: (document.querySelector('#dlConfirmYes') || {}).textContent || '',
+      no: (document.querySelector('#dlConfirmNo') || {}).textContent || '',
+    };
+  });
+  confirmShown = Boolean(confirm && confirm.title && confirm.file && confirm.yes && confirm.no);
+  console.log(
+    'confirm sheet:',
+    confirm ? `"${confirm.title}" | ${confirm.file.slice(0, 60)} | ${confirm.meta} | [${confirm.no}] [${confirm.yes}]` : 'did not open',
+  );
+  await page.click('#dlConfirmNo').catch(() => {});
+  await page
+    .waitForFunction(() => document.querySelector('#dlConfirm').hidden, null, { timeout: 5000 })
+    .catch(() => {});
+  confirmCancelled = await page.evaluate(() => document.querySelectorAll('#activeRows .row-card').length === 0);
+  console.log('cancel keeps the download list empty:', confirmCancelled);
+
+  await page.locator('#deepRows .bubble .bubble-dl').first().dispatchEvent('click');
+  await page.waitForSelector('#dlConfirm', { state: 'visible', timeout: 5000 }).catch(() => {});
+  await page.click('#dlConfirmYes').catch(() => {});
   started = await page
     .waitForFunction(() => document.querySelectorAll('#activeRows .row-card').length > 0, null, { timeout: 20000 })
     .then(() => true)
@@ -105,17 +133,39 @@ if (bubbles.count) {
     const row = document.querySelector('#activeRows .row-card');
     return row ? row.innerText.replace(/\n+/g, ' | ').slice(0, 160) : '';
   });
-  console.log('download from the bubble:', started ? active : 'did not start');
+  console.log('download after yes:', started ? active : 'did not start');
   if (started) {
-    await page.click('#activeRows .row-card .cancel').catch(() => {});
-    await page.waitForTimeout(600);
+    await page.evaluate(() => {
+      const stop = document.querySelector('#activeRows .row-card .cancel');
+      if (stop) stop.click();
+    });
+    await page.waitForTimeout(400);
   }
+
+  // The close button on the bar leaves the search view for the downloads page.
+  await page.click('#bubbleClose').catch(() => {});
+  returned = await page
+    .waitForFunction(
+      () => {
+        const dock = document.querySelector('#dock');
+        const home = document.querySelector('[data-view="home"]');
+        const search = document.querySelector('[data-view="search"]');
+        return Boolean(
+          dock && getComputedStyle(dock).display !== 'none' && home && !home.hidden && search && search.hidden,
+        );
+      },
+      null,
+      { timeout: 5000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  console.log('close button returns to the downloads page:', returned);
 }
 console.log('page errors:', errors.length, errors.join(' ; '));
 const pass =
   layout.pill && layout.pillInside && layout.dockHidden && layout.panels === 0 && !layout.overflow &&
   bubbles.count > 0 && bubbles.allInside && bubbles.allRound && bubbles.overlaps === 0 &&
-  minSize > 0 && maxSize - minSize >= 10 && started && errors.length === 0;
+  minSize > 0 && maxSize - minSize >= 10 && confirmShown && confirmCancelled && started && returned && errors.length === 0;
 console.log(pass ? 'deep search ok' : 'deep search FAILED');
 await context.close();
 await browser.close();
