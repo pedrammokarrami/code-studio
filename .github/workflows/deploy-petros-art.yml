@@ -114,6 +114,9 @@ name: Deploy petros-art
 # goes back to the canvas.
 # Redeploy note 38: the film door is now its own holographic strip (film-universe)
 # above the AI portal, the twin of the Sound Universe strip, in cinema amber.
+# Redeploy note 39: the canvas is the whole app — nothing renders under the AI
+# portal, it fills the viewport height with safe-area padding and scales from
+# phone to desktop through its own size container.
 
 on:
   push:
