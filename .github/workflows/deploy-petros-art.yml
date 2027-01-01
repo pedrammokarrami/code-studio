@@ -126,6 +126,9 @@ name: Deploy petros-art
 # lyrics — translated by Petros AI with a per-work sync offset and Sync here.
 # Redeploy note 43: lyrics match on the track title itself (and one of the
 # artist's own words), so a repeated artist name never drops a real lyric file.
+# Redeploy note 44: every video plays in Aipetros---video-player (/video/) and
+# every sound in Aipetros--sound-player (/audio/); petros-art hands the stream,
+# its name and the translated lines to the player of its kind on Play.
 
 on:
   push:
@@ -179,6 +182,7 @@ jobs:
           src/data/fmhySources.ts src/data/subtitleLanguages.ts
           src/utils/fa.ts src/utils/petrosAiSearch.ts src/utils/archivePlay.ts src/utils/subtitles.ts
           src/utils/workAtmosphere.ts src/utils/artConnections.ts src/utils/nativePlayer.ts
+          src/utils/playerHandoff.ts
           src/components/AiSearchPanel.tsx src/components/WorkDetailPage.tsx
           src/components/ArtConnections.tsx src/components/PetrosCompanion.tsx
           src/components/ArtDna.tsx src/components/MiniPlayer.tsx
@@ -257,6 +261,11 @@ jobs:
           }
           build_app Aipetros-chat-music sound
           build_app Aipetros---chat-film film
+          # Every video plays in its own cinema player and every sound in its own
+          # sound player: Aipetros---video-player at /petros-art/video/ and
+          # Aipetros--sound-player at /petros-art/audio/.
+          build_app Aipetros---video-player video
+          build_app Aipetros--sound-player audio
           # A way out of the Sound Universe: a small glass button that closes the
           # page and goes back to the PETROS -ART canvas. The film world carries its
           # own EXIT button in its header (src/App.tsx, #petros-exit), styled like
@@ -285,6 +294,11 @@ jobs:
           PY
           grep -q 'petros-close' out/public/sound/index.html
           grep -rq 'petros-exit' out/public/film/assets/
+          test -f out/public/video/index.html
+          test -f out/public/audio/index.html
+          grep -rq 'petros-art.playback.v1' out/public/video/assets/
+          grep -rq 'petros-art.playback.v1' out/public/audio/assets/
+          echo 'the cinema player and the sound player are built beside the app'
 
       - name: Build the frontend with Vite
         run: |
@@ -483,4 +497,24 @@ jobs:
           echo "${URL}film/${film_js} answered $film_js_code"
           test "$film_js_code" = 200
           grep -q 'petros-exit' live-film.js
+          video=$(curl -sS -m 25 -o live-video.html -w '%{http_code}' "${URL}video/?deploy=$bust")
+          echo "${URL}video/ answered $video"
+          test "$video" = 200
+          grep -q 'id="root"' live-video.html
+          video_js=$(grep -o 'assets/index-[^"]*\.js' live-video.html | head -1)
+          test -n "$video_js"
+          video_js_code=$(curl -sS -m 25 -o live-video.js -w '%{http_code}' "${URL}video/${video_js}?deploy=$bust")
+          echo "${URL}video/${video_js} answered $video_js_code"
+          test "$video_js_code" = 200
+          grep -q 'petros-art.playback.v1' live-video.js
+          audio=$(curl -sS -m 25 -o live-audio.html -w '%{http_code}' "${URL}audio/?deploy=$bust")
+          echo "${URL}audio/ answered $audio"
+          test "$audio" = 200
+          grep -q 'id="root"' live-audio.html
+          audio_js=$(grep -o 'assets/index-[^"]*\.js' live-audio.html | head -1)
+          test -n "$audio_js"
+          audio_js_code=$(curl -sS -m 25 -o live-audio.js -w '%{http_code}' "${URL}audio/${audio_js}?deploy=$bust")
+          echo "${URL}audio/${audio_js} answered $audio_js_code"
+          test "$audio_js_code" = 200
+          grep -q 'petros-art.playback.v1' live-audio.js
           echo 'the built PETROS -ART page, its hashed assets, the AI world, the Sound Universe and the film world are served'
