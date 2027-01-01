@@ -30,6 +30,7 @@ name: Deploy petros-download resolver
 # Very short words (vi, pc, 2) carry little weight; a two-word request counts fully only in order.
 # A download page fmhy.net lists for the kind of file asked for is opened and its file links are followed.
 # The hosts of the closest FMHY sections go first: repacks, then game downloads, then console ROM sites.
+# A host's own name counts too (FitGirl Repacks, a ROM site); two repack hosts and one ROM host are tried for a game.
 
 on:
   push:
