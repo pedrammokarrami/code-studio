@@ -37,6 +37,7 @@ name: Deploy petros-download resolver
 # For a film the trailer, CAM recording and .torrent are held below the film in the asked quality and year, and the wiki's Download Sites hosts come first (streaming sites last).
 # Archive.org is asked for the film's title directly and its results are ordered before metadata is fetched, so a new release is not answered with a 1941 namesake.
 # Generic film words ("1080p", "movie", a year) no longer pick FMHY hosts for site: queries.
+# Directory and utility links (rentry, greasyfork, telegram) stay out of the film download hosts; a .torrent sits well below the film itself.
 
 on:
   push:
