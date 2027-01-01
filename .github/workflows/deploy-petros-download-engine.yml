@@ -1,0 +1,123 @@
+name: Deploy petros-download link engine
+
+# Builds the Rust Universal Smart Link Resolver (its public CI mirror
+# pedrammokarrami/universal-link-resolver-ci) and installs it on the server as
+# systemd petros-link-resolver: the ulr-api binary on 127.0.0.1:8392, routed by
+# nginx at /petros-download/engine/, proven by resolving a real archive.org
+# file link that carries tracking parameters through the public URL.
+# The Node resolver (petros-download.service) verifies its deep-search
+# candidates through this engine (POST /v1/resolve).
+
+on:
+  push:
+    branches: [feature/assembly-engine]
+    paths:
+      - '.github/workflows/deploy-petros-download-engine.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-petros-download-engine
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HOST: 193.239.84.138
+      PORT: '6579'
+      SSH_USER: root
+      SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+    steps:
+      - name: Refuse to run without the server password
+        run: |
+          if [ -z "$SSH_PASSWORD" ]; then
+            echo 'The SSH_PASSWORD secret is empty: add the root password of the server.' >&2
+            exit 1
+          fi
+
+      - name: Install the ssh client
+        run: command -v sshpass >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
+
+      - name: Check out the engine source from the public mirror
+        uses: actions/checkout@v4
+        with:
+          repository: pedrammokarrami/universal-link-resolver-ci
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build the API binary (release, locked, pinned toolchain)
+        run: cargo build --release --locked -p ulr-api
+
+      - name: Install the service on the server
+        run: |
+          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -p "$PORT" "$SSH_USER@$HOST" "$@"; }
+          ssh_run "mkdir -p /opt/petros-link-resolver"
+          sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -P "$PORT" target/release/ulr-api "$SSH_USER@$HOST:/opt/petros-link-resolver/ulr-api"
+          cat > engine.service <<'UNIT'
+          [Unit]
+          Description=petros-download Rust link engine (Universal-Link-Resolver ulr-api)
+          After=network.target
+
+          [Service]
+          Environment=PORT=8392
+          ExecStart=/opt/petros-link-resolver/ulr-api
+          Restart=always
+          RestartSec=3
+
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+          sed -i 's/^          //' engine.service
+          base64 -w0 engine.service | ssh_run "base64 -d > /etc/systemd/system/petros-link-resolver.service"
+          ssh_run "set -e
+            systemctl daemon-reload
+            systemctl enable petros-link-resolver >/dev/null 2>&1 || true
+            systemctl restart petros-link-resolver
+            sleep 3
+            systemctl is-active petros-link-resolver
+            curl -fsS -m 5 http://127.0.0.1:8392/health"
+
+      - name: Route /petros-download/engine/ to the engine in nginx
+        if: always()
+        run: |
+          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -p "$PORT" "$SSH_USER@$HOST" "$@"; }
+          ssh_run 'set -e
+            for f in $(grep -rl "server_name .*aipetros\.xyz" /etc/nginx 2>/dev/null); do
+              sed -i "/petros-download\/engine\//d" "$f"
+              sed -i "/server_name .*aipetros\.xyz/a\    location /petros-download/engine/ { proxy_pass http://127.0.0.1:8392/; proxy_buffering off; proxy_read_timeout 120s; proxy_http_version 1.1; }" "$f"
+            done
+            nginx -t
+            systemctl reload nginx'
+
+      - name: Prove it through the public URL
+        if: always()
+        run: |
+          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -p "$PORT" "$SSH_USER@$HOST" "$@"; }
+          ok=""
+          for i in $(seq 1 20); do
+            code=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' -H 'Host: aipetros.xyz' http://127.0.0.1/petros-download/engine/health 2>/dev/null || true)
+            if [ "$code" = "200" ]; then ok=1; echo "engine answers through nginx (try $i)"; break; fi
+            sleep 3
+          done
+          test -n "$ok" || { echo 'the engine never answered through nginx' >&2; ssh_run "systemctl is-active petros-link-resolver; journalctl -u petros-link-resolver -n 12 --no-pager | tail -12" || true; exit 1; }
+          health=$(curl -sS -m 20 https://aipetros.xyz/petros-download/engine/health)
+          echo "public health: $health"
+          test "$health" = "ok"
+          response=$(curl -sS -m 90 -X POST https://aipetros.xyz/petros-download/engine/v1/resolve \
+            -H 'content-type: application/json' \
+            -d '{"url":"https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4?utm_source=promobook&fbclid=IwARTest","mode":"full","timeout":30000,"max_redirects":10}')
+          echo "resolve: ${response:0:500}"
+          case "$response" in
+            *'"resolution_status":"resolved"'*) ;;
+            *) echo 'the engine did not resolve the archive.org file' >&2; exit 1 ;;
+          esac
+          case "$response" in
+            *'"removed_tracking_parameters":["utm_source","fbclid"]'*) ;;
+            *) echo 'the engine did not strip the tracking parameters' >&2; exit 1 ;;
+          esac
+          case "$response" in
+            *'"content_type":"video/mp4"'*) ;;
+            *) echo 'the engine did not report the media content type' >&2; exit 1 ;;
+          esac
+          echo 'the Rust link engine resolves a real file link through the public URL, strips tracking parameters and reports the content type'

@@ -28,6 +28,9 @@ name: Deploy petros-download resolver
 # Each query is also asked with the kind of file it implies (iso/pc for a game, mkv for a film, pdf for a book).
 # For a game the trailer, radio rip and tiny upload are held below the game file itself.
 # Very short words (vi, pc, 2) carry little weight; a two-word request counts fully only in order.
+# The top deep-search candidates are now verified through the Rust link engine (petros-link-resolver,
+# 127.0.0.1:8392, nginx /petros-download/engine/): the verified final URL, content type and range support
+# ride on each result, and /engine?url= probes the engine directly through nginx.
 # A download page fmhy.net lists for the kind of file asked for is opened and its file links are followed.
 # The hosts of the closest FMHY sections go first: repacks, then game downloads, then console ROM sites.
 # A host's own name counts too (FitGirl Repacks, a ROM site); two repack hosts and one ROM host are tried for a game.
