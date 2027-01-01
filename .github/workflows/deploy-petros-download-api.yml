@@ -41,6 +41,7 @@ name: Deploy petros-download resolver
 # Archive.org is asked for the film's title directly and its results are ordered before metadata is fetched, so a new release is not answered with a 1941 namesake.
 # Generic film words ("1080p", "movie", a year) no longer pick FMHY hosts for site: queries.
 # Directory and utility links (rentry, greasyfork, telegram) stay out of the film download hosts; a .torrent sits well below the film itself.
+# top2download.biz pages are opened through their own question gate, and every part the page lists is queued as its own download.
 
 on:
   push:
@@ -234,6 +235,13 @@ jobs:
             *) echo 'the resolve answer carries no direct url for the page to try first' >&2; exit 1 ;;
           esac
           echo 'the resolve answer carries the direct file url beside the proxy url'
+          top2=$(curl -sS -m 120 --get --data-urlencode "url=https://top2download.biz/grand-theft-auto-iv/" "$base/resolve")
+          echo "top2download resolve: ${top2:0:400}"
+          case "$top2" in
+            *'"parts":['*'part1.rar'*) ;;
+            *) echo 'the top2download gate was not resolved into its file parts' >&2; exit 1 ;;
+          esac
+          echo 'the top2download question gate resolves into its file parts'
           fmhy=$(curl -sS -m 30 "$base/fmhy")
           echo "fmhy source index: $fmhy"
           links=$(printf '%s' "$fmhy" | grep -o '"links":[0-9]*' | head -1 | cut -d: -f2)
