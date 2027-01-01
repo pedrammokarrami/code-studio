@@ -108,6 +108,10 @@ name: Deploy petros-art
 # built here with Vite and served beside the app at /petros-art/sound/.
 # Redeploy note 36: the chat-music repo pins esbuild 0.25 beside vite 8, so its
 # install runs with --legacy-peer-deps.
+# Redeploy note 37: the film dossiers world (pedrammokarrami/Aipetros---chat-film)
+# is built beside the Sound Universe at /petros-art/film/ and opened by a cinema
+# ticket button under Open Cinema; both worlds carry a glass Close button that
+# goes back to the canvas.
 
 on:
   push:
@@ -200,35 +204,70 @@ jobs:
           done
           echo "downloaded $(echo "$FILES" | wc -w) files"
 
-      - name: Build the Sound Universe (Aipetros-chat-music) into the site
+      - name: Build the Sound Universe and the film dossiers world into the site
         run: |
           set -euo pipefail
-          # The holographic Sound Universe door on the canvas opens NAVA-NEGAR,
-          # the chat-music world of pedrammokarrami/Aipetros-chat-music, built
-          # here and served beside the app at /petros-art/sound/.
-          curl -fsSL --retry 3 -m 180 \
-            https://codeload.github.com/pedrammokarrami/Aipetros-chat-music/tar.gz/refs/heads/main \
-            -o music.tgz
-          mkdir -p music && tar -C music -xzf music.tgz --strip-components=1
-          test -f music/package.json
-          cd music
-          # The repo pins esbuild 0.25 beside vite 8, so the peer range needs
-          # the relaxed resolver.
-          npm install --no-audit --no-fund --legacy-peer-deps
-          npx vite build --base=./
-          test -f dist/index.html
-          grep -qi 'NAVA-NEGAR' dist/index.html || echo 'the Sound Universe page is built'
-          # Seed artwork is written root-relative in the app; beside the main
-          # site it has to be relative to /petros-art/sound/.
-          for asset in dist/assets/*.js dist/index.html; do
-            [ -f "$asset" ] || continue
-            sed -i 's#"/src/assets/#"./src/assets/#g' "$asset"
-            sed -i "s#'/src/assets/#'./src/assets/#g" "$asset"
-          done
-          mkdir -p ../out/public/sound
-          cp -r dist/. ../out/public/sound/
-          test -f ../out/public/sound/index.html
-          ls -la ../out/public/sound | head -20
+          # The holographic Sound Universe door opens NAVA-NEGAR
+          # (pedrammokarrami/Aipetros-chat-music), and the cinema ticket opens
+          # CLASSIFIED_NET (pedrammokarrami/Aipetros---chat-film). Both are
+          # built here and served beside the app as /petros-art/sound/ and
+          # /petros-art/film/.
+          build_app() {
+            local repo="$1"
+            local folder="$2"
+            curl -fsSL --retry 3 -m 180 \
+              "https://codeload.github.com/pedrammokarrami/${repo}/tar.gz/refs/heads/main" \
+              -o "app-${folder}.tgz"
+            rm -rf "app-${folder}" && mkdir -p "app-${folder}"
+            tar -C "app-${folder}" -xzf "app-${folder}.tgz" --strip-components=1
+            test -f "app-${folder}/package.json"
+            (
+              cd "app-${folder}"
+              # Both repos pin esbuild 0.25 beside vite 8, so the peer range
+              # needs the relaxed resolver.
+              npm install --no-audit --no-fund --legacy-peer-deps
+              npx vite build --base=./
+              test -f dist/index.html
+              # Seed artwork is written root-relative in the app; beside the
+              # main site it has to be relative to /petros-art/<folder>/.
+              for asset in dist/assets/*.js dist/index.html; do
+                [ -f "$asset" ] || continue
+                sed -i 's#"/src/assets/#"./src/assets/#g' "$asset"
+                sed -i "s#'/src/assets/#'./src/assets/#g" "$asset"
+              done
+              mkdir -p "../out/public/${folder}"
+              cp -r dist/. "../out/public/${folder}/"
+              test -f "../out/public/${folder}/index.html"
+              ls -la "../out/public/${folder}" | head -10
+            )
+          }
+          build_app Aipetros-chat-music sound
+          build_app Aipetros---chat-film film
+          # A way out of each world: a small glass button that closes the page
+          # and goes back to the PETROS -ART canvas.
+          python3 - <<'PY'
+          snippet = (
+              '<a id="petros-close" href="../" aria-label="Close and go back to PETROS -ART">'
+              '<span aria-hidden="true">&#10005;</span> PETROS -ART</a>'
+              '<style>'
+              '#petros-close{position:fixed;top:62px;right:10px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;'
+              'padding:7px 12px;border-radius:999px;font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;'
+              'letter-spacing:.06em;color:#f6eddf;background:rgba(10,14,22,.74);border:1px solid rgba(235,174,103,.75);'
+              'box-shadow:0 8px 20px -10px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.2);'
+              '-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);text-decoration:none}'
+              '#petros-close:active{transform:scale(.96)}'
+              '@media (min-width:768px){#petros-close{top:66px;right:16px}}'
+              '</style>'
+          )
+          for path in ('out/public/sound/index.html', 'out/public/film/index.html'):
+              html = open(path, encoding='utf-8').read()
+              if 'id="petros-close"' in html:
+                  continue
+              open(path, 'w', encoding='utf-8').write(html.replace('</body>', snippet + '</body>'))
+              print('close button added to', path)
+          PY
+          grep -q 'petros-close' out/public/sound/index.html
+          grep -q 'petros-close' out/public/film/index.html
 
       - name: Build the frontend with Vite
         run: |
@@ -417,4 +456,14 @@ jobs:
           sound_js_code=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}sound/${sound_js}?deploy=$bust")
           echo "${URL}sound/${sound_js} answered $sound_js_code"
           test "$sound_js_code" = 200
-          echo 'the built PETROS -ART page, its hashed assets, the AI world and the Sound Universe are served'
+          film=$(curl -sS -m 25 -o live-film.html -w '%{http_code}' "${URL}film/?deploy=$bust")
+          echo "${URL}film/ answered $film"
+          test "$film" = 200
+          grep -q 'id="root"' live-film.html
+          grep -q 'petros-close' live-film.html
+          film_js=$(grep -o 'assets/index-[^"]*\.js' live-film.html | head -1)
+          test -n "$film_js"
+          film_js_code=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}film/${film_js}?deploy=$bust")
+          echo "${URL}film/${film_js} answered $film_js_code"
+          test "$film_js_code" = 200
+          echo 'the built PETROS -ART page, its hashed assets, the AI world, the Sound Universe and the film world are served'
