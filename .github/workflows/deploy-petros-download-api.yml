@@ -29,6 +29,7 @@ name: Deploy petros-download resolver
 # For a game the trailer, radio rip and tiny upload are held below the game file itself.
 # Very short words (vi, pc, 2) carry little weight; a two-word request counts fully only in order.
 # A download page fmhy.net lists for the kind of file asked for is opened and its file links are followed.
+# The hosts of the closest FMHY sections go first: repacks, then game downloads, then console ROM sites.
 
 on:
   push:
