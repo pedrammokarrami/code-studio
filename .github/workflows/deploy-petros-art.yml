@@ -124,6 +124,8 @@ name: Deploy petros-art
 # Redeploy note 42: subtitles now come from the work itself for every video and
 # audio — Archive caption files, YouTube caption tracks, the song's own synced
 # lyrics — translated by Petros AI with a per-work sync offset and Sync here.
+# Redeploy note 43: lyrics match on the track title itself (and one of the
+# artist's own words), so a repeated artist name never drops a real lyric file.
 
 on:
   push:
