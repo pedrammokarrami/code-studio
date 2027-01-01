@@ -117,6 +117,8 @@ name: Deploy petros-art
 # Redeploy note 39: the canvas is the whole app — nothing renders under the AI
 # portal, it fills the viewport height with safe-area padding and scales from
 # phone to desktop through its own size container.
+# Redeploy note 40: the canvas also scales to the screen height, so the AI portal
+# is fully on screen like a native app instead of being scrolled past.
 
 on:
   push:
