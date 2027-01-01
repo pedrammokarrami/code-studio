@@ -32,6 +32,7 @@ name: Deploy petros-download resolver
 # The hosts of the closest FMHY sections go first: repacks, then game downloads, then console ROM sites.
 # A host's own name counts too (FitGirl Repacks, a ROM site); two repack hosts and one ROM host are tried for a game.
 # /fmhy?q= reports which hosts and sections the index picks for a request.
+# The kind of file is read from the planner's words too, so "GTA vi" gets the repack and ROM hosts.
 
 on:
   push:
