@@ -27,6 +27,7 @@ name: Deploy petros-download resolver
 # Archive.org is asked the planned query plus a filler-free and a version-free version of it.
 # Each query is also asked with the kind of file it implies (iso/pc for a game, mkv for a film, pdf for a book).
 # For a game the trailer, radio rip and tiny upload are held below the game file itself.
+# Very short words (vi, pc, 2) carry little weight; a two-word request counts fully only in order.
 
 on:
   push:
