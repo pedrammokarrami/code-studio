@@ -118,17 +118,15 @@ jobs:
       - name: Prove it through the public URL
         if: always()
         run: |
-          ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -p "$PORT" "$SSH_USER@$HOST" "$@"; }
           ok=""
+          # The public HTTPS URL is what callers use (the server-local http
+          # check answers a 301 redirect to https, so it is not used here).
           for i in $(seq 1 20); do
-            code=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' -H 'Host: aipetros.xyz' http://127.0.0.1/petros-download/engine/health 2>/dev/null || true)
-            if [ "$code" = "200" ]; then ok=1; echo "engine answers through nginx (try $i)"; break; fi
+            health=$(curl -sS -m 20 https://aipetros.xyz/petros-download/engine/health 2>/dev/null || true)
+            if [ "$health" = "ok" ]; then ok=1; echo "engine answers through the public URL (try $i)"; break; fi
             sleep 3
           done
-          test -n "$ok" || { echo 'the engine never answered through nginx' >&2; ssh_run "systemctl is-active petros-link-resolver; journalctl -u petros-link-resolver -n 12 --no-pager | tail -12" || true; exit 1; }
-          health=$(curl -sS -m 20 https://aipetros.xyz/petros-download/engine/health)
-          echo "public health: $health"
-          test "$health" = "ok"
+          test -n "$ok" || { echo 'the engine never answered through the public URL' >&2; exit 1; }
           response=$(curl -sS -m 90 -X POST https://aipetros.xyz/petros-download/engine/v1/resolve \
             -H 'content-type: application/json' \
             -d '{"url":"https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4?utm_source=promobook&fbclid=IwARTest","mode":"full","timeout":30000,"max_redirects":10}')
