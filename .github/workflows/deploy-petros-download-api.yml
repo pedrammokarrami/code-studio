@@ -33,6 +33,10 @@ name: Deploy petros-download resolver
 # A host's own name counts too (FitGirl Repacks, a ROM site); two repack hosts and one ROM host are tried for a game.
 # /fmhy?q= reports which hosts and sections the index picks for a request.
 # The kind of file is read from the planner's words too, so "GTA vi" gets the repack and ROM hosts.
+# A film request is recognised by its quality and release tags too ("1080p", "BluRay"), not only by the word movie.
+# For a film the trailer, CAM recording and .torrent are held below the film in the asked quality and year, and the wiki's Download Sites hosts come first (streaming sites last).
+# Archive.org is asked for the film's title directly and its results are ordered before metadata is fetched, so a new release is not answered with a 1941 namesake.
+# Generic film words ("1080p", "movie", a year) no longer pick FMHY hosts for site: queries.
 
 on:
   push:
