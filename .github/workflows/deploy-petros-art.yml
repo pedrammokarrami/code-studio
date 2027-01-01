@@ -106,6 +106,8 @@ name: Deploy petros-art
 # Redeploy note 35: the Arena / Live Stream strip became the holographic Sound
 # Universe door, and it opens NAVA-NEGAR (pedrammokarrami/Aipetros-chat-music),
 # built here with Vite and served beside the app at /petros-art/sound/.
+# Redeploy note 36: the chat-music repo pins esbuild 0.25 beside vite 8, so its
+# install runs with --legacy-peer-deps.
 
 on:
   push:
@@ -210,7 +212,9 @@ jobs:
           mkdir -p music && tar -C music -xzf music.tgz --strip-components=1
           test -f music/package.json
           cd music
-          npm install --no-audit --no-fund
+          # The repo pins esbuild 0.25 beside vite 8, so the peer range needs
+          # the relaxed resolver.
+          npm install --no-audit --no-fund --legacy-peer-deps
           npx vite build --base=./
           test -f dist/index.html
           grep -qi 'NAVA-NEGAR' dist/index.html || echo 'the Sound Universe page is built'
