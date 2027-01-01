@@ -26,6 +26,7 @@ name: Deploy petros-download resolver
 # Rare files: the planner adds aliases, revision numbers and archive collections, and ranking weighs phrase and main-word matches.
 # Archive.org is asked the planned query plus a filler-free and a version-free version of it.
 # Each query is also asked with the kind of file it implies (iso/pc for a game, mkv for a film, pdf for a book).
+# For a game the trailer, radio rip and tiny upload are held below the game file itself.
 
 on:
   push:
