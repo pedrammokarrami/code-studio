@@ -7,6 +7,9 @@ name: Deploy petros-download link engine
 # file link that carries tracking parameters through the public URL.
 # The Node resolver (petros-download.service) verifies its deep-search
 # candidates through this engine (POST /v1/resolve).
+# Deploy note: the nginx route step restarts nginx; the proof step waits for
+# the public URL to answer before resolving (a first run raced its own
+# restart, the route itself was correct).
 
 on:
   push:
