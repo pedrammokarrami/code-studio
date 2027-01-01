@@ -5,7 +5,7 @@ name: Test petros-download responsive layout
 # missing control, a non-round platform button or a script error. The report
 # names every size it checked. Runs against the v1.0 page with its TV/4K rules,
 # its large-file streaming, the start schedule and the bandwidth share (bucket fills to a whole piece),
-# and the v1.2 engine (speed chip, stolen stalled pieces, mirror sources), and the bubble search view (pill bar, glass orbs sized by the cube root of the file size, no dock).
+# and the v1.2 engine (speed chip, stolen stalled pieces, mirror sources), and the bubble search view (pill bar, glass orbs sized by the cube root of the file size, pinned to the visual viewport, no dock).
 
 on:
   push:

@@ -18,6 +18,7 @@ name: Deploy petros-download
 # Deep search now shows elapsed seconds and a working hint while it runs; research queries run in parallel.
 # v1.5: the Search view is a floating silver pill over a physics-driven field of glass bubble results (no cards, no dock).
 # Bubble diameter follows the cube root of the file size, so a heavier file is a visibly bigger orb.
+# The bubble view is pinned to the visual viewport, so a phone keyboard or a pinch zoom cannot carry the pill off-screen.
 # Filter chips fit on one row and the Settings dock label stays on one line on phones.
 # Exact PETROS-ART tokens (palette, notch-skew title tab, asymmetric dock) applied.
 # Dock: four distinct geometries (1.65:1 capsule, circle, tilted squircle, 2.2:1 capsule).
