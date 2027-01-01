@@ -44,6 +44,9 @@ name: Deploy petros-download resolver
 # top2download.biz pages are opened through their own question gate, and every part the page lists is queued as its own download.
 # The gate POST now carries the visitor's own Sec-Fetch headers and Accept-Language (the site's
 # WAF answered HTTP 400 to the bare server POST) and names the refused body in the error.
+# The gate also refused the cookies carried over from the page GET with "enable your browser
+# cookies" (the real browser answers with no Cookie header at all), so the gate is called
+# without them first and they are retried only when the gate itself asks for them.
 
 on:
   push:
