@@ -125,20 +125,20 @@ jobs:
           done
           ssh_run "cat > '$dest/index.html.new' && chmod 644 '$dest/index.html.new' && mv '$dest/index.html.new' '$dest/index.html'" < out/index.html
           ssh_run "mkdir -p '$dest/ai' && cat > '$dest/ai/sw.js.new' && chmod 644 '$dest/ai/sw.js.new' && mv '$dest/ai/sw.js.new' '$dest/ai/sw.js'" < out/ai/sw.js
-          curl -fsS -m 30 "${URL}ai/sw.js" -o received-sw.js
-          cmp out/ai/sw.js received-sw.js
-          echo "Verified ai/sw.js"
-          curl -fsS -m 30 "$URL?deploy=$(date +%s)" -o deployed.html
-          # A cache in front of the site can still hand back the previous page
-          # for a moment right after the upload; read it back a few times.
-          compared=0
-          for attempt in 1 2 3 4 5; do
-            if cmp out/index.html deployed.html; then compared=1; break; fi
-            echo "the live copy is not the one just uploaded yet (attempt $attempt); reading it back again"
-            sleep 4
-            curl -fsS -m 30 "$URL?deploy=$(date +%s)-$attempt" -o deployed.html
+          # Check the files on the server's disk. A cache in front of the site can
+          # keep serving the previous page over HTTP for minutes after an upload,
+          # so the HTTP readback below is only a liveness poke.
+          for pair in "index.html:$dest/index.html" "ai/sw.js:$dest/ai/sw.js"; do
+            rel=${pair%%:*}
+            remote=${pair#*:}
+            local_sum=$(sha256sum "out/$rel" | awk '{print $1}')
+            remote_sum=$(ssh_run "sha256sum '$remote'" | awk '{print $1}')
+            echo "$rel on the server: $remote_sum (uploaded $local_sum)"
+            test "$remote_sum" = "$local_sum"
           done
-          test "$compared" = 1
+          echo "Verified index.html and ai/sw.js on the server"
+          curl -fsS -m 30 "$URL?deploy=$(date +%s)" -o deployed.html
+          echo "https://aipetros.xyz/petros-download/ still answers with $(wc -c < deployed.html) bytes over HTTP"
           if [ -s out/latest-linux.csv ]; then
             base64 -w0 out/latest-linux.csv | ssh_run "base64 -d > '$root/petros-download/benchmarks/results/latest-linux.csv'"
           fi
