@@ -93,7 +93,10 @@ console.log('bubbles:', bubbles.count, '| sizes', minSize, '-', maxSize, '| insi
 
 let started = false;
 if (bubbles.count) {
-  await page.click('#deepRows .bubble .bubble-dl');
+  // A bubble is always drifting, so the glyph's click is dispatched straight
+  // at the button (a finger stops the bubble on pointerdown; a scripted click
+  // does not need to hit a moving target).
+  await page.locator('#deepRows .bubble .bubble-dl').first().dispatchEvent('click');
   started = await page
     .waitForFunction(() => document.querySelectorAll('#activeRows .row-card').length > 0, null, { timeout: 20000 })
     .then(() => true)
