@@ -82,13 +82,25 @@ jobs:
         if: always()
         run: |
           ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -p "$PORT" "$SSH_USER@$HOST" "$@"; }
-          ssh_run 'set -e
-            for f in $(grep -rl "server_name .*aipetros\.xyz" /etc/nginx 2>/dev/null); do
-              sed -i "/petros-download\/engine\//d" "$f"
-              sed -i "/server_name .*aipetros\.xyz/a\    location /petros-download/engine/ { proxy_pass http://127.0.0.1:8392/; proxy_buffering off; proxy_read_timeout 120s; proxy_http_version 1.1; }" "$f"
-            done
-            nginx -t
-            systemctl reload nginx'
+          # The Node resolver's deploy edits the same nginx files; run the
+          # insert until the engine location survives a reload and answers.
+          for attempt in 1 2 3; do
+            ssh_run 'set -e
+              for f in $(grep -rl "server_name .*aipetros\.xyz" /etc/nginx 2>/dev/null); do
+                if ! grep -q "location /petros-download/engine/" "$f"; then
+                  sed -i "/server_name .*aipetros\.xyz/a\    location /petros-download/engine/ { proxy_pass http://127.0.0.1:8392/; proxy_buffering off; proxy_read_timeout 120s; proxy_http_version 1.1; }" "$f"
+                fi
+              done
+              nginx -t
+              systemctl reload nginx' || true
+            sleep 2
+            if ssh_run "curl -fsS -m 5 -H 'Host: aipetros.xyz' http://127.0.0.1/petros-download/engine/health" >/dev/null 2>&1; then
+              echo "nginx route survives (attempt $attempt)"
+              exit 0
+            fi
+          done
+          echo 'the engine location never survived in nginx' >&2
+          exit 1
 
       - name: Prove it through the public URL
         if: always()
