@@ -131,6 +131,9 @@ name: Deploy petros-art
 # its name and the translated lines to the player of its kind on Play.
 # Redeploy note 45: the hero card on the canvas runs the last played work — its
 # name, artwork, second — and both players write their position back to it.
+# Redeploy note 46: Open Cinema shows the last played video (its own picture,
+# title and second) and resumes it in the video player; it is kept apart in
+# petros-art.lastVideo.v1 so a song played since never replaces it.
 
 on:
   push:
