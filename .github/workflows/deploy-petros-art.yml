@@ -119,6 +119,8 @@ name: Deploy petros-art
 # phone to desktop through its own size container.
 # Redeploy note 40: the canvas also scales to the screen height, so the AI portal
 # is fully on screen like a native app instead of being scrolled past.
+# Redeploy note 41: the film world's exit button now lives in its own header
+# (#petros-exit in Aipetros---chat-film) instead of a floating pill over its title.
 
 on:
   push:
@@ -250,8 +252,10 @@ jobs:
           }
           build_app Aipetros-chat-music sound
           build_app Aipetros---chat-film film
-          # A way out of each world: a small glass button that closes the page
-          # and goes back to the PETROS -ART canvas.
+          # A way out of the Sound Universe: a small glass button that closes the
+          # page and goes back to the PETROS -ART canvas. The film world carries its
+          # own EXIT button in its header (src/App.tsx, #petros-exit), styled like
+          # the rest of CLASSIFIED_NET instead of floating over its content.
           python3 - <<'PY'
           snippet = (
               '<a id="petros-close" href="../" aria-label="Close and go back to PETROS -ART">'
@@ -266,15 +270,16 @@ jobs:
               '@media (min-width:768px){#petros-close{top:66px;right:16px}}'
               '</style>'
           )
-          for path in ('out/public/sound/index.html', 'out/public/film/index.html'):
-              html = open(path, encoding='utf-8').read()
-              if 'id="petros-close"' in html:
-                  continue
+          path = 'out/public/sound/index.html'
+          html = open(path, encoding='utf-8').read()
+          if 'id="petros-close"' not in html:
               open(path, 'w', encoding='utf-8').write(html.replace('</body>', snippet + '</body>'))
               print('close button added to', path)
+          film_app = open('out/public/film/index.html', encoding='utf-8').read()
+          assert 'id="root"' in film_app
           PY
           grep -q 'petros-close' out/public/sound/index.html
-          grep -q 'petros-close' out/public/film/index.html
+          grep -rq 'petros-exit' out/public/film/assets/
 
       - name: Build the frontend with Vite
         run: |
@@ -467,10 +472,10 @@ jobs:
           echo "${URL}film/ answered $film"
           test "$film" = 200
           grep -q 'id="root"' live-film.html
-          grep -q 'petros-close' live-film.html
           film_js=$(grep -o 'assets/index-[^"]*\.js' live-film.html | head -1)
           test -n "$film_js"
-          film_js_code=$(curl -sS -m 25 -o /dev/null -w '%{http_code}' "${URL}film/${film_js}?deploy=$bust")
+          film_js_code=$(curl -sS -m 25 -o live-film.js -w '%{http_code}' "${URL}film/${film_js}?deploy=$bust")
           echo "${URL}film/${film_js} answered $film_js_code"
           test "$film_js_code" = 200
+          grep -q 'petros-exit' live-film.js
           echo 'the built PETROS -ART page, its hashed assets, the AI world, the Sound Universe and the film world are served'
