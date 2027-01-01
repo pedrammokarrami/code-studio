@@ -22,6 +22,7 @@ name: Deploy petros-download resolver
 # Bing is asked for the en-US market and the probe records the url, page title and top hits it got.
 # /web?engine=<name> probes one engine alone (brave, ecosia, marginalia, searx, mojeek, ddg, bing, yahoo).
 # A research round runs its queries a few at a time and caches archive item metadata, so deep search answers in seconds.
+# FMHY is the primary source: its index keeps every link's section heading and its files rank first.
 
 on:
   push:
@@ -79,10 +80,10 @@ jobs:
           node --check build-fmhy-index.js
           ls -l resolver.js resolver.service build-fmhy-index.js
 
-      - name: Build the FMHY source index (every link on fmhy.net's wiki pages)
+      - name: Build the FMHY source index (every link on fmhy.net's wiki pages, with its section heading)
         run: |
           node build-fmhy-index.js fmhy-links.json
-          node -e 'const i=JSON.parse(require("fs").readFileSync("fmhy-links.json","utf8")); if(!(i.links.length>=1000)){console.error("too few fmhy links:", i.links.length); process.exit(1)} console.log("fmhy index:", i.pages, "pages,", i.links.length, "links,", i.hosts.length, "hosts")'
+          node -e 'const i=JSON.parse(require("fs").readFileSync("fmhy-links.json","utf8")); const withSection=i.links.filter(l=>l.s&&l.s.length).length; console.log("fmhy index:", i.pages, "pages,", i.links.length, "links,", i.hosts.length, "hosts,", withSection, "with a section heading"); if(!(i.links.length>=1000)){console.error("too few fmhy links:", i.links.length); process.exit(1)} if(!(withSection>=i.links.length*0.5)){console.error("too few links carry their section heading:", withSection); process.exit(1)}'
           ls -l fmhy-links.json
 
       - name: Install node, yt-dlp and the service on the server
