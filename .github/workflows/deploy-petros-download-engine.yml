@@ -53,7 +53,9 @@ jobs:
         run: |
           ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -p "$PORT" "$SSH_USER@$HOST" "$@"; }
           ssh_run "mkdir -p /opt/petros-link-resolver"
-          sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -P "$PORT" target/release/ulr-api "$SSH_USER@$HOST:/opt/petros-link-resolver/ulr-api"
+          # A running binary cannot be opened for writing (ETXTBSY): upload to
+          # a fresh name and swap it in, so the swap is atomic.
+          sshpass -p "$SSH_PASSWORD" scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -P "$PORT" target/release/ulr-api "$SSH_USER@$HOST:/opt/petros-link-resolver/ulr-api.new"
           cat > engine.service <<'UNIT'
           [Unit]
           Description=petros-download Rust link engine (Universal-Link-Resolver ulr-api)
@@ -71,6 +73,9 @@ jobs:
           sed -i 's/^          //' engine.service
           base64 -w0 engine.service | ssh_run "base64 -d > /etc/systemd/system/petros-link-resolver.service"
           ssh_run "set -e
+            chmod +x /opt/petros-link-resolver/ulr-api.new
+            systemctl stop petros-link-resolver >/dev/null 2>&1 || true
+            mv -f /opt/petros-link-resolver/ulr-api.new /opt/petros-link-resolver/ulr-api
             systemctl daemon-reload
             systemctl enable petros-link-resolver >/dev/null 2>&1 || true
             systemctl restart petros-link-resolver
@@ -82,8 +87,9 @@ jobs:
         if: always()
         run: |
           ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -p "$PORT" "$SSH_USER@$HOST" "$@"; }
-          # The Node resolver's deploy edits the same nginx files; run the
-          # insert until the engine location survives a reload and answers.
+          # The Node resolver's deploy edits the same nginx files; insert until
+          # the engine location answers, restarting nginx (a reload has been
+          # seen not to apply on this server).
           for attempt in 1 2 3; do
             ssh_run 'set -e
               for f in $(grep -rl "server_name .*aipetros\.xyz" /etc/nginx 2>/dev/null); do
@@ -92,14 +98,18 @@ jobs:
                 fi
               done
               nginx -t
-              systemctl reload nginx' || true
+              systemctl restart nginx' || true
             sleep 2
             if ssh_run "curl -fsS -m 5 -H 'Host: aipetros.xyz' http://127.0.0.1/petros-download/engine/health" >/dev/null 2>&1; then
-              echo "nginx route survives (attempt $attempt)"
+              echo "nginx route answers (attempt $attempt)"
               exit 0
             fi
+            code=$(ssh_run "curl -sS -m 5 -o /dev/null -w '%{http_code}' -H 'Host: aipetros.xyz' http://127.0.0.1/petros-download/engine/health" 2>/dev/null || true)
+            echo "attempt $attempt: nginx answered HTTP ${code:-none}; locations configured:"
+            ssh_run "nginx -T 2>/dev/null | grep -n 'petros-download/engine' | head -4" || true
+            ssh_run "curl -sS -m 5 -o /dev/null -w 'direct: %{http_code}\n' http://127.0.0.1:8392/health" || true
           done
-          echo 'the engine location never survived in nginx' >&2
+          echo 'the engine location never answered through nginx' >&2
           exit 1
 
       - name: Prove it through the public URL
