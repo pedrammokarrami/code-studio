@@ -138,6 +138,9 @@ name: Deploy petros-art
 # from Petros---card---design (volumetric interlocking tiles): Sound or Video
 # first, then Petros AI lays out the genre and theme cards, with a suggestion
 # shelf along the bottom that narrows with every card chosen.
+# Redeploy note 48: the card popup keeps the breadcrumb and shelf in step with
+# the stage on screen, and stays behind the work page so Back returns to the
+# same cards; card labels and subtitles are trimmed to fit their tiles.
 # Redeploy note 47: the video and music player UIs changed in their own
 # repositories; this deploy rebuilds Aipetros---video-player and
 # Aipetros--sound-player from their latest commits, so every video and every
