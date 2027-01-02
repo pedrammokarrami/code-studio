@@ -72,6 +72,7 @@ name: Deploy petros-download resolver
 # When pspkg's search comes up short the agent reads its listing pages and opens the
 # game pages behind their cards — the disguised GTA VI gives itself away in its own
 # description ("Grand Theft Auto VI"), and the fast pass answers with the real page.
+# The agent collects each catalog's hits as its own list (the probe returns one list).
 
 on:
   push:
