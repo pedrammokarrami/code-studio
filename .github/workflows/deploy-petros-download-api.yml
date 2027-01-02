@@ -65,6 +65,7 @@ name: Deploy petros-download resolver
 # The agent's decision names the catalog site it matched.
 # The fast pass runs for any request — the catalogs' own search decides, so a
 # disguised name ("codename" for the hidden GTA VI) still finds the page.
+# The quick archive pass never answers with a torrent, and the agent names each catalog once.
 
 on:
   push:
