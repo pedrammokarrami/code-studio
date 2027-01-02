@@ -180,8 +180,8 @@ jobs:
           put resolver.js /opt/petros-download/server.js
           put fmhy-links.json /opt/petros-download/fmhy-links.json
           put resolver.service /etc/systemd/system/petros-download.service
-          ssh_run "test -s /opt/petros-download/catalog-hits.json || echo 'skip'"
-          ssh_run "if [ ! -s /opt/petros-download/catalog-hits.json ]; then base64 -d > /opt/petros-download/catalog-hits.json; else echo 'the learned catalog map is kept'; fi" < catalog-hits.seed.json
+          seed_b64=$(base64 -w0 catalog-hits.seed.json)
+          ssh_run "if [ ! -s /opt/petros-download/catalog-hits.json ]; then echo $seed_b64 | base64 -d > /opt/petros-download/catalog-hits.json && echo 'the learned catalog map was seeded'; else echo 'the learned catalog map is kept'; fi"
           ssh_run "set -e
             pkill -f 'petros-download/server[.]js' >/dev/null 2>&1 || true
             sleep 1
