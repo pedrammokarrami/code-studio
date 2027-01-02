@@ -63,6 +63,8 @@ name: Deploy petros-download resolver
 # (pspkg, top2download) and answers in seconds with the game page named, beside one
 # quick archive pass for the files the open web really carries.
 # The agent's decision names the catalog site it matched.
+# The fast pass runs for any request — the catalogs' own search decides, so a
+# disguised name ("codename" for the hidden GTA VI) still finds the page.
 
 on:
   push:
