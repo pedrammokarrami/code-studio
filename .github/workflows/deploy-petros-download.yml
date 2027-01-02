@@ -3,7 +3,7 @@ name: Deploy petros-download
 # Serves the Universal Download Engine download manager at
 # https://aipetros.xyz/petros-download/ from the files in the public CI mirror
 # (index.html on the feat/core-engine-http-slice branch of petros-download.git),
-# Redeploy trigger: petros-download@b73677c.
+# Redeploy trigger: petros-download@969c5ca.
 # reads the live page back afterwards, and fails loudly when the aipetros.xyz
 # nginx web root cannot be found on the server.
 # The page resolves YouTube links itself (cobalt/piped) before downloading.
