@@ -40,6 +40,8 @@ name: Deploy petros-download
 # A direct part URL that never answers fails the same way, carrying its own link to copy.
 # The AI link fix is skipped for an Iran-only refusal: the resolver already handed over the
 # direct link, so re-resolving would only replace the honest message with a page timeout.
+# pspkg.com is a known site now: its detail pages resolve their file-host links, its game
+# pages answer with the honest browser-check message, and the page routes pspkg links to the resolver.
 
 on:
   push:

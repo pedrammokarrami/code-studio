@@ -49,6 +49,9 @@ name: Deploy petros-download resolver
 # without them first and they are retried only when the gate itself asks for them.
 # The page read now rides with real navigation headers too (the site's Cloudflare
 # answered HTTP 418 to the bare page fetch after repeated probes).
+# pspkg.com joins the site table with its own resolver: a detail page (theme, tool,
+# save data) is read and its file-host links resolved like a pasted link, and a game
+# page answers honestly that its files sit behind a Cloudflare Turnstile check.
 
 on:
   push:
