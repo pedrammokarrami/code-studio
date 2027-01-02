@@ -62,6 +62,7 @@ name: Deploy petros-download resolver
 # A fast agent pass opens a console-game request at the catalogs' own search endpoints
 # (pspkg, top2download) and answers in seconds with the game page named, beside one
 # quick archive pass for the files the open web really carries.
+# The agent's decision names the catalog site it matched.
 
 on:
   push:
