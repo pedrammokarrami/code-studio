@@ -52,6 +52,8 @@ name: Deploy petros-download resolver
 # pspkg.com joins the site table with its own resolver: a detail page (theme, tool,
 # save data) is read and its file-host links resolved like a pasted link, and a game
 # page answers honestly that its files sit behind a Cloudflare Turnstile check.
+# A file host behind its own human check (vikingfile's Cap widget) is named with
+# its page in the refusal, so the visitor can complete the check and paste the link.
 
 on:
   push:
