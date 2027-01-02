@@ -35,6 +35,8 @@ name: Deploy petros-download
 # A download can be scheduled for a start time, and the running ones share the line by percentage (with a stats hook for the tests).
 # Redeploy the page for the resolved multi-part pages: top2download.biz links open through their gate and every part is queued.
 # Each download is held to its percentage of the line speed measured from real bytes while the caps are off (the bucket always fills to a whole piece).
+# An Iran-only host (top2download's dl fleet drops every foreign connection) now fails the
+# probe in 20 seconds with the reason and a copyable direct link, instead of hanging forever.
 
 on:
   push:
