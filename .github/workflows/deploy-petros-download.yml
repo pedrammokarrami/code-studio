@@ -141,14 +141,20 @@ jobs:
           ssh_run "mkdir -p '$dest/ai' && cat > '$dest/ai/sw.js.new' && chmod 644 '$dest/ai/sw.js.new' && mv '$dest/ai/sw.js.new' '$dest/ai/sw.js'" < out/ai/sw.js
           # Keep the HTML itself out of every cache (nginx and any CDN in front of
           # it): the page must answer fresh on a plain reload after each deploy.
+          # The web root is set inside the server's own location /, so these
+          # exact-match locations carry it themselves — a location without a
+          # root would fall back to nginx's default and loop in try_files.
+          ssh_run "printf '%s\n' 'location = /petros-download/ { root $root; index index.html; add_header Cache-Control \"no-cache, must-revalidate\"; }' 'location = /petros-download/index.html { root $root; add_header Cache-Control \"no-cache, must-revalidate\"; }' > /etc/nginx/petros-download-nocache.conf"
           ssh_run 'set -e
             for f in $(grep -rl "server_name .*aipetros\.xyz" /etc/nginx 2>/dev/null); do
-              if ! grep -q "petros-download/(index" "$f"; then
-                sed -i "/server_name .*aipetros\.xyz/a\    location ~* ^/petros-download/(index\.html)?$ { add_header Cache-Control \"no-cache, must-revalidate\"; try_files \$uri /petros-download/index.html; }" "$f"
+              sed -i "/petros-download\/(index/d" "$f"
+              if ! grep -q "petros-download-nocache.conf" "$f"; then
+                sed -i "/server_name .*aipetros\.xyz/a\    include /etc/nginx/petros-download-nocache.conf;" "$f"
               fi
             done
             nginx -t
-            systemctl reload nginx'
+            systemctl reload nginx
+            cat /etc/nginx/petros-download-nocache.conf'
           # Check the files on the server's disk. A cache in front of the site can
           # keep serving the previous page over HTTP for minutes after an upload,
           # so the HTTP readback below is only a liveness poke.
