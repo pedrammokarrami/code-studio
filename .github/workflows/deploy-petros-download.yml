@@ -42,6 +42,8 @@ name: Deploy petros-download
 # direct link, so re-resolving would only replace the honest message with a page timeout.
 # pspkg.com is a known site now: its detail pages resolve their file-host links, its game
 # pages answer with the honest browser-check message, and the page routes pspkg links to the resolver.
+# The deep-search bubble view shows the catalog-site hints (the game was found on pspkg/top2download,
+# its links need a browser check) beside the file bubbles, in both languages.
 
 on:
   push:

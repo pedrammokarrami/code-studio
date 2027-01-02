@@ -54,6 +54,8 @@ name: Deploy petros-download resolver
 # page answers honestly that its files sit behind a Cloudflare Turnstile check.
 # A file host behind its own human check (vikingfile's Cap widget) is named with
 # its page in the refusal, so the visitor can complete the check and paste the link.
+# The deep research answers a console-game request with the catalog site hints beside
+# the file results (pspkg, top2download) and drops video-container junk outright.
 
 on:
   push:
