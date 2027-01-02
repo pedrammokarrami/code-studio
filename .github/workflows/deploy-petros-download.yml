@@ -45,6 +45,8 @@ name: Deploy petros-download
 # The deep-search bubble view shows the catalog-site hints (the game was found on pspkg/top2download,
 # its links need a browser check) beside the file bubbles, in both languages.
 # The bubble status names the agent's catalog answer when the catalogs matched.
+# The catalog hints float as bubbles in the same field — an open glyph instead of
+# a download — so the bubble view keeps its one visual language.
 
 on:
   push:
