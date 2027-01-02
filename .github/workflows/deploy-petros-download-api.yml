@@ -78,6 +78,8 @@ name: Deploy petros-download resolver
 # A verified disguise match is remembered in catalog-hits.json, so the next
 # identical request is answered from memory; the answer reports the probe's
 # listings, cards, verified matches and refused fetches honestly.
+# The probe's first listing also reports its body size and anchor count, so a
+# challenge page served as 200 HTML is visible in the answer at once.
 
 on:
   push:
