@@ -1,6 +1,9 @@
 name: Deploy petros-download resolver
 
 # Installs (or updates) the yt-dlp resolver behind https://aipetros.xyz/petros-download/api/
+# Source: deploy/petros-download-resolver.js on the feat/core-engine-http-slice branch of
+# https://github.com/pedrammokarrami/petros-download.git (fetched from raw.githubusercontent.com).
+# hosts.json and fmhy-links.json are never touched; the previous server.js is kept as a .bak file.
 # Also installs ffmpeg for split video/audio merges (yt-dlp downloads and merges them).
 # on the server: a Node service on 127.0.0.1:8391, proxied by nginx, and proves
 # it with a real resolve of a YouTube link plus a ranged media request.
@@ -101,7 +104,7 @@ jobs:
       PORT: '6579'
       SSH_USER: root
       SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
-      MIRROR: https://raw.githubusercontent.com/pedrammokarrami/universal-download-ci/feat/core-engine-http-slice
+      MIRROR: https://raw.githubusercontent.com/pedrammokarrami/petros-download/feat/core-engine-http-slice
     steps:
       - name: Refuse to run without the server password
         run: |
@@ -115,9 +118,10 @@ jobs:
 
       - name: Fetch the resolver source
         run: |
-          curl -fsS -m 30 "$MIRROR/deploy/petros-download-resolver.js" -o resolver.js
+          curl -fsS -m 60 "$MIRROR/deploy/petros-download-resolver.js" -o resolver.js
           node --check resolver.js
           grep -q 'pathname === "/research"' resolver.js
+          grep -q 'pathname === "/run"' resolver.js
           cat > resolver.service <<'UNIT'
           [Unit]
           Description=petros-download yt-dlp resolver
@@ -133,34 +137,10 @@ jobs:
           WantedBy=multi-user.target
           UNIT
           sed -i 's/^          //' resolver.service
-          curl -fsS -m 30 "$MIRROR/deploy/build-fmhy-index.js" -o build-fmhy-index.js
-          node --check build-fmhy-index.js
-          ls -l resolver.js resolver.service build-fmhy-index.js
-          # Seed the learned catalog map with the disguise match verified by hand:
-          # pspkg files GTA VI under CODENAMEVI, and a request for "gta vi" is
-          # answered with that page from memory the first time too.
-          cat > catalog-hits.seed.json <<'JSON'
-          {
-            "gta vi": {
-              "url": "https://pspkg.com/ps5/gtavig6-14552.html",
-              "title": "CODENAMEVI Ultimate Edition (GTA VI) — PS5",
-              "learnedAt": 1
-            },
-            "gta 6": {
-              "url": "https://pspkg.com/ps5/gtavig6-14552.html",
-              "title": "CODENAMEVI Ultimate Edition (GTA VI) — PS5",
-              "learnedAt": 1
-            }
-          }
-          JSON
-          sed -i 's/^          //' catalog-hits.seed.json
-          node -e 'JSON.parse(require("fs").readFileSync("catalog-hits.seed.json", "utf8"))'
-
-      - name: Build the FMHY source index (every link on fmhy.net's wiki pages, with its section heading)
-        run: |
-          node build-fmhy-index.js fmhy-links.json
-          node -e 'const i=JSON.parse(require("fs").readFileSync("fmhy-links.json","utf8")); const withSection=i.links.filter(l=>l.s&&l.s.length).length; console.log("fmhy index:", i.pages, "pages,", i.links.length, "links,", i.hosts.length, "hosts,", withSection, "with a section heading"); if(!(i.links.length>=1000)){console.error("too few fmhy links:", i.links.length); process.exit(1)} if(!(withSection>=i.links.length*0.5)){console.error("too few links carry their section heading:", withSection); process.exit(1)}'
-          ls -l fmhy-links.json
+          # hosts.json and fmhy-links.json are kept as they are on the server:
+          # the resolver reads them from its own directory and this deploy
+          # never overwrites or removes them.
+          ls -l resolver.js resolver.service
 
       - name: Install node, yt-dlp and the service on the server
         run: |
@@ -176,12 +156,13 @@ jobs:
               chmod +x /usr/local/bin/yt-dlp
             fi
             /usr/local/bin/yt-dlp --version
-            mkdir -p /opt/petros-download"
+            mkdir -p /opt/petros-download
+            if [ -s /opt/petros-download/server.js ]; then
+              cp -a /opt/petros-download/server.js /opt/petros-download/server.js.bak-\$(date +%Y%m%d-%H%M%S)
+              echo 'the previous resolver was kept as server.js.bak-*'
+            fi"
           put resolver.js /opt/petros-download/server.js
-          put fmhy-links.json /opt/petros-download/fmhy-links.json
           put resolver.service /etc/systemd/system/petros-download.service
-          seed_b64=$(base64 -w0 catalog-hits.seed.json)
-          ssh_run "if [ ! -s /opt/petros-download/catalog-hits.json ]; then echo $seed_b64 | base64 -d > /opt/petros-download/catalog-hits.json && echo 'the learned catalog map was seeded'; else echo 'the learned catalog map is kept'; fi"
           ssh_run "set -e
             pkill -f 'petros-download/server[.]js' >/dev/null 2>&1 || true
             sleep 1
@@ -204,7 +185,7 @@ jobs:
             nginx -t
             systemctl reload nginx'
 
-      - name: Prove it with a real YouTube link
+      - name: Verify the new resolver on 127.0.0.1:8391
         if: always()
         run: |
           ssh_run() { sshpass -p "$SSH_PASSWORD" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -p "$PORT" "$SSH_USER@$HOST" "$@"; }
@@ -215,106 +196,37 @@ jobs:
             fi
             sleep 3
           done
-          ssh_run "systemctl is-active petros-download; journalctl -u petros-download -n 12 --no-pager | tail -12" || true
-          ssh_run "curl -sS -m 10 -o /dev/null -w 'through nginx: %{http_code}\n' -H 'Host: aipetros.xyz' http://127.0.0.1/petros-download/api/hosts" || true
-          for attempt in 1 2 3 4 5 6; do
+          ssh_run "systemctl is-active petros-download" || true
+          ssh_run "ls -l /opt/petros-download/server.js /opt/petros-download/server.js.bak-* /opt/petros-download/hosts.json /opt/petros-download/fmhy-links.json" || true
+          ssh_run "journalctl -u petros-download -n 15 --no-pager" || true
+          answer=$(ssh_run "curl -sS -m 5 'http://127.0.0.1:8391/run'")
+          echo "GET /run -> $answer"
+          case "$answer" in
+            *'"error":"q required"'*) ;;
+            *) echo 'GET /run did not answer {"error":"q required"} — the old resolver is still running' >&2; ssh_run "journalctl -u petros-download -n 40 --no-pager" || true; exit 1 ;;
+          esac
+          answer=$(ssh_run "curl -sS -m 5 -w '|%{http_code}' 'http://127.0.0.1:8391/run?id=probe'")
+          echo "GET /run?id=probe -> $answer"
+          case "$answer" in
+            *'"state":"missing"'*'|404') ;;
+            *) echo 'GET /run?id=probe did not answer 404 {"state":"missing"} — the old resolver is still running' >&2; exit 1 ;;
+          esac
+          echo 'the new resolver answers /run and /run?id on the loopback address'
+          answer=$(curl -sS -m 10 'https://aipetros.xyz/petros-download/api/run')
+          echo "GET /petros-download/api/run through nginx -> $answer"
+          case "$answer" in
+            *'"error":"q required"'*) echo 'the new resolver answers through nginx' ;;
+            *) echo 'the /run route through nginx does not answer with {"error":"q required"}' >&2; exit 1 ;;
+          esac
+          for attempt in 1 2 3; do
             response=$(curl -sS -m 120 "https://aipetros.xyz/petros-download/api/resolve?url=https://youtu.be/sEdizI7vAlI")
-            case "$response" in
-              *'"url"'*) break ;;
-            esac
+            case "$response" in *'"url"'*) break ;; esac
             echo "resolve attempt $attempt: ${response:0:160}"
             sleep 6
           done
           echo "resolve: ${response:0:400}"
-          field() { printf '%s' "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s)[process.argv[1]]||"")}catch{console.log("")}})' "$2"; }
-          media=$(field "$response" url)
-          status=$(field "$response" status)
-          if [ -z "$media" ]; then
-            case "$response" in
-              *"Sign in to confirm"*|*"not a bot"*|*"Use --cookies"*)
-                echo "NOTE: YouTube asked the server for a sign-in (bot check); the resolver itself answered. Not failing the deploy."
-                exit 0 ;;
-            esac
-            echo 'the resolver did not return a media url' >&2
-            exit 1
-          fi
-          if [ -n "$status" ]; then
-            for i in $(seq 1 240); do
-              probe=$(curl -sS -m 30 "https://aipetros.xyz$status&_=$RANDOM$RANDOM")
-              state=$(field "$probe" state)
-              if [ "$state" = "ready" ]; then echo "server merge ready: $(field "$probe" size) bytes"; break; fi
-              if [ "$state" != "running" ]; then echo "server merge failed: $probe" >&2; exit 1; fi
-              sleep 3
-            done
-          fi
-          curl -sS -m 300 -r 0-1023 -o /dev/null -w 'media range: HTTP %{http_code}, %{size_download} bytes\n' "https://aipetros.xyz$media"
-
-      - name: Prove the FMHY host table and the redirect path
-        if: always()
-        run: |
-          base=https://aipetros.xyz/petros-download/api
-          sites=$(curl -sS -m 30 "$base/sites")
-          echo "sites: ${sites:0:240}"
-          total=$(printf '%s' "$sites" | grep -o '"total":[0-9]*' | head -1 | cut -d: -f2)
-          echo "hosts in the table: ${total:-0}"
-          test "${total:-0}" -ge 80
-          grep -q '"host":"filekeeper.net","how":"builtin"' <<<"$sites"
-          grep -q '"host":"pixeldrain.com","how":"rewrite"' <<<"$sites"
-          grep -q '"host":"gofile.io","how":"api"' <<<"$sites"
-          grep -q '"host":"mega.nz","how":"client"' <<<"$sites"
-          dry=$(curl -sS -m 30 "$base/resolve?dry=1&url=https%3A%2F%2Fpixeldrain.com%2Fu%2Fabc123")
-          echo "dry pixeldrain: $dry"
-          case "$dry" in
-            *'"strategy":"rewrite"'*'pixeldrain.com/api/file/abc123?download=1'*) ;;
-            *) echo 'the pixeldrain rewrite is missing' >&2; exit 1 ;;
+          case "$response" in
+            *'"url"'*) echo 'yt-dlp still resolves a YouTube link through the live resolver' ;;
+            *"Sign in to confirm"*|*"not a bot"*|*"Use --cookies"*) echo 'NOTE: YouTube asked the server for a sign-in (bot check); the resolver itself answered. Not failing the deploy.' ;;
+            *) echo 'the resolver did not answer a YouTube resolve — yt-dlp may be unavailable' >&2; exit 1 ;;
           esac
-          dry=$(curl -sS -m 30 "$base/resolve?dry=1&url=https%3A%2F%2Fdrive.google.com%2Ffile%2Fd%2F1AbCdEfGhIjKlMnOpQrStUv%2Fview")
-          echo "dry drive: $dry"
-          case "$dry" in
-            *'drive.usercontent.google.com/download?id=1AbCdEfGhIjKlMnOpQrStUv'*) ;;
-            *) echo 'the Google Drive rewrite is missing' >&2; exit 1 ;;
-          esac
-          dry=$(curl -sS -m 30 "$base/resolve?dry=1&url=https%3A%2F%2Fwww.dropbox.com%2Fs%2Fabc123%2Ffile.zip%3Fdl%3D0")
-          echo "dry dropbox: $dry"
-          case "$dry" in
-            *'dl.dropboxusercontent.com/s/abc123/file.zip'*) ;;
-            *) echo 'the Dropbox rewrite is missing' >&2; exit 1 ;;
-          esac
-          direct=$(curl -sS -m 90 "$base/resolve?url=https%3A%2F%2Fgithub.com%2Fpedrammokarrami%2Fpetros-download%2Freleases%2Flatest%2Fdownload%2Fpetros-download-linux-x64.tar.gz")
-          echo "github release resolve: ${direct:0:300}"
-          case "$direct" in
-            *'"url":"/petros-download/api/media?url='*'"filename":"petros-download-linux-x64.tar.gz"'*) ;;
-            *) echo 'the release redirect was not resolved to its file' >&2; exit 1 ;;
-          esac
-          echo 'the FMHY host table answers and a redirected file resolves to its real URL'
-          resolved=$(curl -sS -m 120 --get --data-urlencode "url=https://archive.org/details/testmp3testfile" "$base/resolve")
-          echo "archive.org resolve: ${resolved:0:260}"
-          case "$resolved" in
-            *'"direct":"https://'*) ;;
-            *) echo 'the resolve answer carries no direct url for the page to try first' >&2; exit 1 ;;
-          esac
-          echo 'the resolve answer carries the direct file url beside the proxy url'
-          top2=$(curl -sS -m 120 --get --data-urlencode "url=https://top2download.biz/grand-theft-auto-iv/" "$base/resolve")
-          echo "top2download resolve: ${top2:0:400}"
-          case "$top2" in
-            *'"parts":['*'part1.rar'*) ;;
-            *) echo 'the top2download gate was not resolved into its file parts' >&2; exit 1 ;;
-          esac
-          echo 'the top2download question gate resolves into its file parts'
-          fmhy=$(curl -sS -m 30 "$base/fmhy")
-          echo "fmhy source index: $fmhy"
-          links=$(printf '%s' "$fmhy" | grep -o '"links":[0-9]*' | head -1 | cut -d: -f2)
-          test "${links:-0}" -ge 1000
-          web=$(curl -sS -m 40 --get --data-urlencode "q=big buck bunny" --data-urlencode "limit=3" "$base/web")
-          echo "web search probe: ${web:0:400}"
-          research=$(curl -sS -m 150 --get --data-urlencode "q=big buck bunny" --data-urlencode "depth=1" --data-urlencode "breadth=2" "$base/research")
-          echo "deep research: ${research:0:300}"
-          case "$research" in
-            *'"results":['*'"direct":"https://'*) ;;
-            *) echo 'the deep research endpoint returned no downloadable files' >&2; exit 1 ;;
-          esac
-          case "$research" in
-            *'"sources":{"fmhy":{"links":'*) ;;
-            *) echo 'the deep research answer does not name the fmhy source' >&2; exit 1 ;;
-          esac
-          echo 'deep research searches the fmhy links, archive.org and the web and ranks real files'

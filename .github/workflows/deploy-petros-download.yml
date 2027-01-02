@@ -1,7 +1,8 @@
 name: Deploy petros-download
 
 # Serves the Universal Download Engine download manager at
-# https://aipetros.xyz/petros-download/ from the files in the public CI mirror,
+# https://aipetros.xyz/petros-download/ from the files in the public CI mirror
+# (index.html on the feat/core-engine-http-slice branch of petros-download.git),
 # reads the live page back afterwards, and fails loudly when the aipetros.xyz
 # nginx web root cannot be found on the server.
 # The page resolves YouTube links itself (cobalt/piped) before downloading.
@@ -68,7 +69,7 @@ jobs:
       PORT: '6579'
       SSH_USER: root
       SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
-      SRC: https://raw.githubusercontent.com/pedrammokarrami/universal-download-ci/feat/core-engine-http-slice
+      SRC: https://raw.githubusercontent.com/pedrammokarrami/petros-download/feat/core-engine-http-slice
       URL: https://aipetros.xyz/petros-download/
     steps:
       - name: Refuse to run without the server password
@@ -104,13 +105,8 @@ jobs:
           for file in petros-download-{android.apk,android-tv.apk,windows-x64.zip,linux-x64.tar.gz,macos.zip,ios.ipa}; do
             grep -Fq "data-asset=\"$file\"" out/index.html
           done
-          sed -i -e 's|https://github.com/pedrammokarrami/petros-download/releases/latest/download/|./downloads/|g' \
-            -e 's/target="_blank" rel="noopener" download aria-disabled="true"/download/g' \
-            -e '/^async function refreshPlatforms() {/,/^}$/d' \
-            -e '/^  refreshPlatforms();$/d' \
-            -e 's/Native Kotlin app with background downloads./Android APK (debug signed)./;s/برنامهٔ نیتیو Kotlin با دانلود پس‌زمینه./فایل APK با امضای آزمایشی./' \
-            -e 's/Native Swift app for iPhone and iPad./Unsigned IPA — signing required./;s/برنامهٔ نیتیو Swift برای آیفون و آیپد./فایل IPA بدون امضا؛ نصب نیاز به امضا دارد./' out/index.html
-          test "$(grep -c 'href="./downloads/' out/index.html)" = 6
+          grep -q 'runAutomaticChain' out/index.html
+          grep -q 'deepHuman' out/index.html
           sed -n '/^<script type="module">$/,/^<\/script>$/p' out/index.html | sed '1d;$d' > page.mjs
           test -s page.mjs && node --check page.mjs
           ls -l out
@@ -139,9 +135,20 @@ jobs:
             echo "$file answered $code"
             test "$code" = 200
           done
+          ssh_run "if [ -s '$dest/index.html' ]; then cp -a '$dest/index.html' '$dest/index.html.bak-\$(date +%Y%m%d-%H%M%S)'; echo 'the previous index.html was kept as index.html.bak-*'; fi"
           ssh_run "cat > '$dest/index.html.new' && chmod 644 '$dest/index.html.new' && mv '$dest/index.html.new' '$dest/index.html'" < out/index.html
           ssh_run "cat > '$dest/loading.gif.new' && chmod 644 '$dest/loading.gif.new' && mv '$dest/loading.gif.new' '$dest/loading.gif'" < out/loading.gif
           ssh_run "mkdir -p '$dest/ai' && cat > '$dest/ai/sw.js.new' && chmod 644 '$dest/ai/sw.js.new' && mv '$dest/ai/sw.js.new' '$dest/ai/sw.js'" < out/ai/sw.js
+          # Keep the HTML itself out of every cache (nginx and any CDN in front of
+          # it): the page must answer fresh on a plain reload after each deploy.
+          ssh_run 'set -e
+            for f in $(grep -rl "server_name .*aipetros\.xyz" /etc/nginx 2>/dev/null); do
+              if ! grep -q "petros-download/(index" "$f"; then
+                sed -i "/server_name .*aipetros\.xyz/a\    location ~* ^/petros-download/(index\.html)?$ { add_header Cache-Control \"no-cache, must-revalidate\"; try_files \$uri /petros-download/index.html; }" "$f"
+              fi
+            done
+            nginx -t
+            systemctl reload nginx'
           # Check the files on the server's disk. A cache in front of the site can
           # keep serving the previous page over HTTP for minutes after an upload,
           # so the HTTP readback below is only a liveness poke.
@@ -168,6 +175,17 @@ jobs:
           echo "https://aipetros.xyz/petros-download/ answered $code"
           grep -q 'دانلود منیجر' live.html
           grep -q 'id="form"' live.html
+          grep -q 'runAutomaticChain' live.html
+          grep -q 'deepHuman' live.html
+          echo 'the live page carries the automatic chain and the human-challenge panel'
+          run=$(curl -sS -m 10 'https://aipetros.xyz/petros-download/api/run')
+          echo "https://aipetros.xyz/petros-download/api/run -> $run"
+          case "$run" in
+            *'"error":"q required"'*) echo 'the resolver behind the page answers /run through nginx' ;;
+            *) echo 'the /api/run route did not answer {"error":"q required"}' >&2; exit 1 ;;
+          esac
+          nocache=$(curl -sS -m 25 -o /dev/null -D - "$URL?deploy=$bust" | grep -i '^cache-control' || true)
+          echo "cache-control on the live page: ${nocache:-<none>}"
           sw=$(curl -sS -m 25 -o live-sw.js -w '%{http_code}' "${URL}ai/sw.js?deploy=$bust")
           echo "https://aipetros.xyz/petros-download/ai/sw.js answered $sw"
           test "$sw" = 200
