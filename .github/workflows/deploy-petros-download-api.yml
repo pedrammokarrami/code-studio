@@ -59,6 +59,9 @@ name: Deploy petros-download resolver
 # The hints come from the catalogs' own search endpoints — the web engines drop the
 # site: operator — and game results keep the game's own containers only.
 # The catalog search pages hand out relative links; they are resolved against the site.
+# A fast agent pass opens a console-game request at the catalogs' own search endpoints
+# (pspkg, top2download) and answers in seconds with the game page named, beside one
+# quick archive pass for the files the open web really carries.
 
 on:
   push:
