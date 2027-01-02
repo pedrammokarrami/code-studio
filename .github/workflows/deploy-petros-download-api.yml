@@ -68,6 +68,7 @@ name: Deploy petros-download resolver
 # The quick archive pass never answers with a torrent, and the agent names each catalog once.
 # When the catalogs only match weakly the agent asks the Petros AI for the names the
 # catalogs file the game under ("gta vi" → "codename") and searches again with them.
+# The alias prompt names the disguise pattern itself, so the codename form is suggested.
 
 on:
   push:
