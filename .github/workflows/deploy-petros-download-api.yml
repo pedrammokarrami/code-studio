@@ -56,6 +56,8 @@ name: Deploy petros-download resolver
 # its page in the refusal, so the visitor can complete the check and paste the link.
 # The deep research answers a console-game request with the catalog site hints beside
 # the file results (pspkg, top2download) and drops video-container junk outright.
+# The hints come from the catalogs' own search endpoints — the web engines drop the
+# site: operator — and game results keep the game's own containers only.
 
 on:
   push:
