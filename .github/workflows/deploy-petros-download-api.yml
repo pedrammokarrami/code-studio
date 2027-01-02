@@ -69,6 +69,9 @@ name: Deploy petros-download resolver
 # When the catalogs only match weakly the agent asks the Petros AI for the names the
 # catalogs file the game under ("gta vi" → "codename") and searches again with them.
 # The alias prompt names the disguise pattern itself, so the codename form is suggested.
+# When pspkg's search comes up short the agent reads its listing pages and opens the
+# game pages behind their cards — the disguised GTA VI gives itself away in its own
+# description ("Grand Theft Auto VI"), and the fast pass answers with the real page.
 
 on:
   push:
