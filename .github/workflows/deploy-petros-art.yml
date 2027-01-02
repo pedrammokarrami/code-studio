@@ -143,6 +143,10 @@ name: Deploy petros-art
 # from the height-fitted max-width and no 10/14px floors around the safe-area
 # insets — so every card runs from the left and right edge and the column
 # runs from under the notch to the home indicator, down to the last button.
+# Redeploy note 49: the rebranded Aether sound player reads the PETROS -ART
+# handoff again — it opens on the handed track, keeps the full-bleed canvas
+# rule, and writes its position back, so the /audio/ check passes and the
+# updated video and music UIs go live beside the app.
 
 on:
   push:
