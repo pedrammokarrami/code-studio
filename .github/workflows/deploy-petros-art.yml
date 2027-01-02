@@ -134,6 +134,11 @@ name: Deploy petros-art
 # Redeploy note 46: Open Cinema shows the last played video (its own picture,
 # title and second) and resumes it in the video player; it is kept apart in
 # petros-art.lastVideo.v1 so a song played since never replaces it.
+# Redeploy note 47: the video and music player UIs changed in their own
+# repositories; this deploy rebuilds Aipetros---video-player and
+# Aipetros--sound-player from their latest commits, so every video and every
+# sound on the canvas opens the updated players at /petros-art/video/ and
+# /petros-art/audio/ and the older built players are replaced.
 
 on:
   push:
