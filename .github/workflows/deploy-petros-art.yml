@@ -134,6 +134,10 @@ name: Deploy petros-art
 # Redeploy note 46: Open Cinema shows the last played video (its own picture,
 # title and second) and resumes it in the video player; it is kept apart in
 # petros-art.lastVideo.v1 so a song played since never replaces it.
+# Redeploy note 47: Search & AI Clusters opens the card discovery popup built
+# from Petros---card---design (volumetric interlocking tiles): Sound or Video
+# first, then Petros AI lays out the genre and theme cards, with a suggestion
+# shelf along the bottom that narrows with every card chosen.
 # Redeploy note 47: the video and music player UIs changed in their own
 # repositories; this deploy rebuilds Aipetros---video-player and
 # Aipetros--sound-player from their latest commits, so every video and every
@@ -203,6 +207,9 @@ jobs:
           src/utils/playerHandoff.ts src/utils/loadingScreen.ts
           src/assets/images/loading.gif
           src/components/AiSearchPanel.tsx src/components/WorkDetailPage.tsx
+          src/components/ClusterCardsPanel.tsx
+          src/design/engine/tessellation.ts src/design/types/menu.ts
+          src/design/components/VolumetricTile.tsx src/design/components/SpatialCanvas.tsx
           src/components/ArtConnections.tsx src/components/PetrosCompanion.tsx
           src/components/ArtDna.tsx src/components/MiniPlayer.tsx
           src/motion/timeline.json src/motion/reveal.ts
