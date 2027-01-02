@@ -47,6 +47,8 @@ name: Deploy petros-download resolver
 # The gate also refused the cookies carried over from the page GET with "enable your browser
 # cookies" (the real browser answers with no Cookie header at all), so the gate is called
 # without them first and they are retried only when the gate itself asks for them.
+# The page read now rides with real navigation headers too (the site's Cloudflare
+# answered HTTP 418 to the bare page fetch after repeated probes).
 
 on:
   push:
