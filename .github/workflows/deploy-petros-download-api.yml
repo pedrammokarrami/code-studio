@@ -75,6 +75,9 @@ name: Deploy petros-download resolver
 # The agent collects each catalog's hits as its own list (the probe returns one list).
 # A disguise probe match — the game page's own words name the whole request — ranks
 # as a verified hit, so the hidden GTA VI sorts above the loose search matches.
+# A verified disguise match is remembered in catalog-hits.json, so the next
+# identical request is answered from memory; the answer reports the probe's
+# listings, cards, verified matches and refused fetches honestly.
 
 on:
   push:
