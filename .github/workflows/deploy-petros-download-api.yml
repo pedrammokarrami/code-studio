@@ -4,6 +4,7 @@ name: Deploy petros-download resolver
 # Source: deploy/petros-download-resolver.js on the feat/core-engine-http-slice branch of
 # https://github.com/pedrammokarrami/petros-download.git (fetched from raw.githubusercontent.com).
 # hosts.json and fmhy-links.json are never touched; the previous server.js is kept as a .bak file.
+# Redeploy trigger: petros-download@f78aafb (catalog agent rebuild, Telegram/Reddit harvest).
 # Also installs ffmpeg for split video/audio merges (yt-dlp downloads and merges them).
 # on the server: a Node service on 127.0.0.1:8391, proxied by nginx, and proves
 # it with a real resolve of a YouTube link plus a ranged media request.
