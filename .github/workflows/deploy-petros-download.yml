@@ -135,7 +135,8 @@ jobs:
             echo "$file answered $code"
             test "$code" = 200
           done
-          ssh_run "if [ -s '$dest/index.html' ]; then cp -a '$dest/index.html' '$dest/index.html.bak-\$(date +%Y%m%d-%H%M%S)'; echo 'the previous index.html was kept as index.html.bak-*'; fi"
+          ssh_run "rm -f '$dest/index.html.bak-\$(date +%Y%m%d-%H%M%S)'"
+          ssh_run "cp -a '$dest/index.html' '$dest/index.html.bak-$(date +%Y%m%d-%H%M%S)' && echo 'the previous index.html was kept as index.html.bak-*'"
           ssh_run "cat > '$dest/index.html.new' && chmod 644 '$dest/index.html.new' && mv '$dest/index.html.new' '$dest/index.html'" < out/index.html
           ssh_run "cat > '$dest/loading.gif.new' && chmod 644 '$dest/loading.gif.new' && mv '$dest/loading.gif.new' '$dest/loading.gif'" < out/loading.gif
           ssh_run "mkdir -p '$dest/ai' && cat > '$dest/ai/sw.js.new' && chmod 644 '$dest/ai/sw.js.new' && mv '$dest/ai/sw.js.new' '$dest/ai/sw.js'" < out/ai/sw.js
