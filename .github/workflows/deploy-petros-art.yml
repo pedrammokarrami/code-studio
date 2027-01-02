@@ -139,6 +139,10 @@ name: Deploy petros-art
 # Aipetros--sound-player from their latest commits, so every video and every
 # sound on the canvas opens the updated players at /petros-art/video/ and
 # /petros-art/audio/ and the older built players are replaced.
+# Redeploy note 48: the canvas is full bleed on the phone — no side gutters
+# from the height-fitted max-width and no 10/14px floors around the safe-area
+# insets — so every card runs from the left and right edge and the column
+# runs from under the notch to the home indicator, down to the last button.
 
 on:
   push:
