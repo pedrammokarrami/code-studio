@@ -58,6 +58,7 @@ name: Deploy petros-download resolver
 # the file results (pspkg, top2download) and drops video-container junk outright.
 # The hints come from the catalogs' own search endpoints — the web engines drop the
 # site: operator — and game results keep the game's own containers only.
+# The catalog search pages hand out relative links; they are resolved against the site.
 
 on:
   push:
