@@ -73,6 +73,8 @@ name: Deploy petros-download resolver
 # game pages behind their cards — the disguised GTA VI gives itself away in its own
 # description ("Grand Theft Auto VI"), and the fast pass answers with the real page.
 # The agent collects each catalog's hits as its own list (the probe returns one list).
+# A disguise probe match — the game page's own words name the whole request — ranks
+# as a verified hit, so the hidden GTA VI sorts above the loose search matches.
 
 on:
   push:
