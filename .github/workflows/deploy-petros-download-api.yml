@@ -120,7 +120,17 @@ jobs:
       - name: Fetch the resolver source
         run: |
           curl -fsS -m 60 "$MIRROR/deploy/petros-download-resolver.js" -o resolver.js
+          # Compatibility patch (upstream bug, still open in the branch at 969c5ca):
+          # romslab and friends answer their slug variants with a 301 to the
+          # canonical page, but resolveGameIndexPage reads the page without
+          # following redirects, so a 301 makes it return null and the resolve
+          # falls through to yt-dlp — a trailer answered as merged?id= instead
+          # of the game's file-host parts. Follow the hops with the headers-only
+          # rangedHead before reading the page. Remove this step once the
+          # branch itself follows the redirects.
+          node -e 'const fs=require("fs");let s=fs.readFileSync("resolver.js","utf8");const anchor="async function resolveGameIndexPage(target) {\n  const page = await request(target, { headers: { \"User-Agent\": BROWSER_UA, Accept: \"text/html\" } });";if(!s.includes(anchor)){console.error("the resolveGameIndexPage anchor was not found — the patch no longer applies");process.exit(1)}const patched="async function resolveGameIndexPage(target) {\n  // romslab and friends answer their slug variants with a 301 to the canonical\n  // page; a headers-only walk follows the hops so the page is read from its\n  // canonical URL and its file-host links are found.\n  let pageTarget = target;\n  for (let hop = 0; hop < 4; hop += 1) {\n    const head = await rangedHead(pageTarget);\n    if (head && [301, 302, 303, 307, 308].includes(head.status) && head.location) {\n      pageTarget = locationFrom(head.location, pageTarget);\n      continue;\n    }\n    break;\n  }\n  const page = await request(pageTarget, { headers: { \"User-Agent\": BROWSER_UA, Accept: \"text/html\" } });";fs.writeFileSync("resolver.js",s.replace(anchor,patched));console.log("the resolveGameIndexPage redirect patch was applied")'
           node --check resolver.js
+          grep -q 'pageTarget' resolver.js
           grep -q 'pathname === "/research"' resolver.js
           grep -q 'pathname === "/run"' resolver.js
           cat > resolver.service <<'UNIT'
